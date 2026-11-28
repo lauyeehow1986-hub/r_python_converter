@@ -18,3 +18,8 @@ A single logical value.
 \description{
 Test whether an object is a Python AST node
 }
+\examples{
+tree <- parse_python("x = 1 + 2")
+is_py_ast(tree, "Module")
+is_py_ast(tree$body[[1L]], "Assign")
+}

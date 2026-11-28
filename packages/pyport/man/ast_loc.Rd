@@ -19,3 +19,7 @@ an AST node (matching Python's \code{lineno}, \code{col_offset}, \code{end_linen
 \code{end_col_offset}), or \code{NULL} for nodes that carry no location (such as
 operator tags).
 }
+\examples{
+tree <- parse_python("x = 1 + 2")
+ast_loc(tree$body[[1L]])
+}

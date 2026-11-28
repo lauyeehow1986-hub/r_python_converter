@@ -45,6 +45,10 @@ node_loc <- function(node) {
 #'   `"BinOp"`). If supplied, also checks that `x$kind` is one of `kind`.
 #' @returns A single logical value.
 #' @export
+#' @examples
+#' tree <- parse_python("x = 1 + 2")
+#' is_py_ast(tree, "Module")
+#' is_py_ast(tree$body[[1L]], "Assign")
 is_py_ast <- function(x, kind = NULL) {
   if (!inherits(x, "py_ast_node")) {
     return(FALSE)
@@ -66,6 +70,9 @@ is_py_ast <- function(x, kind = NULL) {
 #' @returns A named list with elements `lineno`, `col_offset`, `end_lineno`,
 #'   `end_col_offset`, or `NULL`.
 #' @export
+#' @examples
+#' tree <- parse_python("x = 1 + 2")
+#' ast_loc(tree$body[[1L]])
 ast_loc <- function(x) {
   attr(x, "loc", exact = TRUE)
 }

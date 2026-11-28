@@ -6,7 +6,7 @@
 \alias{pyport-package}
 \title{pyport: Convert 'Python' Packages into Native 'R' Packages}
 \description{
-Parses 'Python' source code without requiring a 'Python' installation and converts 'Python' packages into standalone 'R' packages that run natively in 'R'. Parsing uses a vendored 'tree-sitter' grammar for 'Python' together with the 'treesitter' package, and produces an abstract syntax tree that mirrors the 'Python' 'ast' module.
+Parses 'Python' source code without requiring a 'Python' installation and converts 'Python' packages into standalone 'R' packages that run directly in 'R'. Parsing uses an included 'tree-sitter' grammar for 'Python' together with the 'treesitter' package, and produces an abstract syntax tree that mirrors the 'Python' 'ast' module.
 }
 \seealso{
 Useful links:

@@ -3,7 +3,8 @@
 This is a resubmission of `pyport` 0.1.0 addressing all reviewer feedback:
 
 1. **Working directory and environment restoration (`R/convert.R`)**:
-   * In `build_r_package()`, `on.exit(setwd(old_wd), add = TRUE, after = FALSE)` is registered immediately before `setwd(work_build)`, and `on.exit(...)` for `R_LIBS` is registered immediately before `Sys.setenv()`, guaranteeing restoration even on error and prior to temporary directory cleanup.
+   * In `build_r_package()`, `on.exit(setwd(old_wd), add = TRUE, after = FALSE)` is registered immediately before `setwd(work_build)`, guaranteeing restoration even on error and prior to temporary directory cleanup.
+   * `R_LIBS` for child `R CMD INSTALL` processes is passed directly via `system2(..., env = r_libs_env)` without modifying the parent R session's environment variables.
 2. **Documentation `\value` tags**:
    * All exported function `.Rd` files in `man/` include `\value` tags describing the returned object structure and meaning.
 3. **`pyrt` dependency availability on Windows**:
