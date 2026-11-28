@@ -602,17 +602,24 @@ build_r_package <- function(pkg_dir, dest_dir = NULL, binary = FALSE) {
     tmp_lib <- file.path(work_build, "lib")
     dir.create(tmp_lib, recursive = TRUE)
     # Include current .libPaths() in R_LIBS for the child R CMD INSTALL process
-    r_libs_env <- sprintf(
-      "R_LIBS=%s",
-      paste(c(tmp_lib, .libPaths()), collapse = .Platform$path.sep)
-    )
+    r_libs_val <- paste(c(tmp_lib, .libPaths()), collapse = .Platform$path.sep)
 
     inst_args <- if (.Platform$OS.type == "windows") {
       c("INSTALL", "--build", "--no-multiarch", paste0("--library=", shQuote(tmp_lib)), shQuote(built_tar))
     } else {
       c("CMD", "INSTALL", "--build", paste0("--library=", shQuote(tmp_lib)), shQuote(built_tar))
     }
-    bin_log <- system2(r_exe, inst_args, env = r_libs_env, stdout = TRUE, stderr = TRUE)
+    if (.Platform$OS.type == "windows") {
+      bat_file <- file.path(work_build, "install_bin.bat")
+      write_lf(c(
+        "@echo off",
+        sprintf("set \"R_LIBS=%s\"", r_libs_val),
+        paste(c(shQuote(r_exe), inst_args), collapse = " ")
+      ), bat_file)
+      bin_log <- system2("cmd", c("/c", shQuote(bat_file)), stdout = TRUE, stderr = TRUE)
+    } else {
+      bin_log <- system2(r_exe, inst_args, env = sprintf("R_LIBS=%s", r_libs_val), stdout = TRUE, stderr = TRUE)
+    }
     cand <- list.files(work_build, pattern = sprintf("^%s_%s.*\\.(zip|tgz|tar\\.gz)$", pkg_name, pkg_ver), full.names = TRUE)
     cand <- setdiff(cand, built_tar)
     if (length(cand) == 0L) {
