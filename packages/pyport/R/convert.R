@@ -580,7 +580,7 @@ build_r_package <- function(pkg_dir, dest_dir = NULL, binary = FALSE) {
   on.exit(unlink(work_build, recursive = TRUE), add = TRUE)
 
   old_wd <- getwd()
-  on.exit(setwd(old_wd), add = TRUE)
+  on.exit(setwd(old_wd), add = TRUE, after = FALSE)
   setwd(work_build)
 
   build_args <- if (.Platform$OS.type == "windows") {
@@ -603,10 +603,10 @@ build_r_package <- function(pkg_dir, dest_dir = NULL, binary = FALSE) {
     dir.create(tmp_lib, recursive = TRUE)
     # Include current .libPaths() in R_LIBS so pyrt/gmp are found during --build
     old_rlibs <- Sys.getenv("R_LIBS", unset = NA_character_)
-    Sys.setenv(R_LIBS = paste(c(tmp_lib, .libPaths()), collapse = .Platform$path.sep))
     on.exit({
       if (is.na(old_rlibs)) Sys.unsetenv("R_LIBS") else Sys.setenv(R_LIBS = old_rlibs)
-    }, add = TRUE)
+    }, add = TRUE, after = FALSE)
+    Sys.setenv(R_LIBS = paste(c(tmp_lib, .libPaths()), collapse = .Platform$path.sep))
 
     inst_args <- if (.Platform$OS.type == "windows") {
       c("INSTALL", "--build", "--no-multiarch", paste0("--library=", shQuote(tmp_lib)), shQuote(built_tar))
