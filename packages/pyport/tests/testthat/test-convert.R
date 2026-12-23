@@ -283,3 +283,50 @@ test_that("convert() says once per session that it runs the source", {
   expect_message(convert(src, local_dest()), "top-level code")
   expect_no_message(convert(src, local_dest()))
 })
+
+test_that("convert() stops when metadata and license text disagree", {
+  src <- tempfile("src")
+  dir.create(src)
+  writeLines("def f():\n    return 1", file.path(src, "mod.py"))
+  writeLines(c("[project]", 'name = "m"', 'license = "MIT"'), file.path(src, "pyproject.toml"))
+  writeLines(c("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"), file.path(src, "LICENSE"))
+  out <- tempfile("out")
+
+  expect_error(convert(src, out), "conflicting", class = "pyport_license_error")
+  expect_error(convert(src, out, license = "BSD-3-Clause"), class = "pyport_license_error")
+  suppressMessages(convert(src, out, license = "GPL-3.0-only"))
+  expect_match(readLines(file.path(out, "DESCRIPTION")), "^License: GPL-3$", all = FALSE)
+})
+
+test_that("a missing required license text leaves an earlier conversion intact", {
+  src <- tempfile("src")
+  dir.create(src)
+  writeLines("def f():\n    return 1", file.path(src, "mod.py"))
+  out <- tempfile("out")
+  suppressMessages(convert(src, out, license = "MIT"))
+  before <- list.files(out, recursive = TRUE)
+
+  expect_error(convert(src, out, license = "ISC"), "original text", class = "pyport_license_error")
+  expect_identical(list.files(out, recursive = TRUE), before)
+})
+
+test_that("metadata ignores same-named keys in tool tables and file references", {
+  src <- tempfile("src")
+  dir.create(src)
+  writeLines(c(
+    "[tool.other]", 'name = "wrong"', 'license = "GPL-3.0-only"', 'version = "9.9.9"',
+    "[project]", 'name = "right"', 'version = "1.2.3"', "keywords = [", '  "a"', "]",
+    'license = "MIT"'
+  ), file.path(src, "pyproject.toml"))
+  meta <- pyport:::read_python_metadata(src)
+  expect_identical(meta$name, "right")
+  expect_identical(meta$version, "1.2.3")
+  expect_identical(meta$license, "MIT")
+
+  unlink(file.path(src, "pyproject.toml"))
+  writeLines(c("[metadata]", "name = right", "license = file: LICENSE", "[mypy]", "name = wrong"),
+             file.path(src, "setup.cfg"))
+  meta <- pyport:::read_python_metadata(src)
+  expect_identical(meta$name, "right")
+  expect_length(meta$license, 0L)
+})

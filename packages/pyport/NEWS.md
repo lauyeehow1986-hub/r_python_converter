@@ -13,6 +13,10 @@
 * `convert()` now documents, and says once per session, that it runs the top-level code of the package it converts.
 * Compiled routines are registered with `R_forceSymbols()`, to address the `forceSymbols` NOTE in the CRAN checks.
 
+* `convert()` stops when the declared license and the license text disagree, such as `MIT` metadata next to a GPL text, unless `license` names one of the two.
+* `convert()` leaves an earlier conversion in `dest` untouched when a required license text is missing.
+* Package metadata is read only from the metadata tables of `pyproject.toml` and `setup.cfg`, not from same-named keys of other tools.
+
 # pyport 0.1.0
 
 * Initial CRAN release of `pyport`: converts Python packages (`.py`, source directories, `.tar.gz` sdists, `.whl` wheels) into standalone, native R packages (`.tar.gz` source tarballs and `.zip`/`.tgz` binaries) that run without Python or `reticulate`.

@@ -49,6 +49,15 @@ first_capture <- function(txt, pattern) {
   if (length(m) >= 2L) m[[2L]] else character()
 }
 
+# Lines of the named tables of a TOML or INI file, without the table headers.
+# Tool-specific tables also hold `name`, `version` and `license` keys.
+config_sections <- function(lines, sections) {
+  is_header <- grepl("^\\s*\\[", lines) & grepl("\\]\\s*(#.*)?$", lines) & !grepl("=", lines, fixed = TRUE)
+  headers <- gsub("^\\s*\\[|\\]\\s*(#.*)?$", "", lines[is_header])
+  current <- c("", trimws(headers))[cumsum(is_header) + 1L]
+  lines[!is_header & current %in% sections]
+}
+
 read_python_metadata <- function(src_dir, default_name = "pypkg") {
   meta <- list(
     name = default_name,
@@ -66,7 +75,8 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
 
   pyproject <- file.path(src_dir, "pyproject.toml")
   if (file.exists(pyproject)) {
-    txt <- paste(readLines(pyproject, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    lines <- readLines(pyproject, warn = FALSE, encoding = "UTF-8")
+    txt <- paste(config_sections(lines, c("", "project", "tool.poetry")), collapse = "\n")
     extract_toml <- function(key) {
       pat <- paste0("(?m)^\\s*", key, "\\s*=\\s*[\"']([^\"'\r\n]+)[\"']")
       m <- regmatches(txt, regexec(pat, txt, perl = TRUE))[[1L]]
@@ -86,7 +96,9 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
 
   setup_cfg <- file.path(src_dir, "setup.cfg")
   if (file.exists(setup_cfg)) {
-    lines <- readLines(setup_cfg, warn = FALSE, encoding = "UTF-8")
+    lines <- config_sections(readLines(setup_cfg, warn = FALSE, encoding = "UTF-8"), "metadata")
+    # `file:` and `attr:` point elsewhere, and an empty value starts a list.
+    lines <- lines[!grepl("=\\s*((file|attr)\\s*:.*)?$", lines)]
     for (ln in lines) {
       if (grepl("^\\s*name\\s*=", ln)) meta$name <- trimws(sub("^\\s*name\\s*=\\s*", "", ln))
       if (grepl("^\\s*version\\s*=", ln)) {
@@ -297,6 +309,10 @@ prepare_dest <- function(dest, source, overwrite) {
     }
     dest_path <- paste0(normalizePath(dest, winslash = "/"), "/")
     source_path <- paste0(normalizePath(source, winslash = "/"), "/")
+    if (.Platform$OS.type == "windows") {
+      dest_path <- tolower(dest_path)
+      source_path <- tolower(source_path)
+    }
     if (startsWith(source_path, dest_path)) {
       stop(sprintf("Destination '%s' contains `source`; choose another directory.", dest))
     }
@@ -377,7 +393,7 @@ inform_code_execution <- function() {
 #'   "def clamp(x, lo=0, hi=10):",
 #'   "    return max(lo, min(hi, x))"
 #' ), tmp_py)
-#' out_dir <- file.path(tempdir(), "clmapr")
+#' out_dir <- file.path(tempdir(), "clampr")
 #' convert(tmp_py, out_dir, pkg_name = "clampr", license = "MIT")
 convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = NULL) {
   if (!file.exists(source)) {
@@ -430,6 +446,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     stop(sprintf("No Python modules (`.py`) or native extensions found in '%s'.", source))
   }
 
+  require_license_text(lic_info, src_dir)
   prepare_dest(dest, source, overwrite)
   write_license_files(lic_info, src_dir, dest, meta$author)
   inform_code_execution()

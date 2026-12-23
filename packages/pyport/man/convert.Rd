@@ -62,6 +62,6 @@ writeLines(c(
   "def clamp(x, lo=0, hi=10):",
   "    return max(lo, min(hi, x))"
 ), tmp_py)
-out_dir <- file.path(tempdir(), "clmapr")
+out_dir <- file.path(tempdir(), "clampr")
 convert(tmp_py, out_dir, pkg_name = "clampr", license = "MIT")
 }

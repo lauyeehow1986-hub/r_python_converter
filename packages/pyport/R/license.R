@@ -241,6 +241,26 @@ read_text_file <- function(path) {
   iconv(txt, "UTF-8", "UTF-8", sub = "?")
 }
 
+# Metadata saying "MIT" next to a GPL license text leaves the terms unclear, so
+# the user has to say which of the stated licenses applies.
+check_license_conflict <- function(specs, from_texts, user_license) {
+  if (length(specs) == 0L || length(from_texts) == 0L) return(invisible())
+  text_families <- vapply(from_texts, `[[`, character(1), "family")
+  if (specs[[1L]]$family %in% text_families) return(invisible())
+
+  stated <- unique(vapply(c(specs, from_texts), `[[`, character(1), "spdx"))
+  if (!is.null(user_license) && check_python_license(user_license)$spdx %in% stated) {
+    return(invisible())
+  }
+  license_error(
+    sprintf(
+      "The source states conflicting licenses (%s). Confirm which applies and pass it as `license`.",
+      paste(sprintf("'%s'", stated), collapse = ", ")
+    ),
+    license = stated
+  )
+}
+
 # Decide the license of an upstream package from, in order, its declared
 # license, trove classifiers and license files. `user_license` is consulted only
 # when none of those is recognized.
@@ -259,10 +279,18 @@ resolve_python_license <- function(src_dir, declared, classifiers, user_license 
   from_texts <- lapply(texts, function(f) {
     classify_license_text(read_text_file(f), declared = length(specs) > 0L)
   })
-  specs <- c(specs, Filter(Negate(is.null), from_texts))
+  from_texts <- Filter(Negate(is.null), from_texts)
+  check_license_conflict(specs, from_texts, user_license)
+  specs <- c(specs, from_texts)
 
   if (length(specs) > 0L) {
     spec <- specs[[1L]]
+    if (!is.null(user_license)) {
+      # The user may pick between the licenses that upstream itself states.
+      chosen <- check_python_license(user_license)$spdx
+      stated <- Filter(function(s) identical(s$spdx, chosen), specs)
+      if (length(stated) > 0L) spec <- stated[[1L]]
+    }
     if (!spec$precise) {
       # e.g. "GPL" in the metadata, but the GPL-3 text in `LICENSE`.
       exact <- Filter(function(s) s$precise && s$family == spec$family, specs)
@@ -306,6 +334,19 @@ parse_copyright_notice <- function(txt) {
   list(year = m[[2L]], holder = holder)
 }
 
+# Checked before an earlier conversion in `dest` is replaced.
+require_license_text <- function(lic_info, src_dir) {
+  if (!identical(lic_info$cran_license, "file LICENSE")) return(invisible())
+  files <- find_license_files(src_dir)
+  if (all(grepl("^NOTICE", basename(files), ignore.case = TRUE))) {
+    license_error(
+      sprintf("The '%s' license requires its original text, but the source has no license file.",
+              lic_info$spdx),
+      license = lic_info$spdx
+    )
+  }
+}
+
 # Write `LICENSE` (when the CRAN license needs one) and keep verbatim copies of
 # all upstream license and notice files under `inst/upstream-license/`.
 write_license_files <- function(lic_info, src_dir, dest, author) {
@@ -313,13 +354,6 @@ write_license_files <- function(lic_info, src_dir, dest, author) {
   texts <- files[!grepl("^NOTICE", basename(files), ignore.case = TRUE)]
 
   if (identical(lic_info$cran_license, "file LICENSE")) {
-    if (length(texts) == 0L) {
-      license_error(
-        sprintf("The '%s' license requires its original text, but the source has no license file.",
-                lic_info$spdx),
-        license = lic_info$spdx
-      )
-    }
     write_lf(read_text_file(texts[[1L]]), file.path(dest, "LICENSE"))
   } else if (isTRUE(lic_info$needs_license_file)) {
     notice <- NULL
