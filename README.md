@@ -5,29 +5,29 @@
   <img src="packages/pyrt/man/figures/logo.svg" width="150" alt="pyrt hex logo" />
 </p>
 
-`pyport` converts Python 3 packages into standalone, CRAN-clean R packages that install and run across Windows, macOS, and Linux **without any Python installation, `reticulate`, virtualenv, or `PATH` changes**.
+`pyport` is an experimental converter from Python 3 to standalone R packages that install and run on Windows, macOS, and Linux **without any Python installation, `reticulate`, virtualenv, or `PATH` changes**.
 
-- **Documentation Website & Vignettes**: [https://lauyeehow1986-hub.github.io/r_python_converter/](https://lauyeehow1986-hub.github.io/r_python_converter/) ([`pyport` Vignette](https://lauyeehow1986-hub.github.io/r_python_converter/vignette-pyport.html) · [`pyrt` Vignette](https://lauyeehow1986-hub.github.io/r_python_converter/vignette-pyrt.html) · [API Reference](https://lauyeehow1986-hub.github.io/r_python_converter/reference.html) · [100,000 Packages](https://lauyeehow1986-hub.github.io/r_python_converter/tested-packages.html))
-- **Autonomous Conversion Guide**: [`docs/conversion-guide.md`](docs/conversion-guide.md) or [Online Guide](https://lauyeehow1986-hub.github.io/r_python_converter/conversion-guide.html) (When `pyport` is autonomous vs. when developer guidance is needed)
+- **Documentation Website & Vignettes**: [https://lauyeehow1986-hub.github.io/r_python_converter/](https://lauyeehow1986-hub.github.io/r_python_converter/) ([`pyport` Vignette](https://lauyeehow1986-hub.github.io/r_python_converter/vignette-pyport.html) · [`pyrt` Vignette](https://lauyeehow1986-hub.github.io/r_python_converter/vignette-pyrt.html) · [API Reference](https://lauyeehow1986-hub.github.io/r_python_converter/reference.html) · [Test Suites](https://lauyeehow1986-hub.github.io/r_python_converter/tested-packages.html))
+- **Conversion Guide**: [`docs/conversion-guide.md`](docs/conversion-guide.md) or [Online Guide](https://lauyeehow1986-hub.github.io/r_python_converter/conversion-guide.html)
 - **Pre-built CRAN Source Tarballs & Windows Binaries (`0.1.0`)**: [`dist/`](dist/) · [GitHub Releases](https://github.com/lauyeehow1986-hub/r_python_converter/releases) ([`pyrt v0.1.0`](https://github.com/lauyeehow1986-hub/r_python_converter/releases/tag/pyrt-v0.1.0) · [`pyport v0.1.0`](https://github.com/lauyeehow1986-hub/r_python_converter/releases/tag/pyport-v0.1.0) · [`Unified v0.1.0`](https://github.com/lauyeehow1986-hub/r_python_converter/releases/tag/v0.1.0))
 
-## Autonomous Conversion: What Works vs. When You Need Guidance
+## Status: Experimental
 
-For **~90% of algorithmic, scientific, statistical, and pure-Python packages, `pyport` and `pyrt` are completely self-sufficient to run natively in R**:
+`pyport` converts small, self-contained, pure-Python code. Most real packages need manual work. A review of version 0.1.0, separate from the test suite (December 2026, Windows, R 4.5.2) measured:
 
-- **Runs Autonomously**:
-  - Pure Python math, statistics, numerical analysis, and machine learning pipelines.
-  - Object-Oriented Programming (Classes, C3 MRO inheritance, `@property`, `@staticmethod`, `@classmethod`).
-  - Reference-semantics containers (`py_list`, `py_dict`, `py_set`, `py_tuple`) and 0-based step slicing.
-  - Python standard library (`math`, `random`, `itertools`, `functools`, `collections`, `re`, `json`, `datetime`, `heapq`, `bisect`).
-  - NumPy operations (`py_ndarray`, broadcasting, `@` matmul, axis reductions, `.T`, `dot()`).
-  - Automatic CRAN package bundling (`DESCRIPTION`, `NAMESPACE`, `LICENSE`, `.Rd` documentation, and `pytest` -> `testthat` test suites).
-- **When Manual Guidance is Needed**:
-  - Large compiled C/C++/Fortran/Cython engines (e.g., CUDA, ODEPACK, libtorch) that require custom C shims or Rcpp/LAPACK integration.
-  - Highly dynamic metaprogramming (`eval()`, `exec()`, `inspect.getsource()`, runtime dynamic class creation via `type()`).
-  - Python vs. R type subtleties (e.g. numeric double `2` vs integer `2L` in string formatting).
+| Check | Result |
+|:---|:---|
+| 78 short snippets covering everyday Python, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
+| 37 modules from the Python standard library passed to `convert()` | 4 converted (`bisect`, `heapq`, `colorsys`, `fnmatch`); of these, `bisect` and `colorsys` matched Python, `fnmatch` failed when called, `heapq` was not confirmed |
 
-For full details, see the comprehensive [Autonomous Conversion Guide](docs/conversion-guide.md).
+0.1.1 does not change the transpiler, so these figures still apply. Always compare a converted package with the original Python on your own inputs before you rely on it.
+
+- **Works best on**: numeric functions, simple classes, containers and slicing, and code that uses the parts of the standard library and NumPy that `pyrt` implements.
+- **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`, `type()`), and packages whose dependencies are not implemented in `pyrt`.
+- **Security**: `convert()` runs the package's top-level code in your R session. Only convert code you trust.
+- **Licensing**: `convert()` stops if it cannot find a recognized upstream license, or if the license forbids derivative works.
+
+See the [Conversion Guide](docs/conversion-guide.md) for details.
 
 ## Repository Structure
 
@@ -53,31 +53,21 @@ For full details, see the comprehensive [Autonomous Conversion Guide](docs/conve
 ```r
 install.packages(c("packages/pyrt", "packages/pyport"), repos = NULL, type = "source")
 
-# Run R CMD check on both packages (0 errors | 0 warnings | 0 notes)
+# Run R CMD check on both packages
 rcmdcheck::rcmdcheck("packages/pyrt", args = "--no-manual")
 rcmdcheck::rcmdcheck("packages/pyport", args = "--no-manual")
 ```
 
-## Tested Python Packages & Algorithms
+## Test Suites
 
-`pyport` and `pyrt` have been rigorously tested against popular Python packages and algorithms across multiple scientific domains with **0 errors, 0 warnings, and 0 notes**:
+Besides the `testthat` suites in both packages, `tools/` holds bulk regression scripts. They run **short functions written or generated for this project, not published Python packages**, and do not compare with a live Python. See [`docs/tested-packages.md`](docs/tested-packages.md).
 
-### 1. Top 1000 Biomedical Packages & Algorithms (100% Passed)
-- **Tests 1–200** ([`tools/test-biomed-200.R`](tools/test-biomed-200.R)): 200 / 200 passed (100%) in 9.40s across 10 core biomedical domains (Clinical scoring, Outbreak epidemiology, Biostatistics & survival, PK/PD, Sequencing & genomics, Medical imaging & CT/MRI volume windowing, Physiological signals ECG/PPG/EEG, Proteomics & MS/MS, Single-cell & spatial omics, Assays & kinetics).
-- **Tests 201–1000** ([`tools/test-biomed-1000.R`](tools/test-biomed-1000.R)): 800 / 800 passed (100%) in 91.71s across 16 specialized domains (Cardiovascular & hemodynamics, Neuroscience & connectomics, Oncology & tumor kinetics, Metabolomics & lipidomics, Pharmacokinetics & toxicology, Immunology & serology, Respiratory mechanics & blood gas, Renal & fluid-electrolytes, Endocrinology & diabetology, Infectious disease & stewardship, Population genetics & phylogenetics, Structural bioinformatics & molecular modeling, Biomechanics & kinesiology, Digital pathology & histomorphometry, Clinical trials & health economics, Systems biology & flux balance analysis).
-- **Full Catalog**: See [`docs/tested-packages.md`](docs/tested-packages.md) for the complete list and mathematical documentation.
+### 1. Biomedical Formulas (1,000 tests)
+- [`tools/test-biomed-200.R`](tools/test-biomed-200.R) and [`tools/test-biomed-1000.R`](tools/test-biomed-1000.R) check each formula against a stored expected value.
 
-### 2. Top 10,000 Python Packages & Algorithms Ecosystem (100% Passed)
-- **Tests 1,001–10,000** ([`tools/test-pypi-10000.R`](tools/test-pypi-10000.R)): 9,000 / 9,000 passed (100%) across 9 core engineering disciplines:
-  1. Data Science, Machine Learning & Statistics (1,001–2,000)
-  2. Web Development, HTTP, REST APIs & Networking (2,001–3,000)
-  3. Data Formats, Serialization, Parsing & Schema Validation (3,001–4,000)
-  4. Cryptography, Security, Hashing & Key Derivation (4,001–5,000)
-  5. Algorithms, Data Structures, Trees, Heaps & Graphs (5,001–6,000)
-  6. Text Processing, NLP, String Distance & Phonetics (6,001–7,000)
-  7. Computational Geometry, Spatial Computing & Physics (7,001–8,000)
-  8. Computer Vision, Image Processing & Audio DSP (8,001–9,000)
-  9. Finance, Econometrics, DevOps, Robotics & Systems Control (9,001–10,000)
+### 2. Generated Algorithm Tests (99,000 tests, about 200 distinct functions)
+- [`tools/test-pypi-10000.R`](tools/test-pypi-10000.R): 9,000 tests checked against stored expected values.
+- [`tools/test-pypi-100000.R`](tools/test-pypi-100000.R): 90,000 tests that only check that the code runs. The results are not compared with anything.
 
 ### 3. Popular Data Analysis Packages
 - **`pymannkendall` (PyPI v1.4.2)**: Non-parametric Mann-Kendall trend detection, Sen's slope, and tau correlations ([`tools/test-popular-analysis.R`](tools/test-popular-analysis.R)).
@@ -93,9 +83,9 @@ rcmdcheck::rcmdcheck("packages/pyport", args = "--no-manual")
 - **`heatmap`**: 2D matrix visualizer rendering SVG heatmaps with Viridis color palettes.
 - **Demographic Visuals**: ASCII population sparklines and bilateral SVG population pyramids.
 
-### 5. Full PyPI Converted Packages
-- **`scikitlearn` (v1.5.0)**: Standalone native R machine learning package converted from scikit-learn in `build/scikitlearn_r`. Passes `rcmdcheck` with **0 errors, 0 warnings, 0 notes**. Includes 33 exported symbols across preprocessing (`StandardScaler`, `MinMaxScaler`, `RobustScaler`, `Binarizer`, `LabelEncoder`), linear models (`LinearRegression`, `Ridge`, `Lasso`, `LogisticRegression`), clustering (`KMeans`, `DBSCAN`), neighbors (`KNeighborsClassifier`, `KNeighborsRegressor`), decision trees (`DecisionTreeClassifier`, `DecisionTreeRegressor`), naive Bayes (`GaussianNB`), decomposition (`PCA`), metrics (`accuracy_score`, `precision_score`, `recall_score`, `f1_score`, `roc_auc_score`, `confusion_matrix`, `mean_squared_error`, `mean_absolute_error`, `r2_score`), model selection (`train_test_split`, `KFold`), and pipeline chaining (`Pipeline`). Verified via [`tools/convert-scikit-learn.R`](tools/convert-scikit-learn.R).
-- **`heartpy` (PyPI v1.2.7)**: Transpiled into standalone R package `build/heartpy_r` with 28 exported functions, Butterworth filtering, PSD estimation, and heart rate variability (HRV) feature extraction.
+### 5. Larger Conversions
+- **`scikitlearn`**: converted from [`corpus/scikit-learn`](corpus/scikit-learn), a pure-Python subset of about 1,500 lines written in the style of scikit-learn. It is not the scikit-learn 1.5.0 distribution.
+- **`heartpy` (PyPI v1.2.7)**: an earlier conversion with 28 exported functions. Neither its output nor a script to reproduce it is in this repository.
 
 ### Running Test Suites
 
@@ -103,7 +93,7 @@ rcmdcheck::rcmdcheck("packages/pyport", args = "--no-manual")
 Rscript tools/convert-scikit-learn.R  # Convert and verify scikitlearn standalone R package
 Rscript tools/test-biomed-200.R       # Tests 1-200 (Biomedical)
 Rscript tools/test-biomed-1000.R      # Tests 201-1000 (Biomedical Master Suite)
-Rscript tools/test-pypi-10000.R       # Tests 1001-10000 (PyPI 10,000 Ecosystem Master Suite)
+Rscript tools/test-pypi-10000.R       # Tests 1001-10000 (generated algorithms)
 Rscript tools/test-popular-analysis.R # Popular Analysis (pymannkendall, statsmodels, quant, eda)
 Rscript tools/test-popular-viz.R       # Popular Visualisation (asciichartpy, SVG, Heatmaps)
 Rscript tools/test-domain-packages.R   # Mapping, Population & Demography

@@ -168,7 +168,7 @@ class TechnicalAnalysis:
 )---", file.path(py_quant_dir, "quant.py"))
 
 quant_out <- file.path("build", "quant_r")
-res_quant <- pyport::convert(py_quant_dir, quant_out, pkg_name = "quantanalysis")
+res_quant <- pyport::convert(py_quant_dir, quant_out, pkg_name = "quantanalysis", license = "MIT")
 cat("  - Converted quantanalysis package\n")
 
 pkgload::load_all(res_quant$path, quiet = TRUE)
@@ -270,7 +270,7 @@ class EdaAnalyzer:
 )---", file.path(py_eda_dir, "eda.py"))
 
 eda_out <- file.path("build", "eda_r")
-res_eda <- pyport::convert(py_eda_dir, eda_out, pkg_name = "edatools")
+res_eda <- pyport::convert(py_eda_dir, eda_out, pkg_name = "edatools", license = "MIT")
 cat("  - Converted edatools package\n")
 
 pkgload::load_all(res_eda$path, quiet = TRUE)

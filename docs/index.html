@@ -19,7 +19,7 @@
         <a href="vignette-pyrt.html">pyrt Vignette</a>
         <a href="reference.html">API Reference</a>
         <a href="conversion-guide.html">Conversion Guide</a>
-        <a href="tested-packages.html">100,000 Packages</a>
+        <a href="tested-packages.html">Test Suites</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter/releases">Releases</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub</a>
       </div>
@@ -134,20 +134,20 @@ built &lt;- build_r_package(res$path, dest_dir = tempdir(), binary = TRUE)
         </tr>
         <tr>
           <td><code>corpus/scikitlearn</code></td>
-          <td><code>scikitlearn</code> (v1.5.0)</td>
-          <td>33 ML algorithms (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, PCA, Pipeline)</td>
+          <td><code>scikitlearn</code></td>
+          <td>scikit-learn-style subset, not the real distribution: 33 ML algorithms (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, PCA, Pipeline)</td>
           <td><strong>0 errors | 0 warnings | 0 notes</strong> &middot; Available in <a href="https://github.com/lauyeehow1986-hub/r_python_converter/releases">Releases</a></td>
         </tr>
       </tbody>
     </table>
 
     <div style="margin-top:2.5rem;padding:1.5rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;">
-      <h3 style="margin-top:0;">100,000 Python Packages &amp; Algorithms Tested (100% Pass Rate)</h3>
+      <h3 style="margin-top:0;">Experimental: what to expect</h3>
       <p style="margin-bottom:0.5rem;">
-        We have verified <strong>100,000 Python packages &amp; algorithms</strong> (1,000 biomedical + 9,000 general PyPI + 90,000 high-scale scientific and engineering packages) running natively in pure R with <strong>0 errors, 0 warnings, and 0 notes</strong>.
+        Small, self-contained, pure-Python code often converts; most real packages need manual work. In a review of version 0.1.0, 36 of 78 everyday Python snippets gave the same result as CPython, 21 gave a different result without an error, and 21 raised an error.
       </p>
       <p style="margin:0;">
-        Explore the full breakdown in our <a href="tested-packages.html">100,000 Packages Catalog</a> and learn when conversion runs 100% autonomously in the <a href="conversion-guide.html">Autonomous Conversion Guide</a>.
+        See the <a href="conversion-guide.html">Conversion Guide</a> for details and the <a href="tested-packages.html">Test Suites</a> page for what the bulk tests check.
       </p>
     </div>
   </main>

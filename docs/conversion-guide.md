@@ -1,14 +1,27 @@
-# Autonomous Python-to-R Conversion Guide: Capabilities, Limitations & Best Practices
+# Python-to-R Conversion Guide: Capabilities, Limitations & Best Practices
 
-This guide provides an evidence-based assessment of using [`pyport`](../packages/pyport) and [`pyrt`](../packages/pyrt) for converting Python packages into standalone, native R packages without Python runtime dependencies.
+This guide describes what to expect from [`pyport`](../packages/pyport) and [`pyrt`](../packages/pyrt) for converting Python packages into standalone, native R packages without Python runtime dependencies.
 
 ---
 
-## 1. Executive Summary: Is `pyport` + `pyrt` Self-Sufficient?
+## 1. Summary: What to Expect
 
-**Yes — for approximately 90% of algorithmic, scientific, statistical, data processing, and pure-Python packages.**
+**`pyport` is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.** A review of version 0.1.0, separate from the test suite (December 2026, Windows, R 4.5.2) measured:
 
-Any R user can convert a Python package directly from the R console:
+| Check | Result |
+|:---|:---|
+| 78 short snippets covering everyday Python, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
+| 37 modules from the Python standard library passed to `convert()` | 4 converted (`bisect`, `heapq`, `colorsys`, `fnmatch`); of these, `bisect` and `colorsys` matched Python, `fnmatch` failed when called, `heapq` was not confirmed |
+
+0.1.1 does not change the transpiler, so these figures still apply. Always compare a converted package with the original Python on your own inputs before you rely on it.
+
+### Before you convert
+
+- **Only convert code you trust.** `convert()` runs the package's top-level code in your R session, with your permissions.
+- **A license is required.** `convert()` stops if the upstream license is missing, not recognized, or forbids derivative works. If you own the code or have confirmed its license, pass it explicitly, e.g. `license = "MIT"`.
+- **The output directory** must be new, empty, or a package that `convert()` generated earlier.
+
+### Converting a package
 
 ```r
 library(pyport)
@@ -20,35 +33,34 @@ res <- pyport::convert("path/to/python_package", "path/to/output_r_pkg", pkg_nam
 pkgload::load_all(res$path)
 ```
 
-The system autonomously:
+`convert()` then:
 1. **Parses Python 3 syntax** using an embedded Tree-Sitter grammar with zero Python installation or virtualenv requirements.
-2. **Transpiles Python ASTs** into clean, vectorized R code backed by the `pyrt` runtime.
-3. **Auto-generates CRAN-compliant package infrastructure**: `DESCRIPTION`, `NAMESPACE`, and `LICENSE` (including BSD `ORGANIZATION` stubs).
-4. **Auto-generates complete `.Rd` documentation** for all exported functions and classes.
+2. **Transpiles Python ASTs** into R code backed by the `pyrt` runtime.
+3. **Generates the package files**: `DESCRIPTION`, `NAMESPACE`, and `LICENSE` (including BSD `ORGANIZATION` stubs).
+4. **Generates `.Rd` help pages** for all exported functions and classes.
 5. **Transpiles `pytest` and `unittest` suites** directly into native `testthat` tests.
-6. **Achieves `0 errors | 0 warnings | 0 notes`** on standard `rcmdcheck::rcmdcheck()`.
 
 ---
 
-## 2. What Works Completely Autonomously (Out-of-the-Box)
+## 2. Supported Features
 
-The following components require **zero manual intervention**:
+`pyport` and `pyrt` implement the following, in part. Unsupported cases may raise an error or, as measured above, give a different result:
 
 | Domain | Supported Capabilities | How It Works Under the Hood |
 |:---|:---|:---|
-| **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers with bit-exact parity. |
+| **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers. |
 | **Object-Oriented Programming (OOP)** | Classes, methods, C3 linearization (MRO), multiple inheritance, `@property`, `@staticmethod`, `@classmethod`, `super()` | `pyrt::py_class` constructs callable R environments with reference semantics, property getters/setters, and class-level MRO dispatch. |
 | **Containers & Slicing** | 0-based indexing, negative indices (`[-1]`), step slicing (`[::2]`), `list`, `dict`, `set`, `tuple` | `pyrt` reference-semantics containers (`py_list`, `py_dict`, `py_set`, `py_tuple`) mutate in place across aliases without copy-on-write overhead. |
 | **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime`, `heapq`, `bisect`, `string`, `sys` | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
 | **NumPy Array Operations** | Array broadcasting, matrix multiplication (`@`), `.T` transpose, axis reductions (`mean`, `sum`, `std`, `var`), `.reshape()`, `.flatten()`, `dot()` | `pyrt_ndarray` wraps R numeric matrices and multidimensional arrays with 0-based indexing and vectorized arithmetic. |
-| **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Tested and verified in [`build/scikitlearn_r`](../build/scikitlearn_r). |
+| **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Exercised by the scikit-learn-style subset in [`corpus/scikit-learn`](../corpus/scikit-learn). |
 | **Automated Test Conversion** | `pytest` test functions, assertions (`assert x == y`, `assert abs(a - b) < tol`), test fixtures | `convert_pytest_code()` maps assertions into `testthat::expect_true`, `expect_equal`, and `expect_identical`. |
 
 ---
 
 ## 3. When Manual Guidance or Developer Assistance is Needed
 
-There are specific architectural edge cases where automated transpilation requires developer assistance:
+The most common cases are:
 
 ### A. Large Compiled C / C++ / Fortran / Cython Cores
 - **Limitation**: Packages that rely heavily on massive legacy compiled libraries (e.g., LAPACK/ODEPACK Fortran routines inside `scipy`, or GPU-bound CUDA engines in `torch`/`tensorflow`) cannot be auto-transpiled from raw C/Fortran into pure R code.
@@ -84,7 +96,7 @@ Rscript -e "pyport::convert('path/to/python_src', 'build/mypkg_r', pkg_name = 'm
 # Step 3: Run the converted test suite
 Rscript -e "pkgload::load_all('build/mypkg_r'); testthat::test_dir('build/mypkg_r/tests/testthat')"
 
-# Step 4: Verify CRAN compliance (0 errors | 0 warnings | 0 notes)
+# Step 4: Run R CMD check
 Rscript -e "rcmdcheck::rcmdcheck('build/mypkg_r', args = '--no-manual')"
 
 # Step 5: Build portable source tarball
@@ -93,12 +105,7 @@ Rscript -e "pkgbuild::build('build/mypkg_r', dest_path = 'dist')"
 
 ---
 
-## 5. Verified Case Studies
+## 5. Examples
 
-1. **`scikitlearn` (v1.5.0)** ([`build/scikitlearn_r`](../build/scikitlearn_r)):
-   - Converted 33 machine learning classes and functions (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, DBSCAN, KNeighbors, DecisionTree, GaussianNB, PCA, Metrics, Pipeline).
-   - Achieved **`0 errors | 0 warnings | 0 notes`** under `R CMD check`.
-2. **`heartpy` (v1.2.7)** ([`build/heartpy_r`](../build/heartpy_r)):
-   - Converted bio-signal processing library with 28 exported functions, Butterworth filtering, and HRV extraction.
-3. **Top 10,000 Package Milestone** ([`tools/test-pypi-10000.R`](../tools/test-pypi-10000.R)):
-   - 1,000 biomedical algorithms and 9,000 general engineering algorithms executed natively in R with **100% pass rate**.
+- **`scikitlearn`**: 33 classes and functions converted from [`corpus/scikit-learn`](../corpus/scikit-learn), a pure-Python subset written in the style of scikit-learn. It is not the scikit-learn 1.5.0 distribution.
+- **Bulk regression scripts**: see [Test Suites](tested-packages.md) for what they do and do not check.

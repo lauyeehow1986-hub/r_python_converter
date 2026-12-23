@@ -4,6 +4,12 @@ Update this file whenever a decision, discovery, or status change happens. Newes
 within each section.
 
 ## Status
+- **2026-12-24** — **0.1.1 prepared (not yet submitted to CRAN).** After a critical review of 0.1.0:
+  - `convert()` refuses missing/unrecognized licenses (new `license =` argument for owned or confirmed code; it never overrides upstream), keeps exact GPL-family versions, and copies upstream license files to `inst/upstream-license/`.
+  - `convert()` only replaces a `dest` it generated (first line of `NAMESPACE` is the marker) and says once per session that it executes the source.
+  - `R_forceSymbols()` in both packages, so `.Call()` must use registered symbol objects, never strings.
+  - README/docs claims of "~90% self-sufficient" and "100,000 packages, 100% passed" were removed. Tests 1,001–100,000 are ~200 generated functions; the last 90,000 do not check results. Measured on 0.1.0: 36/78 snippets match CPython, 21 silently differ, 21 error; 4/37 stdlib modules convert.
+  - Known gaps for later versions: argument binding, `try/finally` in generators, per-module namespaces, missing built-ins, performance.
 - **2026-10-17** — **Documentation website (`docs/site/`), SVG hex sticker logos (`man/figures/logo.svg`), GitHub Pages workflow (`.github/workflows/pages.yaml`), and CRAN `0.1.0` source tarballs & Windows binaries (`dist/` + `tools/submit-cran.R`) created and pushed.**
 - **2026-10-17** — **Completed all 5 post-Phase-8 deliverables in sequence (`pyrt` 0.1.0 & `pyport` 0.1.0, `0 errors | 0 warnings | 0 notes`):**
   1. **Binary & PyPI Batch Builder (`pyport::build_r_package()`, `tools/convert-pypi.R`)**: Builds `.tar.gz` source tarballs and `.zip`/`.tgz` binary R packages via `R CMD INSTALL --build` and benchmarks corpus conversion.

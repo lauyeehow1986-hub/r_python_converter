@@ -49,7 +49,11 @@ res$as_r_list()
 ## Generating a Standalone R Package with `pyport::convert()`
 
 Given a Python package directory, `.tar.gz` sdist, `.whl` wheel, or single
-`.py` file, call `convert()` to emit a complete, `R CMD check`-clean R package:
+`.py` file, call `convert()` to emit a complete R package.
+
+`convert()` runs the package's top-level code in your R session, so only convert
+code you trust. It also stops if it finds no recognized upstream license. The
+file below has none, so we state the license of our own code explicitly:
 
 ```{r}
 py_file <- tempfile(fileext = ".py")
@@ -62,7 +66,7 @@ writeLines(c(
 ), py_file)
 
 pkg_dir <- file.path(tempdir(), "movingavg")
-info <- convert(py_file, pkg_dir, pkg_name = "movingavg")
+info <- convert(py_file, pkg_dir, pkg_name = "movingavg", license = "MIT")
 info$exports
 unlink(c(py_file, pkg_dir), recursive = TRUE)
 ```

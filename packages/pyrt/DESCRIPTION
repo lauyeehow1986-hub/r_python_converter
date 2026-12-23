@@ -1,6 +1,6 @@
 Package: pyrt
 Title: Runtime Support for Converted 'Python' Packages
-Version: 0.1.0
+Version: 0.1.1
 Authors@R: c(
     person("Yee How", "Lau", role = c("aut", "cre", "cph"),
            email = "lauyeehow1986@gmail.com")

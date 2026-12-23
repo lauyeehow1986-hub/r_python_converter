@@ -21,6 +21,10 @@ Convenience function that transpiles Python 3 source code via
 \code{envir}, returning \code{envir} so defined functions, classes, and variables can
 be accessed directly with \code{$} (\code{mod$func(...)}, \code{mod$MyClass(...)}).
 }
+\details{
+The code runs in your R session with your permissions, so only evaluate
+Python source you trust.
+}
 \examples{
 mod <- eval_python("
 def greet(name='world'):

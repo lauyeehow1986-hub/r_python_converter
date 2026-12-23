@@ -1,3 +1,18 @@
+# pyport 0.1.1
+
+## Breaking changes
+
+* `convert()` and `check_python_license()` now stop with a `pyport_license_error` when a license is missing or not recognized. Previously both cases were treated as MIT. `convert()` gains a `license` argument for sources that you own or whose license you have confirmed; it cannot override a license that the source declares.
+* `convert()` no longer deletes a non-empty `dest` directory that it did not generate, or one that contains `source`. When it replaces an earlier conversion, it keeps files it does not generate, such as `.git`.
+
+## Fixes
+
+* License versions are no longer widened: `GPL-2.0-only` maps to `GPL-2` instead of `GPL (>= 2)`, and likewise for `LGPL`, `AGPL` and `Apache-2.0`.
+* Licenses are also read from trove classifiers, `License-Expression`, wheel `METADATA`, `setup.py`, `SPDX-License-Identifier` comments in single files, and upstream license files. Source-available licenses such as SSPL and BUSL are refused.
+* Generated packages keep the upstream copyright year and holder where these can be read, and include the upstream license and notice files in `inst/upstream-license/`.
+* `convert()` now documents, and says once per session, that it runs the top-level code of the package it converts.
+* Compiled routines are registered with `R_forceSymbols()`, to address the `forceSymbols` NOTE in the CRAN checks.
+
 # pyport 0.1.0
 
 * Initial CRAN release of `pyport`: converts Python packages (`.py`, source directories, `.tar.gz` sdists, `.whl` wheels) into standalone, native R packages (`.tar.gz` source tarballs and `.zip`/`.tgz` binaries) that run without Python or `reticulate`.

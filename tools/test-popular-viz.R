@@ -122,7 +122,7 @@ class BarChart:
 )---", file.path(py_svg_dir, "barchart.py"))
 
 svg_out <- file.path("build", "svgchart_r")
-res_svg <- pyport::convert(py_svg_dir, svg_out, pkg_name = "svgchart")
+res_svg <- pyport::convert(py_svg_dir, svg_out, pkg_name = "svgchart", license = "MIT")
 cat("  - Converted Python SVG bar chart package (pkg: svgchart)\n")
 
 pkgload::load_all(res_svg$path, quiet = TRUE)
@@ -215,7 +215,7 @@ class HeatmapPlotter:
 )---", file.path(py_heat_dir, "heatmap.py"))
 
 heat_out <- file.path("build", "heatmap_r")
-res_heat <- pyport::convert(py_heat_dir, heat_out, pkg_name = "heatmap")
+res_heat <- pyport::convert(py_heat_dir, heat_out, pkg_name = "heatmap", license = "MIT")
 cat("  - Converted Python Heatmap visualizer (pkg: heatmap)\n")
 
 pkgload::load_all(res_heat$path, quiet = TRUE)

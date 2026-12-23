@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Autonomous Python-to-R Conversion Guide — pyport &amp; pyrt</title>
+  <title>Python-to-R Conversion Guide — pyport &amp; pyrt</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
@@ -19,7 +19,7 @@
         <a href="vignette-pyrt.html">pyrt Vignette</a>
         <a href="reference.html">API Reference</a>
         <a class="active" href="conversion-guide.html">Conversion Guide</a>
-        <a href="tested-packages.html">100,000 Packages</a>
+        <a href="tested-packages.html">Test Suites</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter/releases">Releases</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub</a>
       </div>
@@ -30,16 +30,29 @@
     <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;">
       <img src="assets/logo-pyport.svg" alt="hex logo" style="width:96px;height:auto;"/>
       <div>
-        <h1 style="margin:0;">Autonomous Python-to-R Conversion Guide</h1>
-        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">Capabilities, Limitations &amp; Evidence-Based Best Practices</p>
+        <h1 style="margin:0;">Python-to-R Conversion Guide</h1>
+        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">Capabilities, Limitations &amp; Best Practices</p>
       </div>
     </div>
 
     <section>
-      <h2>1. Executive Summary: Is pyport + pyrt Self-Sufficient?</h2>
-      <p>
-        <strong>Yes — for approximately 90% of algorithmic, scientific, statistical, data processing, and pure-Python packages.</strong>
-      </p>
+      <h2>1. Summary: What to Expect</h2>
+      <p><strong>pyport is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.</strong> A review of version 0.1.0, separate from the test suite (December 2026, Windows, R 4.5.2) measured:</p>
+      <table>
+        <thead><tr><th>Check</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>78 short snippets covering everyday Python, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
+          <tr><td>37 modules from the Python standard library passed to <code>convert()</code></td><td>4 converted (<code>bisect</code>, <code>heapq</code>, <code>colorsys</code>, <code>fnmatch</code>); of these, <code>bisect</code> and <code>colorsys</code> matched Python, <code>fnmatch</code> failed when called, <code>heapq</code> was not confirmed</td></tr>
+        </tbody>
+      </table>
+      <p>0.1.1 does not change the transpiler, so these figures still apply. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <h3>Before you convert</h3>
+      <ul>
+        <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>
+        <li><strong>A license is required.</strong> <code>convert()</code> stops if the upstream license is missing, not recognized, or forbids derivative works. If you own the code or have confirmed its license, pass it explicitly, e.g. <code>license = "MIT"</code>.</li>
+        <li><strong>The output directory</strong> must be new, empty, or a package that <code>convert()</code> generated earlier.</li>
+      </ul>
+      <h3>Converting a package</h3>
       <p>Any R user can convert a Python package directly from the native R console with zero Python runtime dependencies:</p>
       <pre><code>library(pyport)
 library(pyrt)
@@ -49,20 +62,19 @@ res &lt;- pyport::convert("path/to/python_package", "path/to/output_r_pkg", pkg_
 
 # Load and use immediately in pure R
 pkgload::load_all(res$path)</code></pre>
-      <p>The system autonomously:</p>
+      <p><code>convert()</code> then:</p>
       <ol>
         <li><strong>Parses Python 3 syntax</strong> using an embedded Tree-Sitter grammar with zero Python installation or virtualenv requirements.</li>
-        <li><strong>Transpiles Python ASTs</strong> into clean, vectorized R code backed by the <code>pyrt</code> runtime.</li>
-        <li><strong>Auto-generates CRAN-compliant package infrastructure</strong>: <code>DESCRIPTION</code>, <code>NAMESPACE</code>, and <code>LICENSE</code> (including BSD <code>ORGANIZATION</code> stubs).</li>
-        <li><strong>Auto-generates complete <code>.Rd</code> documentation</strong> for all exported functions and classes.</li>
+        <li><strong>Transpiles Python ASTs</strong> into R code backed by the <code>pyrt</code> runtime.</li>
+        <li><strong>Generates the package files</strong>: <code>DESCRIPTION</code>, <code>NAMESPACE</code>, and <code>LICENSE</code> (including BSD <code>ORGANIZATION</code> stubs).</li>
+        <li><strong>Generates <code>.Rd</code> help pages</strong> for all exported functions and classes.</li>
         <li><strong>Transpiles <code>pytest</code> and <code>unittest</code> suites</strong> directly into native <code>testthat</code> tests.</li>
-        <li><strong>Achieves <code>0 errors | 0 warnings | 0 notes</code></strong> on standard <code>rcmdcheck::rcmdcheck()</code>.</li>
       </ol>
     </section>
 
     <section>
-      <h2>2. What Works Completely Autonomously (Out-of-the-Box)</h2>
-      <p>The following components require <strong>zero manual intervention</strong>:</p>
+      <h2>2. Supported Features</h2>
+      <p><code>pyport</code> and <code>pyrt</code> implement the following, in part. Unsupported cases may raise an error or, as measured above, give a different result:</p>
       <table>
         <thead>
           <tr>
@@ -75,7 +87,7 @@ pkgload::load_all(res$path)</code></pre>
           <tr>
             <td><strong>Mathematical &amp; Statistical Algorithms</strong></td>
             <td>Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression</td>
-            <td>Pure-Python mathematical operations map directly to R primitives and <code>pyrt</code> numerical helpers with bit-exact parity.</td>
+            <td>Pure-Python mathematical operations map directly to R primitives and <code>pyrt</code> numerical helpers.</td>
           </tr>
           <tr>
             <td><strong>Object-Oriented Programming (OOP)</strong></td>
@@ -100,7 +112,7 @@ pkgload::load_all(res$path)</code></pre>
           <tr>
             <td><strong>Scikit-Learn Architecture</strong></td>
             <td>Estimator mixins (<code>BaseEstimator</code>, <code>ClassifierMixin</code>, <code>RegressorMixin</code>), <code>fit</code>, <code>predict</code>, <code>transform</code>, <code>fit_transform</code>, pipelines</td>
-            <td>Verified and released in the standalone <code>scikitlearn</code> R package.</td>
+            <td>Exercised by the scikit-learn-style subset in <code>corpus/scikit-learn</code>.</td>
           </tr>
           <tr>
             <td><strong>Automated Test Conversion</strong></td>
@@ -113,7 +125,7 @@ pkgload::load_all(res$path)</code></pre>
 
     <section>
       <h2>3. When Manual Guidance or Developer Assistance is Needed</h2>
-      <p>There are specific architectural edge cases where automated transpilation benefits from developer oversight:</p>
+      <p>The most common cases are:</p>
       
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>A. Large Compiled C / C++ / Fortran / Cython Cores</h3>
@@ -150,7 +162,7 @@ Rscript -e "pyport::convert('path/to/python_src', 'build/mypkg_r', pkg_name = 'm
 # Step 3: Run the converted test suite
 Rscript -e "pkgload::load_all('build/mypkg_r'); testthat::test_dir('build/mypkg_r/tests/testthat')"
 
-# Step 4: Verify CRAN compliance (0 errors | 0 warnings | 0 notes)
+# Step 4: Run R CMD check
 Rscript -e "rcmdcheck::rcmdcheck('build/mypkg_r', args = '--no-manual')"
 
 # Step 5: Build portable source tarball and Windows/macOS binary
@@ -158,12 +170,12 @@ Rscript -e "pkgbuild::build('build/mypkg_r', dest_path = 'dist')"</code></pre>
     </section>
 
     <section>
-      <h2>5. Verified Case Studies</h2>
+      <h2>5. Example</h2>
       <div class="card">
-        <h3><code>scikitlearn</code> (v1.5.0) — Standalone R Package</h3>
+        <h3><code>scikitlearn</code></h3>
         <ul>
+          <li>Source: a pure-Python subset written in the style of scikit-learn, not the scikit-learn 1.5.0 distribution.</li>
           <li>Converted 33 machine learning classes and functions (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, DBSCAN, KNeighbors, DecisionTree, GaussianNB, PCA, Metrics, Pipeline).</li>
-          <li>Achieved <strong><code>0 errors | 0 warnings | 0 notes</code></strong> under <code>R CMD check</code>.</li>
           <li>Available as a standalone release asset alongside <code>pyport</code> and <code>pyrt</code>.</li>
         </ul>
       </div>

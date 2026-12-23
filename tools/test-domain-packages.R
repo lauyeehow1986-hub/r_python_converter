@@ -103,7 +103,7 @@ class GeoProjector:
 )---", file.path(py_geomap_dir, "geomap.py"))
 
 geomap_r <- file.path(work_dir, "geomapping_r")
-res_geomap <- pyport::convert(py_geomap_dir, geomap_r, pkg_name = "geomapping")
+res_geomap <- pyport::convert(py_geomap_dir, geomap_r, pkg_name = "geomapping", license = "MIT")
 pkgload::load_all(res_geomap$path, quiet = TRUE)
 
 proj <- GeoProjector$new()
@@ -196,7 +196,7 @@ class DemographicModel:
 )---", file.path(py_pop_dir, "popmodel.py"))
 
 pop_r <- file.path(work_dir, "popmodel_r")
-res_pop <- pyport::convert(py_pop_dir, pop_r, pkg_name = "popmodel")
+res_pop <- pyport::convert(py_pop_dir, pop_r, pkg_name = "popmodel", license = "MIT")
 pkgload::load_all(res_pop$path, quiet = TRUE)
 
 pop_model <- DemographicModel$new(initial_pop = 10000, carrying_capacity = 50000, growth_rate = 0.05)
@@ -286,7 +286,7 @@ class SvgVisualizer:
 )---", file.path(py_viz_dir, "visualizer.py"))
 
 viz_r <- file.path(work_dir, "pyviz_r")
-res_viz <- pyport::convert(py_viz_dir, viz_r, pkg_name = "pyviz")
+res_viz <- pyport::convert(py_viz_dir, viz_r, pkg_name = "pyviz", license = "MIT")
 pkgload::load_all(res_viz$path, quiet = TRUE)
 
 viz <- SvgVisualizer$new()

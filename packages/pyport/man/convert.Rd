@@ -4,7 +4,7 @@
 \alias{convert}
 \title{Convert a Python package or module into a standalone R package}
 \usage{
-convert(source, dest, pkg_name = NULL, overwrite = TRUE)
+convert(source, dest, pkg_name = NULL, overwrite = TRUE, license = NULL)
 }
 \arguments{
 \item{source}{Path to a Python package directory, \code{.tar.gz} / \code{.whl} archive,
@@ -15,8 +15,16 @@ or single \code{.py} file.}
 \item{pkg_name}{Optional explicit R package name (defaults to sanitized
 Python package/module name).}
 
-\item{overwrite}{Logical; if \code{TRUE} (the default), overwrites \code{dest} if it
-already exists.}
+\item{overwrite}{Logical; if \code{TRUE} (the default), replaces a package that
+\code{convert()} generated earlier in \code{dest}. Its \code{R}, \code{man}, \code{src} and \code{tests}
+directories are replaced, including your edits there; other files, such as
+\code{.git}, are kept. A non-empty directory that \code{pyport} did not generate is
+never overwritten.}
+
+\item{license}{Optional license identifier (e.g. \code{"MIT"}), used only when no
+recognized license is found in \code{source}. By supplying it you confirm that
+you have permission to convert the code. It cannot override a license that
+the source declares.}
 }
 \value{
 Invisibly returns a list summarizing the generated R package
@@ -27,8 +35,27 @@ Parses a Python package directory (or \code{.tar.gz} sdist, \code{.whl} wheel, o
 single \code{.py} file), audits its license via \code{\link[=check_python_license]{check_python_license()}},
 transpiles all Python modules into R code backed by \code{pyrt}, translates
 discovered \code{pytest}/\code{unittest} tests into \code{testthat} tests, and writes a
-complete, CRAN-ready R package to \code{dest}.
+complete R package to \code{dest}.
 }
+\section{Security}{
+
+\code{convert()} evaluates the transpiled code of every module in your R session,
+with your permissions, to find the exported objects. Top-level statements in
+the Python source therefore run during conversion, as they would on
+\code{import}. Only convert code you trust, or convert it in a disposable
+environment such as a container. A message says so once per session.
+}
+
+\section{Licensing}{
+
+The license is read from the package metadata (\code{pyproject.toml},
+\code{setup.cfg}, \code{setup.py}, \code{PKG-INFO} or wheel \code{METADATA}), trove classifiers,
+an \code{SPDX-License-Identifier} comment in a single \code{.py} file, and upstream
+license files. Conversion stops with a \code{pyport_license_error} if the license
+forbids derivative works, is missing, or is not recognized. Upstream license
+and notice files are copied to \verb{inst/upstream-license/}.
+}
+
 \examples{
 tmp_py <- tempfile(fileext = ".py")
 writeLines(c(
@@ -36,5 +63,5 @@ writeLines(c(
   "    return max(lo, min(hi, x))"
 ), tmp_py)
 out_dir <- file.path(tempdir(), "clmapr")
-convert(tmp_py, out_dir, pkg_name = "clampr")
+convert(tmp_py, out_dir, pkg_name = "clampr", license = "MIT")
 }

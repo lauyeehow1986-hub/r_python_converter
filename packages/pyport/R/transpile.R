@@ -1527,6 +1527,9 @@ transpile_python <- function(source, module_name = NULL) {
 #' `envir`, returning `envir` so defined functions, classes, and variables can
 #' be accessed directly with `$` (`mod$func(...)`, `mod$MyClass(...)`).
 #'
+#' The code runs in your R session with your permissions, so only evaluate
+#' Python source you trust.
+#'
 #' @param source Python source code string or `py_ast_node`.
 #' @param envir Optional environment in which to evaluate the transpiled R code.
 #'   Defaults to a new environment inheriting from `globalenv()`.

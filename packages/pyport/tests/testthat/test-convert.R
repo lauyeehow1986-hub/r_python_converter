@@ -10,7 +10,7 @@ test_that("check_python_license accepts permissive and copyleft licenses and ref
 
   apache <- check_python_license("Apache-2.0")
   expect_identical(apache$category, "permissive")
-  expect_identical(apache$cran_license, "Apache License (>= 2.0)")
+  expect_identical(apache$cran_license, "Apache License (== 2.0)")
   expect_false(apache$needs_license_file)
 
   gpl <- check_python_license("GPL-3.0-or-later")
@@ -20,7 +20,7 @@ test_that("check_python_license accepts permissive and copyleft licenses and ref
 
   lgpl <- check_python_license("LGPL-2.1")
   expect_identical(lgpl$category, "copyleft")
-  expect_identical(lgpl$cran_license, "LGPL (>= 2.1)")
+  expect_identical(lgpl$cran_license, "LGPL-2.1")
 
   expect_error(
     check_python_license("Proprietary - All Rights Reserved"),
@@ -145,4 +145,141 @@ test_that("pyport::convert builds a standalone multi-module R package with trans
   }
   test_file <- file.path(r_pkg_dir, "tests", "testthat", "test-iterbox.R")
   eval(parse(file = test_file, keep.source = FALSE), envir = pkg_env)
+})
+
+local_py_source <- function(files, env = parent.frame()) {
+  src <- tempfile("pysrc_")
+  dir.create(src)
+  unlink_on_exit(src, env)
+  for (nm in names(files)) {
+    dir.create(dirname(file.path(src, nm)), recursive = TRUE, showWarnings = FALSE)
+    writeLines(files[[nm]], file.path(src, nm))
+  }
+  src
+}
+
+local_dest <- function(env = parent.frame()) {
+  dest <- tempfile("rdest_")
+  unlink_on_exit(dest, env)
+  dest
+}
+
+unlink_on_exit <- function(path, env) {
+  do.call(on.exit, list(bquote(unlink(.(path), recursive = TRUE)), add = TRUE), envir = env)
+}
+
+mod_py <- "def one():\n    return 1"
+mit_toml <- c("[project]", "name = \"lictest\"", "license = \"MIT\"")
+
+test_that("license versions are never widened", {
+  cran <- function(x) check_python_license(x)$cran_license
+  expect_identical(cran("GPL-2.0-only"), "GPL-2")
+  expect_identical(cran("GPL-2.0-or-later"), "GPL (>= 2)")
+  expect_identical(cran("GPLv3"), "GPL-3")
+  expect_identical(cran("GPLv3+"), "GPL (>= 3)")
+  expect_identical(cran("GNU General Public License v2 or later (GPLv2+)"), "GPL (>= 2)")
+  expect_identical(cran("AGPL-3.0-only"), "AGPL-3")
+  expect_identical(cran("BSD-2-Clause"), "BSD_2_clause + file LICENSE")
+  expect_identical(cran("MIT OR Apache-2.0"), "MIT + file LICENSE")
+})
+
+test_that("missing, unrecognized and restrictive licenses are errors", {
+  reason <- function(x) {
+    tryCatch(check_python_license(x), pyport_license_error = function(e) e$reason)
+  }
+  for (x in list(NULL, character(), NA_character_, "", "Custom License", "MIT AND Foo-1.0", "GPL-9.0")) {
+    expect_identical(reason(x), "unknown")
+  }
+  for (x in c("SSPL-1.0", "BUSL-1.1", "CC-BY-ND-4.0", "Proprietary")) {
+    expect_identical(reason(x), "refused")
+  }
+})
+
+test_that("convert() needs a license and leaves dest untouched without one", {
+  src <- local_py_source(list("mod.py" = mod_py))
+  dest <- local_dest()
+  expect_error(convert(src, dest), class = "pyport_license_error")
+  expect_false(dir.exists(dest))
+  expect_identical(convert(src, dest, license = "MIT")$license$spdx, "MIT")
+})
+
+test_that("license = cannot override what upstream declares", {
+  src <- local_py_source(list(
+    "mod.py" = mod_py, "setup.cfg" = c("[metadata]", "name = x", "license = GPL-3.0-only")
+  ))
+  expect_warning(res <- convert(src, local_dest(), license = "MIT"), "Ignoring")
+  expect_identical(res$license$cran_license, "GPL-3")
+
+  src <- local_py_source(list("mod.py" = mod_py, "setup.cfg" = c("[metadata]", "license = Proprietary")))
+  expect_error(convert(src, local_dest(), license = "MIT"), class = "pyport_license_error")
+})
+
+test_that("licenses are found in classifiers, wheel metadata, SPDX tags and license files", {
+  spdx <- function(...) convert(local_py_source(list("mod.py" = mod_py, ...)), local_dest())$license$spdx
+  expect_identical(
+    spdx("pyproject.toml" = "classifiers = [\"License :: OSI Approved :: MIT License\"]"), "MIT"
+  )
+  expect_identical(
+    spdx("x-1.0.dist-info/METADATA" = c("Name: x", "License-Expression: Apache-2.0")), "Apache-2.0"
+  )
+  expect_identical(
+    spdx("setup.py" = "from setuptools import setup\nsetup(name='x', license='BSD-3-Clause')"),
+    "BSD-3-Clause"
+  )
+  gpl3 <- c("GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007")
+  expect_identical(spdx("COPYING" = gpl3), "GPL-3.0-only")
+  expect_identical(spdx("COPYING" = gpl3, "setup.cfg" = "license = GPL"), "GPL-3.0-only")
+
+  tagged <- local_py_source(list("mod.py" = c("# SPDX-License-Identifier: MIT", mod_py)))
+  expect_identical(convert(file.path(tagged, "mod.py"), local_dest())$license$spdx, "MIT")
+})
+
+test_that("upstream license files are honored and preserved", {
+  src <- local_py_source(list(
+    "mod.py" = mod_py, "pyproject.toml" = mit_toml, "LICENSE" = "No derivative works are permitted."
+  ))
+  expect_error(convert(src, local_dest()), class = "pyport_license_error")
+
+  notice <- c("MIT License", "", "Copyright (c) 2015-2019 Ada Example", "")
+  src <- local_py_source(list("mod.py" = mod_py, "pyproject.toml" = mit_toml, "LICENSE" = notice))
+  dest <- local_dest()
+  convert(src, dest)
+  expect_identical(
+    readLines(file.path(dest, "LICENSE"))[1:2],
+    c("YEAR: 2015-2019", "COPYRIGHT HOLDER: Ada Example")
+  )
+  expect_identical(readLines(file.path(dest, "inst", "upstream-license", "LICENSE")), notice)
+})
+
+test_that("convert() only overwrites packages it generated", {
+  src <- local_py_source(list("mod.py" = mod_py, "pyproject.toml" = mit_toml))
+  dest <- local_dest()
+  dir.create(dest)
+  thesis <- file.path(dest, "thesis.txt")
+  writeLines("years of work", thesis)
+  expect_error(convert(src, dest), "not generated by pyport")
+  expect_identical(readLines(thesis), "years of work")
+
+  unlink(thesis)
+  convert(src, dest)
+  writeLines("stale", file.path(dest, "R", "99-stale.R"))
+  writeLines("keep", file.path(dest, "NOTES.txt"))
+  expect_error(convert(src, dest, overwrite = FALSE), "overwrite = FALSE")
+  convert(src, dest)
+  expect_false(file.exists(file.path(dest, "R", "99-stale.R")))
+  expect_true(file.exists(file.path(dest, "NOTES.txt")))
+})
+
+test_that("convert() refuses a dest that is, or contains, the source", {
+  src <- local_py_source(list("pkg/mod.py" = mod_py, "pkg/pyproject.toml" = mit_toml))
+  expect_error(convert(file.path(src, "pkg"), file.path(src, "pkg")), "contains `source`")
+  expect_error(convert(file.path(src, "pkg"), src), "contains `source`")
+  expect_true(file.exists(file.path(src, "pkg", "mod.py")))
+})
+
+test_that("convert() says once per session that it runs the source", {
+  src <- local_py_source(list("mod.py" = mod_py, "pyproject.toml" = mit_toml))
+  pyport_state$informed <- NULL
+  expect_message(convert(src, local_dest()), "top-level code")
+  expect_no_message(convert(src, local_dest()))
 })
