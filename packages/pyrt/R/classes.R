@@ -26,6 +26,10 @@ make_base_object_class <- function() {
   cls$mro <- list(cls)
   cls$mro_names <- "object"
   cls$builtin <- TRUE
+  cls$new <- function(...) {
+    if (...length() > 0L) py_raise("TypeError", "object() takes no arguments")
+    new_instance(py_object_class)
+  }
   class(cls) <- "pyrt_class"
   cls
 }
@@ -365,6 +369,11 @@ py_class_env <- py_class
 #' @rdname py_class
 #' @export
 py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
+  for (base in bases) {
+    if (is_unsupported(base)) {
+      return(unsupported_name(sprintf("class '%s', which derives from %s", name, unsupported_label(base))))
+    }
+  }
   if (is_plain_namedtuple_class(bases, dict)) return(subclass_namedtuple(name, bases, dict))
   if (any(vapply(bases, inherits, logical(1), what = "pyrt_typeddict"))) {
     return(structure(function(...) py_builtin("dict")(...), class = c("pyrt_typeddict", "function")))
@@ -568,9 +577,15 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
     py_raise("AttributeError", sprintf("'%s' object has no attribute '%s'", obj$type, attr))
   }
   if (inherits(obj, "pyrt_package_module")) return(package_module_getattr(obj, attr, default))
+  if (is.function(obj) && is_unsupported(obj)) refuse_unsupported(obj)
   if (identical(attr, "__class__")) return(py_type(obj))
   if (identical(attr, "__name__") && !is.null(type_name <- builtin_type_name(obj))) {
     return(type_name)
+  }
+  if (identical(attr, "__module__") && !is.null(builtin_type_name(obj))) return("builtins")
+  if (inherits(obj, "pyrt_iterator") && attr %in% c("__next__", "__iter__")) {
+    method <- if (attr == "__next__") function() py_next(obj) else function() obj
+    return(structure(method, `__self__` = obj, `__name__` = attr))
   }
   if (inherits(obj, "pyrt_super")) {
     return(`$.pyrt_super`(obj, attr))
@@ -599,7 +614,8 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
   if (!is.null(builtin_attr)) return(builtin_attr)
   if (inherits(obj, "pyrt_namedtuple")) {
     val <- `$.pyrt_namedtuple`(obj, attr)
-    if (!is.null(val)) return(val)
+    # The value of a field may be `None`.
+    if (!is.null(val) || attr %in% attr(obj, "nt_fields", exact = TRUE)) return(val)
   }
   if (is.environment(obj)) {
     if (exists(attr, envir = obj, inherits = FALSE)) {
@@ -997,6 +1013,10 @@ instance_of <- function(obj, classinfo, hooks = TRUE) {
     if (inherits(obj, "pyrt_instance")) return(!is.null(base) && derives_from(unwrap_cls(obj$`__class__`), base))
     return(is_namedtuple_of(obj, classinfo))
   }
+  if (is_unsupported(classinfo)) {
+    if (has_no_instances(classinfo)) return(FALSE)
+    refuse_unsupported(classinfo)
+  }
   type_name <- builtin_type_name(classinfo)
   if (!is.null(type_name)) classinfo <- type_name
   if (is.character(classinfo) && length(classinfo) == 1L) {
@@ -1052,6 +1072,7 @@ subclass_of <- function(cls, classinfo, hooks = TRUE) {
   hook <- if (hooks) metaclass_method(classinfo, "__subclasscheck__")
   if (!is.null(hook)) return(py_bool(hook(cls)))
   if (inherits(classinfo, "pyrt_class") && is_registered(cls, classinfo)) return(TRUE)
+  for (type in list(cls, classinfo)) if (is_unsupported(type)) refuse_unsupported(type)
   if (is_namedtuple_type(cls)) cls <- namedtuple_base(cls)
   if (is_namedtuple_type(classinfo)) classinfo <- namedtuple_base(classinfo)
   target_name <- builtin_type_name(classinfo)
@@ -1130,6 +1151,13 @@ py_type <- function(x) {
   named_type(sub("^pyrt_", "", class(x)[[1L]]))
 }
 
+# A built-in type without any values in `pyrt`. `isinstance()` is always `False`.
+unsupported_type <- function(name) {
+  cls <- named_type(name)
+  assign("new", function(...) refuse_unsupported(sprintf("'%s'", name)), envir = unwrap_cls(cls))
+  wrap_callable_class(unwrap_cls(cls))
+}
+
 # Name of an object's type for error messages.
 type_label <- function(x) {
   ty <- py_type(x)
@@ -1162,6 +1190,19 @@ exc_getattr <- function(exc, attr) {
     filename = if (is_a("OSError")) return(found(nth(3L)))
   )
   list(found = FALSE, value = NULL)
+}
+
+#' @rdname py_class
+#' @export
+py_unpack_kwargs <- function(kwargs) {
+  mapping <- as_mapping(kwargs)
+  if (is.list(mapping)) return(mapping)
+  if (!inherits(mapping, "pyrt_dict")) {
+    py_raise("TypeError", sprintf("argument after ** must be a mapping, not %s", type_label(kwargs)))
+  }
+  keys <- lapply(mapping$.keys, data_of)
+  if (!all(vapply(keys, is.character, logical(1)))) py_raise("TypeError", "keywords must be strings")
+  stats::setNames(mapping$.vals, as.character(keys))
 }
 
 #' @rdname py_class

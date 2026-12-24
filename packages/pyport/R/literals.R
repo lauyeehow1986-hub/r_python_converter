@@ -94,8 +94,7 @@ parse_string_node <- function(node, env) {
 
 # Implicit string concatenation (`"a" "b"` or `f"a{x}" "b"`).
 parse_concatenated_string <- function(node, env) {
-  children <- treesitter::node_named_children(node)
-  parts <- lapply(children, parse_string_node, env = env)
+  parts <- lapply(named_non_extra(node), parse_string_node, env = env)
   has_f <- any(vapply(parts, function(p) identical(p$kind, "JoinedStr"), logical(1)))
   if (has_f) {
     values <- list()
@@ -252,8 +251,9 @@ merge_adjacent_str_constants <- function(values) {
 # Unescape Python string escape sequences into a UTF-8 R string.
 unescape_py_string <- function(s) {
   if (!grepl("\\", s, fixed = TRUE)) return(s)
-  # Line continuations: `\` followed by `\r\n` or `\n`.
-  s <- gsub("\\\\\r?\n", "", s, perl = TRUE)
+  # Line continuations: `\` followed by `\r\n` or `\n`, unless another `\`
+  # escapes that `\`.
+  s <- gsub("(?s)(?<!\\\\)((?:\\\\\\\\)*)\\\\\r?\n", "\\1", s, perl = TRUE)
   chars <- strsplit(s, "", fixed = TRUE)[[1L]]
   n <- length(chars)
   out <- character()

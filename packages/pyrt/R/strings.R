@@ -344,26 +344,175 @@ py_fstring <- function(...) {
   paste0(vapply(parts, py_str, character(1)), collapse = "")
 }
 
+percent_re <- "%(?:\\(([^)]*)\\))?([-+ #0]*)(\\*|[0-9]+)?(?:\\.(\\*|[0-9]*))?[hlL]?(.?)"
+
 # Classic `"fmt %s %d" % args` formatting.
 py_percent_format <- function(fmt, args) {
-  vals <- lapply(if (inherits(args, "pyrt_tuple")) args$items else list(args), data_of)
-  do.call(sprintf, c(list(fmt), lapply(vals, function(v) {
-    if (gmp::is.bigz(v)) as.character(v) else v
-  })))
+  hits <- gregexpr(percent_re, fmt, perl = TRUE)[[1L]]
+  is_positional <- inherits(data_of(args), "pyrt_tuple")
+  vals <- if (is_positional) data_of(args)$items else list(args)
+  if (is_positional && length(vals) == 0L && hits[[1L]] < 0L) return(fmt)
+  used <- 0L
+  next_value <- function() {
+    if (used >= length(vals)) py_raise("TypeError", "not enough arguments for format string")
+    used <<- used + 1L
+    vals[[used]]
+  }
+  out <- character()
+  at <- 1L
+  if (hits[[1L]] > 0L) {
+    starts <- attr(hits, "capture.start")
+    lens <- attr(hits, "capture.length")
+    for (i in seq_along(hits)) {
+      part <- substring(fmt, starts[i, ], starts[i, ] + lens[i, ] - 1L)
+      out <- c(out, substr(fmt, at, hits[[i]] - 1L))
+      at <- hits[[i]] + attr(hits, "match.length")[[i]]
+      if (!nzchar(part[[5L]])) py_raise("ValueError", "incomplete format")
+      if (part[[5L]] == "%") {
+        out <- c(out, "%")
+        next
+      }
+      star <- function(text) if (identical(text, "*")) as.integer(next_value()) else suppressWarnings(as.integer(text))
+      width <- star(part[[3L]])
+      # `%.f` means a precision of 0.
+      prec <- if (starts[i, 4L] > 0L && !nzchar(part[[4L]])) 0L else star(part[[4L]])
+      value <- if (starts[i, 1L] > 0L) {
+        if (!is_mapping(args)) py_raise("TypeError", "format requires a mapping")
+        used <- length(vals)
+        py_getitem(args, part[[1L]])
+      } else {
+        next_value()
+      }
+      out <- c(out, percent_field(value, part[[2L]], width, prec, part[[5L]]))
+    }
+  }
+  if (used < length(vals) && (is_positional || !is_mapping(args))) {
+    py_raise("TypeError", "not all arguments converted during string formatting")
+  }
+  paste0(c(out, substring(fmt, at)), collapse = "")
+}
+
+percent_field <- function(value, flags, width, prec, type) {
+  has <- function(flag) grepl(flag, flags, fixed = TRUE)
+  sign <- ""
+  prefix <- ""
+  is_number <- FALSE
+  if (type %in% c("s", "r", "a")) {
+    body <- switch(type, s = py_str(value), r = py_repr(value), a = py_ascii(value))
+    if (!is.na(prec)) body <- substr(body, 1L, prec)
+  } else if (type == "c") {
+    value <- data_of(value)
+    body <- if (is.character(value) && nchar(value) == 1L) {
+      value
+    } else if (is_int_like(value)) {
+      intToUtf8(as.integer(value))
+    } else {
+      py_raise("TypeError", "%c requires an int or a unicode character")
+    }
+  } else if (type %in% c("d", "i", "u", "x", "X", "o", "e", "E", "f", "F", "g", "G")) {
+    is_number <- TRUE
+    value <- data_of(value)
+    whole <- !(type %in% c("e", "E", "f", "F", "g", "G"))
+    needs_int <- type %in% c("x", "X", "o")
+    if (!is_num_scalar(value) || (needs_int && is.double(value))) {
+      py_raise("TypeError", if (whole) {
+        sprintf(
+          "%%%s format: %s is required, not %s", type, if (needs_int) "an integer" else "a real number",
+          type_label(value)
+        )
+      } else {
+        sprintf("must be real number, not %s", type_label(value))
+      })
+    }
+    if (whole) {
+      value <- py_int(value)
+      sign <- if (value < 0L) "-" else ""
+      body <- py_format(py_abs(value), if (type %in% c("i", "u")) "d" else type)
+      if (!is.na(prec) && nchar(body) < prec) body <- paste0(strrep("0", prec - nchar(body)), body)
+      if (has("#")) prefix <- switch(type, x = "0x", X = "0X", o = "0o", "")
+    } else {
+      body <- py_format(as.double(value), paste0(if (has("#")) "#", ".", if (is.na(prec)) 6L else prec, type))
+      if (startsWith(body, "-")) {
+        sign <- "-"
+        body <- substring(body, 2L)
+      }
+    }
+    if (!nzchar(sign)) sign <- if (has("+")) "+" else if (has(" ")) " " else ""
+  } else {
+    py_raise("ValueError", sprintf("unsupported format character '%s' (0x%x)", type, utf8ToInt(type)))
+  }
+  if (is.na(width)) return(paste0(sign, prefix, body))
+  if (width < 0L) {
+    flags <- paste0(flags, "-")
+    width <- -width
+  }
+  align <- if (has("-")) "<" else if (has("0") && is_number) "=" else ">"
+  apply_padding(body, paste0(sign, prefix), width, align, if (align == "=") "0" else " ")
 }
 
 # Attributes of a `bytes` value, or `NULL`.
 bytes_attr <- function(x, attr) {
   chars <- function(b) rawToChar(b, multiple = TRUE)
+  space <- as.raw(c(9:13, 32L))
+  all_in <- function(ranges) length(x) > 0L && all(as.integer(x) %in% ranges)
+  strip <- function(drop, left, right) {
+    drop <- if (is.null(drop)) space else data_of(drop)
+    keep <- which(!(x %in% drop))
+    if (length(keep) == 0L) return(raw())
+    x[seq(if (left) min(keep) else 1L, if (right) max(keep) else length(x))]
+  }
+  one_of <- function(affix, test) {
+    any(vapply(if (inherits(affix, "pyrt_tuple")) affix$items else list(affix), test, logical(1)))
+  }
   switch(attr,
     decode = function(encoding = "utf-8", errors = "strict") bytes_decode(x, encoding, errors),
     hex = function() paste(format(x), collapse = ""),
-    startswith = function(prefix) length(prefix) <= length(x) && identical(x[seq_along(prefix)], prefix),
-    endswith = function(suffix) length(suffix) <= length(x) && identical(utils::tail(x, length(suffix)), suffix),
+    startswith = function(prefix) {
+      one_of(prefix, function(b) length(b) <= length(x) && identical(x[seq_along(b)], b))
+    },
+    endswith = function(suffix) {
+      one_of(suffix, function(b) length(b) <= length(x) && identical(utils::tail(x, length(b)), b))
+    },
+    strip = function(chars = NULL) strip(chars, TRUE, TRUE),
+    lstrip = function(chars = NULL) strip(chars, TRUE, FALSE),
+    rstrip = function(chars = NULL) strip(chars, FALSE, TRUE),
+    replace = function(old, new, count = -1L) {
+      hits <- bytes_find_all(x, old)
+      if (count >= 0L) hits <- utils::head(hits, count)
+      starts <- c(0L, hits + length(old))
+      pieces <- Map(function(s, e) x[seq_len(e - s) + s], starts, c(hits, length(x)))
+      out <- pieces[[1L]]
+      for (piece in pieces[-1L]) out <- c(out, new, piece)
+      out
+    },
+    translate = function(table, delete = raw()) {
+      kept <- x[!(x %in% delete)]
+      if (is.null(table)) return(kept)
+      if (length(table) != 256L) py_raise("ValueError", "translation table must be 256 characters long")
+      table[as.integer(kept) + 1L]
+    },
+    isalpha = function() all_in(c(65:90, 97:122)),
+    isdigit = function() all_in(48:57),
+    isalnum = function() all_in(c(48:57, 65:90, 97:122)),
+    isspace = function() all_in(as.integer(space)),
+    index = function(sub) {
+      hit <- bytes_find(x, sub)
+      if (hit < 0L) py_raise("ValueError", "subsection not found")
+      hit
+    },
     find = function(sub) bytes_find(x, sub),
     count = function(sub) length(bytes_find_all(x, sub)),
-    split = function(sep) {
+    split = function(sep = NULL, maxsplit = -1L) {
+      if (is.null(sep)) {
+        if (maxsplit >= 0L) refuse_unsupported("bytes.split() at white space with 'maxsplit'")
+        runs <- rle(x %in% space)
+        ends <- cumsum(runs$lengths)
+        return(py_list(Map(
+          function(s, e) x[s:e], (ends - runs$lengths + 1L)[!runs$values], ends[!runs$values]
+        )))
+      }
       hits <- bytes_find_all(x, sep)
+      if (maxsplit >= 0L) hits <- utils::head(hits, maxsplit)
       starts <- c(0L, hits + length(sep))
       ends <- c(hits, length(x))
       py_list(Map(function(s, e) x[seq_len(e - s) + s], starts, ends))
@@ -756,39 +905,110 @@ str_find_impl <- function(s, sub, start, end, from_right, raise) {
   st + hit - 1L
 }
 
+# `str.format()`. Replacement fields may contain attributes, items and, in the
+# format specification, further fields.
 str_brace_format <- function(tmpl, args) {
-  # Handle escaped `{{` and `}}`, positional `{}`, `{0}`, and `{name:spec}`.
-  s <- gsub("{{", "\x01", tmpl, fixed = TRUE)
-  s <- gsub("}}", "\x02", s, fixed = TRUE)
-  auto_idx <- 0L
-  nms <- names(args)
-  m <- gregexpr("\\{[^{}]*\\}", s, perl = TRUE)[[1L]]
-  if (m[[1L]] > 0L) {
-    tokens <- regmatches(s, list(m))[[1L]]
-    repls <- vapply(tokens, function(tok) {
-      inner <- substr(tok, 2L, nchar(tok) - 1L)
-      sp <- strsplit(inner, ":", fixed = TRUE)[[1L]]
-      field <- sp[[1L]]
-      spec <- if (length(sp) >= 2L) paste(sp[-1L], collapse = ":") else ""
-      conv <- -1L
-      if (grepl("![sra]$", field)) {
-        conv <- utf8ToInt(substr(field, nchar(field), nchar(field)))
-        field <- substr(field, 1L, nchar(field) - 2L)
-      }
-      val <- if (!nzchar(field)) {
-        auto_idx <<- auto_idx + 1L
-        args[[auto_idx]]
-      } else if (grepl("^[0-9]+$", field)) {
-        args[[as.integer(field) + 1L]]
-      } else if (!is.null(nms) && field %in% nms) {
-        args[[field]]
-      } else {
-        py_raise("KeyError", field)
-      }
-      py_format(val, spec = spec, conversion = conv)
-    }, character(1))
-    regmatches(s, list(m)) <- list(repls)
+  keys <- names(args)
+  if (is.null(keys)) keys <- rep("", length(args))
+  positional <- args[!nzchar(keys)]
+  named <- args[nzchar(keys)]
+  next_index <- 0L
+  numbering <- ""
+
+  by_position <- function(index) {
+    if (index >= length(positional)) {
+      py_raise("IndexError", sprintf("Replacement index %d out of range for positional args tuple", index))
+    }
+    positional[[index + 1L]]
   }
-  s <- gsub("\x01", "{", s, fixed = TRUE)
-  gsub("\x02", "}", s, fixed = TRUE)
+  use_numbering <- function(kind) {
+    if (nzchar(numbering) && numbering != kind) {
+      other <- c(automatic = "automatic field numbering", manual = "manual field specification")
+      py_raise("ValueError", sprintf("cannot switch from %s to %s", other[[numbering]], other[[kind]]))
+    }
+    numbering <<- kind
+  }
+  lookup <- function(field) {
+    first <- sub("[.[].*$", "", field)
+    value <- if (!nzchar(first)) {
+      use_numbering("automatic")
+      next_index <<- next_index + 1L
+      by_position(next_index - 1L)
+    } else if (grepl("^[0-9]+$", first)) {
+      use_numbering("manual")
+      by_position(as.integer(first))
+    } else if (first %in% names(named)) {
+      named[[first]]
+    } else {
+      py_raise("KeyError", first)
+    }
+    rest <- substring(field, nchar(first) + 1L)
+    while (nzchar(rest)) {
+      step <- regmatches(rest, regexpr("^(\\.[^.[]+|\\[[^]]+\\])", rest, perl = TRUE))
+      if (length(step) == 0L) py_raise("ValueError", "Empty attribute in format string")
+      value <- if (startsWith(step, ".")) {
+        py_getattr(value, substring(step, 2L))
+      } else {
+        key <- substr(step, 2L, nchar(step) - 1L)
+        py_getitem(value, if (grepl("^[0-9]+$", key)) as.integer(key) else key)
+      }
+      rest <- substring(rest, nchar(step) + 1L)
+    }
+    value
+  }
+  # Position of the `}` that closes the field whose content starts at `start`.
+  field_end <- function(chars, start) {
+    depth <- 1L
+    i <- start
+    while (i <= length(chars)) {
+      depth <- depth + (chars[[i]] == "{") - (chars[[i]] == "}")
+      if (depth == 0L) return(i)
+      i <- i + 1L
+    }
+    py_raise("ValueError", if (start > length(chars)) {
+      "Single '{' encountered in format string"
+    } else {
+      "expected '}' before end of string"
+    })
+  }
+  fill_field <- function(text, depth) {
+    parts <- regmatches(text, regexec("(?s)^((?:[^:!\\[]|\\[[^]]*\\])*)(?:!([^:]*))?(?::(.*))?$", text, perl = TRUE))[[1L]]
+    if (length(parts) == 0L) py_raise("ValueError", "expected ':' after conversion specifier")
+    conversion <- parts[[3L]]
+    if (nzchar(conversion) && !(conversion %in% c("r", "s", "a"))) {
+      py_raise("ValueError", sprintf("Unknown conversion specifier %s", conversion))
+    }
+    value <- lookup(parts[[2L]])
+    py_format(
+      value,
+      spec = fill(parts[[4L]], depth + 1L),
+      conversion = if (nzchar(conversion)) utf8ToInt(conversion) else -1L
+    )
+  }
+  fill <- function(text, depth) {
+    if (!grepl("[{}]", text)) return(text)
+    if (depth > 2L) py_raise("ValueError", "Max string recursion exceeded")
+    chars <- str_chars(text)
+    out <- character()
+    i <- 1L
+    while (i <= length(chars)) {
+      char <- chars[[i]]
+      following <- if (i < length(chars)) chars[[i + 1L]] else ""
+      if (char %in% c("{", "}") && following == char) {
+        out <- c(out, char)
+        i <- i + 2L
+      } else if (char == "}") {
+        py_raise("ValueError", "Single '}' encountered in format string")
+      } else if (char == "{") {
+        end <- field_end(chars, i + 1L)
+        out <- c(out, fill_field(paste(chars[seq_len(end - i - 1L) + i], collapse = ""), depth))
+        i <- end + 1L
+      } else {
+        out <- c(out, char)
+        i <- i + 1L
+      }
+    }
+    paste(out, collapse = "")
+  }
+  fill(tmpl, 1L)
 }

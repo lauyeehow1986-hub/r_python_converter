@@ -134,17 +134,75 @@ data_names <- function(node) {
   unique(found)
 }
 
+# Names that an assignment target binds.
+collect_target_ids <- function(tgt) {
+  if (is.null(tgt) || !is_py_ast(tgt)) return(character())
+  switch(tgt$kind,
+    Name = tgt$id,
+    Tuple = ,
+    List = unlist(lapply(tgt$elts, collect_target_ids)),
+    Starred = collect_target_ids(tgt$value),
+    character()
+  )
+}
+
 # All names that a module binds in any scope.
 bound_names <- function(scope) {
   unique(c(scope$locals, unlist(lapply(scope$children, bound_names))))
+}
+
+# Python names that R looks up as functions to run its own syntax. A function
+# stored under such a name would replace `function(x) ...` or `next`. A loop is
+# emitted as `while (TRUE)`, because `repeat` is a possible Python name as well.
+syntax_names <- c("function", "next")
+
+private_name <- function(name) paste0(".py_var_", name)
+
+# Local variables called `function` or `next` get a private name. Parameters and
+# keywords keep theirs, because callers use them.
+rename_syntax_names <- function(code, renamed) {
+  if (length(renamed) == 0L) return(code)
+  tokens <- utils::getParseData(parse(text = code, keep.source = TRUE))
+  tokens <- tokens[tokens$terminal, ]
+  before <- function(n) c(rep("", n), utils::head(tokens$text, -n))
+  is_variable <- tokens$token %in% c("SYMBOL", "SYMBOL_FUNCTION_CALL") &
+    tokens$text %in% paste0("`", renamed, "`") & !(before(1L) %in% c("$", "@"))
+  is_assigned <- tokens$token == "STR_CONST" & tokens$text %in% paste0("\"", renamed, "\"") &
+    before(1L) == "(" & before(2L) == "assign"
+  lines <- strsplit(code, "\n", fixed = TRUE)[[1L]]
+  # `py_check_args()` inspects the parameters before they are renamed.
+  is_variable <- is_variable & !grepl("^ *pyrt::py_check_args\\(", lines[tokens$line1])
+  for (i in rev(which(is_variable | is_assigned))) {
+    row <- tokens$line1[[i]]
+    name <- private_name(gsub("[`\"]", "", tokens$text[[i]]))
+    lines[[row]] <- paste0(
+      substr(lines[[row]], 1L, tokens$col1[[i]] - 1L),
+      if (is_assigned[[i]]) paste0("\"", name, "\"") else name,
+      substring(lines[[row]], tokens$col2[[i]] + 1L)
+    )
+  }
+  paste(lines, collapse = "\n")
+}
+
+# Names that a module defines itself with `def`, `class` or `from ... import`.
+module_definitions <- function(tree) {
+  unlist(lapply(tree$body, function(stmt) {
+    switch(stmt$kind,
+      FunctionDef = ,
+      AsyncFunctionDef = ,
+      ClassDef = stmt$name,
+      ImportFrom = vapply(stmt$names, function(al) if (is.null(al$asname)) al$name else al$asname, character(1))
+    )
+  }))
 }
 
 # Python names in `shadowed` hide base R functions, so generated code must call
 # those as `base::fun()`. Python names were emitted in backticks, which tells
 # them apart from the helper calls that need the prefix.
 qualify_base_calls <- function(code, shadowed) {
+  code <- rename_syntax_names(code, intersect(shadowed, syntax_names))
   if (length(shadowed) == 0L) return(code)
-  tokens <- utils::getParseData(parse(text = code, keep.source = TRUE), includeText = TRUE)
+  tokens <- utils::getParseData(parse(text = code, keep.source = TRUE))
   tokens <- tokens[tokens$terminal, ]
   hits <- which(tokens$token == "SYMBOL_FUNCTION_CALL" & tokens$text %in% shadowed)
   hits <- hits[tokens$token[pmax(hits - 1L, 1L)] != "NS_GET"]
@@ -200,6 +258,12 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   report_unsupported_import <- function(module) {
     report_once("PYPORT_UNSUPPORTED_IMPORT", sprintf(
       "Module '%s' is neither part of this package nor supported by pyrt. Code that uses it raises an error.", module
+    ))
+  }
+
+  report_unsupported_name <- function(module, name) {
+    report_once("PYPORT_UNSUPPORTED_IMPORT", sprintf(
+      "'%s' of module '%s' is not supported by pyrt. Code that uses it raises an error.", name, module
     ))
   }
 
@@ -593,7 +657,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     kw_chunks <- vapply(node$keywords, function(kw) {
       if (is.null(kw$arg)) {
         d_expr <- emit_expr(kw$value, ctx)
-        sprintf("(function(.d) if (inherits(.d, 'pyrt_dict')) stats::setNames(.d$.vals, vapply(.d$.keys, as.character, character(1))) else as.list(.d))(%s)", d_expr)
+        sprintf("pyrt::py_unpack_kwargs(%s)", d_expr)
       } else {
         sprintf("list(%s = %s)", r_ident(kw$arg), emit_expr(kw$value, ctx))
       }
@@ -661,6 +725,13 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     } else {
       character()
     }
+    for (name in intersect(syntax_names, gsub("`", "", param_names, fixed = TRUE))) {
+      prologue <- c(
+        prologue,
+        sprintf("%s <- base::get(\"%s\", inherits = FALSE)", private_name(name), name),
+        sprintf("base::rm(list = \"%s\")", name)
+      )
+    }
     if (has_vararg || has_kwarg) {
       va_sym <- gensym("va")
       prologue <- c(
@@ -682,6 +753,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
 
     list(
       sig = paste(sig_parts, collapse = ", "),
+      params = param_names,
       prologue = prologue,
       hoisted = hoisted
     )
@@ -689,7 +761,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
 
   wrap_hoisted <- function(fn_code, hoisted) {
     if (length(hoisted) == 0L) return(fn_code)
-    paste("local({", indent_lines(paste(c(hoisted, fn_code), collapse = "\n"), 2L), "})", sep = "\n")
+    paste("(function() {", indent_lines(paste(c(hoisted, fn_code), collapse = "\n"), 2L), "})()", sep = "\n")
   }
 
   emit_lambda <- function(node, ctx) {
@@ -763,7 +835,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       bind_code <- emit_assign_target(gen$target, paste0(step_var, "$value"), ctx)
       body <- paste(
         sprintf("%s <- pyrt::py_iter(%s)", it_var, emit_expr(gen$iter, ctx)),
-        "repeat {",
+        "while (TRUE) {",
         sprintf("  %s <- pyrt::py_iter_step(%s)", step_var, it_var),
         sprintf("  if (%s$stopped) break", step_var),
         indent_lines(bind_code, 2L),
@@ -815,17 +887,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       "  })",
       sprintf("})(%s%s)", source_code, if (walrus) paste0(", ", ctx$outer_walrus) else ""),
       sep = "\n"
-    )
-  }
-
-  collect_target_ids <- function(tgt) {
-    if (is.null(tgt) || !is_py_ast(tgt)) return(character())
-    switch(tgt$kind,
-      Name = tgt$id,
-      Tuple = ,
-      List = unlist(lapply(tgt$elts, collect_target_ids)),
-      Starred = collect_target_ids(tgt$value),
-      character()
     )
   }
 
@@ -1411,7 +1472,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     body_code <- emit_stmts(node$body, loop_ctx)
     loop_code <- paste(
       sprintf("%s <- pyrt::py_iter(%s)", it_var, emit_expr(node$iter, ctx)),
-      "repeat {",
+      "while (TRUE) {",
       sprintf("  %s <- pyrt::py_iter_step(%s)", step_var, it_var),
       sprintf("  if (%s$stopped) break", step_var),
       indent_lines(bind_code, 2L),
@@ -1477,6 +1538,15 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         sig_info$prologue,
         body_code,
         if (!last_is_return) "pyrt::py_none()" else character()
+      )
+    }
+
+    # With a parameter called `next`, R's byte compiler takes `next` in a loop
+    # for a call to that parameter. It does not look into evaluated code.
+    if ("`next`" %in% sig_info$params && !isTRUE(fn_scope$is_generator)) {
+      body_lines <- lines[-seq_along(sig_info$prologue)]
+      lines <- c(
+        sig_info$prologue, "base::eval(base::quote({", indent_lines(paste(body_lines, collapse = "\n"), 2L), "}))"
       )
     }
 
@@ -1839,6 +1909,10 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     if (identical(mod_name, "__future__")) return("invisible(NULL)")
     if (mod_name %in% c("", package_modules)) return(emit_package_import(mod_name, node$names, ctx))
     mod_expr <- resolve_module_expr(mod_name)
+    is_supported <- strsplit(mod_name, ".", fixed = TRUE)[[1L]][[1L]] %in% pyrt::py_stdlib_names()
+    # An unsupported name fails when it is used. Inside `try` it fails at once,
+    # so that the fallback runs.
+    lazy <- if (in_guarded_import) "" else ", lazy = TRUE"
     lines <- character()
     for (al in node$names) {
       if (identical(al$name, "*")) {
@@ -1853,7 +1927,14 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         next
       }
       bind_name <- if (!is.null(al$asname)) al$asname else al$name
-      rhs <- sprintf("pyrt::py_import_from(%s, %s)", mod_expr, deparse_r_str(al$name))
+      missing_name <- is_supported &&
+        is.null(tryCatch(pyrt::py_import_from(pyrt::py_stdlib(mod_name), al$name), error = function(e) NULL))
+      if (missing_name) report_unsupported_name(mod_name, al$name)
+      # Only names that `pyrt` lacks need the placeholder.
+      rhs <- sprintf(
+        "pyrt::py_import_from(%s, %s%s)", mod_expr, deparse_r_str(al$name),
+        if (missing_name || !is_supported) lazy else ""
+      )
       lines <- c(lines, emit_name_store(bind_name, rhs, ctx))
     }
     paste(lines, collapse = "\n")
@@ -1906,6 +1987,11 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     if (!is.null(module_name)) sprintf("# Transpiled from Python module: %s", module_name) else "# Transpiled by pyport",
     "if (!exists(\".py_mod_env\", inherits = FALSE)) .py_mod_env <- environment()"
   )
+  for (name in intersect(module_definitions(tree), syntax_names)) {
+    message <- sprintf("A module cannot define '%s', because R uses that name for its own syntax. Rename it.", name)
+    report_once("PYPORT_RESERVED_NAME", message)
+    header <- c(header, sprintf("pyrt::py_raise(\"NotImplementedError\", %s)", deparse_r_str(message)))
+  }
   body_r <- emit_stmts(tree$body, root_ctx)
   out_code <- qualify_base_calls(paste(c(header, body_r), collapse = "\n"), shadowed)
 

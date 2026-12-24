@@ -12,6 +12,7 @@
 \alias{py_super}
 \alias{py_isinstance}
 \alias{py_issubclass}
+\alias{py_unpack_kwargs}
 \alias{py_call}
 \alias{py_with}
 \title{Python class system: C3 MRO, \code{super()}, descriptors, and \code{with} context managers}
@@ -39,6 +40,8 @@ py_super(cls, self)
 py_isinstance(obj, classinfo)
 
 py_issubclass(cls, classinfo)
+
+py_unpack_kwargs(kwargs)
 
 py_call(obj, args = list(), kwargs = list())
 

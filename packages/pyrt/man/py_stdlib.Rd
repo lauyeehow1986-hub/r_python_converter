@@ -8,7 +8,7 @@
 \usage{
 py_stdlib(name, strict = FALSE)
 
-py_import_from(module, attr)
+py_import_from(module, attr, lazy = FALSE)
 
 py_stdlib_names()
 }
@@ -20,6 +20,9 @@ py_stdlib_names()
 \item{module}{A module.}
 
 \item{attr}{Name of the attribute to import from \code{module}.}
+
+\item{lazy}{If \code{TRUE}, return a placeholder instead of raising \code{ImportError}
+when a standard-library or unsupported module does not have \code{attr}.}
 }
 \value{
 \code{py_stdlib()} returns a \code{pyrt_module} environment and
@@ -31,15 +34,19 @@ Returns an environment implementing the requested Python standard-library
 module (\code{math}, \code{itertools}, \code{functools}, \code{operator}, \code{collections}, \code{re},
 \code{json}, \code{copy}, \code{bisect}, \code{heapq}, \code{string}, \code{datetime}, \code{dataclasses},
 \code{enum}, \code{random}, \code{sys}, \code{contextlib}, \code{io}, \code{os}, \code{typing}, \code{abc},
-\code{numbers}, \code{types}, \code{warnings}). Paths handled by
-\code{os.path} use \code{/} on every platform.
+\code{numbers}, \code{types}, \code{warnings}, \code{logging}, \code{threading}, \code{time}, \code{base64},
+\code{binascii}, \code{textwrap}, \code{gettext}, \code{builtins}, \code{shutil}, \code{struct}, \code{ntpath},
+\code{posixpath}). \code{os.path} follows the platform: paths use \verb{\\\\} on Windows and
+\code{/} elsewhere.
 }
 \details{
 Each module implements the commonly used part of its Python original. A module
 that \code{pyrt} does not support is returned empty, so that code which never uses
 it still runs; using one of its attributes raises an error that says so.
 
-\code{py_import_from()} implements \verb{from module import attr}.
+\code{py_import_from()} implements \verb{from module import attr}. With \code{lazy = TRUE}, a
+name that \code{pyrt} does not support is imported as a placeholder. Calling the
+placeholder, or using it in most other ways, raises an error that names it.
 }
 \examples{
 m <- py_stdlib("math")

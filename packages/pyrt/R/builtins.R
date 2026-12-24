@@ -191,6 +191,7 @@ py_builtin_filter <- function(fn, iterable) {
 }
 
 py_builtin_ord <- function(c) {
+  if (is_bytes(c) && length(c) == 1L) return(as.integer(c))
   if (!is.character(c) || length(c) != 1L || nchar(c) != 1L) {
     py_raise("TypeError", "ord() expected a character of length 1")
   }
@@ -297,6 +298,32 @@ py_builtin_id <- function(x) {
 py_builtin_vars <- function(x) {
   if (!inherits(x, "pyrt_instance")) py_raise("TypeError", "vars() argument must have __dict__ attribute")
   instance_dict(x)
+}
+
+# Attributes that CPython lists for every instance of a class.
+object_attributes <- c(
+  "__class__", "__delattr__", "__dict__", "__dir__", "__doc__", "__eq__", "__format__", "__ge__",
+  "__getattribute__", "__getstate__", "__gt__", "__hash__", "__init__", "__init_subclass__", "__le__",
+  "__lt__", "__module__", "__ne__", "__new__", "__reduce__", "__reduce_ex__", "__repr__", "__setattr__",
+  "__sizeof__", "__str__", "__subclasshook__", "__weakref__"
+)
+
+py_builtin_dir <- function(object) {
+  if (inherits(object, "pyrt_module")) return(py_builtin_sorted(py_list(as.list(names(object)))))
+  is_class <- inherits(object, "pyrt_class")
+  if (!is_class && !inherits(object, "pyrt_instance")) {
+    refuse_unsupported(sprintf("dir() for '%s' objects", type_label(object)))
+  }
+  if (!is_class && !is.null(method <- user_dir(object))) return(py_builtin_sorted(method()))
+  env <- unwrap_cls(if (is_class) object else .subset2(object, "__class__"))
+  found <- unlist(lapply(.subset2(env, "mro"), function(cls) names(cls_field(cls, "dict"))))
+  if (!is_class) found <- c(found, names(.subset2(object, "__dict__")))
+  py_builtin_sorted(py_list(as.list(unique(c(found, object_attributes)))))
+}
+
+user_dir <- function(object) {
+  hit <- find_in_mro(cls_field(.subset2(object, "__class__"), "mro"), "__dir__")
+  if (hit$found) bind_descriptor(hit$attr, object, unwrap_cls(.subset2(object, "__class__")))
 }
 
 py_builtin_bytes <- function(x = NULL, encoding = NULL, errors = "strict") {
@@ -416,12 +443,15 @@ builtin_value <- function(name) {
     hash = py_builtin_hash,
     id = py_builtin_id,
     vars = py_builtin_vars,
+    dir = py_builtin_dir,
     format = function(value, format_spec = "") py_format(value, format_spec),
     frozenset = py_frozenset,
     bytes = py_builtin_bytes,
     slice = py_builtin_slice,
     complex = py_builtin_complex,
     NotImplemented = not_implemented,
+    bytearray = ,
+    memoryview = unsupported_type(name),
     {
       if (name %in% c("BaseException", "Exception", names(py_exc_parents))) {
         return(make_builtin_exc_class(name))
@@ -436,13 +466,14 @@ builtin_value <- function(name) {
 py_builtin_names <- function() {
   c(
     "len", "range", "enumerate", "zip", "reversed", "iter", "next",
+    "bytearray", "memoryview",
     "int", "float", "bool", "str", "repr", "ascii", "abs", "divmod", "pow",
     "min", "max", "sum", "all", "any", "sorted", "list", "tuple", "dict", "set",
     "map", "filter", "isinstance", "issubclass", "getattr", "setattr",
     "hasattr", "delattr", "super", "property", "staticmethod", "classmethod",
     "ord", "chr", "hex", "oct", "bin", "round", "print", "callable",
     "type", "object", "hash", "id", "vars", "format", "frozenset", "bytes",
-    "slice", "complex", "NotImplemented",
+    "slice", "complex", "NotImplemented", "dir",
     "BaseException", "Exception", names(py_exc_parents)
   )
 }

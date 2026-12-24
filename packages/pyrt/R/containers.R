@@ -610,6 +610,7 @@ py_set <- function(x = NULL) {
     other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
     other_s$issubset(self)
   }
+  self$isdisjoint <- function(other) length(self$intersection(other)$.items) == 0L
   self$equals <- function(other) {
     if (!inherits(other, "pyrt_set")) return(FALSE)
     length(self$.items) == length(other$.items) && self$issubset(other)

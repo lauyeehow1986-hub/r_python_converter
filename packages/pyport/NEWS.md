@@ -16,10 +16,19 @@
 * Classes with a custom metaclass no longer get a `PYPORT_METACLASS` warning, because `pyrt` 0.2.0 supports them.
 * Modules of one package can import each other, under any name and in any file order.
 * `try: import x` / `except ImportError:` runs the fallback when `x` is not supported.
+* Importing something that `pyrt` does not support no longer stops the conversion. The error comes when the code uses it.
+* Python modules run each time the generated package is loaded, not once when it is installed. Installed packages used to keep the paths, times and environment variables of the installation, and `isinstance()` could be wrong for standard library classes.
+* Python names that are reserved words in R, such as `function` and `next`, can be used as variables and parameters.
+* String literals that end a line with an escaped backslash keep it.
+* Short Apache and MPL notices are recognized as license texts.
+* Generated packages declare the variables of generator expressions, which `R CMD check` used to report as undefined.
+* Help pages of names that differ only in case, such as `Repr` and `repr`, no longer overwrite each other on Windows and macOS.
+* Large sources convert several times faster.
 
 ## New diagnostics
 
 * `PYPORT_UNSUPPORTED_IMPORT` for a module that `pyrt` does not implement.
+* `PYPORT_RESERVED_NAME` for a module that defines a name that R uses for its own syntax, such as `function`.
 * `PYPORT_UNKNOWN_NAME` for a name that is not defined anywhere.
 * `PYPORT_NAME_COLLISION` for modules that define the same name, of which only one can be exported.
 

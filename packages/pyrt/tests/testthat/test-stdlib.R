@@ -162,3 +162,30 @@ test_that("re, json, bisect, heapq, and datetime modules work", {
   expect_identical(py_str(d2), "2024-03-01")
   expect_identical(py_getattr(py_sub(d2, d1), "days"), 2L)
 })
+
+test_that("a placeholder for an unsupported name refuses to be used", {
+  fork <- py_import_from(py_stdlib("os"), "fork", lazy = TRUE)
+  message <- "pyrt does not support 'os.fork'"
+  expect_error(py_call(fork), message, fixed = TRUE)
+  expect_error(py_bool(fork), message, fixed = TRUE)
+  expect_error(py_eq(fork, 1L), message, fixed = TRUE)
+  expect_error(py_import_from(py_stdlib("os"), "fork"), class = "ImportError")
+})
+
+test_that("bytearray is a type without instances", {
+  bytearray <- py_builtin("bytearray")
+  expect_false(py_isinstance(as.raw(1L), bytearray))
+  expect_error(py_call(bytearray), "pyrt does not support", fixed = TRUE)
+})
+
+test_that("the terminal size comes from the environment or the fallback", {
+  old <- Sys.getenv(c("COLUMNS", "LINES"), unset = NA)
+  on.exit({
+    Sys.unsetenv(names(old)[is.na(old)])
+    if (!all(is.na(old))) do.call(Sys.setenv, as.list(old[!is.na(old)]))
+  })
+  Sys.unsetenv(c("COLUMNS", "LINES"))
+  expect_identical(py_stdlib("shutil")$get_terminal_size()$columns, 80L)
+  Sys.setenv(COLUMNS = "100")
+  expect_identical(py_stdlib("shutil")$get_terminal_size()$columns, 100L)
+})

@@ -12,6 +12,10 @@ within each section.
   - Built-in types that classes derive from are modelled in `pyrt/R/builtin_bases.R`; such an instance keeps its value in `.data`, and `data_of()` unwraps it. Runtime functions that check the type of an argument must unwrap first.
   - On a class environment, `cls$x` is Python attribute access. Use `.subset2(cls, "x")` for internal fields.
   - In methods that take `...`, name the first parameter `.self` or `.cls`, or R matches keywords such as `s=` to it.
+  - Generated packages run their modules in `.onLoad`. Do not move this to top-level code: R would then store copies of `pyrt` classes in the installed package, and `isinstance()` would silently fail.
+  - Names that `pyrt` lacks are placeholders (`pyrt/R/unsupported.R`) that raise an error on use. `isinstance(x, placeholder)` is `FALSE` only for the classes listed in `never_instantiated`.
+  - `os.path` is `ntpath` or `posixpath`, by platform. Both can be imported anywhere, so test both.
+  - 23 of 37 real sources convert (22 stdlib modules and 15 packages from pip's `_vendor`); 4 did on 0.1.0. All 23 pass `R CMD check` with no notes. Check behaviour as well: converted packages with `open()`, `bytearray` or `fractions.Fraction` still fail when called. The remaining failures are one missing feature each, such as `input()`, `codecs.Codec`, `email.policy`, `ssl` and `socket`.
   - Recursion: about 700 levels with R's default `expressions`, about 1,400 when raised (R's node stack is the hard limit). pyrt does not change the option.
 - **2026-12-24** — **0.1.1 prepared (not yet submitted to CRAN).** After a critical review of 0.1.0:
   - `convert()` refuses missing/unrecognized licenses (new `license =` argument for owned or confirmed code; it never overrides upstream), keeps exact GPL-family versions, and copies upstream license files to `inst/upstream-license/`.

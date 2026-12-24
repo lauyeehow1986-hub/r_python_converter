@@ -63,6 +63,7 @@ test_that("Acceptance corpus packages convert and pass their test suites", {
       for (rf in r_files) {
         sys.source(rf, envir = pkg_env)
       }
+      pkg_env$.onLoad()
       t_files <- sort(list.files(file.path(res$path, "tests", "testthat"), pattern = "^test-.*\\.R$", full.names = TRUE))
       expect_true(length(t_files) >= 1L)
       for (tf in t_files) {

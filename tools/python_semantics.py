@@ -1460,6 +1460,492 @@ def f():
     return repr([[c.__name__ for c in Base.__subclasses__()], A['q'], A.__class__.__name__, A.label, A().label,
                  A.__mro__[1].__name__, [b.__name__ for b in B.__bases__]])
 ''',
+    'percent_format': r'''\
+def f():
+    out = ['%(a)s-%(b)05.1f|%%' % {'a': 1, 'b': 2.25}, '%-6s|%6s|%.2s' % ('ab', 'cd', 'xyz'), '%+d % d %05d %x %#X %o' % (3, 4, -42, 255, 255, 8),
+           '%*d|%-*d|' % (5, 42, 4, 7), '%.3e %g %G' % (12345.678, 1e-7, 1e20), '%r %s %c%c' % ('q', None, 'z', 65), '%s' % [1, 2],
+           '%s' % ((1, 2),), '%d' % 3.99, '%i' % True, '%.3d' % 7, 'x' % {}, '%d' % 10**20, '%5.1f%%' % 99.55, '%.0f' % 2.5]
+    for fmt, arg in [('%d', 'a'), ('%s %s', (1,)), ('%s', (1, 2)), ('%(a)s', 5), ('abc', 5), ('%x', 1.5), ('%f', 'a'), ('%(k)s', {})]:
+        try:
+            out.append(fmt % arg)
+        except (TypeError, KeyError) as e:
+            out.append((type(e).__name__, str(e)))
+    return repr(out)
+''',
+    'comment_between_strings': r'''\
+TEXT = ('one '  # first
+        # second
+        'two '
+        f'{1 + 2}')
+def f():
+    return TEXT
+''',
+    'object_sentinel': r'''\
+MISSING = object()
+OTHER = object()
+def get(d, k, default=MISSING):
+    v = d.get(k, default)
+    if v is MISSING:
+        return 'missing'
+    return v
+def f():
+    d = {MISSING: 1, OTHER: 2}
+    return repr([get({}, 'a'), get({'a': None}, 'a'), MISSING == OTHER, MISSING != OTHER, MISSING == MISSING, len(d), d[OTHER], type(MISSING).__name__, bool(MISSING)])
+''',
+    'abc_mapping_mixins': r'''\
+from collections.abc import Mapping, MutableMapping, Sized, Iterable
+class Lower(MutableMapping):
+    def __init__(self, *args, **kwargs):
+        self._d = {}
+        self.update(*args, **kwargs)
+    def __getitem__(self, k): return self._d[k.lower()]
+    def __setitem__(self, k, v): self._d[k.lower()] = v
+    def __delitem__(self, k): del self._d[k.lower()]
+    def __iter__(self): return iter(self._d)
+    def __len__(self): return len(self._d)
+class Partial(Mapping):
+    def __len__(self): return 0
+def f():
+    m = Lower({'A': 1}, B=2)
+    m.update([('C', 3)])
+    out = ['a' in m, 'zz' in m, m.get('zz'), m.get('zz', 9), list(m.keys()), list(m.values()), list(m.items()),
+           m == {'a': 1, 'b': 2, 'c': 3}, m != {'a': 1}, m.setdefault('D', 4), m.setdefault('A', 7), m.pop('d'), m.pop('q', None), m.popitem(), len(m),
+           isinstance(m, Mapping), isinstance(m, Sized), isinstance(m, Iterable), issubclass(Lower, Mapping), dict(m), dict(**m), bool(m)]
+    m.clear()
+    out.append(len(m)); out.append(bool(m))
+    for g in (lambda: m['x'], lambda: m.pop('x'), lambda: m.popitem(), lambda: Partial()):
+        try:
+            g()
+        except (KeyError, TypeError) as e:
+            out.append(type(e).__name__)
+    return repr(out)
+''',
+    'abc_sequence_mixins': r'''\
+from collections.abc import Sequence, MutableSequence
+class Ro(Sequence):
+    def __init__(self, *xs): self.xs = xs
+    def __getitem__(self, i): return self.xs[i]
+    def __len__(self): return len(self.xs)
+class Rw(MutableSequence):
+    def __init__(self, xs): self.xs = list(xs)
+    def __getitem__(self, i): return self.xs[i]
+    def __setitem__(self, i, v): self.xs[i] = v
+    def __delitem__(self, i): del self.xs[i]
+    def __len__(self): return len(self.xs)
+    def insert(self, i, v): self.xs.insert(i, v)
+def f():
+    r = Ro(3, 1, 3, 2)
+    out = [list(r), 3 in r, 9 in r, r.index(3), r.index(3, 1), r.count(3), list(reversed(r)), sorted(r), isinstance(r, Sequence), isinstance(r, MutableSequence)]
+    w = Rw([1, 2, 3])
+    w.append(4); w.extend([5, 6]); w += [7]; w.reverse(); w.remove(5)
+    out += [w.xs, w.pop(), w.pop(0), w.xs]
+    try:
+        r.index(99)
+    except ValueError:
+        out.append('ValueError')
+    w.clear()
+    out.append(w.xs)
+    return repr(out)
+''',
+    'abc_set_mixins': r'''\
+from collections.abc import Set, MutableSet
+class S(MutableSet):
+    def __init__(self, it=()): self.xs = []; [self.add(x) for x in it]
+    def __contains__(self, x): return x in self.xs
+    def __iter__(self): return iter(self.xs)
+    def __len__(self): return len(self.xs)
+    def add(self, x):
+        if x not in self.xs: self.xs.append(x)
+    def discard(self, x):
+        if x in self.xs: self.xs.remove(x)
+def f():
+    a, b = S([1, 2, 3]), S([3, 4])
+    out = [sorted(a & b), sorted(a | b), sorted(a - b), sorted(a ^ b), type(a & b).__name__, a == S([3, 2, 1]), a == {1, 2, 3}, a != b, S([1]) < a, S([1]) <= a, a > b, a >= S([2]),
+           a.isdisjoint(b), a.isdisjoint([9]), isinstance(a, Set)]
+    a |= b; out.append(sorted(a)); a -= S([1]); out.append(sorted(a)); a &= S([2, 3]); out.append(sorted(a)); a ^= S([3, 8]); out.append(sorted(a))
+    a.remove(2)
+    try:
+        a.remove(2)
+    except KeyError as e:
+        out.append(repr(e))
+    out.append(a.pop()); out.append(len(a))
+    return repr(out)
+''',
+    'user_collections': r'''\
+from collections import UserDict, UserList, ChainMap
+class D(UserDict):
+    def __setitem__(self, k, v): super().__setitem__(str(k), v)
+    def __missing__(self, k): return 'no ' + str(k)
+class L(UserList):
+    def total(self): return sum(self.data)
+def f():
+    d = D({1: 'a'}, b=2)
+    d[3] = 4
+    c = d.copy()
+    out = [d, d.data, d['1'], d['zz'], d.get('zz'), 'b' in d, len(d), sorted(d), type(c).__name__, c == d]
+    del d['b']
+    out.append(list(d.items()))
+    x = L([3, 1, 2])
+    x.append(5); x.sort()
+    out += [x, x.total(), x[1:3], type(x[1:3]).__name__, (x + [9]), x * 2, x == [1, 2, 3, 5], x < L([2]), len(x), list(reversed(x)), x.index(3), x.pop(), x.count(1)]
+    cm = ChainMap({'a': 1}, {'a': 2, 'b': 3})
+    kid = cm.new_child({'c': 4})
+    kid['b'] = 10
+    out += [cm['a'], cm['b'], list(cm), len(cm), cm.get('q', 0), cm.maps[1], cm.parents['a'], dict(kid), kid.maps[0], 'b' in cm, cm, bool(ChainMap())]
+    for g in (lambda: cm['zz'], lambda: cm.pop('b')):
+        try:
+            g()
+        except KeyError as e:
+            out.append(str(e))
+    return repr(out)
+''',
+    'types_and_cached': r'''\
+import types
+from functools import cached_property
+class A:
+    calls = 0
+    @cached_property
+    def v(self):
+        A.calls += 1
+        return A.calls * 10
+class G:
+    __class_getitem__ = classmethod(types.GenericAlias)
+def f():
+    p = types.MappingProxyType({'a': 1, 'b': 2})
+    out = [p, p['a'], 'b' in p, len(p), list(p), p.get('z', 0), dict(p), p == {'a': 1, 'b': 2}, sorted(p.items())]
+    try:
+        p['c'] = 1
+    except TypeError as e:
+        out.append(str(e))
+    a, b = A(), A()
+    out += [a.v, a.v, b.v, a.v, A.calls, 'v' in a.__dict__]
+    out += [isinstance(None, types.NoneType), isinstance(f, types.FunctionType), isinstance(len, types.NoneType), isinstance((x for x in ()), types.GeneratorType)]
+    g = G[int]
+    out += [g.__origin__ is G, g.__args__, isinstance(g(), G), isinstance(b'a', (bytes, bytearray)), isinstance(3, bytearray)]
+    return repr(out)
+''',
+    'bytes_io': r'''\
+import io
+def f():
+    b = io.BytesIO(b'ab\ncd\nef')
+    out = [b.read(1), b.readline(), b.tell(), b.read(), b.read(), b.seek(0), list(b), b.seek(-2, 2), b.write(b'XYZ'), b.getvalue(), b.seek(12), b.write(b'!'), b.getvalue(), b.truncate(3), b.getvalue(), b.closed]
+    with io.BytesIO() as w:
+        w.writelines([b'1', b'2'])
+        out.append(w.getvalue())
+    out.append(w.closed)
+    for g in (lambda: w.read(), lambda: b.write('s')):
+        try:
+            g()
+        except (ValueError, TypeError) as e:
+            out.append(str(e))
+    return repr(out)
+''',
+    'logging_basic': r'''\
+import io, logging
+def f():
+    s = io.StringIO()
+    log = logging.getLogger('app.db')
+    top = logging.getLogger('app')
+    h = logging.StreamHandler(s)
+    h.setFormatter(logging.Formatter('%(levelname)-8s|%(name)s|%(message)s'))
+    top.addHandler(h); top.addHandler(logging.NullHandler())
+    log.warning('w %s', 1); log.info('hidden')
+    top.setLevel(logging.INFO)
+    log.info('%s-%d', 'x', 5); log.debug('no'); log.error('e %(k)s', {'k': 'v'}); log.log(logging.CRITICAL, 'c'); log.warning('100%')
+    out = [log.getEffectiveLevel(), log.isEnabledFor(10), log.parent is top, logging.getLogger('app.db') is log, top.getChild('db') is log, logging.getLevelName(30), log.name, log.hasHandlers()]
+    h.setLevel('ERROR'); log.warning('skipped'); log.propagate = False; log.addHandler(logging.NullHandler()); log.error('skipped')
+    log.disabled = True
+    class Keep(logging.Handler):
+        def __init__(self):
+            super().__init__()
+            self.seen = []
+        def emit(self, record): self.seen.append((record.levelno, record.getMessage(), record.args))
+    k = Keep(); top.addHandler(k); top.error('x %s %s', 1, 2); top.removeHandler(k); top.error('gone')
+    return repr(out) + s.getvalue() + repr(k.seen)
+''',
+    'locks_and_codecs': r'''\
+import threading, base64, binascii, textwrap, os, sys, time
+def f():
+    l, r = threading.Lock(), threading.RLock()
+    out = [l.acquire(), l.locked(), l.acquire(False), l.release(), l.locked()]
+    with l:
+        out.append(l.locked())
+    with r:
+        with r:
+            out.append('nested')
+    try:
+        l.release()
+    except RuntimeError as e:
+        out.append(str(e))
+    out += [base64.b64encode(x) for x in (b'', b'a', b'ab', b'abc', bytes(range(250, 256)))]
+    out += [base64.b64decode('YWI='), base64.b64decode(b'YW\nJj'), base64.urlsafe_b64encode(b'\xfb\xff\xfe'), base64.urlsafe_b64decode('-__-'), base64.b16encode(b'\x01\xab'), base64.b16decode('01AB')]
+    out += [binascii.hexlify(b'\x00\xff'), binascii.unhexlify('00fF'), binascii.b2a_base64(b'hi'), binascii.a2b_base64('aGk=')]
+    for g in (lambda: base64.b64decode('YWI'), lambda: base64.b64decode('YWJjZ'), lambda: binascii.unhexlify('abc'), lambda: binascii.unhexlify('zz')):
+        try:
+            g()
+        except binascii.Error as e:
+            out.append((str(e), isinstance(e, ValueError)))
+    out += [textwrap.dedent('  a\n    b\n\n  c\n'), textwrap.dedent('\ta\n  b'), textwrap.dedent('   \n x'), textwrap.indent('a\n\n b\n', '> '), textwrap.indent('a\n\nb', '+', lambda s: True)]
+    return repr(out)
+''',
+    'os_environ': r'''\
+import os, sys
+def f():
+    os.environ['PYPORT_TEST_A'] = 'x'
+    out = [os.environ['PYPORT_TEST_A'], os.environ.get('PYPORT_TEST_B'), os.environ.get('PYPORT_TEST_B', 'd'), 'PYPORT_TEST_A' in os.environ, os.getenv('PYPORT_TEST_A'), 'PYPORT_TEST_A' in list(os.environ)]
+    del os.environ['PYPORT_TEST_A']
+    out += [os.environ.pop('PYPORT_TEST_A', None), 'PYPORT_TEST_A' in os.environ]
+    for g in (lambda: os.environ['PYPORT_TEST_B'], lambda: os.environ.__setitem__('PYPORT_TEST_B', 1), lambda: os.fspath(3), lambda: os.remove('no-such-file-here/x')):
+        try:
+            g()
+        except (KeyError, TypeError, FileNotFoundError) as e:
+            out.append(type(e).__name__)
+    class P:
+        def __fspath__(self): return 'a/b'
+    out += [os.fspath(P()), os.fspath('q'), isinstance(P(), os.PathLike), isinstance('s', os.PathLike), os.fsencode('ab'), os.fsdecode(b'ab')]
+    out += [sys.version_info >= (3, 8), sys.version_info.major, sys.version_info[:1], sys.maxunicode, sys.float_info.max, sys.float_info.epsilon, sys.exc_info()]
+    try:
+        raise ValueError('v')
+    except ValueError as e:
+        out += [sys.exc_info()[0].__name__, sys.exc_info()[1] is e]
+    return repr(out)
+''',
+    'unpack_mapping': r'''\
+from collections import UserDict
+import io, operator
+def g(a, *rest, k=0, **kw):
+    return (a, rest, k, kw)
+def f():
+    d = UserDict(a=1, k=2, z=3)
+    out = [g(**d), g(5, 6, **{'k': 7}), g(**{'a': None}, **{'q': None}), operator.add.__name__, operator.floordiv.__name__]
+    for bad in (lambda: g(1, **{1: 2}), lambda: g(1, **5), lambda: object(1)):
+        try:
+            bad()
+        except TypeError:
+            out.append('TypeError')
+    out.append([line for line in io.StringIO('a\nb')])
+    return repr(out)
+''',
+    'str_format_fields': r'''\
+class P:
+    x = 5
+    def __format__(self, spec): return 'P<' + spec + '>'
+def f():
+    out = ['{}'.format('x'), '{}{}{}'.format('a', 'b', ''), '{0}{1}{0}'.format(1, 2), '{:>3}|{!r}|{!s:>4}'.format(1, 'a', 'b'), '{{}}{}'.format(1), '{a}{b[0]}{c.x}{d[k]}'.format(a=1, b=[7], c=P(), d={'k': 'v'}),
+           '{:{w}.{p}f}|{:{}}'.format(3.14159, 'ab', 5, w=8, p=2), '{:%}{:,}'.format(0.5, 1234567), '{}'.format(P()), '{:abc}'.format(P()), '{0:}'.format(3), '{}'.format(None), 'plain'.format()]
+    for t, a in [('{', ()), ('}', ()), ('{}', ()), ('{a}', ()), ('{}{0}', (1, 2)), ('{0}{}', (1, 2)), ('{!z}', (1,)), ('{0', (1,))]:
+        try:
+            out.append(t.format(*a))
+        except (ValueError, IndexError, KeyError) as e:
+            out.append((type(e).__name__, str(e)))
+    return repr(out)
+''',
+    'r_syntax_names': r'''\
+from itertools import repeat, count
+def quote(x): return x
+def eval(x): return x
+def local(x): return x
+def apply(function, x, next=None):
+    out = []
+    for i in range(4):
+        if i % 2:
+            continue
+        out.append(function(x) if next is None else next(i))
+    h = lambda y, function=function: function(y)
+    return out, h('ab'), [function(q) for q in ('a', 'bc')]
+def deco(function):
+    def wrapper(*args, **kwargs):
+        return function(*args, **kwargs)
+    return wrapper
+@deco
+def add(a, b=2): return a + b
+def gen(function):
+    for next in range(3):
+        yield function(next)
+def capture(**kw): return kw
+def rebinding():
+    function = len
+    function = [function('abc')]
+    def inner():
+        nonlocal function
+        function = function + [1]
+    inner()
+    return function
+def f():
+    return repr([apply(len, 'xyz'), apply(function=len, x='x', next=str), add(1), add(1, b=5), list(gen(str)), capture(function=1, next=2), rebinding(), list(repeat(1, 3)), quote(2), eval(3)])
+''',
+    'bytes_methods': r'''\
+def f():
+    out = [ord(b'a'), b'abcb'.translate(None, b'b'), b'ab'.translate(bytes(range(1, 256)) + b'\0'), b' ' <= b'a' <= b'~', b'a' in b'abc', 97 in b'abc', b' a  b '.split(), b''.split(), b'a,b,c'.split(b',', 1),
+           b' a '.strip(), b'xxaxx'.lstrip(b'x'), b'xxaxx'.rstrip(b'x'), b'   '.strip(), b'aXbX'.replace(b'X', b'--'), b'aXbX'.replace(b'X', b'', 1), b'ab'.isalpha(), b'a1'.isalpha(), b'12'.isdigit(), b''.isdigit(), b' \n'.isspace(), b'a1'.isalnum(),
+           b'abc'.index(b'c'), b'abc'.startswith((b'x', b'ab')), b'abc'.endswith(b'bc')]
+    try:
+        b'abc'.index(b'z')
+    except ValueError as e:
+        out.append(str(e))
+    return repr(out)
+''',
+    'iterators_math_dir': r'''\
+import re, math, gettext
+class Base:
+    base = 1
+class A(Base):
+    def __init__(self): self.own = 2
+    def get(self): return 3
+class D:
+    def __dir__(self): return ['b', 'a']
+def f():
+    it = iter([1, 2])
+    step = it.__next__
+    out = [step(), step.__self__ is it, it.__iter__() is it, step()]
+    try:
+        step()
+    except StopIteration:
+        out.append('stop')
+    out += [re.sub('([&~|])', r'\\\1', 'b'), re.compile('([&~|])').sub(r'\\\1', 'b&c'), re.sub('x*', '-', 'ab'), re.findall('z', 'ab')]
+    out += [math.fsum([0.1] * 10), math.fsum([1e100, 1.0, -1e100]), math.fsum([]), math.fsum([1e16, 1.0, 1e-16]), math.erf(0.0), round(math.erf(0.5), 12), round(math.erfc(2.0), 12), round(math.erf(-1), 12)]
+    out += [gettext.gettext('hi'), gettext.ngettext('one', 'many', 1), gettext.ngettext('one', 'many', 2)]
+    out += [[n for n in dir(A()) if not n.startswith('_')], [n for n in dir(A) if not n.startswith('_')], dir(D()), 'pi' in dir(math), type(1).__module__, type([]).__module__]
+    return repr(out)
+''',
+    'none_fields_and_disjoint': r'''\
+from collections import namedtuple
+from typing import NamedTuple
+R = namedtuple('R', ['req', 'parent'])
+class S(NamedTuple):
+    a: int
+    b: object = None
+def f():
+    r = R(1, None)
+    out = [r.parent, r.req, getattr(r, 'parent', 5), getattr(r, 'zz', 5), S(1).b, S(1), r._replace(parent=2).parent, r._asdict(), (lambda **k: k)(**r._asdict())]
+    try:
+        r.zz
+    except AttributeError as e:
+        out.append(str(e))
+    out += [{1, 2}.isdisjoint([3]), {1, 2}.isdisjoint({2}), frozenset('ab').isdisjoint('b'), frozenset().isdisjoint(())]
+    return repr(out)
+''',
+    'escaped_backslash_at_line_end': r'''\
+def f():
+    return repr(['''+"'''"+r'''a \\
+b\
+ c\\\
+d\\\\
+e'''+"'''"+r'''])
+''',
+    'timedelta_arithmetic': r'''\
+from datetime import timedelta as T
+def f():
+    a = T(days=1, hours=2, microseconds=3)
+    out = [a, str(a), str(T(days=-1, seconds=5)), str(T(2)), T(), str(T()), -a, abs(-a), a * 2, 3 * a, a * 0.5, a / 2, a / T(hours=1), a // T(hours=1), a // 7, a % T(hours=1), divmod(a, T(hours=5)), T(1) * 1.1, T(microseconds=5) / 2, T(microseconds=3) / 2,
+           a.total_seconds(), T(days=100000, microseconds=1).total_seconds(), T(0.1), T(hours=1.5), T(milliseconds=1.0015), T(weeks=1, minutes=-1), bool(T()), bool(a), a == T(days=1, seconds=7200, microseconds=3), a > T(1), a <= T(1), a != 5, a == 5,
+           hash(T(1)) == hash(T(hours=24)), {T(1): 'x'}[T(hours=24)], a.days, a.seconds, a.microseconds, sum([T(1), T(2)], T()), sorted([T(2), T(1)]), max(T(2), T(1)), T.max, T.min, T.resolution, f'{a}', T(1) + T(1) - T(2)]
+    for g in (lambda: T(1) / 0, lambda: T(1) // T(0), lambda: T(1) + 1, lambda: T('a'), lambda: T(1) < 5):
+        try:
+            out.append(g())
+        except (ZeroDivisionError, TypeError) as e:
+            out.append(type(e).__name__)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'datetime_values': r'''\
+import datetime
+from datetime import date, datetime as DT, time, timedelta as T
+class My(DT):
+    def next(self): return self + T(1)
+def f():
+    d = DT(2024, 2, 28, 23, 59, 59, 999999)
+    out = [d, str(d), d + T(microseconds=1), T(1) + d, d - T(400), d - DT(2023, 2, 28), DT(2024, 1, 1, 0, 0, 0, 1) == DT(2024, 1, 1), DT(2024, 1, 1, 0, 0, 0, 1) > DT(2024, 1, 1), DT(2024, 1, 1), DT(2024, 1, 1, 1, 2, 3), d.date(), d.time(), d.replace(year=2023, microsecond=0),
+           date(2024, 2, 29), date(2024, 2, 29) + T(1), T(1) + date(2024, 2, 29), date(2024, 2, 29) - T(31), date(2024, 3, 1) - date(2023, 3, 1), date(2024, 2, 29).isocalendar(), date(2021, 1, 1).isocalendar()[1], date(2024, 2, 29).ctime(), d.ctime(), date(2024, 1, 1) == DT(2024, 1, 1), DT(2024, 1, 1) == DT(2024, 1, 1),
+           date.fromisoformat('2024-02-29'), date.fromisoformat('20240229'), DT.fromisoformat('2024-02-29'), DT.fromisoformat('2024-02-29 12:30'), DT.fromisoformat('20240229T123001'), DT.fromisoformat('2024-02-29T12:30:01.5'), time.fromisoformat('04:05:06.000007'),
+           d.isoformat(' ', 'minutes'), d.isoformat(timespec='milliseconds'), time(1, 2).isoformat(), time(1), time(1, 2, 3), time(1, 2, 3, 4), str(time(1, 2, 3, 4)), time(1) < time(2), DT.combine(date(2024, 1, 2), time(3, 4)), DT.strptime('Mon 1 Jan 2024', '%a %d %b %Y'),
+           d.strftime('%c|%x|%X|%G-W%V-%u|%C'), date.min, date.max, DT.max, time.max, date.resolution, My(2024, 1, 1).next(), type(My(2024, 1, 1).next()).__name__, date.fromordinal(1), date.max.toordinal(), {date(2024, 1, 1): 1}[date(2024, 1, 1)], len({DT(2024, 1, 1), DT(2024, 1, 1)}), datetime.MINYEAR,
+           isinstance(d, date), sorted([date(2024, 1, 2), date(2024, 1, 1)]), f'{d:%H:%M}', f'{time(5):%H}', DT.now() >= DT.now() - T(1), date.today() == DT.now().date(), abs(DT.fromtimestamp(DT(2024, 7, 1, 12).timestamp()) - DT(2024, 7, 1, 12))]
+    for g in (lambda: date(0, 1, 1), lambda: date(2024, 13, 1), lambda: date(2024, 4, 31), lambda: DT(2024, 1, 1, 25), lambda: time(1, 60), lambda: time(1, 1, 60), lambda: time(1, 1, 1, 1000000), lambda: date.fromisoformat('x'), lambda: DT.fromisoformat('2024-01-01T'), lambda: time.fromisoformat('x'), lambda: date(9999, 12, 31) + T(1), lambda: date.fromordinal(0),
+              lambda: DT.strptime('2024-02-30', '%Y-%m-%d'), lambda: DT.strptime('a b', '%Y'), lambda: DT.strptime('2024x', '%Y'), lambda: d.isoformat(timespec='z')):
+        try:
+            out.append(g())
+        except (ValueError, OverflowError) as e:
+            out.append((type(e).__name__, str(e)))
+    for g in (lambda: date(2024, 1, 1) + 1, lambda: date(2024, 1, 1) - d, lambda: d < date(2024, 1, 1), lambda: date(2024, 1, 1) < 5, lambda: d - 5):
+        try:
+            out.append(g())
+        except TypeError as e:
+            out.append('TypeError')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'datetime_timezones': r'''\
+from datetime import datetime as DT, time, timezone, timedelta as T, tzinfo, UTC
+class Fixed(tzinfo):
+    def utcoffset(self, dt): return T(hours=2)
+    def dst(self, dt): return T(hours=1)
+    def tzname(self, dt): return 'FX'
+def f():
+    sg = timezone(T(hours=8))
+    named = timezone(T(hours=-3, minutes=-30), 'NST')
+    a = DT(2024, 1, 1, 0, 30, tzinfo=timezone.utc)
+    out = [timezone.utc, str(timezone.utc), sg, str(sg), named, str(named), timezone.utc == timezone(T(0)), sg == timezone(T(hours=8), 'x'), UTC is timezone.utc, a, str(a), a.astimezone(sg), a.astimezone(named).isoformat(), a.astimezone(Fixed()).isoformat(), a.astimezone(sg) == a, a.astimezone(sg) - a, hash(a.astimezone(sg)) == hash(a),
+           a.timestamp(), DT.fromtimestamp(0, timezone.utc), DT.fromtimestamp(1.25, sg), a.utcoffset(), a.tzname(), a.dst(), DT(2024, 1, 1).utcoffset(), DT(2024, 1, 1).tzinfo, a.replace(tzinfo=None), a.timetz(), a.time(), a.strftime('%z %Z'), a.astimezone(named).strftime('%z|%Z'), DT(2024, 1, 1).strftime('[%z%Z]'),
+           DT.fromisoformat('1979-05-27T07:32:00Z'), DT.fromisoformat('1979-05-27T07:32:00-07:00'), DT.fromisoformat('1979-05-27T07:32:00.123456+0530'), DT.strptime('2024-01-01 +0800', '%Y-%m-%d %z'), DT(2024, 1, 1) == a, a < DT(2024, 1, 1, 9, tzinfo=sg), DT.now(timezone.utc) - DT.now().astimezone() < T(seconds=60), DT.now(timezone.utc).tzinfo, abs(DT.now(UTC).timestamp() - DT.now().timestamp()) < 60,
+           time(5, tzinfo=timezone.utc), time(5, tzinfo=timezone.utc) == time(13, tzinfo=sg), time(5, tzinfo=sg).isoformat(), DT.combine(a, time(1), sg), a + T(hours=1)]
+    for g in (lambda: DT(2024, 1, 1) < a, lambda: DT(2024, 1, 1) - a, lambda: timezone(5), lambda: timezone(T(1)), lambda: DT(2024, 1, 1, tzinfo=5), lambda: time(1) < time(1, tzinfo=UTC), lambda: tzinfo().utcoffset(None)):
+        try:
+            out.append(g())
+        except (ValueError, TypeError, NotImplementedError) as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'ntpath_and_posixpath': r'''\
+import ntpath, posixpath
+def f():
+    paths = ['', '.', 'a', 'a/b', '/a/b', '//a/b', '///a//b/', 'a/../b', '../a', '/..', '/../a', 'a/./b/', 'C:', 'C:a', 'C:/a', 'C:\\a\\..\\b', 'c:\\', '\\a', '\\\\srv\\share\\x\\..\\y', '\\\\srv\\share', '\\\\srv', '\\\\?\\UNC\\s\\h\\p', 'a\\b.txt', 'a/b.tar.gz', '.rc', '..rc', 'a.b/c', 'a/..b.c', 'a.', '/', '//', 'a//b//', 'é/ü.x']
+    out = []
+    for m in (ntpath, posixpath):
+        for p in paths:
+            out.append((p, m.split(p), m.basename(p), m.dirname(p), m.splitext(p), m.splitdrive(p), m.splitroot(p), m.isabs(p), m.normpath(p), m.normcase(p)))
+        for a in ('', 'a', 'a/', '/a', 'C:', 'C:a', 'C:\\a', 'c:/a', '\\\\s\\h', 'D:\\'):
+            for b in ('', 'b', '/b', '\\b', 'C:b', 'c:b', 'D:/b', '\\\\t\\i\\b'):
+                out.append((a, b, m.join(a, b), m.join(a, b, 'z')))
+        out += [m.join('a'), m.sep, m.altsep, m.pathsep, m.relpath('a/b/c', 'a/d'), m.relpath('a', 'a'), m.relpath('a', 'a/b/c'), m.relpath('../x'), m.commonprefix(['/usr/lib', '/usr/local']), m.commonprefix([]), m.commonprefix(['a', 'b'])]
+        for g in (lambda: m.relpath(''), lambda: m.join('a', 1), lambda: m.basename(None)):
+            try:
+                g()
+            except (ValueError, TypeError) as e:
+                out.append(type(e).__name__)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'os_path_platform': '''\
+import os, ntpath, posixpath
+def f():
+    p = os.path
+    out = [p is (ntpath if os.name == 'nt' else posixpath), os.sep == p.sep, os.sep.join(['a', 'b']) == p.join('a', 'b'), p.isabs(os.getcwd()), p.abspath('q') == p.join(os.getcwd(), 'q'), p.abspath(p.abspath('q')) == p.abspath('q'), p.expanduser('a~'), p.expanduser('~') != '~', p.expanduser('~/x') == p.expanduser('~') + '/x', p.exists('no-such-file'), p.isdir(os.getcwd())]
+    if os.name == 'nt':
+        out.append(p.expanduser('~') == os.environ['USERPROFILE'])
+    else:
+        out.append(p.expanduser('~') == os.environ['HOME'].rstrip('/'))
+    return repr(out)
+''',
+    'struct_module': r'''\
+import struct
+def f():
+    out = [struct.pack('>bBhHiIqQ', -1, 255, -2, 65535, -3, 4294967295, -4, 18446744073709551615), struct.pack('<bhiq', -1, -2, -3, 2**62 + 1), struct.pack('<IQ', 1, 2**63), struct.pack('>fd', 1.5, -0.1), struct.pack('=3s2x?c', b'ab', 1, b'z'), struct.pack('5p', b'abcdefg'), struct.pack('>2h', 1, 2), struct.pack('>i', True), struct.pack('>f', 3), struct.pack('>'),
+           struct.unpack('>bBhHiIqQ', b'\xff\xff\xff\xfe\xff\xff\xff\xff\xff\xfd\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xfc\xff\xff\xff\xff\xff\xff\xff\xff'), struct.unpack('<q', b'\x01\x00\x00\x00\x00\x00\x00\x40'), struct.unpack('>fd', struct.pack('>fd', 1.1, 1.1)), struct.unpack('5p', b'\x03abcd'), struct.unpack('3s?c', b'abc\x01z'), struct.unpack('>d', b'\x7f\xf0\0\0\0\0\0\0'),
+           struct.calcsize('bi'), struct.calcsize('ib0i'), struct.calcsize('=bi'), struct.calcsize('>i 2h'), struct.calcsize('P') == struct.calcsize('n'), struct.unpack_from('>H', b'abcd', 1), struct.unpack_from('>H', b'abcd', -2), list(struct.iter_unpack('>H', b'abcd'))]
+    s = struct.Struct('>Hb')
+    out += [s.size, s.format, s.pack(1, 2), s.unpack(b'\x00\x01\x02'), s.unpack_from(b'\x00\x00\x01\x02', offset=1)]
+    for g in (lambda: struct.pack('b', 200), lambda: struct.pack('>B', -1), lambda: struct.pack('>q', 2**70), lambda: struct.pack('>Q', -1), lambda: struct.pack('I', 2**32), lambda: struct.pack('>i', 'a'), lambda: struct.pack('>i', 1.5), lambda: struct.pack('>f', 'a'), lambda: struct.pack('>f', 1e300), lambda: struct.pack('4s', 'ab'), lambda: struct.pack('c', b'ab'), lambda: struct.pack('z', 1), lambda: struct.pack('3', 1), lambda: struct.pack('ii', 1),
+              lambda: struct.unpack('i', b'ab'), lambda: struct.unpack_from('i', b'abcde', 3), lambda: struct.unpack_from('i', b'abcde', -9), lambda: struct.unpack_from('i', b'abcde', -2), lambda: struct.calcsize('>nn'), lambda: list(struct.iter_unpack('>H', b'abc')), lambda: struct.calcsize('2 h'), lambda: list(struct.iter_unpack('>', b'abc'))):
+        try:
+            out.append(g())
+        except (struct.error, OverflowError) as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'isinstance_decimal': '''\
+from decimal import Decimal
+from fractions import Fraction
+def f():
+    return repr([isinstance(x, (Decimal, Fraction)) for x in (1, 1.5, 'a', None, [1])] + [isinstance(1, (int, Decimal)), isinstance(1.5, Decimal)])
+''',
     'recursion_900': '''\
 def depth(n):
     if n == 0:

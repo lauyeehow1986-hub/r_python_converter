@@ -71,6 +71,68 @@ bind_fields <- function(fn_name, fields, args, defaults, kw_only = character()) 
 
 # ---- 1. `math` --------------------------------------------------------------
 
+# Sum without rounding errors (Shewchuk's partial sums). The exact sum of the
+# partials is rounded once, by way of rational numbers.
+exact_fsum <- function(seq) {
+  values <- vapply(py_collect(seq), as.double, numeric(1))
+  if (!all(is.finite(values))) {
+    if (all(c(-Inf, Inf) %in% values)) py_raise("ValueError", "-inf + inf in fsum")
+    return(sum(values))
+  }
+  partials <- numeric()
+  for (x in values) {
+    kept <- numeric()
+    for (y in partials) {
+      if (abs(x) < abs(y)) {
+        swap <- x
+        x <- y
+        y <- swap
+      }
+      high <- x + y
+      low <- y - (high - x)
+      if (low != 0) kept <- c(kept, low)
+      x <- high
+    }
+    partials <- c(kept, x)
+  }
+  if (!all(is.finite(partials))) py_raise("OverflowError", "intermediate overflow in fsum")
+  if (length(partials) <= 1L) return(sum(partials))
+  round_partials(partials)
+}
+
+# Partials do not overlap and increase in size. Adding from the top stops at the
+# first rounding error, which can only matter when it is exactly half a unit.
+round_partials <- function(partials) {
+  n <- length(partials)
+  high <- partials[[n]]
+  low <- 0
+  while (n > 1L) {
+    x <- high
+    n <- n - 1L
+    y <- partials[[n]]
+    high <- x + y
+    low <- y - (high - x)
+    if (low != 0) break
+  }
+  if (n > 1L && low != 0 && sign(low) == sign(partials[[n - 1L]])) {
+    y <- low * 2
+    x <- high + y
+    if (y == x - high) high <- x
+  }
+  high
+}
+
+# Without a message catalogue, `gettext` returns every message unchanged.
+build_gettext_module <- function() {
+  plural <- function(singular, plural, n) if (py_eq(n, 1L)) singular else plural
+  make_mod_env(
+    gettext = function(message) message,
+    ngettext = plural,
+    pgettext = function(context, message) message,
+    npgettext = function(context, singular, plural, n) if (py_eq(n, 1L)) singular else plural
+  )
+}
+
 build_math_module <- function() {
   gcd2 <- function(a, b) {
     za <- abs(as_bigz_exact(a))
@@ -115,6 +177,15 @@ build_math_module <- function() {
       d <- as.double(x)
       if (d <= -1) py_raise("ValueError", "math domain error")
       base::log1p(d)
+    },
+    fsum = exact_fsum,
+    erf = function(x) {
+      d <- as.double(x)
+      sign(d) * stats::pgamma(d^2, 0.5)
+    },
+    erfc = function(x) {
+      d <- as.double(x)
+      if (d < 0) 1 + stats::pgamma(d^2, 0.5) else stats::pgamma(d^2, 0.5, lower.tail = FALSE)
     },
     sin = function(x) base::sin(as.double(x)),
     cos = function(x) base::cos(as.double(x)),
@@ -664,6 +735,22 @@ build_functools_module <- function() {
     lru_cache = lru_cache_impl,
     cache = function(user_fn) lru_cache_impl(NULL, FALSE)(user_fn),
     wraps = function(wrapped) function(fn) fn,
+    cached_property = py_class("cached_property", dict = list(
+      `__init__` = function(self, func) {
+        py_setattr(self, "func", func)
+        py_none()
+      },
+      `__set_name__` = function(self, owner, name) {
+        py_setattr(self, "attrname", name)
+        py_none()
+      },
+      `__get__` = function(self, instance, owner = NULL) {
+        if (is.null(instance)) return(self)
+        value <- py_getattr(self, "func")(instance)
+        assign(py_getattr(self, "attrname"), value, envir = instance$`__dict__`)
+        value
+      }
+    )),
     total_ordering = function(cls) {
       env <- unwrap_cls(cls)
       if (!("__le__" %in% names(env$dict)) && ("__lt__" %in% names(env$dict))) {
@@ -696,7 +783,7 @@ build_functools_module <- function() {
 # ---- 4. `operator` ----------------------------------------------------------
 
 build_operator_module <- function() {
-  make_mod_env(
+  module <- make_mod_env(
     add = py_add,
     sub = py_sub,
     mul = py_mul,
@@ -762,6 +849,13 @@ build_operator_module <- function() {
       }
     }
   )
+  for (name in names(module)) {
+    fn <- get(name, envir = module, inherits = FALSE)
+    if (is.primitive(fn)) next
+    attr(fn, "__name__") <- name
+    assign(name, fn, envir = module)
+  }
+  module
 }
 
 # ---- 5. `collections` -------------------------------------------------------
@@ -982,12 +1076,15 @@ make_collections_module <- function() {
 
   type_marked <- function(fn, name) structure(fn, pyrt_type = name)
   make_mod_env(
-    abc = module_from_list(abc_types()),
+    abc = module_from_list(shared_abc_types()),
     deque = type_marked(deque_fn, "deque"),
     defaultdict = type_marked(defaultdict_fn, "defaultdict"),
     Counter = type_marked(counter_fn, "Counter"),
     OrderedDict = type_marked(ordered_dict_fn, "OrderedDict"),
-    namedtuple = namedtuple_fn
+    namedtuple = namedtuple_fn,
+    UserDict = user_dict_class(shared_abc_types()$MutableMapping),
+    UserList = user_list_class(shared_abc_types()$MutableSequence),
+    ChainMap = chain_map_class(shared_abc_types()$MutableMapping)
   )
 }
 
@@ -1280,7 +1377,7 @@ build_re_module <- function() {
       # `gregexpr()` never reports an empty match at the end of the string.
       n <- nchar(string)
       last <- if (length(found) > 0L) found[[length(found)]]
-      if (length(found) < limit && !(identical(last$start(), n))) {
+      if (length(found) < limit && (is.null(last) || !identical(last$start(), n))) {
         at_end <- match_once(string, re_skip(n))
         if (!is.null(at_end)) found <- c(found, list(at_end))
       }
@@ -1731,339 +1828,6 @@ build_string_module <- function() {
     octdigits = "01234567",
     punctuation = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
     whitespace = " \t\n\r\x0b\x0c"
-  )
-}
-
-build_datetime_module <- function() {
-  is_leap_year <- function(y) {
-    (y %% 4L == 0L && y %% 100L != 0L) || (y %% 400L == 0L)
-  }
-
-  days_in_month <- function(y, m) {
-    dim_tbl <- c(31L, 28L, 31L, 30L, 31L, 30L, 31L, 31L, 30L, 31L, 30L, 31L)
-    if (m == 2L && is_leap_year(y)) 29L else dim_tbl[[m]]
-  }
-
-  # Proleptic Gregorian ordinal (0001-01-01 -> 1L), matching Python's date.toordinal()
-  ymd_to_ordinal <- function(y, m, d) {
-    y1 <- y - 1L
-    days_before_year <- y1 * 365L + (y1 %/% 4L) - (y1 %/% 100L) + (y1 %/% 400L)
-    days_before_month <- 0L
-    if (m > 1L) {
-      for (mm in seq_len(m - 1L)) days_before_month <- days_before_month + days_in_month(y, mm)
-    }
-    as.integer(days_before_year + days_before_month + d)
-  }
-
-  ordinal_to_ymd <- function(n) {
-    # Inverse of ymd_to_ordinal via R Date offset from 1970-01-01 (ordinal 719163)
-    r_date <- as.Date(as.integer(n) - 719163L, origin = "1970-01-01")
-    parts <- as.integer(strsplit(format(r_date, "%Y-%m-%d"), "-", fixed = TRUE)[[1L]])
-    list(year = parts[[1L]], month = parts[[2L]], day = parts[[3L]])
-  }
-
-  weekdays <- c("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-
-  # Always in English, like CPython in its default locale.
-  strftime <- function(self, format) {
-    part <- function(name) {
-      val <- py_getattr_default(self, name, NULL)
-      if (is.null(val)) if (name %in% c("month", "day")) 1L else if (name == "year") 1900L else 0L else as.integer(val)
-    }
-    ordinal <- ymd_to_ordinal(part("year"), part("month"), part("day"))
-    weekday <- (ordinal + 6L) %% 7L
-    yday <- ordinal - ymd_to_ordinal(part("year"), 1L, 1L) + 1L
-    hour12 <- (part("hour") + 11L) %% 12L + 1L
-    codes <- gregexpr("%.", format, perl = TRUE)
-    regmatches(format, codes) <- list(vapply(regmatches(format, codes)[[1L]], function(code) {
-      switch(substring(code, 2L),
-        Y = sprintf("%04d", part("year")), y = sprintf("%02d", part("year") %% 100L),
-        m = sprintf("%02d", part("month")), d = sprintf("%02d", part("day")),
-        H = sprintf("%02d", part("hour")), I = sprintf("%02d", hour12),
-        M = sprintf("%02d", part("minute")), S = sprintf("%02d", part("second")),
-        f = sprintf("%06d", part("microsecond")), j = sprintf("%03d", yday),
-        p = if (part("hour") < 12L) "AM" else "PM",
-        A = weekdays[[weekday + 1L]], a = substr(weekdays[[weekday + 1L]], 1L, 3L),
-        B = month.name[[part("month")]], b = , h = month.abb[[part("month")]],
-        w = as.character((weekday + 1L) %% 7L), u = as.character(weekday + 1L),
-        F = strftime(self, "%Y-%m-%d"), T = strftime(self, "%H:%M:%S"), D = strftime(self, "%m/%d/%y"),
-        R = strftime(self, "%H:%M"),
-        U = sprintf("%02d", (yday + 6L - (weekday + 1L) %% 7L) %/% 7L),
-        W = sprintf("%02d", (yday + 6L - weekday) %/% 7L),
-        z = , Z = "", "%" = "%",
-        py_raise("ValueError", sprintf("pyrt does not support the strftime directive '%s'", code))
-      )
-    }, character(1), USE.NAMES = FALSE))
-    format
-  }
-
-  strptime <- function(cls, date_string, format) {
-    fields <- character()
-    groups <- c(
-      Y = "([0-9]{4})", y = "([0-9]{2})", m = "(1[0-2]|0?[1-9])", d = "(3[01]|[12][0-9]|0?[1-9])",
-      H = "(2[0-3]|[01]?[0-9])", I = "(1[0-2]|0?[1-9])", M = "([0-5]?[0-9])", S = "(6[01]|[0-5]?[0-9])",
-      f = "([0-9]{1,6})", p = "([AaPp][Mm])",
-      B = paste0("(", paste(month.name, collapse = "|"), ")"),
-      b = paste0("(", paste(month.abb, collapse = "|"), ")")
-    )
-    pieces <- regmatches(format, gregexpr("%.|[^%]+", format, perl = TRUE))[[1L]]
-    regex <- vapply(pieces, function(piece) {
-      code <- substring(piece, 2L)
-      if (!startsWith(piece, "%")) return(gsub("\\s+", "\\\\s+", gsub("([^\\w\\s])", "\\\\\\1", piece, perl = TRUE), perl = TRUE))
-      if (code == "%") return("%")
-      if (!(code %in% names(groups))) {
-        py_raise("ValueError", sprintf("pyrt does not support the strptime directive '%s'", piece))
-      }
-      fields <<- c(fields, code)
-      groups[[code]]
-    }, character(1))
-    m <- regmatches(date_string, regexec(paste0("^", paste(regex, collapse = ""), "$"), date_string,
-                                         ignore.case = TRUE, perl = TRUE))[[1L]]
-    if (length(m) == 0L) {
-      py_raise("ValueError", sprintf("time data %s does not match format %s", py_repr(date_string), py_repr(format)))
-    }
-    got <- stats::setNames(as.list(m[-1L]), fields)
-    int <- function(code, default) if (is.null(got[[code]])) default else as.integer(got[[code]])
-    year <- int("Y", 1900L)
-    if (!is.null(got$y)) year <- int("y") + if (int("y") < 69L) 2000L else 1900L
-    month <- int("m", 1L)
-    if (!is.null(got$B)) month <- match(tolower(got$B), tolower(month.name))
-    if (!is.null(got$b)) month <- match(tolower(got$b), tolower(month.abb))
-    hour <- int("H", 0L)
-    if (!is.null(got$I)) hour <- int("I") %% 12L + if (identical(toupper(got$p), "PM")) 12L else 0L
-    micro <- if (is.null(got$f)) 0L else as.integer(paste0(got$f, strrep("0", 6L - nchar(got$f))))
-    cls(year, month, int("d", 1L), hour, int("M", 0L), int("S", 0L), micro)
-  }
-
-  timedelta_cls <- py_class(
-    "timedelta",
-    dict = list(
-      `__init__` = function(self, days = 0, seconds = 0, microseconds = 0,
-                            milliseconds = 0, minutes = 0, hours = 0, weeks = 0) {
-        total_us <- round(
-          ((as.numeric(weeks) * 7 + as.numeric(days)) * 86400 +
-             as.numeric(hours) * 3600 + as.numeric(minutes) * 60 +
-             as.numeric(seconds)) * 1e6 +
-            as.numeric(milliseconds) * 1e3 + as.numeric(microseconds)
-        )
-        us_rem <- total_us %% 1e6
-        if (us_rem < 0) us_rem <- us_rem + 1e6
-        total_sec <- floor((total_us - us_rem) / 1e6)
-        sec_rem <- total_sec %% 86400
-        if (sec_rem < 0) sec_rem <- sec_rem + 86400
-        d_int <- as.integer(round((total_sec - sec_rem) / 86400))
-        py_setattr(self, "days", d_int)
-        py_setattr(self, "seconds", as.integer(round(sec_rem)))
-        py_setattr(self, "microseconds", as.integer(round(us_rem)))
-        py_setattr(self, ".total_us", total_us)
-        py_none()
-      },
-      total_seconds = function(self) {
-        py_getattr(self, ".total_us") / 1e6
-      },
-      `__add__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          return(py_call(timedelta_cls, list(microseconds = py_getattr(self, ".total_us") + py_getattr(other, ".total_us"))))
-        }
-        py_raise("TypeError", "unsupported operand type for timedelta +")
-      },
-      `__sub__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          return(py_call(timedelta_cls, list(microseconds = py_getattr(self, ".total_us") - py_getattr(other, ".total_us"))))
-        }
-        py_raise("TypeError", "unsupported operand type for timedelta -")
-      },
-      `__neg__` = function(self) {
-        py_call(timedelta_cls, list(microseconds = -py_getattr(self, ".total_us")))
-      },
-      `__eq__` = function(self, other) {
-        py_isinstance(other, timedelta_cls) && py_getattr(self, ".total_us") == py_getattr(other, ".total_us")
-      },
-      `__lt__` = function(self, other) {
-        py_getattr(self, ".total_us") < py_getattr(other, ".total_us")
-      },
-      `__repr__` = function(self) {
-        sprintf("datetime.timedelta(days=%d, seconds=%d)", py_getattr(self, "days"), py_getattr(self, "seconds"))
-      }
-    )
-  )
-
-  date_cls <- py_class(
-    "date",
-    dict = list(
-      `__init__` = function(self, year, month, day) {
-        y <- as.integer(year)
-        m <- as.integer(month)
-        d <- as.integer(day)
-        if (m < 1L || m > 12L) py_raise("ValueError", "month must be in 1..12")
-        if (d < 1L || d > days_in_month(y, m)) py_raise("ValueError", "day is out of range for month")
-        py_setattr(self, "year", y)
-        py_setattr(self, "month", m)
-        py_setattr(self, "day", d)
-        py_setattr(self, ".ordinal", ymd_to_ordinal(y, m, d))
-        py_none()
-      },
-      isoformat = function(self) {
-        sprintf("%04d-%02d-%02d", py_getattr(self, "year"), py_getattr(self, "month"), py_getattr(self, "day"))
-      },
-      strftime = strftime,
-      `__format__` = function(self, spec) if (nzchar(spec)) strftime(self, spec) else py_str(self),
-      toordinal = function(self) py_getattr(self, ".ordinal"),
-      weekday = function(self) (py_getattr(self, ".ordinal") + 6L) %% 7L,
-      isoweekday = function(self) ((py_getattr(self, ".ordinal") + 6L) %% 7L) + 1L,
-      replace = function(self, year = NULL, month = NULL, day = NULL) {
-        py_call(date_cls, list(
-          if (is.null(year) || is_py_none(year)) py_getattr(self, "year") else year,
-          if (is.null(month) || is_py_none(month)) py_getattr(self, "month") else month,
-          if (is.null(day) || is_py_none(day)) py_getattr(self, "day") else day
-        ))
-      },
-      `__add__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          ymd <- ordinal_to_ymd(py_getattr(self, ".ordinal") + py_getattr(other, "days"))
-          return(py_call(date_cls, list(ymd$year, ymd$month, ymd$day)))
-        }
-        py_raise("TypeError", "unsupported operand for date +")
-      },
-      `__sub__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          ymd <- ordinal_to_ymd(py_getattr(self, ".ordinal") - py_getattr(other, "days"))
-          return(py_call(date_cls, list(ymd$year, ymd$month, ymd$day)))
-        }
-        if (py_isinstance(other, date_cls)) {
-          return(py_call(timedelta_cls, list(days = py_getattr(self, ".ordinal") - py_getattr(other, ".ordinal"))))
-        }
-        py_raise("TypeError", "unsupported operand for date -")
-      },
-      `__eq__` = function(self, other) {
-        py_isinstance(other, date_cls) && !py_isinstance(other, datetime_cls) &&
-          py_getattr(self, ".ordinal") == py_getattr(other, ".ordinal")
-      },
-      `__lt__` = function(self, other) {
-        py_getattr(self, ".ordinal") < py_getattr(other, ".ordinal")
-      },
-      `__str__` = function(self) py_getattr(self, "isoformat")(),
-      `__repr__` = function(self) {
-        sprintf("datetime.date(%d, %d, %d)", py_getattr(self, "year"), py_getattr(self, "month"), py_getattr(self, "day"))
-      },
-      fromisoformat = py_staticmethod(function(s) {
-        parts <- as.integer(strsplit(as.character(s), "-", fixed = TRUE)[[1L]])
-        py_call(date_cls, list(parts[[1L]], parts[[2L]], parts[[3L]]))
-      }),
-      fromordinal = py_staticmethod(function(n) {
-        ymd <- ordinal_to_ymd(n)
-        py_call(date_cls, list(ymd$year, ymd$month, ymd$day))
-      })
-    )
-  )
-
-  time_cls <- py_class(
-    "time",
-    dict = list(
-      `__init__` = function(self, hour = 0L, minute = 0L, second = 0L, microsecond = 0L) {
-        py_setattr(self, "hour", as.integer(hour))
-        py_setattr(self, "minute", as.integer(minute))
-        py_setattr(self, "second", as.integer(second))
-        py_setattr(self, "microsecond", as.integer(microsecond))
-        py_none()
-      },
-      isoformat = function(self) {
-        us <- py_getattr(self, "microsecond")
-        base <- sprintf("%02d:%02d:%02d", py_getattr(self, "hour"), py_getattr(self, "minute"), py_getattr(self, "second"))
-        if (us > 0L) sprintf("%s.%06d", base, us) else base
-      },
-      strftime = strftime,
-      `__str__` = function(self) py_getattr(self, "isoformat")(),
-      `__eq__` = function(self, other) {
-        py_isinstance(other, time_cls) &&
-          py_getattr(self, "hour") == py_getattr(other, "hour") &&
-          py_getattr(self, "minute") == py_getattr(other, "minute") &&
-          py_getattr(self, "second") == py_getattr(other, "second") &&
-          py_getattr(self, "microsecond") == py_getattr(other, "microsecond")
-      }
-    )
-  )
-
-  datetime_cls <- py_class(
-    "datetime",
-    bases = list(date_cls),
-    dict = list(
-      `__init__` = function(self, year, month, day, hour = 0L, minute = 0L, second = 0L, microsecond = 0L) {
-        y <- as.integer(year)
-        m <- as.integer(month)
-        d <- as.integer(day)
-        if (m < 1L || m > 12L) py_raise("ValueError", "month must be in 1..12")
-        if (d < 1L || d > days_in_month(y, m)) py_raise("ValueError", "day is out of range for month")
-        ord <- ymd_to_ordinal(y, m, d)
-        py_setattr(self, "year", y)
-        py_setattr(self, "month", m)
-        py_setattr(self, "day", d)
-        py_setattr(self, "hour", as.integer(hour))
-        py_setattr(self, "minute", as.integer(minute))
-        py_setattr(self, "second", as.integer(second))
-        py_setattr(self, "microsecond", as.integer(microsecond))
-        py_setattr(self, ".ordinal", ord)
-        total_us <- (as.numeric(ord) * 86400 + as.numeric(hour) * 3600 +
-                       as.numeric(minute) * 60 + as.numeric(second)) * 1e6 + as.numeric(microsecond)
-        py_setattr(self, ".epoch_us", total_us)
-        py_none()
-      },
-      strptime = py_classmethod(strptime),
-      date = function(self) {
-        py_call(date_cls, list(py_getattr(self, "year"), py_getattr(self, "month"), py_getattr(self, "day")))
-      },
-      time = function(self) {
-        py_call(time_cls, list(py_getattr(self, "hour"), py_getattr(self, "minute"),
-                               py_getattr(self, "second"), py_getattr(self, "microsecond")))
-      },
-      isoformat = function(self, sep = "T") {
-        us <- py_getattr(self, "microsecond")
-        base <- sprintf(
-          "%04d-%02d-%02d%s%02d:%02d:%02d",
-          py_getattr(self, "year"), py_getattr(self, "month"), py_getattr(self, "day"),
-          sep, py_getattr(self, "hour"), py_getattr(self, "minute"), py_getattr(self, "second")
-        )
-        if (us > 0L) sprintf("%s.%06d", base, us) else base
-      },
-      `__add__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          new_us <- py_getattr(self, ".epoch_us") + py_getattr(other, ".total_us")
-          us_rem <- new_us %% 1e6
-          sec_total <- floor((new_us - us_rem) / 1e6)
-          sec_day <- sec_total %% 86400
-          ord <- as.integer(round((sec_total - sec_day) / 86400))
-          ymd <- ordinal_to_ymd(ord)
-          hh <- as.integer(sec_day) %/% 3600L
-          mm <- (as.integer(sec_day) %% 3600L) %/% 60L
-          ss <- as.integer(sec_day) %% 60L
-          return(py_call(datetime_cls, list(ymd$year, ymd$month, ymd$day, hh, mm, ss, as.integer(us_rem))))
-        }
-        py_raise("TypeError", "unsupported operand for datetime +")
-      },
-      `__sub__` = function(self, other) {
-        if (py_isinstance(other, timedelta_cls)) {
-          return(py_add(self, py_neg(other)))
-        }
-        if (py_isinstance(other, datetime_cls)) {
-          return(py_call(timedelta_cls, list(microseconds = py_getattr(self, ".epoch_us") - py_getattr(other, ".epoch_us"))))
-        }
-        py_raise("TypeError", "unsupported operand for datetime -")
-      },
-      `__eq__` = function(self, other) {
-        py_isinstance(other, datetime_cls) && py_getattr(self, ".epoch_us") == py_getattr(other, ".epoch_us")
-      },
-      `__lt__` = function(self, other) {
-        py_getattr(self, ".epoch_us") < py_getattr(other, ".epoch_us")
-      },
-      `__str__` = function(self) py_getattr(self, "isoformat")(" ")
-    )
-  )
-
-  make_mod_env(
-    date = date_cls,
-    time = time_cls,
-    datetime = datetime_cls,
-    timedelta = timedelta_cls
   )
 }
 
@@ -2646,8 +2410,9 @@ build_enum_module <- function() {
 # ---- Abstract base classes and type hints ------------------------------------
 
 # Class that `isinstance()` answers for with `check` instead of by inheritance.
-abstract_type <- function(name, builtins = character(), methods = character(), also = function(obj) FALSE) {
-  cls <- py_class(name)
+abstract_type <- function(name, builtins = character(), methods = character(), also = function(obj) FALSE,
+                          bases = list(), dict = list()) {
+  cls <- py_class(name, bases, dict)
   env <- unwrap_cls(cls)
   env$generic <- TRUE
   env$checks_abstract <- TRUE
@@ -2669,7 +2434,8 @@ abc_types <- function() {
   collections <- c(sequences, sets, "dict")
   is_iterator <- function(obj) inherits(obj, c("pyrt_iterator", "pyrt_generator"))
   hashable <- abstract_type(
-    "Hashable", c("str", "bytes", "int", "float", "complex", "bool", "tuple", "frozenset", "range", "type")
+    "Hashable", c("str", "bytes", "int", "float", "complex", "bool", "tuple", "frozenset", "range", "type"),
+    dict = required_methods("__hash__")
   )
   is_builtin_hashable <- .subset2(unwrap_cls(hashable), "instance_check")
   assign("instance_check", function(obj) {
@@ -2679,22 +2445,52 @@ abc_types <- function() {
     hash_hit <- find_in_mro(mro, "__hash__")
     if (hash_hit$found) !is.null(hash_hit$attr) else !find_in_mro(mro, "__eq__")$found
   }, envir = unwrap_cls(hashable))
+  iterable <- abstract_type("Iterable", collections, "__iter__", is_iterator, dict = required_methods("__iter__"))
+  iterator <- abstract_type(
+    "Iterator", character(), c("__iter__", "__next__"), is_iterator, list(iterable),
+    c(required_methods("__next__"), list(`__iter__` = function(self) self))
+  )
+  container <- abstract_type("Container", collections, "__contains__", dict = required_methods("__contains__"))
+  sized <- abstract_type("Sized", collections, "__len__", dict = required_methods("__len__"))
+  collection <- abstract_type(
+    "Collection", collections, c("__len__", "__iter__", "__contains__"), bases = list(sized, iterable, container)
+  )
+  reversible <- abstract_type(
+    "Reversible", c(sequences, "dict"), c("__reversed__", "__iter__"), bases = list(iterable),
+    dict = required_methods("__reversed__")
+  )
+  sequence <- abstract_type("Sequence", sequences, bases = list(reversible, collection), dict = sequence_mixin())
+  mapping <- abstract_type("Mapping", "dict", bases = list(collection), dict = mapping_mixin())
+  set <- abstract_type("Set", sets, bases = list(collection), dict = set_mixin())
   list(
-    Iterable = abstract_type("Iterable", collections, "__iter__", is_iterator),
-    Iterator = abstract_type("Iterator", character(), c("__iter__", "__next__"), is_iterator),
-    Generator = abstract_type("Generator", also = function(obj) inherits(obj, "pyrt_generator")),
-    Container = abstract_type("Container", collections, "__contains__"),
-    Collection = abstract_type("Collection", collections, c("__len__", "__iter__", "__contains__")),
-    Sized = abstract_type("Sized", collections, "__len__"),
-    Sequence = abstract_type("Sequence", sequences),
-    MutableSequence = abstract_type("MutableSequence", "list"),
-    Mapping = abstract_type("Mapping", "dict"),
-    MutableMapping = abstract_type("MutableMapping", "dict"),
-    Set = abstract_type("Set", sets),
-    MutableSet = abstract_type("MutableSet", "set"),
-    Callable = abstract_type("Callable", "type", "__call__", function(obj) is.function(obj)),
+    Iterable = iterable,
+    Iterator = iterator,
+    Generator = abstract_type(
+      "Generator", also = function(obj) inherits(obj, "pyrt_generator"), bases = list(iterator)
+    ),
+    Container = container,
+    Collection = collection,
+    Reversible = reversible,
+    Sized = sized,
+    Sequence = sequence,
+    MutableSequence = abstract_type(
+      "MutableSequence", "list", bases = list(sequence), dict = mutable_sequence_mixin()
+    ),
+    Mapping = mapping,
+    MutableMapping = abstract_type("MutableMapping", "dict", bases = list(mapping), dict = mutable_mapping_mixin()),
+    Set = set,
+    MutableSet = abstract_type("MutableSet", "set", bases = list(set), dict = mutable_set_mixin()),
+    Callable = abstract_type(
+      "Callable", "type", "__call__", function(obj) is.function(obj), dict = required_methods("__call__")
+    ),
     Hashable = hashable
   )
+}
+
+# `typing` and `collections.abc` offer the same classes.
+shared_abc_types <- function() {
+  if (is.null(stdlib_cache$.abc_types)) stdlib_cache$.abc_types <- abc_types()
+  stdlib_cache$.abc_types
 }
 
 module_from_list <- function(members) do.call(make_mod_env, members, quote = TRUE)
@@ -2718,11 +2514,13 @@ build_typing_module <- function() {
     "Annotated", "DefaultDict", "OrderedDict", "Counter", "Deque", "NoReturn", "Never", "Self", "TypeAlias",
     "TypeGuard", "Concatenate", "Text", "AnyStr", "IO", "TextIO", "BinaryIO", "Pattern", "Match",
     "SupportsInt", "SupportsFloat", "SupportsIndex", "SupportsAbs", "Awaitable", "Coroutine",
-    "AsyncIterator", "AsyncIterable", "AsyncGenerator", "ContextManager", "Required", "NotRequired"
+    "AsyncIterator", "AsyncIterable", "AsyncGenerator", "ContextManager", "Required", "NotRequired",
+    "ReadOnly", "LiteralString", "Unpack", "TypeIs", "SupportsBytes", "SupportsComplex", "SupportsRound",
+    "KeysView", "ValuesView", "ItemsView", "MappingView", "AsyncContextManager"
   )
   hints <- stats::setNames(lapply(forms, form), forms)
-  abcs <- abc_types()
-  abcs$MutableSet <- NULL
+  abcs <- shared_abc_types()
+  abcs$AbstractSet <- abcs$Set
   abcs$Set <- form("Set")
   identity <- function(x) x
   named_tuple <- function(typename, fields = list()) {
@@ -2745,11 +2543,16 @@ build_typing_module <- function() {
     }, class = c("pyrt_typeddict", "function")),
     TypeVar = function(name, ...) form(name),
     ParamSpec = function(name, ...) form(name),
+    TypeVarTuple = function(name, ...) form(name),
     NewType = function(name, tp) identity,
     TYPE_CHECKING = FALSE,
     cast = function(typ, val) val,
     overload = identity,
     final = identity,
+    override = identity,
+    assert_never = function(arg) {
+      py_raise("AssertionError", sprintf("Expected code to be unreachable, but got: %s", py_repr(arg)))
+    },
     no_type_check = identity,
     runtime_checkable = identity
   )))
@@ -2794,7 +2597,14 @@ build_types_module <- function() {
         if (!same_class(unwrap_cls(self$`__class__`), unwrap_cls(py_type(other)))) return(not_implemented)
         py_eq(own(self), own(other))
       }
-    ))
+    )),
+    MappingProxyType = mapping_proxy_class(shared_abc_types()$Mapping),
+    GenericAlias = generic_alias_class(),
+    NoneType = named_type("NoneType"),
+    EllipsisType = named_type("ellipsis"),
+    FunctionType = named_type("function"),
+    LambdaType = named_type("function"),
+    GeneratorType = named_type("generator")
   )
 }
 
@@ -2964,78 +2774,24 @@ string_io <- function(initial_value = "", newline = "\n") {
 
 # Paths use "/" on every platform, as R does.
 build_os_module <- function() {
-  slash <- function(p) if (.Platform$OS.type == "windows") gsub("\\", "/", p, fixed = TRUE) else p
-  split_path <- function(p) {
-    p <- slash(p)
-    cut <- max(gregexpr("/", p, fixed = TRUE)[[1L]], 0L)
-    head <- substr(p, 1L, cut)
-    if (!grepl("^/*$", head)) head <- sub("/+$", "", head)
-    c(head, substring(p, cut + 1L))
-  }
-  is_absolute <- function(p) {
-    startsWith(slash(p), "/") || (.Platform$OS.type == "windows" && grepl("^[A-Za-z]:/", slash(p)))
-  }
-  normalize <- function(p) {
-    p <- slash(p)
-    root <- regmatches(p, regexpr("^([A-Za-z]:)?/*", p))
-    out <- character()
-    for (part in strsplit(substring(p, nchar(root) + 1L), "/+")[[1L]]) {
-      if (part %in% c("", ".")) next
-      if (part == ".." && length(out) > 0L && out[[length(out)]] != "..") {
-        out <- out[-length(out)]
-      } else if (part != ".." || !nzchar(root)) {
-        out <- c(out, part)
-      }
-    }
-    res <- paste0(sub("/+$", "/", root), paste(out, collapse = "/"))
-    if (nzchar(res)) res else "."
-  }
-  join <- function(...) {
-    Reduce(function(a, b) {
-      if (is_absolute(b) || !nzchar(a)) b else if (endsWith(a, "/")) paste0(a, b) else paste0(a, "/", b)
-    }, lapply(list(...), slash))
-  }
-  need <- function(ok, path) {
-    if (!ok) py_raise("FileNotFoundError", sprintf("[Errno 2] No such file or directory: %s", py_repr(path)))
-  }
-  path <- make_mod_env(
-    sep = "/",
-    join = join,
-    split = function(p) py_tuple(as.list(split_path(p))),
-    basename = function(p) split_path(p)[[2L]],
-    dirname = function(p) split_path(p)[[1L]],
-    splitext = function(p) {
-      ext <- regmatches(p, regexpr("(?<=[^./\\\\])\\.[^./\\\\]*$", p, perl = TRUE))
-      if (length(ext) == 0L) ext <- ""
-      py_tuple(list(substr(p, 1L, nchar(p) - nchar(ext)), ext))
-    },
-    exists = function(path) file.exists(path),
-    isfile = function(path) file.exists(path) && !dir.exists(path),
-    isdir = function(s) dir.exists(s),
-    isabs = is_absolute,
-    normpath = normalize,
-    abspath = function(p) normalize(if (is_absolute(p)) p else join(getwd(), p)),
-    expanduser = function(p) path.expand(p),
-    getsize = function(p) {
-      need(file.exists(p), p)
-      py_int(file.size(p))
-    }
-  )
-  make_mod_env(
+  path <- py_stdlib(if (on_windows()) "ntpath" else "posixpath")
+  module_from_list(c(os_file_functions(), list(
     path = path,
-    sep = "/",
+    sep = path$sep,
+    altsep = path$altsep,
     linesep = if (.Platform$OS.type == "windows") "\r\n" else "\n",
     name = if (.Platform$OS.type == "windows") "nt" else "posix",
-    getcwd = function() getwd(),
+    getcwd = function() native_path(getwd()),
     getenv = function(key, default = NULL) {
       val <- Sys.getenv(key, unset = NA_character_)
       if (is.na(val)) default else val
     },
     listdir = function(path = ".") {
-      need(dir.exists(path), path)
+      path <- path_text(path)
+      need_path(dir.exists(path), path)
       py_list(as.list(list.files(path, all.files = TRUE, no.. = TRUE)))
     }
-  )
+  )))
 }
 
 build_sys_module <- function() {
@@ -3048,9 +2804,8 @@ build_sys_module <- function() {
     self$flush <- function() py_none()
     self
   }
-  make_mod_env(
+  module_from_list(c(sys_constants(), list(
     maxsize = gmp::as.bigz("9223372036854775807"),
-    version_info = py_tuple(list(3L, 12L, 0L, "final", 0L)),
     byteorder = .Platform$endian,
     platform = if (.Platform$OS.type == "windows") {
       "win32"
@@ -3063,7 +2818,7 @@ build_sys_module <- function() {
     stdout = stream(function(s) cat(s)),
     stderr = stream(function(s) message(s, appendLF = FALSE)),
     exit = function(status = NULL) py_raise("SystemExit", if (is.null(status)) "" else status)
-  )
+  )))
 }
 
 unsupported_module <- function() {
@@ -3078,19 +2833,25 @@ stdlib_cache <- new.env(hash = TRUE, parent = emptyenv())
 #' module (`math`, `itertools`, `functools`, `operator`, `collections`, `re`,
 #' `json`, `copy`, `bisect`, `heapq`, `string`, `datetime`, `dataclasses`,
 #' `enum`, `random`, `sys`, `contextlib`, `io`, `os`, `typing`, `abc`,
-#' `numbers`, `types`, `warnings`). Paths handled by
-#' `os.path` use `/` on every platform.
+#' `numbers`, `types`, `warnings`, `logging`, `threading`, `time`, `base64`,
+#' `binascii`, `textwrap`, `gettext`, `builtins`, `shutil`, `struct`, `ntpath`,
+#' `posixpath`). `os.path` follows the platform: paths use `\\` on Windows and
+#' `/` elsewhere.
 #'
 #' Each module implements the commonly used part of its Python original. A module
 #' that `pyrt` does not support is returned empty, so that code which never uses
 #' it still runs; using one of its attributes raises an error that says so.
 #'
-#' `py_import_from()` implements `from module import attr`.
+#' `py_import_from()` implements `from module import attr`. With `lazy = TRUE`, a
+#' name that `pyrt` does not support is imported as a placeholder. Calling the
+#' placeholder, or using it in most other ways, raises an error that names it.
 #'
 #' @param name Module name string (e.g. `"math"`, `"itertools"`, `"collections"`).
 #' @param strict If `TRUE`, raise `ModuleNotFoundError` for an unsupported module.
 #' @param module A module.
 #' @param attr Name of the attribute to import from `module`.
+#' @param lazy If `TRUE`, return a placeholder instead of raising `ImportError`
+#'   when a standard-library or unsupported module does not have `attr`.
 #' @returns `py_stdlib()` returns a `pyrt_module` environment and
 #'   `py_import_from()` the attribute, or raises `ImportError` if there is none.
 #'   `py_stdlib_names()` returns the names of the supported modules.
@@ -3114,6 +2875,12 @@ py_stdlib <- function(name, strict = FALSE) {
       re = build_re_module(),
       json = build_json_module(),
       copy = build_copy_module(),
+      gettext = build_gettext_module(),
+      builtins = build_builtins_module(),
+      shutil = build_shutil_module(),
+      struct = build_struct_module(),
+      ntpath = build_path_module(windows = TRUE),
+      posixpath = build_path_module(windows = FALSE),
       bisect = build_bisect_module(),
       heapq = build_heapq_module(),
       string = build_string_module(),
@@ -3125,7 +2892,7 @@ py_stdlib <- function(name, strict = FALSE) {
       pandas = build_pandas_module(),
       sys = build_sys_module(),
       contextlib = build_contextlib_module(),
-      io = make_mod_env(StringIO = string_io),
+      io = make_mod_env(StringIO = string_io, BytesIO = bytes_io, SEEK_SET = 0L, SEEK_CUR = 1L, SEEK_END = 2L),
       os = build_os_module(),
       typing = ,
       typing_extensions = build_typing_module(),
@@ -3133,6 +2900,13 @@ py_stdlib <- function(name, strict = FALSE) {
       numbers = build_numbers_module(),
       types = build_types_module(),
       warnings = build_warnings_module(),
+      logging = build_logging_module(),
+      threading = build_threading_module(),
+      `_thread` = build_thread_module(),
+      time = build_time_module(),
+      base64 = build_base64_module(),
+      binascii = build_binascii_module(),
+      textwrap = build_textwrap_module(),
       unsupported_module()
     )
     assign("__name__", top, envir = mod)
@@ -3153,7 +2927,7 @@ py_stdlib <- function(name, strict = FALSE) {
 
 #' @rdname py_stdlib
 #' @export
-py_import_from <- function(module, attr) {
+py_import_from <- function(module, attr, lazy = FALSE) {
   val <- py_getattr(module, attr, missing_sentinel_import)
   if (!identical(val, missing_sentinel_import)) return(val)
   if (inherits(module, "pyrt_package_module")) {
@@ -3162,6 +2936,7 @@ py_import_from <- function(module, attr) {
   }
   unsupported <- isTRUE(base::attr(module, "unsupported", exact = TRUE))
   mod_name <- if (is.environment(module)) get0("__name__", envir = module, inherits = FALSE)
+  if (lazy && inherits(module, "pyrt_module")) return(unsupported_name(sprintf("'%s.%s'", mod_name, attr)))
   py_raise("ImportError", sprintf(
     "cannot import name '%s' from '%s'%s", attr, if (is.character(mod_name)) mod_name else "?",
     if (unsupported) " (pyrt does not support this module)" else ""
@@ -3178,7 +2953,8 @@ py_stdlib_names <- function() {
     "json", "copy", "bisect", "heapq", "string", "datetime", "dataclasses",
     "enum", "random", "sys", "numpy", "scipy", "pandas",
     "typing", "typing_extensions", "types", "abc", "warnings", "numbers",
-    "contextlib", "io", "os"
+    "contextlib", "io", "os", "gettext", "builtins", "shutil", "struct", "ntpath", "posixpath", "logging", "threading",
+    "_thread", "time", "base64", "binascii", "textwrap"
   )
 }
 

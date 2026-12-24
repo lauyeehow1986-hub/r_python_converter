@@ -703,6 +703,7 @@ py_eq <- function(x, y) {
   if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
     return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
+  for (operand in list(x, y)) if (is.function(operand) && is_unsupported(operand)) refuse_unsupported(operand)
   # A generated package stores its own copy of each built-in type it uses.
   if (!is.null(type_name <- builtin_type_name(x))) return(identical(type_name, builtin_type_name(y)))
   if (inherits(x, "pyrt_ellipsis") || inherits(y, "pyrt_ellipsis")) {

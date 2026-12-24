@@ -167,6 +167,12 @@ classify_license_text <- function(txt, declared = FALSE) {
     return(classify_license("PSF-2.0"))
   }
 
+  # The short notices that some projects ship in place of the full text.
+  if (!forbids && !has("non-commercial")) {
+    if (has("licensed under the apache license, version 2.0")) return(classify_license("Apache-2.0"))
+    if (has("subject to the terms of the mozilla public license, v. 2.0")) return(classify_license("MPL-2.0"))
+  }
+
   prohibitions <- c("no derivative", "commons clause", "non-commercial")
   if (!declared) prohibitions <- c(prohibitions, "proprietary", "all rights reserved")
   for (pat in prohibitions) {

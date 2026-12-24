@@ -65,6 +65,8 @@ py_iter <- function(x) {
     py_raise("TypeError", paste0("'", type_label(x), "' object is not iterable"))
   }
 
+  if (inherits(x, c("pyrt_BytesIO", "pyrt_StringIO"))) return(.subset2(x, "__iter__")())
+
   # Snapshot keys for dict; read live items for list so in-place list mutations
   # behave like CPython's list_iterator.
   if (inherits(x, "pyrt_list")) {

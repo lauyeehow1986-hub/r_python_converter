@@ -12,9 +12,11 @@ This guide describes what to expect from [`pyport`](../packages/pyport) and [`py
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
 | 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
-| 37 modules from the Python standard library passed to `convert()` on 0.1.0 | 4 converted (`bisect`, `heapq`, `colorsys`, `fnmatch`); of these, `bisect` and `colorsys` matched Python, `fnmatch` failed when called, `heapq` was not confirmed |
+| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | 23 converted on 0.2.0 (14 modules and 9 packages), 4 on 0.1.0. All 23 pass `R CMD check` with no notes |
+| Calls to the 14 converted modules, compared with CPython | 12 modules gave the same result for all 38 calls; `statistics` for 7 of 11 (3 raised an error, 1 differed in the last digit); all 4 `argparse` calls raised an error |
+| Calls to 6 of the 9 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib` and `platformdirs` gave the same results; `msgpack` can pack but not unpack; `distro` works only in part |
 
-0.2.0 was developed against these snippets, so expect other code to do worse. The standard library check has not been repeated for 0.2.0. Always compare a converted package with the original Python on your own inputs before you rely on it.
+0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `open()`, `bytearray` or `fractions.Fraction`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 ### Before you convert
 
@@ -52,7 +54,7 @@ pkgload::load_all(res$path)
 | **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers. |
 | **Object-Oriented Programming (OOP)** | Classes, methods, C3 linearization (MRO), multiple inheritance, `@property`, `@staticmethod`, `@classmethod`, `super()` | `pyrt::py_class` constructs callable R environments with reference semantics, property getters/setters, and class-level MRO dispatch. |
 | **Containers & Slicing** | 0-based indexing, negative indices (`[-1]`), step slicing (`[::2]`), `list`, `dict`, `set`, `tuple` | `pyrt` reference-semantics containers (`py_list`, `py_dict`, `py_set`, `py_tuple`) mutate in place across aliases without copy-on-write overhead. |
-| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime`, `heapq`, `bisect`, `string`, `sys` | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
+| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime` (with time zones), `heapq`, `bisect`, `string`, `struct`, `os.path`, `sys` and others (see `?pyrt::py_stdlib`) | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
 | **NumPy Array Operations** | Array broadcasting, matrix multiplication (`@`), `.T` transpose, axis reductions (`mean`, `sum`, `std`, `var`), `.reshape()`, `.flatten()`, `dot()` | `pyrt_ndarray` wraps R numeric matrices and multidimensional arrays with 0-based indexing and vectorized arithmetic. |
 | **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Exercised by the scikit-learn-style subset in [`corpus/scikit-learn`](../corpus/scikit-learn). |
 | **Automated Test Conversion** | `pytest` test functions, assertions (`assert x == y`, `assert abs(a - b) < tol`), test fixtures | `convert_pytest_code()` maps assertions into `testthat::expect_true`, `expect_equal`, and `expect_identical`. |

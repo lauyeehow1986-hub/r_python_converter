@@ -21,7 +21,12 @@ test_that("code that cannot be converted faithfully fails instead of guessing", 
     "module 'socket' has no attribute 'create_connection' (pyrt does not support this module)",
     fixed = TRUE
   )
-  expect_error(eval_python("from socket import create_connection"), class = "ImportError")
+  expect_error(
+    eval_python("from socket import create_connection\ndef f():\n    return create_connection(1)")$f(),
+    "pyrt does not support 'socket.create_connection'", fixed = TRUE
+  )
+  guarded <- eval_python("try:\n    from socket import create_connection\nexcept ImportError:\n    create_connection = None")
+  expect_true(pyrt::is_py_none(guarded$create_connection))
 })
 
 test_that("recursion that is too deep for R raises RecursionError", {
