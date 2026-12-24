@@ -111,7 +111,7 @@ literal_string <- function(token) {
 literal_number <- function(token) {
   if (grepl("[jJ]$", token) && !grepl("^0[xX]", token)) refuse_unsupported("complex numbers")
   if (grepl("^0[xXoObB]", token)) return(py_builtin("int")(token, 0L))
-  if (grepl("[.eE]", token)) return(as.double(gsub("_", "", token, fixed = TRUE)))
+  if (grepl("[.eE]", token)) return(text_to_double(gsub("_", "", token, fixed = TRUE)))
   if (grepl("^0[0_]*[1-9]", token)) {
     literal_syntax_error("leading zeros in decimal integer literals are not permitted; use an 0o prefix for octal integers")
   }

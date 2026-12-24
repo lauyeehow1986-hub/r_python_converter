@@ -1781,7 +1781,7 @@ build_json_module <- function() {
       number <- regmatches(word, regexpr("^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][-+]?[0-9]+)?", word, perl = TRUE))
       if (length(number) == 0L) fail("Expecting value")
       pos <<- pos + nchar(number)
-      if (grepl("[.eE]", number)) convert(parse_float, number, as.double) else convert(parse_int, number, py_int)
+      if (grepl("[.eE]", number)) convert(parse_float, number, text_to_double) else convert(parse_int, number, py_int)
     }
     parse_val <- function() {
       skip_ws()

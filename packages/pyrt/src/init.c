@@ -22,6 +22,7 @@ extern SEXP ffi_pcg64_seed(SEXP, SEXP);
 extern SEXP ffi_pcg64_random(SEXP, SEXP);
 extern SEXP ffi_pcg64_integers(SEXP, SEXP, SEXP, SEXP);
 
+extern SEXP ffi_text_to_double(SEXP);
 extern SEXP ffi_digest(SEXP, SEXP);
 extern SEXP ffi_weakref_new(SEXP, SEXP);
 extern SEXP ffi_weakref_key(SEXP);
@@ -91,6 +92,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_pcg64_seed", (DL_FUNC) &ffi_pcg64_seed, 2},
     {"ffi_pcg64_random", (DL_FUNC) &ffi_pcg64_random, 2},
     {"ffi_pcg64_integers", (DL_FUNC) &ffi_pcg64_integers, 4},
+    {"ffi_text_to_double", (DL_FUNC) &ffi_text_to_double, 1},
     {"ffi_digest", (DL_FUNC) &ffi_digest, 2},
     {"ffi_weakref_new", (DL_FUNC) &ffi_weakref_new, 2},
     {"ffi_weakref_key", (DL_FUNC) &ffi_weakref_key, 1},

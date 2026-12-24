@@ -341,3 +341,14 @@ test_that("text with a NUL character is reported and refused, not shortened", {
   pattern$value()
   expect_identical(pattern$env$a, "a-c")
 })
+
+test_that("R reads float literals of generated code exactly on every platform", {
+  literal <- function(text) sub("^x <- ", "", grep("^x <- ", strsplit(transpile_python(paste("x =", text)), "\n")[[1L]], value = TRUE))
+  for (text in c("0.5", "3.141592653589793", "1e+22", "1e+05", "0.0")) expect_identical(literal(text), text)
+  # Wrong with an 80-bit `long double`, then with a 64-bit one.
+  for (text in c("93.617089", "0.9236205677220981", "1e+300", "1e+28")) {
+    expect_identical(literal(text), sprintf("pyrt::py_builtin(\"float\")(\"%s\")", text))
+  }
+  expect_identical(eval_python("def f(): return 5e-324")$f(), 2^-1074)
+  expect_match(literal("1e300j"), "imaginary = pyrt::py_builtin(\"float\")(\"1e+300\")", fixed = TRUE)
+})

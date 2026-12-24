@@ -27,6 +27,8 @@
 ## Fixes
 
 * Numbers match CPython in more cases: `%`, `//` and `divmod()` on floats (`1 % 0.1` returned 0), comparisons of large integers with floats, formatting with more than 17 digits on Windows, `int()` of large floats, `hash()` of floats, and `random.seed()` with a float.
+* Text converts to the nearest `float` on every platform, in `float()`, `complex()`, `json`, `ast.literal_eval()`, `round()` and `repr()`. R's own conversion is off in the last digit for a few numbers, such as `93.617089`, and for many on Macs with Apple Silicon, where it also turned the largest numbers into infinity.
+* `float()` rejects text that only R reads as a number, such as `"0x10"` and `"1__0"`, and rounds large integers to the nearest number instead of towards zero.
 * `repr()` escapes characters that cannot be printed.
 * Many operations that returned a different result from Python without an error now match it. Among them are `==` and `is` on classes, `any()` and `all()` (which now stop early), reversed slices and case conversion of emoji.
 * `slice` objects keep and show their original parts, and compare by them.

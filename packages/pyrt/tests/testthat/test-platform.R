@@ -154,3 +154,14 @@ test_that("an open file works after its name is gone", {
   expect_identical(store$read(0, 100), as.raw(1:2))
   store$close()
 })
+
+test_that("text converts to the nearest number without help from `long double`", {
+  # `as.double()` rounds these wrongly: the first two on x86, the others where
+  # `long double` has 64 bits.
+  expect_identical(text_to_double("93.617089"), 93617089 / 1000000)
+  expect_identical(text_to_double("86521690927e15"), 86521690927 * 1e15)
+  expect_identical(sprintf("%a", text_to_double("1e300")), "0x1.7e43c8800759cp+996")
+  expect_identical(text_to_double("-1.7976931348623157e308"), -.Machine$double.xmax)
+  expect_identical(text_to_double("5e-324"), 2^-1074)
+  expect_identical(text_to_double(c("1e999", "x", "", "1 ", NA)), c(Inf, NA, NA, NA, NA))
+})

@@ -25,6 +25,7 @@
 * Importing something that `pyrt` does not support no longer stops the conversion. The error comes when the code uses it.
 * Python modules run each time the generated package is loaded, not once when it is installed. Installed packages used to keep the paths, times and environment variables of the installation, and `isinstance()` could be wrong for standard library classes.
 * Python names that are reserved words in R, such as `function` and `next`, can be used as variables and parameters.
+* Float literals keep their exact value on every platform. R misreads a few numbers, and many on Macs with Apple Silicon, so generated code converts those with `float()`.
 * String literals that end a line with an escaped backslash keep it.
 * Short Apache and MPL notices are recognized as license texts.
 * Generated packages declare the variables of generator expressions, which `R CMD check` used to report as undefined.

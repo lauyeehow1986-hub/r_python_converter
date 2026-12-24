@@ -2338,6 +2338,23 @@ def f():
         out += [f'{x:.0f}'[:60], f'{x:.25f}'[-40:], '%.30e' % x, f'{x:.20g}', f'{x:,.1f}'[:50], '%.22f' % x if x < 1 else '']
     return '\n'.join(repr(x) for x in out)
 ''',
+    'float_text': r'''
+import ast
+import json
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = [93.617089 == 93617089 / 1000000, 86521690927e15.as_integer_ratio(), 3941878152387e-9.as_integer_ratio(), 0.9236205677220981.as_integer_ratio(), 1e28.as_integer_ratio(), 1e-300, 1.7976931348623157e308, 2.2250738585072014e-308, 5e-324, 1e999]
+    texts = ['93.617089', '86521690927e15', '0.9236205677220981', '1e300', '-1.7976931348623157e308', '5e-324', '9007199254740993', '1_0.5_0', ' 1.5 ', '.5', '5.', '1e5', 'nan', '-inf', '1__0', '_1', '1_', '1_.5', '0x10', '1L', '1d5', '1e', '.', '', 'NA', '1 2']
+    out += [attempt(lambda: float(t)) for t in texts]
+    out += [json.loads('[93.617089, 1e300, 0.9236205677220981]'), ast.literal_eval('[93.617089, 1e300]'), round(93.6170890001, 6), complex('1e300+93.617089j'), complex('5e-324j'), complex('2')]
+    out += [attempt(lambda: complex(t)) for t in ('j', '-j', '1+j', '(1-2.5e-3j)', ' 1e+5j ', '3-1e-7j', '2+', '1+-2j', '', '1 + 2j')]
+    out += [float(2**54 + 3), float(-2**54 - 3), 2**54 + 3 + 0.0, (2**54 + 3) * 1.0, (2**54 + 3) / 1, 1e300 * 93.617089]
+    return '\n'.join(repr(x) for x in out)
+''',
     'shlex_module': r'''
 import io
 import shlex

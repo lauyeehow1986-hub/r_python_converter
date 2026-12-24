@@ -81,6 +81,9 @@ within each section.
 ## Environment facts (dev machine)
 - CI installs packages with `R_KEEP_PKG_SOURCE=yes`, so functions have a `srcref` attribute there and not in
   local installs. Reproduce such failures with `R CMD INSTALL --with-keep.source`.
+- R's parser and `as.double()` read decimal text through `long double`, so they are off by one bit for about 1 in
+  15,000 numbers on x86 (`93.617089`) and for many on macOS arm64, where `long double` is `double`. Use
+  `text_to_double()` in pyrt and `r_float()` for literals that pyport writes. Never parse numbers with `as.double()`.
 - Windows. R 4.5.2 (ucrt) at `C:\Program Files\R`. Rtools45 present (`C:\rtools45`).
 - Installed R pkgs: `treesitter` (0.3.1), `treesitter.r`, `gmp` (0.7-5.1), `Rcpp`, `cpp11`,
   `R6`, `testthat`, `devtools`, `pkgbuild`, `roxygen2`, `rextendr`, `reticulate`.

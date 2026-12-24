@@ -318,8 +318,8 @@ py_add <- function(x, y) {
     return(normalize_py_int(as_bigz_exact(x) + as_bigz_exact(y)))
   }
   check_operands(x, y, "+")
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
+  if (gmp::is.bigz(x)) x <- big_to_double(x)
+  if (gmp::is.bigz(y)) y <- big_to_double(y)
   x + y
 }
 
@@ -343,8 +343,8 @@ py_sub <- function(x, y) {
     return(normalize_py_int(as_bigz_exact(x) - as_bigz_exact(y)))
   }
   check_operands(x, y, "-")
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
+  if (gmp::is.bigz(x)) x <- big_to_double(x)
+  if (gmp::is.bigz(y)) y <- big_to_double(y)
   x - y
 }
 
@@ -381,8 +381,8 @@ py_mul <- function(x, y) {
   }
   if (!is.null(repeated <- bytes_repeat(x, y))) return(repeated)
   check_operands(x, y, "*")
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
+  if (gmp::is.bigz(x)) x <- big_to_double(x)
+  if (gmp::is.bigz(y)) y <- big_to_double(y)
   x * y
 }
 
@@ -399,8 +399,8 @@ py_truediv <- function(x, y) {
   } else if (is.numeric(y) || is.logical(y) || is.complex(y)) {
     if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "division by zero")
   }
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
+  if (gmp::is.bigz(x)) x <- big_to_double(x)
+  if (gmp::is.bigz(y)) y <- big_to_double(y)
   as.double(x) / as.double(y)
 }
 
@@ -475,7 +475,7 @@ comparable <- function(number, other) {
   }
   if (gmp::is.bigz(number) && is.double(other) && is.infinite(other)) return(0)
   if (gmp::is.bigz(number) && !(is.double(other) && is.finite(other) && abs(other) >= 2^53)) {
-    return(as.double(number))
+    return(big_to_double(number))
   }
   number
 }
@@ -533,8 +533,8 @@ py_pow <- function(x, y, mod = NULL) {
     return(normalize_py_int(gmp::pow.bigz(za, zb)))
   }
   check_operands(x, y, "** or pow()")
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
+  if (gmp::is.bigz(x)) x <- big_to_double(x)
+  if (gmp::is.bigz(y)) y <- big_to_double(y)
   if (is_num_scalar(x) && is_num_scalar(y)) {
     if (x == 0 && y < 0) py_raise("ZeroDivisionError", "zero to a negative power")
     if (x < 0 && is.finite(y) && y != trunc(y)) return(as.complex(x)^y)

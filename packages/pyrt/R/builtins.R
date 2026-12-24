@@ -2,6 +2,26 @@
 # so transpiled code can reference built-ins both in call position (`len(x)`,
 # `sorted(xs, key=...)`) and as first-class values (`map(str, xs)`).
 
+# `as.double()` is not exact for every text, least of all where `long double` has 64 bits.
+text_to_double <- function(text) .Call(ffi_text_to_double, text)
+
+# `as.double()` cuts off the digits of a large `int` that do not fit.
+big_to_double <- function(n) text_to_double(as.character(n))
+
+float_text <- local({
+  digits <- "[0-9](?:_?[0-9])*"
+  sprintf("^[-+]?(?:%1$s(?:\\.(?:%1$s)?)?|\\.%1$s)(?:[eE][-+]?%1$s)?$", digits)
+})
+
+# The number that Python reads from a text without spaces around it, or NA.
+read_float <- function(text) {
+  low <- sub("^[-+]", "", tolower(text))
+  if (low == "nan") return(NaN)
+  if (low %in% c("inf", "infinity")) return(if (startsWith(text, "-")) -Inf else Inf)
+  if (!grepl(float_text, text, perl = TRUE)) return(NA_real_)
+  text_to_double(gsub("_", "", text, fixed = TRUE))
+}
+
 py_builtin_float <- function(x = 0.0) {
   if (inherits(x, "pyrt_instance")) {
     m <- py_getattr_default(x, "__float__", NULL)
@@ -10,19 +30,13 @@ py_builtin_float <- function(x = 0.0) {
   }
   if (is.logical(x) && length(x) == 1L) return(if (isTRUE(x)) 1.0 else 0.0)
   if (is.numeric(x) && length(x) == 1L) return(as.double(x))
-  if (gmp::is.bigz(x)) return(as.double(x))
+  if (gmp::is.bigz(x)) return(big_to_double(x))
   if (is.character(x) && length(x) == 1L) {
-    s <- trimws(x)
-    low <- tolower(s)
-    if (low %in% c("inf", "+inf", "infinity", "+infinity")) return(Inf)
-    if (low %in% c("-inf", "-infinity")) return(-Inf)
-    if (low %in% c("nan", "+nan", "-nan")) return(NaN)
-    s_clean <- gsub("_", "", s, fixed = TRUE)
-    val <- suppressWarnings(as.double(s_clean))
-    if (is.na(val)) {
-      py_raise("ValueError", sprintf("could not convert string to float: '%s'", x))
+    value <- read_float(trimws(x))
+    if (is.na(value) && !is.nan(value)) {
+      py_raise("ValueError", sprintf("could not convert string to float: %s", py_repr(x)))
     }
-    return(val)
+    return(value)
   }
   py_raise("TypeError", "float() argument must be a string or a real number")
 }
@@ -239,13 +253,13 @@ py_builtin_round <- function(number, ndigits = NULL) {
   ndigits <- as.integer(ndigits)
   if (!is.finite(x) || ndigits > 22L) return(x)
   # `sprintf()` rounds the exact binary value; `round()` uses its decimal form.
-  if (ndigits >= 0L) return(as.double(sprintf(paste0("%.", ndigits, "f"), x)))
+  if (ndigits >= 0L) return(text_to_double(sprintf(paste0("%.", ndigits, "f"), x)))
   if (x != trunc(x)) {
     # A fraction breaks any tie, so nudge ties away from the even neighbour.
     half <- 5 * 10^(-ndigits - 1)
     if (trunc(abs(x)) %% (2 * half) == half) x <- sign(x) * (trunc(abs(x)) + 1)
   }
-  as.double(round_int_half_even(py_int(x), -ndigits))
+  py_builtin_float(round_int_half_even(py_int(x), -ndigits))
 }
 
 round_int_half_even <- function(n, places) {
@@ -340,11 +354,26 @@ py_builtin_slice <- function(...) {
   if (length(args) == 1L) py_slice(NULL, args[[1L]]) else do.call(py_slice, args)
 }
 
+text_to_complex <- function(text) {
+  text <- sub("^\\(\\s*(.*?)\\s*\\)$", "\\1", trimws(text), perl = TRUE)
+  real <- text
+  imaginary <- "0"
+  if (grepl("[jJ]$", text)) {
+    text <- substr(text, 1L, nchar(text) - 1L)
+    # The sign between the parts is the last one that does not belong to an exponent.
+    split <- max(gregexpr("(?<=[^eE])[-+]", text, perl = TRUE)[[1L]], 1L)
+    real <- if (split > 1L) substr(text, 1L, split - 1L) else "0"
+    imaginary <- substring(text, split)
+    if (imaginary %in% c("", "+", "-")) imaginary <- paste0(imaginary, "1")
+  }
+  parts <- c(read_float(real), read_float(imaginary))
+  if (any(is.na(parts) & !is.nan(parts))) py_raise("ValueError", "complex() arg is a malformed string")
+  complex(real = parts[[1L]], imaginary = parts[[2L]])
+}
+
 py_builtin_complex <- function(real = 0, imag = 0) {
   if (is.character(real)) {
-    val <- suppressWarnings(as.complex(sub("j", "i", real, fixed = TRUE)))
-    if (is.na(val)) py_raise("ValueError", "complex() arg is a malformed string")
-    return(val)
+    return(text_to_complex(real))
   }
   part <- function(x) {
     method <- number_method(x, "__complex__")

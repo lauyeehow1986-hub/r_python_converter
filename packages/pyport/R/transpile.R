@@ -35,6 +35,36 @@ deparse_ascii_str <- function(s) {
   paste0('"', paste(out, collapse = ""), '"')
 }
 
+# R code for a finite float. R's parser works in `long double` and rounds twice,
+# or in `double` where that has 64 bits (macOS on ARM), so it misreads some
+# numbers. Those go through `float()`, which converts them exactly.
+r_float <- function(x) {
+  text <- py_repr_float(x)
+  if (r_reads_exactly(text)) text else sprintf("pyrt::py_builtin(\"float\")(%s)", deparse_r_str(text))
+}
+
+# Whether R reads the digits as a whole number that a double holds, and scales it
+# by an exact power of ten, with a result that rounds the same once or twice.
+r_reads_exactly <- function(text) {
+  parts <- strsplit(sub("^-", "", text), "e", fixed = TRUE)[[1L]]
+  digits <- strsplit(parts[[1L]], ".", fixed = TRUE)[[1L]]
+  power <- (if (length(parts) > 1L) as.integer(parts[[2L]]) else 0L) - (if (length(digits) > 1L) nchar(digits[[2L]]) else 0L)
+  whole <- gmp::as.bigz(sub("^0+(?=.)", "", paste(digits, collapse = ""), perl = TRUE))
+  if (whole == 0L) return(TRUE)
+  if (whole > gmp::as.bigz("9007199254740992") || abs(power) > 22L) return(FALSE)
+  ten <- function(n) gmp::pow.bigz(gmp::as.bigz(10L), n)
+  bits <- function(n) gmp::sizeinbase(n, 2L)
+  two <- function(n) gmp::pow.bigz(gmp::as.bigz(2L), n)
+  over <- whole * ten(max(power, 0L))
+  under <- ten(max(-power, 0L))
+  shift <- 80L - bits(over) + bits(under)
+  quotient <- gmp::divq.bigz(over * two(max(shift, 0L)), under * two(max(-shift, 0L)))
+  # Rounding to 64 bits first only matters next to the middle of two doubles.
+  unit <- two(bits(quotient) - 53L)
+  rest <- quotient - gmp::divq.bigz(quotient, unit) * unit
+  abs(rest * 2L - unit) > gmp::divq.bigz(unit, 2048L) + 2L
+}
+
 deparse_r_str <- function(s) {
   if (is.null(s) || length(s) == 0L) return('""')
   s <- enc2utf8(s)
@@ -475,9 +505,9 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       float = {
         if (is.nan(val)) "NaN"
         else if (is.infinite(val)) (if (val > 0) "Inf" else "-Inf")
-        else py_repr_float(val)
+        else r_float(val)
       },
-      complex = sprintf("complex(real = %s, imaginary = %s)", py_repr_float(Re(val)), py_repr_float(Im(val))),
+      complex = sprintf("complex(real = %s, imaginary = %s)", r_float(Re(val)), r_float(Im(val))),
       str = if (has_nul(node)) refuse_nul_text(node) else deparse_ascii_str(val),
       bytes = {
         if (length(val) == 0L) "raw(0L)"

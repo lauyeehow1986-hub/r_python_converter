@@ -135,9 +135,9 @@ fmt_py_float <- function(x) {
   if (x == 0) return(if (1 / x < 0) "-0.0" else "0.0")
   # Shortest decimal that reads back as `x`, as in CPython.
   # Subnormal numbers hold fewer digits.
-  for (digits in if (abs(x) < 2.3e-308) 1:17 else 15:17) {
+  for (digits in if (abs(x) < .Machine$double.xmin) 1:17 else 15:17) {
     s <- sprintf(paste0("%.", digits - 1L, "e"), x)
-    if (as.double(s) == x) break
+    if (text_to_double(s) == x) break
   }
   parts <- strsplit(s, "e", fixed = TRUE)[[1L]]
   sign_ch <- if (x < 0) "-" else ""
