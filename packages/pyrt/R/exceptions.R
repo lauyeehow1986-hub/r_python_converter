@@ -36,6 +36,15 @@ py_exc_parents <- list(
   IsADirectoryError = "OSError",
   NotADirectoryError = "OSError",
   PermissionError = "OSError",
+  BlockingIOError = "OSError",
+  ChildProcessError = "OSError",
+  ConnectionError = "OSError",
+  BrokenPipeError = "ConnectionError",
+  ConnectionAbortedError = "ConnectionError",
+  ConnectionRefusedError = "ConnectionError",
+  ConnectionResetError = "ConnectionError",
+  InterruptedError = "OSError",
+  ProcessLookupError = "OSError",
   TimeoutError = "OSError",
   ReferenceError = "Exception",
   RuntimeError = "Exception",
@@ -52,6 +61,11 @@ py_exc_parents <- list(
   UnicodeEncodeError = "UnicodeError",
   UnicodeTranslateError = "UnicodeError",
   Warning = "Exception",
+  BytesWarning = "Warning",
+  EncodingWarning = "Warning",
+  ImportWarning = "Warning",
+  ResourceWarning = "Warning",
+  UnicodeWarning = "Warning",
   DeprecationWarning = "Warning",
   FutureWarning = "Warning",
   PendingDeprecationWarning = "Warning",
@@ -125,6 +139,7 @@ py_exception <- function(type = "Exception", ..., value = NULL) {
     type <- cls_field(type, "name")
   }
   args <- list(...)
+  if (identical(type, "OSError") && length(args) >= 2L) type <- os_error_type(args[[1L]])
   if (length(args) == 0L && !is.null(value)) {
     args <- list(value)
   }
@@ -139,7 +154,9 @@ py_exception <- function(type = "Exception", ..., value = NULL) {
       type = type,
       args = args,
       value = val,
-      `__cause__` = NULL
+      `__cause__` = NULL,
+      # Attributes that the code sets, shared by all copies of the condition.
+      attrs = new.env(parent = emptyenv())
     ),
     class = unique(c(mro, "pyrt_exception", "error", "condition"))
   )
@@ -430,14 +447,21 @@ py_finally <- function(body, final) {
   on.exit(if (!done) final, add = TRUE)
   exc <- py_catch(body)
   done <- TRUE
-  final
-  if (!is.null(exc)) py_reraise(exc)
+  if (is.null(exc)) {
+    final
+  } else {
+    py_handle(exc, final)
+    py_reraise(exc)
+  }
   invisible(NULL)
 }
 
 exit_manager <- function(mgr, exc = NULL) {
   exit_fn <- py_getattr(mgr, "__exit__")
   if (is.null(exc)) return(exit_fn(NULL, NULL, NULL))
+  prev <- active_exc$current
+  active_exc$current <- exc
+  on.exit(active_exc$current <- prev, add = TRUE)
   exit_fn(py_type(py_exc_value(exc)), py_exc_value(exc), NULL)
 }
 

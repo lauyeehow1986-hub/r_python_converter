@@ -25,16 +25,16 @@ test_that("converted code gives the same results as CPython", {
 
 test_that("code that cannot be converted faithfully fails instead of guessing", {
   expect_error(
-    eval_python("import socket\ndef f():\n    return socket.create_connection(1)")$f(),
-    "module 'socket' has no attribute 'create_connection' (pyrt does not support this module)",
+    eval_python("import signal\ndef f():\n    return signal.setitimer(1)")$f(),
+    "module 'signal' has no attribute 'setitimer' (pyrt does not support this module)",
     fixed = TRUE
   )
   expect_error(
-    eval_python("from socket import create_connection\ndef f():\n    return create_connection(1)")$f(),
-    "pyrt does not support 'socket.create_connection'", fixed = TRUE
+    eval_python("from signal import setitimer\ndef f():\n    return setitimer(1)")$f(),
+    "pyrt does not support 'signal.setitimer'", fixed = TRUE
   )
-  guarded <- eval_python("try:\n    from socket import create_connection\nexcept ImportError:\n    create_connection = None")
-  expect_true(pyrt::is_py_none(guarded$create_connection))
+  guarded <- eval_python("try:\n    from signal import setitimer\nexcept ImportError:\n    setitimer = None")
+  expect_true(pyrt::is_py_none(guarded$setitimer))
 })
 
 test_that("recursion that is too deep for R raises RecursionError", {

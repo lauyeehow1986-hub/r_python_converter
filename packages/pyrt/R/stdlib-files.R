@@ -163,6 +163,48 @@ open_connection <- function(path, flags) {
   con
 }
 
+# A stream over an object with `readinto()` and `write()`, such as a socket. It
+# is read no further than needed, because more data may never come.
+raw_stream <- function(raw) {
+  st <- binary_state(NULL, mode = "r+", kind = "raw")
+  st$raw <- raw
+  st
+}
+
+# One read of at most `count` bytes. `NULL`: there is no data yet.
+raw_read_once <- function(st, count) {
+  target <- new_bytearray(raw(count))
+  got <- py_getattr(st$raw, "readinto")(target)
+  if (!is.null(got)) bytes_of(target)[seq_len(as.integer(got))]
+}
+
+# Reads until `count` bytes more are ready, or to the end.
+raw_fill <- function(st, count) {
+  pieces <- list(st$buf[st$off + seq_len(buffered(st))])
+  have <- 0
+  while (have < count) {
+    piece <- raw_read_once(st, max(io_chunk, min(count - have, 2^24)))
+    if (length(piece) == 0L) break
+    pieces[[length(pieces) + 1L]] <- piece
+    have <- have + length(piece)
+  }
+  st$buf <- joined_bytes(pieces)
+  st$off <- 0
+}
+
+raw_write <- function(st, bytes) {
+  sent <- 0
+  while (sent < length(bytes)) {
+    count <- py_getattr(st$raw, "write")(if (sent == 0) bytes else bytes_mid(bytes, sent, length(bytes) - sent))
+    if (is.null(count)) py_raise("BlockingIOError", 11L, "write could not complete without blocking")
+    sent <- sent + as.double(count)
+  }
+  st$pos <- st$pos + length(bytes)
+  length(bytes)
+}
+
+raw_position <- function(st) as.double(py_getattr(st$raw, "tell")()) - buffered(st)
+
 # ---- Binary objects ----------------------------------------------------------
 
 # `pos` is the position of the caller, `buf[off + 1]` the byte at `pos`.
@@ -201,6 +243,7 @@ drop_buffer <- function(st) {
 fill_buffer <- function(st, count) {
   ready <- buffered(st)
   if (ready >= count) return(invisible())
+  if (st$kind == "raw") return(raw_fill(st, count - ready))
   more <- st$store$read(st$pos + ready, max(count - ready, io_chunk))
   st$buf <- c(st$buf[st$off + seq_len(ready)], more)
   st$off <- 0
@@ -215,6 +258,10 @@ take_bytes <- function(st, count) {
 }
 
 binary_read <- function(st, size = NULL) {
+  if (is.null(size) && st$kind == "raw") {
+    fill_buffer(st, Inf)
+    size <- buffered(st)
+  }
   if (is.null(size)) size <- max(0, st$store$size() - st$pos)
   fill_buffer(st, size)
   take_bytes(st, min(size, buffered(st)))
@@ -241,6 +288,7 @@ binary_readline <- function(st, limit = NULL) {
 }
 
 binary_write <- function(st, bytes) {
+  if (st$kind == "raw") return(raw_write(st, bytes))
   drop_buffer(st)
   if (length(bytes) > 0L) st$pos <- st$store$write(st$pos, bytes)
   length(bytes)
@@ -251,6 +299,12 @@ binary_seek <- function(st, offset, whence = 0L) {
     py_raise("ValueError", sprintf(
       if (st$kind == "memory") "invalid whence (%d, should be 0, 1 or 2)" else "whence value %d unsupported", whence
     ))
+  }
+  if (st$kind == "raw") {
+    if (whence == 1L) offset <- offset - buffered(st)
+    drop_buffer(st)
+    st$pos <- as.double(py_getattr(st$raw, "seek")(io_position(offset), whence))
+    return(io_position(st$pos))
   }
   target <- offset + switch(whence + 1L, 0, st$pos, st$store$size())
   if (target < 0) {
@@ -265,6 +319,7 @@ binary_seek <- function(st, offset, whence = 0L) {
 }
 
 binary_truncate <- function(st, size) {
+  if (st$kind == "raw") return(py_getattr(st$raw, "truncate")(size))
   size <- if (is.null(size)) st$pos else as.double(index_value(size))
   if (size < 0) {
     if (st$kind != "memory") raise_os_error("OSError", 22L, "Invalid argument")
@@ -276,7 +331,9 @@ binary_truncate <- function(st, size) {
 }
 
 close_state <- function(st) {
-  if (!st$closed) st$store$close()
+  forget_descriptor(st)
+  if (!st$closed) if (st$kind == "raw") py_getattr(st$raw, "close")() else st$store$close()
+  if (!st$closed && isTRUE(st$temporary)) suppressWarnings(file.remove(st$path))
   st$closed <- TRUE
   py_none()
 }
@@ -343,7 +400,11 @@ line_ends <- function(st, buf, at_end) {
 }
 
 inner_read <- function(st, size) {
-  if (!is.null(st$inner)) return(binary_read(st$inner, size))
+  if (!is.null(st$inner)) {
+    if (st$inner$kind != "raw" || is.null(size)) return(binary_read(st$inner, size))
+    if (buffered(st$inner) == 0) fill_buffer(st$inner, 1)
+    return(take_bytes(st$inner, min(size, buffered(st$inner))))
+  }
   need_bytes_like(py_getattr(st$buffer, "read")(if (is.null(size)) -1L else as.integer(size)))
 }
 
@@ -556,7 +617,21 @@ io_base_methods <- function() {
   check_open <- function(self) {
     if (py_bool(py_getattr(self, "closed"))) py_raise("ValueError", "I/O operation on closed file.")
   }
+  check_can <- function(name) {
+    force(name)
+    function(self, msg = NULL) {
+      if (!py_bool(py_getattr(self, name)())) io_unsupported(sprintf("File or stream is not %s.", name))
+      TRUE
+    }
+  }
   list(
+    `_checkClosed` = function(self, msg = NULL) {
+      check_open(self)
+      py_none()
+    },
+    `_checkReadable` = check_can("readable"),
+    `_checkWritable` = check_can("writable"),
+    `_checkSeekable` = check_can("seekable"),
     closed = py_property(io_is_closed),
     close = function(self) {
       if (!io_is_closed(self)) {
@@ -584,10 +659,17 @@ io_base_methods <- function() {
       read <- py_getattr(self, "read")
       limit <- size_argument(size)
       out <- raw()
+      peek <- py_getattr_default(self, "peek", NULL)
       while (is.null(limit) || length(out) < limit) {
-        byte <- need_bytes_like(read(1L))
+        count <- 1L
+        if (!is.null(peek)) {
+          ahead <- need_bytes_like(peek(1L))
+          count <- match(as.raw(10L), ahead, nomatch = max(1L, length(ahead)))
+          if (!is.null(limit)) count <- min(count, limit - length(out))
+        }
+        byte <- need_bytes_like(read(as.integer(count)))
         out <- c(out, byte)
-        if (length(byte) == 0L || byte[[1L]] == as.raw(10L)) break
+        if (length(byte) == 0L || byte[[length(byte)]] == as.raw(10L)) break
       }
       out
     },
@@ -656,6 +738,52 @@ raw_methods <- function() {
   )
 }
 
+buffered_methods <- function() {
+  refuse <- function(what) function(self, ...) io_unsupported(what)
+  into <- function(name) {
+    force(name)
+    function(self, b) {
+      view <- py_builtin_memoryview(b)
+      bytes <- need_bytes_like(py_getattr(self, name)(buffer_length(view)))
+      view_setitem(view, py_slice(0L, length(bytes)), bytes)
+      length(bytes)
+    }
+  }
+  list(
+    read = refuse("read"), read1 = refuse("read1"), write = refuse("write"), detach = refuse("detach"),
+    readinto = into("read"), readinto1 = into("read1")
+  )
+}
+
+# `BufferedRWPair`: reads from one object and writes to another.
+rw_pair_methods <- function() {
+  part <- function(self, name) get(name, envir = .subset2(self, "__dict__"), inherits = FALSE)
+  forward <- function(name, to) {
+    force(name)
+    force(to)
+    function(self, ...) py_getattr(part(self, to), name)(...)
+  }
+  from_reader <- c("read", "read1", "readinto", "readinto1", "readline", "peek", "readable")
+  from_writer <- c("write", "flush", "writable")
+  c(
+    list(
+      `__init__` = function(self, reader, writer, buffer_size = 8192L) {
+        classes <- shared_io()
+        assign(".reader", classes$BufferedReader(reader, buffer_size), envir = .subset2(self, "__dict__"))
+        assign(".writer", classes$BufferedWriter(writer, buffer_size), envir = .subset2(self, "__dict__"))
+        py_none()
+      },
+      close = function(self) {
+        py_getattr(part(self, ".writer"), "close")()
+        py_getattr(part(self, ".reader"), "close")()
+      },
+      closed = py_property(function(self) py_getattr(part(self, ".writer"), "closed"))
+    ),
+    stats::setNames(lapply(from_reader, forward, to = ".reader"), from_reader),
+    stats::setNames(lapply(from_writer, forward, to = ".writer"), from_writer)
+  )
+}
+
 # Methods of the binary files and of `BytesIO`.
 binary_methods <- function(reads, writes) {
   method <- function(action, fn) {
@@ -674,45 +802,63 @@ binary_methods <- function(reads, writes) {
     view_setitem(view, py_slice(0L, length(bytes)), bytes)
     length(bytes)
   }
-  answer <- function(value) {
+  answer <- function(value, method) {
     function(self) {
-      check_file_open(need_state(self), end = "")
-      value
+      st <- need_state(self)
+      check_file_open(st, end = "")
+      if (st$kind == "raw" && value) py_getattr(st$raw, method)() else value
     }
   }
   out <- list(
     close = function(self) close_state(need_state(self)),
-    flush = method("flush", function(st) py_none()),
+    flush = method("flush", function(st) {
+      if (st$kind == "raw") py_getattr(st$raw, "flush")()
+      py_none()
+    }),
     seek = method("seek", function(st, offset, whence = 0L) {
       binary_seek(st, as.double(index_value(offset)), as.integer(index_value(whence)))
     }),
     tell = function(self) {
       st <- need_state(self)
       check_file_open(st, end = if (st$kind == "memory") "." else "")
+      if (st$kind == "raw") return(io_position(raw_position(st)))
       io_position(st$pos)
     },
     truncate = method("truncate", function(st, pos = NULL) {
       if (!can_write(st)) io_unsupported("truncate")
       binary_truncate(st, pos)
     }),
-    readable = answer(reads),
-    writable = answer(writes),
-    seekable = answer(TRUE),
+    fileno = function(self) {
+      st <- need_state(self)
+      check_file_open(st, end = "")
+      if (st$kind == "raw") return(py_getattr(st$raw, "fileno")())
+      if (st$kind != "file") io_unsupported("fileno")
+      new_descriptor(st)
+    },
+    readable = answer(reads, "readable"),
+    writable = answer(writes, "writable"),
+    seekable = answer(TRUE, "seekable"),
     read = function(self, size = -1L) io_unsupported("read"),
     write = function(self, b) io_unsupported("write"),
     name = py_property(function(self) {
       st <- need_state(self)
       if (st$kind == "memory") io_no_attribute(self, "name")
-      st$name
+      if (st$kind == "raw") py_getattr(st$raw, "name") else st$name
+    }, function(self, value) {
+      st <- need_state(self)
+      if (st$kind != "file") io_no_attribute(self, "name")
+      st$name <- value
+      py_none()
     }),
     mode = py_property(function(self) {
       st <- need_state(self)
       if (st$kind == "memory") io_no_attribute(self, "mode")
-      st$mode
+      if (st$kind == "raw") py_getattr(st$raw, "mode") else st$mode
     }),
     `__repr__` = function(self) {
       st <- need_state(self)
       name <- cls_field(self$`__class__`, "name")
+      if (st$kind == "raw") return(sprintf("<_io.%s>", name))
       if (st$kind == "memory") return(sprintf("<_io.%s object>", name))
       sprintf("<_io.%s name=%s>", name, py_repr(st$name))
     }
@@ -880,6 +1026,9 @@ text_methods <- function() {
       st <- text_of(self)
       if (is.null(st$mode)) io_no_attribute(self, "mode")
       st$mode
+    }, function(self, value) {
+      st <- text_of(self)
+      st$mode <- value
     }),
     `__repr__` = function(self) {
       st <- text_of(self)
@@ -949,15 +1098,31 @@ io_classes <- function() {
   builtin_file <- function(name, base, reads, writes, extra = list()) {
     define(name, list(base), c(utils::modifyList(binary_methods(reads, writes), extra), list(
       `__init__` = function(self, raw, buffer_size = NULL) {
-        inner <- io_state(raw)
-        if (is.null(inner)) refuse_unsupported("a buffered file over an object of another class")
+        is_ours <- inherits(raw, "pyrt_instance") && identical(cls_field(raw$`__class__`, "module"), "_io")
+        inner <- if (is_ours) io_state(raw)
+        if (is.null(inner)) {
+          if (reads && !writes && !py_bool(py_getattr(raw, "readable")())) py_raise("OSError", "File or stream is not readable.")
+          if (writes && !py_bool(py_getattr(raw, "writable")())) py_raise("OSError", "File or stream is not writable.")
+          inner <- raw_stream(raw)
+        }
         set_state(self, inner)
+      },
+      raw = py_property(function(self) {
+        st <- need_state(self)
+        if (is.null(st$raw)) new_io_object("FileIO", st) else st$raw
+      }),
+      detach = function(self) {
+        st <- need_state(self)
+        out <- py_getattr(self, "raw")
+        py_delattr(self, ".io")
+        out
       }
     )))
   }
   base <- define("IOBase", list(), io_base_methods())
   raw_base <- define("RawIOBase", list(base), raw_methods())
-  buffered_base <- define("BufferedIOBase", list(base))
+  buffered_base <- define("BufferedIOBase", list(base), buffered_methods())
+  pair <- define("BufferedRWPair", list(buffered_base), rw_pair_methods())
   text <- define("TextIOBase", list(base))
   for (cls in list(base, raw_base, buffered_base, text)) assign("module", "io", envir = unwrap_cls(cls))
   peek <- list(peek = peek_method)
@@ -973,6 +1138,7 @@ io_classes <- function() {
     BufferedReader = builtin_file("BufferedReader", buffered_base, TRUE, FALSE, peek),
     BufferedWriter = builtin_file("BufferedWriter", buffered_base, FALSE, TRUE),
     BufferedRandom = builtin_file("BufferedRandom", buffered_base, TRUE, TRUE, peek),
+    BufferedRWPair = pair,
     BytesIO = define("BytesIO", list(buffered_base), utils::modifyList(binary_methods(TRUE, TRUE), list(
       `__init__` = function(self, initial_bytes = raw()) {
         bytes <- if (is.null(initial_bytes)) raw() else need_bytes_like(initial_bytes)
@@ -1020,11 +1186,14 @@ parse_open_mode <- function(mode) {
 
 py_builtin_open <- function(file, mode = "r", buffering = -1L, encoding = NULL, errors = NULL, newline = NULL,
                             closefd = TRUE, opener = NULL) {
-  if (is_int_like(data_of(file)) || is.logical(file)) refuse_unsupported("open() with a file descriptor")
-  if (!is.null(opener)) refuse_unsupported("open() with an opener")
-  name <- fs_path(file)
-  path <- data_of(name)
-  if (is_bytes(path)) path <- bytes_decode(path)
+  descriptor <- if (is_int_like(data_of(file)) || is.logical(file)) as.integer(data_of(file))
+  if (is.null(descriptor)) {
+    if (!py_bool(closefd)) py_raise("ValueError", "Cannot use closefd=False with file name")
+    name <- fs_path(file)
+    path <- native_text(name)
+  } else if (descriptor %in% 0:2) {
+    refuse_unsupported("open() with the descriptor of a standard stream")
+  }
   mode <- need_text(mode, "open() argument 'mode' must be str, not %s")
   option <- function(value, what) {
     if (is.null(value)) NULL else need_text(value, paste0("open() argument '", what, "' must be str or None, not %s"))
@@ -1046,9 +1215,16 @@ py_builtin_open <- function(file, mode = "r", buffering = -1L, encoding = NULL, 
   if (buffering == 0L && !parsed$binary) py_raise("ValueError", "can't have unbuffered text I/O")
 
   flags <- paste0(parsed$kind, if (parsed$plus) "+")
-  store <- file_store(path, flags)
   raw_mode <- paste0(if (parsed$kind == "w" && parsed$plus) "r" else parsed$kind, "b", if (parsed$plus) "+")
-  st <- binary_state(store, name, raw_mode, pos = if (parsed$kind == "a") store$size() else 0)
+  if (is.null(descriptor) && !is.null(opener)) descriptor <- opener(name, opener_flags(parsed))
+  if (is.null(descriptor)) {
+    store <- file_store(path, flags)
+    st <- binary_state(store, name, raw_mode, pos = if (parsed$kind == "a") store$size() else 0)
+    st$path <- path
+  } else {
+    st <- state_of_descriptor(descriptor, raw_mode, closefd)
+    if (is.null(opener)) st$name <- descriptor else st$name <- name
+  }
   class_name <- if (buffering == 0L) {
     "FileIO"
   } else if (parsed$plus) {
@@ -1069,6 +1245,15 @@ py_builtin_open <- function(file, mode = "r", buffering = -1L, encoding = NULL, 
   )
   text$mode <- mode
   new_io_object("TextIOWrapper", text)
+}
+
+# Flags with which `open()` calls an opener.
+opener_flags <- function(parsed) {
+  known <- open_flags()
+  flags <- if (parsed$plus) known$O_RDWR else if (parsed$kind == "r") known$O_RDONLY else known$O_WRONLY
+  extra <- switch(parsed$kind, r = character(), w = c("O_CREAT", "O_TRUNC"), a = c("O_CREAT", "O_APPEND"), x = c("O_CREAT", "O_EXCL"))
+  for (flag in c(extra, if (on_windows()) c("O_BINARY", "O_NOINHERIT"))) flags <- bitwOr(flags, known[[flag]])
+  flags
 }
 
 new_io_object <- function(class_name, st) {

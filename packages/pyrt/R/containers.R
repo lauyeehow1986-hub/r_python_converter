@@ -46,6 +46,7 @@ hash_key <- function(k) {
   }
   if (is_bytes(k)) return(paste0("bytes:", paste(k, collapse = "")))
   if (is.null(k)) return("none:")
+  if (is_unsupported(k)) return(paste0("unsupported:", unsupported_label(k)))
   if (is_num_scalar(k)) {
     if (is.double(k) && is.nan(k)) return("nan:")
     if ((is_int_like(k) || is.logical(k))) {
@@ -94,7 +95,7 @@ py_len <- function(x) {
     fn <- py_getattr_default(x, "__len__", NULL)
     if (!is.null(fn)) return(as.integer(fn()))
   }
-  if (inherits(x, "pyrt_list") || inherits(x, "pyrt_dict") || inherits(x, "pyrt_set")) {
+  if (inherits(x, c("pyrt_list", "pyrt_dict", "pyrt_set", "pyrt_dict_view"))) {
     return(x$len())
   }
   if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
@@ -121,8 +122,8 @@ coerce_items <- function(x) {
   if (inherits(x, "pyrt_Series")) return(as.list(x$.vals))
   if (inherits(x, "pyrt_list")) return(x$as_r_list())
   if (inherits(x, "pyrt_tuple")) return(x$items)
-  if (inherits(x, "pyrt_set")) return(x$as_r_list())
-  if (inherits(x, "pyrt_dict")) return(x$keys()$as_r_list())
+  if (inherits(x, c("pyrt_set", "pyrt_dict_view"))) return(x$as_r_list())
+  if (inherits(x, "pyrt_dict")) return(x$.keys)
   if (inherits(x, "pyrt_iterator") || inherits(x, "pyrt_generator") ||
       inherits(x, "pyrt_instance") || inherits(x, "pyrt_class")) {
     return(py_collect(x))
@@ -440,16 +441,7 @@ py_dict <- function(x = NULL, ...) {
     out
   }
 
-  self$keys <- function() py_list(self$.keys)
-  self$values <- function() py_list(self$.vals)
-  self$items <- function() {
-    n <- length(self$.keys)
-    pairs <- vector("list", n)
-    for (i in seq_len(n)) {
-      pairs[[i]] <- py_tuple(list(self$.keys[[i]], self$.vals[[i]]))
-    }
-    py_list(pairs)
-  }
+  add_dict_views(self)
 
   self$update <- function(other = NULL, ...) {
     other <- as_mapping(other)

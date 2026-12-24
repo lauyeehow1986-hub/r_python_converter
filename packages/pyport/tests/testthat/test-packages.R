@@ -1,14 +1,16 @@
 # Write a Python package, given its files by path, and convert it.
-convert_files <- function(files) {
+convert_files <- function(files, ..., name = "mypkg") {
   src <- tempfile("pysrc")
-  files[["pyproject.toml"]] <- '[project]\nname = "mypkg"\nversion = "1.0"\nlicense = {text = "MIT"}'
+  files[["pyproject.toml"]] <- sprintf(
+    '[project]\nname = "%s"\nversion = "1.0"\nlicense = {text = "MIT"}', name
+  )
   files[["LICENSE"]] <- "MIT License\n\nCopyright (c) 2020 A B"
   for (path in names(files)) {
     dir.create(dirname(file.path(src, path)), recursive = TRUE, showWarnings = FALSE)
     writeLines(files[[path]], file.path(src, path))
   }
   dest <- tempfile("rpkg")
-  result <- suppressMessages(convert(src, dest))
+  result <- suppressMessages(convert(src, dest, ...))
   result$dir <- dest
   result$codes <- vapply(result$diagnostics, function(d) d$code, character(1))
   result
@@ -21,7 +23,7 @@ load_converted <- function(result) {
   for (file in scan(text = collate, what = "", quote = "'", quiet = TRUE)) {
     sys.source(file.path(result$dir, "R", file), envir = ns)
   }
-  ns$.onLoad()
+  ns$.onLoad(dirname(result$dir), basename(result$dir))
   lockEnvironment(ns, bindings = TRUE)
   ns
 }
@@ -114,8 +116,19 @@ test_that("a name of another module needs an import", {
   expect_error(load_converted(result)$f(), "name 'only_in_b' is not defined", class = "NameError")
 })
 
+test_that("a module that needs an unsupported module raises ImportError", {
+  result <- suppressWarnings(convert_files(list(
+    "mypkg/__init__.py" = paste(
+      "try:", "    from . import extra", "except ImportError as e:", "    extra = str(e)",
+      "def f():", "    return extra", sep = "\n"
+    ),
+    "mypkg/extra.py" = "import tkinter\nclass Window(tkinter.Frame):\n    pass"
+  )))
+  expect_identical(load_converted(result)$f(), "No module named 'tkinter' (pyrt does not support it)")
+})
+
 test_that("unsupported imports are reported", {
-  result <- convert_files(list("mypkg/__init__.py" = "import socket\nimport ssl"))
+  result <- convert_files(list("mypkg/__init__.py" = "import multiprocessing\nimport tkinter"))
   expect_identical(result$codes, rep("PYPORT_UNSUPPORTED_IMPORT", 2L))
 })
 
@@ -191,4 +204,106 @@ test_that("help pages cover names that differ in case and names that are not val
   text <- unlist(lapply(pages, readLines))
   expect_true(all(c("\\alias{item}", "\\alias{Item}") %in% text))
   expect_length(tools::checkDocFiles(dir = result$dir), 0L)
+})
+
+test_that("data files of a package are available to its code", {
+  result <- convert_files(list(
+    "src/mypkg/__init__.py" = paste(
+      "import os", "from importlib.resources import as_file, files, read_text", "import pkgutil",
+      "HERE = os.path.dirname(__file__)",
+      "def by_file():", "    with open(os.path.join(HERE, 'data', 'a.txt')) as f:", "        return f.read().strip()",
+      "def by_files():", "    with as_file(files('mypkg').joinpath('data/a.txt')) as p:", "        return p.read_text().strip()",
+      "def by_name():", "    return read_text('mypkg.sub', 'b.txt', encoding='utf-8').strip()",
+      "def by_pkgutil():", "    return pkgutil.get_data('mypkg', 'data/a.txt').strip()",
+      sep = "\n"
+    ),
+    "src/mypkg/data/a.txt" = "first",
+    "src/mypkg/sub/__init__.py" = "",
+    "src/mypkg/sub/b.txt" = "second",
+    "src/mypkg/tool.exe" = "MZ",
+    "src/mypkg/py.typed" = ""
+  ))
+  expect_setequal(
+    list.files(file.path(result$dir, "inst", "python"), recursive = TRUE),
+    c("mypkg/data/a.txt", "mypkg/sub/b.txt")
+  )
+  expect_true("PYPORT_FILE_SKIPPED" %in% result$codes)
+  ns <- load_converted(result)
+  expect_identical(ns$by_file(), "first")
+  expect_identical(ns$by_files(), "first")
+  expect_identical(ns$by_name(), "second")
+  expect_identical(ns$by_pkgutil(), charToRaw("first"))
+})
+
+test_that("a module that cannot be imported does not stop the rest of the package", {
+  result <- convert_files(list(
+    "src/mypkg/__init__.py" = paste(
+      "def f():", "    return 1",
+      "def g():", "    try:", "        from . import extra", "    except ImportError as e:", "        return str(e)",
+      sep = "\n"
+    ),
+    "src/mypkg/extra.py" = "import nosuchlib.part\nBASE = nosuchlib.part.Thing\ndef h():\n    return 2",
+    "src/mypkg/other.py" = "raise ImportError('not on this system')"
+  ))
+  expect_equal(sum(result$codes == "PYPORT_MODULE_NOT_LOADED"), 2L)
+  expect_false("h" %in% result$exports)
+  ns <- load_converted(result)
+  expect_identical(ns$f(), 1L)
+  # The package itself has to work.
+  expect_error(convert_files(list("src/mypkg/__init__.py" = "raise ImportError('no')")), "no")
+})
+
+test_that("a module that cannot be imported warns only when code imports it", {
+  expect_no_warning(result <- convert_files(list(
+    "src/mypkg/__init__.py" = paste(
+      "def g():", "    try:", "        from . import extra", "    except ImportError as e:", "        return str(e)",
+      sep = "\n"
+    ),
+    "src/mypkg/extra.py" = "import warnings\nwarnings.warn('install nosuchlib')\nraise ImportError('no nosuchlib')"
+  )))
+  expect_no_warning(ns <- load_converted(result))
+  expect_warning(text <- ns$g(), "install nosuchlib")
+  expect_identical(text, "no nosuchlib")
+
+  loud <- "import warnings\nwarnings.warn('this one loads')\ndef f():\n    return 1"
+  expect_warning(
+    result <- convert_files(list("src/mypkg/__init__.py" = "", "src/mypkg/loud.py" = loud)), "this one loads"
+  )
+  expect_warning(load_converted(result), "this one loads")
+})
+
+test_that("a converted package can use other converted packages", {
+  skip_on_cran()
+  base <- convert_files(list(
+    "src/basepkg/__init__.py" = "from .util import twice\n__version__ = '2.1'\nclass Base:\n    def hi(self):\n        return 'base'",
+    "src/basepkg/util.py" = "def twice(x):\n    return 2 * x\ndef other():\n    return 'other'"
+  ), name = "basepkg", pkg_name = "xbasepkg")
+  lib <- tempfile("lib")
+  dir.create(lib)
+  libs <- paste(c(lib, .libPaths()), collapse = .Platform$path.sep)
+  status <- system2(
+    file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-docs", "-l", shQuote(lib), shQuote(base$dir)),
+    stdout = FALSE, stderr = FALSE, env = sprintf("R_LIBS=%s", shQuote(libs))
+  )
+  skip_if(status != 0L, "cannot install packages here")
+  old <- .libPaths(c(lib, .libPaths()))
+  on.exit({
+    unloadNamespace("xbasepkg")
+    .libPaths(old)
+  })
+  files <- list(
+    "src/mypkg/__init__.py" = paste(
+      "import sys", "import basepkg", "import basepkg.util as bu", "from basepkg import Base, util", "from basepkg.util import *",
+      "class Child(Base):", "    def hi(self):", "        return 'child of ' + super().hi()",
+      "def f():",
+      "    return repr((basepkg.__version__, bu.twice(2), util is bu, Child().hi(), other(), 'basepkg.util' in sys.modules))",
+      sep = "\n"
+    )
+  )
+  result <- convert_files(files, dependencies = c(basepkg = "xbasepkg"))
+  expect_length(result$codes, 0L)
+  expect_match(read.dcf(file.path(result$dir, "DESCRIPTION"), "Imports")[[1L]], "xbasepkg")
+  expect_identical(load_converted(result)$f(), "('2.1', 4, True, 'child of base', 'other', True)")
+  expect_error(convert_files(files, dependencies = c(basepkg = "nosuchrpkg")), "nosuchrpkg")
+  expect_error(convert_files(files, dependencies = "xbasepkg"), "named")
 })

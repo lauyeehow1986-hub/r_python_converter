@@ -200,7 +200,10 @@ py_builtin_ord <- function(c) {
 }
 
 py_builtin_chr <- function(i) {
-  intToUtf8(as.integer(i))
+  code <- as_bigz_exact(i)
+  if (code < 0L || code > 0x10FFFFL) py_raise("ValueError", "chr() arg not in range(0x110000)")
+  if (code == 0L) return(unsupported_name(nul_character))
+  intToUtf8(as.integer(code), allow_surrogate_pairs = FALSE)
 }
 
 py_builtin_hex <- function(x) {
@@ -385,12 +388,14 @@ py_builtin <- function(name) {
 
 builtin_types <- c(
   "int", "float", "bool", "str", "list", "tuple", "dict", "set", "frozenset",
-  "bytes", "bytearray", "memoryview", "complex", "range", "slice", "type"
+  "bytes", "bytearray", "memoryview", "complex", "range", "slice", "type",
+  "property", "staticmethod", "classmethod"
 )
 
 builtin_value <- function(name) {
   switch(name,
     open = py_builtin_open,
+    `__import__` = py_builtin_import,
     input = py_builtin_input,
     len = py_len,
     range = py_range,
@@ -452,6 +457,11 @@ builtin_value <- function(name) {
     NotImplemented = not_implemented,
     bytearray = py_builtin_bytearray,
     memoryview = py_builtin_memoryview,
+    compile = py_builtin_compile,
+    BaseExceptionGroup = ,
+    ExceptionGroup = exception_group_class(name),
+    IOError = ,
+    EnvironmentError = make_builtin_exc_class("OSError"),
     {
       if (name %in% c("BaseException", "Exception", names(py_exc_parents))) {
         return(make_builtin_exc_class(name))
@@ -466,7 +476,7 @@ builtin_value <- function(name) {
 py_builtin_names <- function() {
   c(
     "len", "range", "enumerate", "zip", "reversed", "iter", "next",
-    "bytearray", "memoryview", "open", "input",
+    "bytearray", "memoryview", "open", "input", "compile", "__import__", "BaseExceptionGroup", "ExceptionGroup",
     "int", "float", "bool", "str", "repr", "ascii", "abs", "divmod", "pow",
     "min", "max", "sum", "all", "any", "sorted", "list", "tuple", "dict", "set",
     "map", "filter", "isinstance", "issubclass", "getattr", "setattr",
@@ -474,7 +484,7 @@ py_builtin_names <- function() {
     "ord", "chr", "hex", "oct", "bin", "round", "print", "callable",
     "type", "object", "hash", "id", "vars", "format", "frozenset", "bytes",
     "slice", "complex", "NotImplemented", "dir",
-    "BaseException", "Exception", names(py_exc_parents)
+    "BaseException", "Exception", "IOError", "EnvironmentError", names(py_exc_parents)
   )
 }
 

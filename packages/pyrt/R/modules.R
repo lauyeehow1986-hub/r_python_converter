@@ -10,14 +10,21 @@
 #'   and returns the module.
 #' * `py_import_star()` copies the public names of a module.
 #' * `py_load_modules()` imports every module and copies the exported objects to
-#'   the namespace of the package.
+#'   the namespace of the package. A module that the package itself does not
+#'   import, and that raises an error while it loads, is left out: as in Python,
+#'   the error appears when code imports that module.
 #' * `py_live_exports()` exports global variables that functions reassign.
 #'   Reading such an export gives the current value.
 #'
 #' @param env For `py_modules()`, the namespace of the package. For
 #'   `py_import_star()`, the environment to copy the names to. For
 #'   `py_live_exports()`, the environment to create the exports in.
+#' @param dependencies Named character vector with the converted packages that
+#'   this package uses. The names are the Python packages and the values are the
+#'   R packages.
 #' @param modules Registry created by `py_modules()`.
+#' @param path Folder of the installed R package. Its folder `python` has the
+#'   data files of the Python package. `""` if there are none.
 #' @param name Full name of the module, such as `"pkg.utils"`.
 #' @param body Code of the module.
 #' @param native `TRUE` for a compiled module, whose functions are in the
@@ -37,9 +44,12 @@
 #' })
 #' py_import_module(modules, "pkg.utils")$answer
 #' @export
-py_modules <- function(env) {
+py_modules <- function(env, dependencies = character()) {
   modules <- new.env(parent = emptyenv())
   modules$package <- env
+  modules$dependencies <- dependencies
+  modules$path <- ""
+  modules$failed <- character()
   modules$registered <- new.env(parent = emptyenv())
   modules
 }
@@ -73,7 +83,7 @@ py_import_module <- function(modules, name, top = FALSE) {
 #' @rdname py_modules
 #' @export
 py_import_star <- function(module, env) {
-  target <- .subset2(module, ".target")
+  target <- if (inherits(module, "pyrt_package_module")) .subset2(module, ".target") else module
   public <- get0("__all__", envir = target, inherits = FALSE)
   public <- if (is.null(public)) {
     grep("^[^_.]", ls(target), value = TRUE)
@@ -86,14 +96,47 @@ py_import_star <- function(module, env) {
 
 #' @rdname py_modules
 #' @export
-py_load_modules <- function(modules, exports = character()) {
+py_load_modules <- function(modules, exports = character(), path = "") {
+  if (nzchar(path)) {
+    # The folder is `inst/python` in the source of the R package.
+    folders <- file.path(path, c("python", "inst/python"))
+    modules$path <- c(folders[dir.exists(folders)], "")[[1L]]
+  }
   for (name in module_load_order(modules)) {
-    load_module(modules, name, replace = FALSE)
+    if (!grepl(".", name, fixed = TRUE)) {
+      load_module(modules, name, replace = FALSE)
+    } else {
+      load_optional_module(modules, name)
+    }
   }
   for (name in names(exports)) {
     assign(name, module_export(modules, exports[[name]], name), envir = modules$package)
   }
   invisible(NULL)
+}
+
+# Python would import a module of a package only when code asks for it. If the
+# import fails here, its warnings are left out, and code that imports the module
+# gets them with the error.
+load_optional_module <- function(modules, name) {
+  held <- list()
+  loaded <- tryCatch(
+    withCallingHandlers(
+      {
+        load_module(modules, name, replace = FALSE)
+        TRUE
+      },
+      pyrt_warning = function(w) {
+        held[[length(held) + 1L]] <<- w
+        tryInvokeRestart("muffleWarning")
+      }
+    ),
+    error = function(e) {
+      modules$failed[[name]] <- conditionMessage(e)
+      FALSE
+    }
+  )
+  if (loaded) for (w in held) warning(w)
 }
 
 #' @rdname py_modules
@@ -113,6 +156,43 @@ py_live_exports <- function(modules, exports, env) {
   invisible(NULL)
 }
 
+make_mod_env <- function(...) {
+  items <- list(...)
+  for (name in names(items)) {
+    item <- items[[name]]
+    is_plain <- is.function(item) && !is.primitive(item) && is.null(attributes(item)[names(attributes(item)) != "srcref"])
+    if (is_plain) attr(items[[name]], "__name__") <- name
+  }
+  env <- list2env(items, parent = emptyenv())
+  class(env) <- "pyrt_module"
+  env
+}
+
+# Modules of the standard library that are converted from their Python source, in
+# the files `pystd-*.R`.
+converted_stdlib <- py_modules(environment())
+
+is_converted_stdlib <- function(name) exists(name, envir = converted_stdlib$registered, inherits = FALSE)
+
+# Adds names to a module that R code defines. The converted module `part` has them,
+# and it loads when one of them is used.
+add_converted_part <- function(module, part, names) {
+  for (name in names) {
+    local({
+      from <- name
+      delayedAssign(from, py_getattr(load_module(converted_stdlib, part)$module, from), assign.env = module)
+    })
+  }
+  module
+}
+
+# The converted module `name` of a module that R code defines, such as
+# `urllib.request`, or `NULL`.
+converted_submodule <- function(module, name) {
+  full <- paste0(get0("__name__", envir = module, inherits = FALSE), ".", name)
+  if (is_converted_stdlib(full)) load_module(converted_stdlib, full)$module
+}
+
 # Packages come before their modules, as when Python imports them.
 # `__main__` is a script: importing the package does not run it.
 module_load_order <- function(modules) {
@@ -124,6 +204,10 @@ module_load_order <- function(modules) {
 # An export is an attribute of its module or, for submodules, the module itself.
 module_export <- function(modules, from, name) {
   record <- get(from, envir = modules$registered, inherits = FALSE)
+  if (from %in% names(modules$failed)) {
+    # Such a module can work on the system where the package was converted.
+    return(function(...) py_raise("ImportError", sprintf("cannot import '%s': %s", from, modules$failed[[from]])))
+  }
   if (exists(name, envir = record$env, inherits = FALSE)) {
     get(name, envir = record$env, inherits = FALSE)
   } else {
@@ -136,9 +220,25 @@ is_namespace_package <- function(modules, name) {
   any(startsWith(ls(modules$registered, all.names = TRUE), paste0(name, ".")))
 }
 
+# The registry of the converted package that has the module `name`, or `NULL`.
+dependency_modules <- function(modules, name) {
+  top <- sub("[.].*$", "", name)
+  if (!(top %in% names(modules$dependencies))) return(NULL)
+  asNamespace(modules$dependencies[[top]])$.py_modules
+}
+
+# Data files of the package are in a folder with its name. `NULL` for a module.
+module_folder <- function(modules, name) {
+  folder <- file.path(modules$path, gsub(".", "/", name, fixed = TRUE))
+  if (nzchar(modules$path) && dir.exists(folder)) return(folder)
+  if (is_namespace_package(modules, name)) ""
+}
+
 load_module <- function(modules, name, replace = TRUE) {
   record <- get0(name, envir = modules$registered, inherits = FALSE)
   if (is.null(record)) {
+    dependency <- dependency_modules(modules, name)
+    if (!is.null(dependency)) return(load_module(dependency, name))
     if (!is_namespace_package(modules, name)) {
       py_raise("ModuleNotFoundError", sprintf("No module named '%s'", name))
     }
@@ -149,12 +249,32 @@ load_module <- function(modules, name, replace = TRUE) {
   if (record$state != "new") return(record)
 
   record$state <- "loading"
-  on.exit(if (record$state == "loading") record$state <- "new")
+  sys_modules()$set(name, record$module)
+  on.exit(if (record$state == "loading") {
+    record$state <- "new"
+    rm(list = ls(record$env, all.names = TRUE), envir = record$env)
+    if (sys_modules()$contains(name)) sys_modules()$delitem(name)
+  })
   assign(".py_mod_env", record$env, envir = record$env)
   assign("__name__", name, envir = record$env)
   assign("__doc__", "", envir = record$env)
-  assign("__file__", "", envir = record$env)
-  eval(record$body, record$env)
+  folder <- module_folder(modules, name)
+  file <- if (!nzchar(modules$path)) {
+    ""
+  } else if (is.null(folder)) {
+    paste0(file.path(modules$path, gsub(".", "/", name, fixed = TRUE)), ".py")
+  } else {
+    file.path(modules$path, gsub(".", "/", name, fixed = TRUE), "__init__.py")
+  }
+  assign("__file__", native_path(file), envir = record$env)
+  if (!is.null(folder)) {
+    assign("__path__", py_list(if (nzchar(folder)) list(native_path(folder)) else list()), envir = record$env)
+  }
+  # Python would have stopped at the import, which other modules may expect.
+  withCallingHandlers(eval(record$body, record$env), pyrt_exception = function(e) {
+    if (is.null(e$unsupported_module) || !is.null(active_exc$current)) return()
+    py_raise("ModuleNotFoundError", sprintf("No module named '%s' (pyrt does not support it)", e$unsupported_module))
+  })
   record$body <- NULL
   record$state <- "loaded"
 
@@ -166,6 +286,69 @@ load_module <- function(modules, name, replace = TRUE) {
     }
   }
   record
+}
+
+# The registry that has the module `name`, or `NULL`.
+registry_of <- function(modules, name) {
+  if (exists(name, envir = modules$registered, inherits = FALSE)) return(modules)
+  dependency <- dependency_modules(modules, name)
+  if (!is.null(dependency)) return(registry_of(dependency, name))
+  if (is_namespace_package(modules, name)) modules
+}
+
+# Imports a module whose name is only known when the code runs. The packages of
+# the calling code come first, then the modules that were imported before.
+dynamic_import <- function(name, package = NULL) {
+  name <- need_text(data_of(name), sprintf("module name must be str, not %s", type_label(name)))
+  if (startsWith(name, ".")) {
+    if (is.null(package)) {
+      py_raise("TypeError", sprintf(
+        "the 'package' argument is required to perform a relative import for %s", py_repr(name)
+      ))
+    }
+    level <- nchar(sub("^([.]+).*$", "\\1", name))
+    parts <- strsplit(data_of(package), ".", fixed = TRUE)[[1L]]
+    if (level > length(parts)) py_raise("ImportError", "attempted relative import beyond top-level package")
+    rest <- substring(name, level + 1L)
+    name <- paste(c(parts[seq_len(length(parts) - level + 1L)], if (nzchar(rest)) rest), collapse = ".")
+  }
+  if (!nzchar(name)) py_raise("ValueError", "Empty module name")
+  for (env in running_modules()) {
+    modules <- get0(".py_modules", envir = env)
+    if (!is.null(modules) && !is.null(registry_of(modules, name))) return(py_import_module(modules, name))
+  }
+  loaded <- sys_modules()$get(name)
+  if (!is.null(loaded)) return(loaded)
+  parts <- strsplit(name, ".", fixed = TRUE)[[1L]]
+  if (!parts[[1L]] %in% py_stdlib_names()) {
+    py_raise("ModuleNotFoundError", sprintf("No module named '%s'", parts[[1L]]))
+  }
+  module <- py_stdlib(parts[[1L]], strict = TRUE)
+  for (part in parts[-1L]) {
+    module <- py_getattr(module, part, missing_sentinel_import)
+    if (identical(module, missing_sentinel_import)) {
+      py_raise("ModuleNotFoundError", sprintf("No module named '%s'", name))
+    }
+  }
+  sys_modules()$set(name, module)
+  module
+}
+
+py_builtin_import <- function(name, globals = NULL, locals = NULL, fromlist = NULL, level = 0L) {
+  if (level > 0L) {
+    package <- if (!is.null(globals)) py_getitem(globals, "__name__") else ""
+    name <- paste0(strrep(".", level), name)
+    return(dynamic_import(name, package))
+  }
+  module <- dynamic_import(name)
+  if (!is.null(fromlist) && py_bool(fromlist)) return(module)
+  dynamic_import(sub("[.].*$", "", data_of(name)))
+}
+
+# `sys.modules`: the modules that were imported so far.
+sys_modules <- function() {
+  if (is.null(stdlib_cache$.modules)) stdlib_cache$.modules <- py_dict()
+  stdlib_cache$.modules
 }
 
 # The submodule `attr` of a package, or `NULL`.
@@ -180,6 +363,11 @@ package_module_getattr <- function(mod, attr, default = missing_sentinel) {
   if (identical(attr, "__name__")) return(.subset2(mod, "__name__"))
   target <- .subset2(mod, ".target")
   if (exists(attr, envir = target, inherits = FALSE)) return(get(attr, envir = target, inherits = FALSE))
+  # `import http.client` binds `http`, whose module `client` loads when it is used.
+  if (identical(.subset2(mod, ".modules"), converted_stdlib)) {
+    submodule <- import_submodule(mod, attr)
+    if (!is.null(submodule)) return(submodule)
+  }
   if (!inherits(default, "pyrt_missing")) return(default)
   py_raise("AttributeError", sprintf("module '%s' has no attribute '%s'", .subset2(mod, "__name__"), attr))
 }

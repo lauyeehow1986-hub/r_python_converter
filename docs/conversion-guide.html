@@ -43,12 +43,12 @@
         <tbody>
           <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
           <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message</td></tr>
-          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>23 converted on 0.2.0 (14 modules and 9 packages), 4 on 0.1.0. All 23 pass <code>R CMD check</code> with no notes</td></tr>
-          <tr><td>Calls to the 14 converted modules, compared with CPython</td><td>12 modules gave the same result for all 38 calls; <code>statistics</code> for 9 of 11 (1 raised an error, 1 differed in the last digit); all 4 <code>argparse</code> calls raised an error</td></tr>
-          <tr><td>Calls to 6 of the 9 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code> and <code>distro</code> gave the same results</td></tr>
+          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. All 37 pass <code>R CMD check</code> with no notes</td></tr>
+          <tr><td>Calls to the 22 converted modules, compared with CPython</td><td>21 modules gave the same result for all 94 calls; <code>statistics</code> for 10 of 11 (1 differed in the last digit)</td></tr>
+          <tr><td>Calls to 11 of the 15 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code>, <code>distro</code>, <code>idna</code> and <code>packaging</code> gave the same results. <code>requests</code> and <code>urllib3</code> did so with a local HTTPS server, except for the wording of one TLS error and no <code>zstd</code> compression. <code>distlib</code> differed only where it uses <code>importlib.util.cache_from_source()</code>, which is not supported</td></tr>
         </tbody>
       </table>
-      <p>0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>decimal.Decimal</code>, <code>ssl</code> or <code>socket</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <p>0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>subprocess</code>, starting threads or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
       <h3>Before you convert</h3>
       <ul>
         <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>
@@ -104,7 +104,7 @@ pkgload::load_all(res$path)</code></pre>
           </tr>
           <tr>
             <td><strong>Python Standard Library</strong></td>
-            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>fractions</code>, <code>shlex</code>, <code>os.path</code>, <code>sys</code> and others</td>
+            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>os.path</code>, <code>sys</code> and others</td>
             <td>Built natively into <code>pyrt::py_stdlib()</code>, running entirely inside R.</td>
           </tr>
           <tr>
@@ -157,6 +157,26 @@ pkgload::load_all(res$path)</code></pre>
         <h3>D. Type Subtleties Between Python and R</h3>
         <p><strong>String Conversion of Numbers:</strong> In Python, <code>str(2)</code> produces <code>"2"</code>. In R, numeric literal <code>2</code> is a double (<code>2.0</code>). Calling <code>pyrt::py_builtin("str")(2)</code> produces <code>"2.0"</code>. <em>Fix:</em> Pass integer literals (<code>2L</code>) or strings directly when exact character formatting is required.</p>
         <p><strong>Container Length Checks in R:</strong> In R base, <code>length(env)</code> on a <code>pyrt_list</code> returns the count of environment bindings. <em>Fix:</em> Use <code>pyrt::py_len(x)</code>, <code>as.list(x)</code>, or <code>as.numeric(x)</code> to inspect element counts.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>E. Networking and the Operating System</h3>
+        <ul>
+          <li><strong>TLS</strong>: the <code>ssl</code> module needs OpenSSL 1.1.1 or later when <code>pyrt</code> is built from source. Without it, <code>pyrt</code> installs, but <code>import ssl</code> raises <code>ModuleNotFoundError</code>. TLS features that are not implemented, such as session reuse, pre-shared keys and SNI callbacks, raise an error.</li>
+          <li><strong>Sockets</strong>: only TCP over IPv4 and IPv6. <code>truststore</code> converts, but on Windows and macOS it cannot verify certificates, because it calls system libraries.</li>
+          <li><strong>Programs and threads</strong>: <code>subprocess</code> cannot run programs and threads cannot be started. Callbacks of weak references run only when R collects garbage.</li>
+          <li><strong>Text</strong>: R strings cannot hold the NUL character. <code>convert()</code> reports such literals as <code>PYPORT_NUL_IN_STR</code>, and they raise an error when used.</li>
+          <li><strong>Function attributes</strong>: set attributes such as <code>f.cache = {}</code> before giving the function a second name. An alias made earlier does not see them.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>F. Dependencies, Data Files and Optional Modules</h3>
+        <ul>
+          <li><strong>Dependencies</strong>: convert and install the packages that a package imports first, then name them: <code>convert("requests", "out/rrequests", dependencies = c(urllib3 = "rurllib3", idna = "ridna", certifi = "rcertifi"))</code>.</li>
+          <li><strong>Data files</strong> are copied to <code>inst/python</code>. Programs and compiled files are left out and reported as <code>PYPORT_FILE_SKIPPED</code>.</li>
+          <li><strong>Modules that cannot be imported</strong>, for example because they need another system, are left out and reported as <code>PYPORT_MODULE_NOT_LOADED</code>.</li>
+        </ul>
       </div>
     </section>
 

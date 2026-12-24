@@ -31,18 +31,29 @@ when a standard-library or unsupported module does not have \code{attr}.}
 }
 \description{
 Returns an environment implementing the requested Python standard-library
-module (\code{math}, \code{itertools}, \code{functools}, \code{operator}, \code{collections}, \code{re},
-\code{json}, \code{copy}, \code{bisect}, \code{heapq}, \code{string}, \code{datetime}, \code{dataclasses},
-\code{enum}, \code{random}, \code{sys}, \code{contextlib}, \code{io}, \code{os}, \code{typing}, \code{abc},
-\code{numbers}, \code{fractions}, \code{types}, \code{warnings}, \code{logging}, \code{threading}, \code{time}, \code{base64},
-\code{binascii}, \code{textwrap}, \code{gettext}, \code{builtins}, \code{shutil}, \code{shlex}, \code{struct},
-\code{ntpath}, \code{posixpath}). \code{os.path} follows the platform: paths use \verb{\\\\} on Windows and
+module, such as \code{math}, \code{collections}, \code{re}, \code{json}, \code{datetime}, \code{io}, \code{os},
+\code{csv}, \code{zipfile}, \code{argparse}, \code{socket} or \code{urllib}. \code{py_stdlib_names()} lists
+all of them. \code{os.path} follows the platform: paths use \verb{\\\\} on Windows and
 \code{/} elsewhere.
 }
 \details{
 Each module implements the commonly used part of its Python original. A module
 that \code{pyrt} does not support is returned empty, so that code which never uses
 it still runs; using one of its attributes raises an error that says so.
+
+Limits that come from R or from the way \code{pyrt} is built:
+\itemize{
+\item \code{ssl} needs OpenSSL 1.1.1 or later when \code{pyrt} is built. Without it,
+importing \code{ssl} raises \code{ModuleNotFoundError}. TLS features that \code{pyrt} lacks,
+such as session reuse and pre-shared keys, raise an error.
+\item \code{SSLContext.wrap_bio()} without \code{server_hostname} raises \code{ValueError} at the
+handshake instead of at once if the context checks host names.
+\item \code{socket} has TCP over IPv4 and IPv6 only.
+\item \code{threading} cannot start threads, \code{subprocess} cannot run programs and
+\code{ctypes} cannot call system libraries.
+\item Callbacks of \code{weakref} run when R collects garbage, not at the last use.
+\item The \code{idna} text encoding accepts ASCII names only.
+}
 
 \code{py_import_from()} implements \verb{from module import attr}. With \code{lazy = TRUE}, a
 name that \code{pyrt} does not support is imported as a placeholder. Calling the

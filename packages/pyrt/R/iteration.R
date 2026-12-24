@@ -89,6 +89,8 @@ py_iter <- function(x) {
     x$.items
   } else if (inherits(x, "pyrt_dict")) {
     x$.keys
+  } else if (is_dict_view(x)) {
+    x$as_r_list()
   } else if (is.character(x) && length(x) == 1L) {
     as.list(str_chars(x))
   } else if (is_bytes(x)) {

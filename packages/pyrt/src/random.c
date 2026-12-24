@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sha512.h"
+
 // ============================================================================
 // 1. CPython-identical MT19937 PRNG + SHA-512 (for str/bytes seeds, version=2)
 // ============================================================================
@@ -200,11 +202,14 @@ static void sha512_block(uint64_t h[8], const uint8_t block[128]) {
   h[7] += hh;
 }
 
-static void sha512_compute(const uint8_t* msg, size_t len, uint8_t out[64]) {
-  uint64_t h[8] = {0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL,
-                   0x3c6ef372fe94f82bULL, 0xa54ff53a5f1d36f1ULL,
-                   0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL,
-                   0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL};
+void pyrt_sha512(const uint8_t* msg, size_t len, uint8_t out[64], int size) {
+  static const uint64_t start[2][8] = {
+      {0x6a09e667f3bcc908ULL, 0xbb67ae8584caa73bULL, 0x3c6ef372fe94f82bULL, 0xa54ff53a5f1d36f1ULL,
+       0x510e527fade682d1ULL, 0x9b05688c2b3e6c1fULL, 0x1f83d9abfb41bd6bULL, 0x5be0cd19137e2179ULL},
+      {0xcbbb9d5dc1059ed8ULL, 0x629a292a367cd507ULL, 0x9159015a3070dd17ULL, 0x152fecd8f70e5939ULL,
+       0x67332667ffc00b31ULL, 0x8eb44a8768581511ULL, 0xdb0c2e0d64f98fa7ULL, 0x47b5481dbefa4fa4ULL}};
+  uint64_t h[8];
+  memcpy(h, start[size == 48], sizeof(h));
   size_t off = 0;
   while (len - off >= 128) {
     sha512_block(h, msg + off);
@@ -305,7 +310,7 @@ SEXP ffi_mt_seed_bytes(SEXP ptr, SEXP raw_bytes) {
   if (len > 0) {
     memcpy(buf, src, len);
   }
-  sha512_compute(src, len, buf + len);
+  pyrt_sha512(src, len, buf + len, 64);
 
   // Strip leading zero bytes (big-endian) just as CPython's `int.from_bytes`
   // does when converting to a Python `int` before `_random.Random.seed`.

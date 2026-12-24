@@ -3,8 +3,8 @@ test_that("integers above 2^31 are added as numbers", {
 })
 
 test_that("unsupported modules and names raise errors that say so", {
-  expect_error(py_stdlib("socket", strict = TRUE), class = "ModuleNotFoundError")
-  expect_error(py_import_from(py_stdlib("socket"), "x"), "does not support", class = "ImportError")
+  expect_error(py_stdlib("bz2", strict = TRUE), class = "ModuleNotFoundError")
+  expect_error(py_import_from(py_stdlib("bz2"), "x"), "does not support", class = "ImportError")
   expect_error(py_import_from(py_stdlib("math"), "nope"), class = "ImportError")
   expect_equal(py_import_from(py_stdlib("math"), "pi"), pi)
 })

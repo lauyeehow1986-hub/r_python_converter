@@ -1,0 +1,2 @@
+PKG_CPPFLAGS = -DPYRT_OPENSSL
+PKG_LIBS = -lssl -lcrypto -lz -lws2_32 -lcrypt32 -lbcrypt

@@ -30,8 +30,14 @@ print.pyrt_unsupported <- function(x, ...) {
 # Classes of which no value can exist in `pyrt`, so that `isinstance()` has a
 # certain answer. Classes that describe built-in values must not be listed.
 never_instantiated <- sprintf("'%s'", c(
-  "decimal.Decimal", "uuid.UUID", "ipaddress.IPv4Address", "ipaddress.IPv6Address",
-  paste0("pathlib.", c("PurePath", "PurePosixPath", "PureWindowsPath", "Path", "PosixPath", "WindowsPath"))
+  "uuid.UUID", "ipaddress.IPv4Address", "ipaddress.IPv6Address",
+  paste0("pathlib.", c("Path", "PosixPath", "WindowsPath"))
 ))
+
+# `chr(0)` can be a member of a set and differs from all other values. R cannot
+# hold it as text, so that every other use of it raises an error.
+nul_character <- "text with the character chr(0), which R cannot hold"
+
+is_nul_character <- function(x) is_unsupported(x) && identical(unsupported_label(x), nul_character)
 
 has_no_instances <- function(x) unsupported_label(x) %in% never_instantiated

@@ -3,16 +3,21 @@
 \name{py_check_args}
 \alias{py_check_args}
 \alias{py_callable}
+\alias{py_method}
 \title{Python argument passing in generated functions}
 \usage{
 py_check_args(...)
 
 py_callable(x)
+
+py_method(x, name)
 }
 \arguments{
 \item{...}{The formals of the calling function, except \code{...} itself.}
 
-\item{x}{Value that Python code calls.}
+\item{x}{Value that Python code calls, or the object that has the method \code{name}.}
+
+\item{name}{Name of the method.}
 }
 \value{
 \code{py_check_args()} returns \code{NULL} invisibly and raises \code{TypeError}

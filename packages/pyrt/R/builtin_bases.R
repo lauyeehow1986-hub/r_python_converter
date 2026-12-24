@@ -244,6 +244,9 @@ builtin_methods <- function(name) {
       data_methods(number_methods),
       list(`__format__` = function(self, spec = "") py_format(data_of(self), spec))
     ),
+    property = ,
+    staticmethod = ,
+    classmethod = descriptor_methods(name),
     list()
   )
   # A later entry replaces an earlier one of the same name.
@@ -251,6 +254,8 @@ builtin_methods <- function(name) {
 }
 
 immutable_types <- c("tuple", "frozenset", "str", "bytes", "int", "float")
+descriptor_types <- c("property", "staticmethod", "classmethod")
+subclassable_types <- c(immutable_types, "bytearray", "list", "dict", "set", descriptor_types)
 
 # `repr()` of an instance whose class derives from the built-in type `name`.
 data_repr <- function(self, name) {
@@ -276,7 +281,8 @@ builtin_base <- function(name) {
   if (name == "type") return(exc_class_cache[[key]] <- make_type_class())
   parent <- if (name %in% c("OrderedDict", "defaultdict", "Counter")) builtin_base("dict") else py_object_class
   construct <- type_object(name)
-  empty_value <- function() construct()
+  # `__init__()` of a subclass may pass the function on, or leave that out.
+  empty_value <- if (name %in% descriptor_types) function() construct(NULL) else function() construct()
   immutable <- name %in% immutable_types
   create <- function(.cls, ...) {
     cls <- .cls
@@ -334,7 +340,7 @@ as_base <- function(base, name = "") {
     py_raise("TypeError", sprintf("type '%s' is not an acceptable base type", type_name))
   }
   if (type_name == "object") return(py_object_class)
-  if (!(type_name %in% c(immutable_types, "bytearray", "list", "dict", "set", "type", collections_types))) {
+  if (!(type_name %in% c(subclassable_types, "type", collections_types))) {
     py_raise("NotImplementedError", sprintf(
       "pyrt does not support subclassing '%s' (class '%s')", type_name, name
     ))
@@ -526,12 +532,7 @@ has_custom_creation <- function(meta) {
 abc_meta_class <- function() {
   if (is.null(exc_class_cache[["base:ABCMeta"]])) {
     exc_class_cache[["base:ABCMeta"]] <- make_builtin_class("ABCMeta", list(
-      register = function(self, subclass) {
-        env <- unwrap_cls(self)
-        assign("registered", c(get0("registered", envir = env, inherits = FALSE), list(unwrap_cls(subclass))),
-               envir = env)
-        subclass
-      }
+      register = function(self, subclass) register_virtual(self, subclass)
     ), builtin_base("type"))
     assign("new", .subset2(builtin_base("type"), "new"), envir = exc_class_cache[["base:ABCMeta"]])
   }
@@ -545,7 +546,8 @@ is_registered <- function(sub, cls) {
   for (virtual in registered) {
     if (inherits(virtual, "pyrt_class")) {
       if (inherits(sub, "pyrt_class") && derives_from(unwrap_cls(sub), virtual)) return(TRUE)
-    } else if (identical(builtin_type_name(virtual), builtin_type_name(sub))) {
+    } else if (identical(builtin_type_name(virtual), builtin_type_name(sub)) ||
+               (identical(builtin_type_name(virtual), "int") && identical(builtin_type_name(sub), "bool"))) {
       return(TRUE)
     }
   }

@@ -307,7 +307,12 @@ fraction_class <- function() {
       cls(f)
     }),
     from_decimal = py_classmethod(function(cls, dec) {
-      if (is_int_like(data_of(dec))) cls(dec) else refuse_unsupported("'decimal.Decimal'")
+      if (!is_int_like(data_of(dec)) && is.null(dec_of(dec))) {
+        py_raise("TypeError", sprintf(
+          "%s.from_decimal() only takes Decimals, not %s (%s)", cls_field(cls, "name"), py_repr(dec), type_label(dec)
+        ))
+      }
+      cls(dec)
     }),
     is_integer = function(self) of(self)$d == 1L,
     as_integer_ratio = function(self) py_tuple(list(int(of(self)$n), int(of(self)$d))),
@@ -398,15 +403,16 @@ fraction_class <- function() {
   )))
   env <- unwrap_cls(cls)
   # Equal numbers must find each other in a `dict`, whatever their type.
-  env$hash_key <- function(self) {
-    ratio <- of(self)
-    if (ratio$d == 1L) return(hash_key(int(ratio$n)))
-    value <- ratio_float(ratio)
-    exact <- float_ratio(value)
-    if (exact$n == ratio$n && exact$d == ratio$d) return(hash_key(value))
-    paste0("ratio:", as.character(ratio$n), "/", as.character(ratio$d))
-  }
+  env$hash_key <- function(self) ratio_key(of(self))
   cls
+}
+
+ratio_key <- function(ratio) {
+  if (ratio$d == 1L) return(hash_key(normalize_py_int(ratio$n)))
+  value <- ratio_float(ratio)
+  exact <- float_ratio(value)
+  if (exact$n == ratio$n && exact$d == ratio$d) return(hash_key(value))
+  paste0("ratio:", as.character(ratio$n), "/", as.character(ratio$d))
 }
 
 # The hash that CPython gives to a rational number, whatever its type.

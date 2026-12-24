@@ -67,6 +67,14 @@ as_bigz_exact <- function(x) {
 #' py_bitand(-5L, 3L)
 #' py_rshift(-8L, 2L)
 py_int <- function(x = 0L, base = NULL) {
+  if ((is.raw(x) && !inherits(x, "bigz")) || is_bytearray(x)) {
+    bytes <- bytes_of(x)
+    text <- if (any(bytes == as.raw(0L))) "" else rawToChar(bytes)
+    base <- if (is.null(base)) 10L else as.integer(base)
+    return(tryCatch(parse_str_int(text, base), pyrt_exception = function(e) {
+      py_raise("ValueError", sprintf("invalid literal for int() with base %d: %s", base, py_repr(x)))
+    }))
+  }
   if (!is.null(base)) {
     if (!is.character(x) || length(x) != 1L) {
       py_raise("TypeError", "int() can't convert non-string with explicit base")
@@ -322,6 +330,7 @@ py_sub <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__sub__", "__rsub__")
   if (d$handled) return(d$value)
+  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$difference(sets[[2L]]))
   if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, -1L))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$difference(y))
@@ -589,6 +598,7 @@ py_bitand <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__and__", "__rand__")
   if (d$handled) return(d$value)
+  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$intersection(sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$intersection(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(x && y)
   check_int_operands(x, y, "&")
@@ -602,6 +612,8 @@ py_bitor <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__or__", "__ror__")
   if (d$handled) return(d$value)
+  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$union(sets[[2L]]))
+  if ((!is.null(x) || !is.null(y)) && is_type_like(x) && is_type_like(y)) return(make_union(x, y))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$union(y))
   if (inherits(x, "pyrt_dict") && inherits(y, "pyrt_dict")) {
     out <- x$copy()
@@ -620,6 +632,7 @@ py_bitxor <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__xor__", "__rxor__")
   if (d$handled) return(d$value)
+  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$symmetric_difference(sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$symmetric_difference(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(xor(x, y))
   check_int_operands(x, y, "^")
@@ -750,9 +763,15 @@ py_eq <- function(x, y) {
   if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
     return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
-  for (operand in list(x, y)) if (is.function(operand) && is_unsupported(operand)) refuse_unsupported(operand)
+  if (is_unsupported(x) || is_unsupported(y)) {
+    if (is_nul_character(x) || is_nul_character(y)) return(is_nul_character(x) && is_nul_character(y))
+    refuse_unsupported(if (is_unsupported(x)) x else y)
+  }
   # A generated package stores its own copy of each built-in type it uses.
   if (!is.null(type_name <- builtin_type_name(x))) return(identical(type_name, builtin_type_name(y)))
+  if (is_bound_method(x) && is_bound_method(y)) return(same_method(x, y))
+  if (inherits(x, "pyrt_union")) return(same_union(x, y))
+  if (inherits(x, "pyrt_slice")) return(inherits(y, "pyrt_slice") && py_eq(slice_parts(x), slice_parts(y)))
   if (inherits(x, "pyrt_ellipsis") || inherits(y, "pyrt_ellipsis")) {
     return(inherits(x, "pyrt_ellipsis") && inherits(y, "pyrt_ellipsis"))
   }
@@ -792,6 +811,9 @@ py_eq <- function(x, y) {
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$equals(y))
   }
+  if (is_set_like(x) && is_set_like(y)) {
+    return(length(py_collect(x)) == length(py_collect(y)) && all(vapply(py_collect(x), py_in, logical(1), y = y)))
+  }
   if (is.environment(x) && is.environment(y)) {
     return(identical(x, y))
   }
@@ -815,6 +837,7 @@ py_lt <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__lt__", "__gt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
+  if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_lt(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issubset(y) && !x$equals(y))
   }
@@ -872,6 +895,7 @@ py_le <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__le__", "__ge__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
+  if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_le(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issubset(y))
   ordered_lt(x, y, "<=") || py_eq(x, y)
 }
@@ -883,6 +907,7 @@ py_gt <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__gt__", "__lt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
+  if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_gt(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issuperset(y) && !x$equals(y))
   }
@@ -896,6 +921,7 @@ py_ge <- function(x, y) {
   force(y)
   d <- try_dunder_binop(x, y, "__ge__", "__le__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
+  if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_ge(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issuperset(y))
   ordered_lt(y, x, ">=") || py_eq(x, y)
 }
@@ -917,6 +943,8 @@ py_is <- function(x, y) {
   if (is.environment(x) || is.environment(y)) {
     return(identical(x, y))
   }
+  # Modules label the functions they share with `builtins`.
+  if (is.function(x) && is.function(y)) attr(x, "__name__") <- attr(y, "__name__") <- NULL
   identical(x, y)
 }
 
@@ -930,7 +958,7 @@ py_in <- function(x, y) {
     fn <- py_getattr_default(y, "__contains__", NULL)
     if (!is.null(fn)) return(py_bool(fn(x)))
   }
-  if (inherits(y, "pyrt_dict") || inherits(y, "pyrt_set")) {
+  if (inherits(y, c("pyrt_dict", "pyrt_set", "pyrt_dict_view"))) {
     return(y$contains(x))
   }
   if (inherits(y, "pyrt_list")) {
@@ -942,6 +970,7 @@ py_in <- function(x, y) {
     return(FALSE)
   }
   if (is.character(y) && length(y) == 1L) {
+    if (is_nul_character(x)) return(FALSE)
     x <- data_of(x)
     if (!is.character(x) || length(x) != 1L) {
       py_raise("TypeError", "'in <string>' requires string as left operand")

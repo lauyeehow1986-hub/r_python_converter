@@ -1,6 +1,17 @@
 # Python `str()`, `repr()`, `ascii()`, `format()` (Format Specification
 # Mini-Language), `%` formatting, and `str` methods.
 
+# Containers whose text is being made, to stop at one that contains itself.
+shown_now <- new.env(parent = emptyenv())
+
+repeated_container <- function(x) {
+  if (inherits(x, "pyrt_OrderedDict")) return("...")
+  if (inherits(x, "pyrt_defaultdict")) return(sprintf("defaultdict(%s, {...})", py_repr(x$default_factory)))
+  if (inherits(x, "pyrt_dict")) return("{...}")
+  if (inherits(x, "pyrt_set")) return(if (inherits(x, "pyrt_frozenset")) "frozenset(...)" else "set(...)")
+  if (inherits(x, "pyrt_tuple")) "(...)" else "[...]"
+}
+
 #' Python `str()`, `repr()`, `ascii()`, `format()`, and `str` methods
 #'
 #' `py_str()`, `py_repr()`, and `py_ascii()` format values using Python's
@@ -48,7 +59,13 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
     if (!is.null(fn)) return(as.character(data_of(fn())))
     return(py_repr(x))
   }
-  if (inherits(x, "pyrt_container") || inherits(x, "pyrt_range")) {
+  if (inherits(x, "pyrt_range")) return(format(x))
+  if (inherits(x, "pyrt_container")) {
+    if (!is.environment(x)) return(format(x))
+    for (outer in shown_now$containers) if (identical(outer, x)) return(repeated_container(x))
+    before <- shown_now$containers
+    on.exit(shown_now$containers <- before)
+    shown_now$containers <- c(before, list(x))
     return(format(x))
   }
   if (is.logical(x) && length(x) == 1L) {
@@ -504,7 +521,7 @@ str_method_names <- c(
   "split", "rsplit", "splitlines", "join", "find", "rfind", "index", "rindex",
   "count", "partition", "rpartition", "zfill", "ljust", "rjust", "center",
   "isdigit", "isdecimal", "isnumeric", "isalpha", "isalnum", "isspace", "isupper",
-  "islower", "isidentifier", "isascii", "format", "encode", "translate", "expandtabs"
+  "islower", "isidentifier", "isascii", "format", "format_map", "encode", "translate", "expandtabs"
 )
 
 # ---- Python `str` methods ---------------------------------------------------
@@ -513,7 +530,7 @@ str_method_names <- c(
 #' @export
 py_str_method <- function(s, method) {
   fn <- str_method(s, method)
-  if (method %in% c("format", "translate")) return(fn)
+  if (method %in% c("format", "format_map", "translate")) return(fn)
   # Arguments may be instances of a class that derives from `str` or `int`.
   function(...) {
     args <- list(...)
@@ -523,6 +540,18 @@ py_str_method <- function(s, method) {
       fn(...)
     }
   }
+}
+
+# What `str.translate()` puts for a character: `table` may be any object that
+# raises `LookupError` for the characters to keep.
+translated <- function(table, code) {
+  if (inherits(table, "pyrt_dict")) {
+    return(if (py_in(code, table)) py_getitem(table, code) else code)
+  }
+  result <- NULL
+  exc <- py_catch(result <- py_getitem(table, code))
+  if (is.null(exc)) return(result)
+  if (inherits(exc, "LookupError")) code else py_reraise(exc)
 }
 
 str_method <- function(s, method) {
@@ -537,9 +566,8 @@ str_method <- function(s, method) {
     translate = function(table) {
       mapped <- vapply(str_chars(s), function(ch) {
         cp <- utf8ToInt(ch)
-        if (!py_in(cp, table)) return(ch)
-        to <- py_getitem(table, cp)
-        if (is.null(to)) "" else if (is.character(to)) to else intToUtf8(to)
+        to <- translated(table, cp)
+        if (is.null(to)) "" else if (is.numeric(to)) intToUtf8(to) else to
       }, character(1))
       paste(mapped, collapse = "")
     },
@@ -644,6 +672,7 @@ str_method <- function(s, method) {
       str_find_impl(s, sub, start, end, from_right = TRUE, raise = TRUE)
     },
     count = function(sub, start = 0L, end = NULL) {
+      if (is_nul_character(sub)) return(0L)
       sub_s <- py_getitem(s, py_slice(start, end))
       if (!nzchar(sub)) return(nchar(sub_s) + 1L)
       m <- gregexpr(sub, sub_s, fixed = TRUE)[[1L]]
@@ -700,6 +729,7 @@ str_method <- function(s, method) {
     format = function(...) {
       str_brace_format(s, list(...))
     },
+    format_map = function(mapping) str_brace_format(s, mapping = mapping),
     py_raise("AttributeError", sprintf("'str' object has no attribute '%s'", method))
   )
 }
@@ -753,7 +783,7 @@ str_find_impl <- function(s, sub, start, end, from_right, raise) {
   n <- nchar(s)
   st <- clamp_slice_bound(as.integer(start), n)
   en <- if (is.null(end)) n else clamp_slice_bound(as.integer(end), n)
-  if (en < st) {
+  if (en < st || is_nul_character(sub)) {
     if (raise) py_raise("ValueError", "substring not found")
     return(-1L)
   }
@@ -772,7 +802,8 @@ str_find_impl <- function(s, sub, start, end, from_right, raise) {
 
 # `str.format()`. Replacement fields may contain attributes, items and, in the
 # format specification, further fields.
-str_brace_format <- function(tmpl, args) {
+# Names come from `mapping` (`str.format_map()`) when it is given.
+str_brace_format <- function(tmpl, args = list(), mapping = NULL) {
   keys <- names(args)
   if (is.null(keys)) keys <- rep("", length(args))
   positional <- args[!nzchar(keys)]
@@ -795,7 +826,10 @@ str_brace_format <- function(tmpl, args) {
   }
   lookup <- function(field) {
     first <- sub("[.[].*$", "", field)
-    value <- if (!nzchar(first)) {
+    value <- if (!is.null(mapping)) {
+      if (grepl("^[0-9]*$", first)) py_raise("ValueError", "Format string contains positional fields")
+      py_getitem(mapping, first)
+    } else if (!nzchar(first)) {
       use_numbering("automatic")
       next_index <<- next_index + 1L
       by_position(next_index - 1L)

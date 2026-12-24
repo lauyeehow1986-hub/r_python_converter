@@ -19,5 +19,11 @@ Useful links:
 \author{
 \strong{Maintainer}: Yee How Lau \email{lauyeehow1986@gmail.com} [copyright holder]
 
+Other contributors:
+\itemize{
+  \item Unicode, Inc. (Unicode Character Database tables in R/sysdata.rda) [copyright holder]
+  \item Python Software Foundation (Standard library modules, translated or reimplemented) [copyright holder]
+}
+
 }
 \keyword{internal}

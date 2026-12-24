@@ -40,6 +40,7 @@ set_fields <- function(obj, ...) {
 
 # Checks that `value` is a whole number from `low` to `high`.
 date_part <- function(value, name, low, high) {
+  if (inherits(value, "pyrt_instance")) value <- index_value(value)
   if (!(is.logical(value) || is_int_like(value) || (is.numeric(value) && isTRUE(value == trunc(value))))) {
     py_raise("TypeError", sprintf("'%s' object cannot be interpreted as an integer", type_label(value)))
   }
@@ -315,6 +316,9 @@ date_strftime <- function(self, format) {
   ordinal <- ymd_to_ordinal(year, month, day)
   weekday <- (ordinal + 6L) %% 7L
   yday <- ordinal - ymd_to_ordinal(year, 1L, 1L) + 1L
+  # A time tuple states these itself.
+  weekday <- part(".weekday", weekday)
+  yday <- part(".yday", yday)
   zone <- function(method) if (!is.null(part("tzinfo", NULL))) py_getattr(self, method)()
   expand <- function(code) {
     switch(substring(code, 2L),
@@ -335,7 +339,7 @@ date_strftime <- function(self, format) {
       G = sprintf("%04d", iso_calendar(ordinal)[[1L]]), V = sprintf("%02d", iso_calendar(ordinal)[[2L]]),
       z = format_offset(zone("utcoffset"), ""),
       Z = {
-        name <- zone("tzname")
+        name <- part(".zone", zone("tzname"))
         if (is.null(name)) "" else name
       },
       "%" = "%",
@@ -551,6 +555,7 @@ build_datetime_module <- function() {
       ctime = function(self) date_strftime(self, "%c"),
       strftime = date_strftime,
       toordinal = function(self) ordinal_of(self),
+      timetuple = function(self) time_tuple(self, -1L),
       weekday = function(self) (ordinal_of(self) + 6L) %% 7L,
       isoweekday = function(self) (ordinal_of(self) + 6L) %% 7L + 1L,
       isocalendar = function(self) {
@@ -576,6 +581,20 @@ build_datetime_module <- function() {
     ),
     comparison_methods(function(self, other) only_date(other), function(x, other) ordinal_of(x))
   ))
+  # The `struct_time` of a date, or of a moment with a time.
+  time_tuple <- function(self, is_dst) {
+    clock <- if (only_date(self)) {
+      list(0L, 0L, 0L)
+    } else {
+      list(date_field(self, "hour"), date_field(self, "minute"), date_field(self, "second"))
+    }
+    year <- date_field(self, "year")
+    ordinal <- ordinal_of(self)
+    struct_time_class()(py_tuple(c(
+      list(year, date_field(self, "month"), date_field(self, "day")), clock,
+      list(as.integer((ordinal + 6L) %% 7L), as.integer(ordinal - ordinal_of(date(year, 1L, 1L)) + 1L), is_dst)
+    )))
+  }
   date_radd <- function(self, other) py_add(self, other)
   py_setattr(date, "__radd__", date_radd)
 

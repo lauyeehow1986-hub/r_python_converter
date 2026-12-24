@@ -22,6 +22,56 @@ extern SEXP ffi_pcg64_seed(SEXP, SEXP);
 extern SEXP ffi_pcg64_random(SEXP, SEXP);
 extern SEXP ffi_pcg64_integers(SEXP, SEXP, SEXP, SEXP);
 
+extern SEXP ffi_digest(SEXP, SEXP);
+extern SEXP ffi_weakref_new(SEXP, SEXP);
+extern SEXP ffi_weakref_key(SEXP);
+extern SEXP ffi_zlib_open(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_zlib_run(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_zlib_copy(SEXP);
+extern SEXP ffi_checksum(SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_open(SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_connect(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_bind(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_listen(SEXP, SEXP);
+extern SEXP ffi_sock_accept(SEXP, SEXP);
+extern SEXP ffi_sock_send(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_recv(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_close(SEXP);
+extern SEXP ffi_sock_dup(SEXP);
+extern SEXP ffi_sock_shutdown(SEXP, SEXP);
+extern SEXP ffi_sock_option(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_name(SEXP, SEXP);
+extern SEXP ffi_sock_poll(SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_resolve(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_sock_message(SEXP, SEXP);
+extern SEXP ffi_sock_hostname(void);
+extern SEXP ffi_sock_pton(SEXP, SEXP);
+extern SEXP ffi_sock_ntop(SEXP, SEXP);
+extern SEXP ffi_sock_constants(void);
+extern SEXP ffi_errno_constants(void);
+extern SEXP ffi_tls_version(void);
+extern SEXP ffi_tls_context(void);
+extern SEXP ffi_tls_option(SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_ciphers(SEXP, SEXP);
+extern SEXP ffi_tls_alpn(SEXP, SEXP);
+extern SEXP ffi_tls_own_cert(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_trust_file(SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_trust_data(SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_trusted(SEXP);
+extern SEXP ffi_tls_connection(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_step(SEXP, SEXP, SEXP);
+extern SEXP ffi_tls_outgoing(SEXP);
+extern SEXP ffi_tls_incoming(SEXP, SEXP);
+extern SEXP ffi_tls_state(SEXP);
+extern SEXP ffi_tls_peer(SEXP, SEXP);
+extern SEXP ffi_tls_decode(SEXP);
+extern SEXP ffi_tls_object(SEXP, SEXP);
+extern SEXP ffi_tls_default_paths(void);
+extern SEXP ffi_tls_random(SEXP);
+extern SEXP ffi_tls_system_store(SEXP);
+extern SEXP ffi_stat(SEXP, SEXP);
+extern SEXP ffi_random(SEXP);
+
 static const R_CallMethodDef CallEntries[] = {
     {"ffi_mt_new", (DL_FUNC) &ffi_mt_new, 0},
     {"ffi_mt_seed_words", (DL_FUNC) &ffi_mt_seed_words, 2},
@@ -41,6 +91,55 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_pcg64_seed", (DL_FUNC) &ffi_pcg64_seed, 2},
     {"ffi_pcg64_random", (DL_FUNC) &ffi_pcg64_random, 2},
     {"ffi_pcg64_integers", (DL_FUNC) &ffi_pcg64_integers, 4},
+    {"ffi_digest", (DL_FUNC) &ffi_digest, 2},
+    {"ffi_weakref_new", (DL_FUNC) &ffi_weakref_new, 2},
+    {"ffi_weakref_key", (DL_FUNC) &ffi_weakref_key, 1},
+    {"ffi_zlib_open", (DL_FUNC) &ffi_zlib_open, 6},
+    {"ffi_zlib_run", (DL_FUNC) &ffi_zlib_run, 5},
+    {"ffi_zlib_copy", (DL_FUNC) &ffi_zlib_copy, 1},
+    {"ffi_checksum", (DL_FUNC) &ffi_checksum, 3},
+    {"ffi_sock_open", (DL_FUNC) &ffi_sock_open, 3},
+    {"ffi_sock_connect", (DL_FUNC) &ffi_sock_connect, 5},
+    {"ffi_sock_bind", (DL_FUNC) &ffi_sock_bind, 4},
+    {"ffi_sock_listen", (DL_FUNC) &ffi_sock_listen, 2},
+    {"ffi_sock_accept", (DL_FUNC) &ffi_sock_accept, 2},
+    {"ffi_sock_send", (DL_FUNC) &ffi_sock_send, 4},
+    {"ffi_sock_recv", (DL_FUNC) &ffi_sock_recv, 4},
+    {"ffi_sock_close", (DL_FUNC) &ffi_sock_close, 1},
+    {"ffi_sock_dup", (DL_FUNC) &ffi_sock_dup, 1},
+    {"ffi_sock_shutdown", (DL_FUNC) &ffi_sock_shutdown, 2},
+    {"ffi_sock_option", (DL_FUNC) &ffi_sock_option, 4},
+    {"ffi_sock_name", (DL_FUNC) &ffi_sock_name, 2},
+    {"ffi_sock_poll", (DL_FUNC) &ffi_sock_poll, 3},
+    {"ffi_sock_resolve", (DL_FUNC) &ffi_sock_resolve, 6},
+    {"ffi_sock_message", (DL_FUNC) &ffi_sock_message, 2},
+    {"ffi_sock_hostname", (DL_FUNC) &ffi_sock_hostname, 0},
+    {"ffi_sock_pton", (DL_FUNC) &ffi_sock_pton, 2},
+    {"ffi_sock_ntop", (DL_FUNC) &ffi_sock_ntop, 2},
+    {"ffi_sock_constants", (DL_FUNC) &ffi_sock_constants, 0},
+    {"ffi_errno_constants", (DL_FUNC) &ffi_errno_constants, 0},
+    {"ffi_tls_version", (DL_FUNC) &ffi_tls_version, 0},
+    {"ffi_tls_context", (DL_FUNC) &ffi_tls_context, 0},
+    {"ffi_tls_option", (DL_FUNC) &ffi_tls_option, 3},
+    {"ffi_tls_ciphers", (DL_FUNC) &ffi_tls_ciphers, 2},
+    {"ffi_tls_alpn", (DL_FUNC) &ffi_tls_alpn, 2},
+    {"ffi_tls_own_cert", (DL_FUNC) &ffi_tls_own_cert, 4},
+    {"ffi_tls_trust_file", (DL_FUNC) &ffi_tls_trust_file, 3},
+    {"ffi_tls_trust_data", (DL_FUNC) &ffi_tls_trust_data, 3},
+    {"ffi_tls_trusted", (DL_FUNC) &ffi_tls_trusted, 1},
+    {"ffi_tls_connection", (DL_FUNC) &ffi_tls_connection, 5},
+    {"ffi_tls_step", (DL_FUNC) &ffi_tls_step, 3},
+    {"ffi_tls_outgoing", (DL_FUNC) &ffi_tls_outgoing, 1},
+    {"ffi_tls_incoming", (DL_FUNC) &ffi_tls_incoming, 2},
+    {"ffi_tls_state", (DL_FUNC) &ffi_tls_state, 1},
+    {"ffi_tls_peer", (DL_FUNC) &ffi_tls_peer, 2},
+    {"ffi_tls_decode", (DL_FUNC) &ffi_tls_decode, 1},
+    {"ffi_tls_object", (DL_FUNC) &ffi_tls_object, 2},
+    {"ffi_tls_default_paths", (DL_FUNC) &ffi_tls_default_paths, 0},
+    {"ffi_tls_random", (DL_FUNC) &ffi_tls_random, 1},
+    {"ffi_tls_system_store", (DL_FUNC) &ffi_tls_system_store, 1},
+    {"ffi_stat", (DL_FUNC) &ffi_stat, 2},
+    {"ffi_random", (DL_FUNC) &ffi_random, 1},
     {NULL, NULL, 0}};
 
 void R_init_pyrt(DllInfo* dll) {

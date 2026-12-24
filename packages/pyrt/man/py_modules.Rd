@@ -9,7 +9,7 @@
 \alias{py_live_exports}
 \title{Modules of a converted package}
 \usage{
-py_modules(env)
+py_modules(env, dependencies = character())
 
 py_module(modules, name, body = NULL, native = FALSE)
 
@@ -17,7 +17,7 @@ py_import_module(modules, name, top = FALSE)
 
 py_import_star(module, env)
 
-py_load_modules(modules, exports = character())
+py_load_modules(modules, exports = character(), path = "")
 
 py_live_exports(modules, exports, env)
 }
@@ -25,6 +25,10 @@ py_live_exports(modules, exports, env)
 \item{env}{For \code{py_modules()}, the namespace of the package. For
 \code{py_import_star()}, the environment to copy the names to. For
 \code{py_live_exports()}, the environment to create the exports in.}
+
+\item{dependencies}{Named character vector with the converted packages that
+this package uses. The names are the Python packages and the values are the
+R packages.}
 
 \item{modules}{Registry created by \code{py_modules()}.}
 
@@ -42,6 +46,9 @@ does, instead of the module itself.}
 
 \item{exports}{Named character vector. The names are the exported objects and
 the values are the modules that hold them.}
+
+\item{path}{Folder of the installed R package. Its folder \code{python} has the
+data files of the Python package. \code{""} if there are none.}
 }
 \value{
 \code{py_modules()} returns the registry and \code{py_import_module()} returns
@@ -61,7 +68,9 @@ register their modules with \code{py_module()} and then load them.
 and returns the module.
 \item \code{py_import_star()} copies the public names of a module.
 \item \code{py_load_modules()} imports every module and copies the exported objects to
-the namespace of the package.
+the namespace of the package. A module that the package itself does not
+import, and that raises an error while it loads, is left out: as in Python,
+the error appears when code imports that module.
 \item \code{py_live_exports()} exports global variables that functions reassign.
 Reading such an export gives the current value.
 }

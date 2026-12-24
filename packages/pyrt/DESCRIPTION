@@ -3,7 +3,11 @@ Title: Runtime Support for Converted 'Python' Packages
 Version: 0.2.0
 Authors@R: c(
     person("Yee How", "Lau", role = c("aut", "cre", "cph"),
-           email = "lauyeehow1986@gmail.com")
+           email = "lauyeehow1986@gmail.com"),
+    person("Unicode, Inc.", role = "cph",
+           comment = "Unicode Character Database tables in R/sysdata.rda"),
+    person("Python Software Foundation", role = "cph",
+           comment = "Standard library modules, translated or reimplemented")
   )
 Description: Provides the 'Python' runtime semantics required by 'R' packages
     generated with 'pyport', including reference-semantics containers, class
@@ -11,6 +15,10 @@ Description: Provides the 'Python' runtime semantics required by 'R' packages
     slicing helpers, arbitrary-precision integer arithmetic, and bit-exact
     random number generation.
 License: MIT + file LICENSE
+SystemRequirements: zlib, OpenSSL >= 1.1.1 (optional, for the module 'ssl';
+    libssl-dev on Debian and Ubuntu, openssl-devel on Fedora, openssl@3 with
+    Homebrew)
+Copyright: See inst/COPYRIGHTS for third-party material.
 URL: https://github.com/lauyeehow1986-hub/r_python_converter
 BugReports: https://github.com/lauyeehow1986-hub/r_python_converter/issues
 Encoding: UTF-8

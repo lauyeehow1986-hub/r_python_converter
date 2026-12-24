@@ -12,11 +12,11 @@ This guide describes what to expect from [`pyport`](../packages/pyport) and [`py
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
 | 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
-| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | 23 converted on 0.2.0 (14 modules and 9 packages), 4 on 0.1.0. All 23 pass `R CMD check` with no notes |
-| Calls to the 14 converted modules, compared with CPython | 12 modules gave the same result for all 38 calls; `statistics` for 9 of 11 (1 raised an error, 1 differed in the last digit); all 4 `argparse` calls raised an error |
-| Calls to 6 of the 9 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack` and `distro` gave the same results |
+| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | All 37 converted on 0.2.0, 4 on 0.1.0. `requests` needs its dependencies converted first. All 37 pass `R CMD check` with no notes |
+| Calls to the 22 converted modules, compared with CPython | 21 modules gave the same result for all 94 calls; `statistics` for 10 of 11 (1 differed in the last digit) |
+| Calls to 11 of the 15 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack`, `distro`, `idna` and `packaging` gave the same results. `requests` and `urllib3` did so with a local HTTPS server, except for the wording of one TLS error and no `zstd` compression. `distlib` differed only where it uses `importlib.util.cache_from_source()`, which is not supported |
 
-0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `decimal.Decimal`, `ssl` or `socket`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
+0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `subprocess`, starting threads or calling system libraries through `ctypes`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 ### Before you convert
 
@@ -54,7 +54,7 @@ pkgload::load_all(res$path)
 | **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers. |
 | **Object-Oriented Programming (OOP)** | Classes, methods, C3 linearization (MRO), multiple inheritance, `@property`, `@staticmethod`, `@classmethod`, `super()` | `pyrt::py_class` constructs callable R environments with reference semantics, property getters/setters, and class-level MRO dispatch. |
 | **Containers & Slicing** | 0-based indexing, negative indices (`[-1]`), step slicing (`[::2]`), `list`, `dict`, `set`, `tuple` | `pyrt` reference-semantics containers (`py_list`, `py_dict`, `py_set`, `py_tuple`) mutate in place across aliases without copy-on-write overhead. |
-| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime` (with time zones), `heapq`, `bisect`, `string`, `struct`, `io` and `open()`, `fractions`, `shlex`, `os.path`, `sys` and others (see `?pyrt::py_stdlib`) | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
+| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime` (with time zones), `heapq`, `bisect`, `string`, `struct`, `io` and `open()`, `decimal`, `fractions`, `shlex`, `codecs`, `csv`, `argparse`, `configparser`, `zipfile`, `tarfile`, `hashlib`, `socket`, `ssl`, `http.client`, `urllib`, `os.path`, `sys` and others (see `?pyrt::py_stdlib`) | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
 | **NumPy Array Operations** | Array broadcasting, matrix multiplication (`@`), `.T` transpose, axis reductions (`mean`, `sum`, `std`, `var`), `.reshape()`, `.flatten()`, `dot()` | `pyrt_ndarray` wraps R numeric matrices and multidimensional arrays with 0-based indexing and vectorized arithmetic. |
 | **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Exercised by the scikit-learn-style subset in [`corpus/scikit-learn`](../corpus/scikit-learn). |
 | **Automated Test Conversion** | `pytest` test functions, assertions (`assert x == y`, `assert abs(a - b) < tol`), test fixtures | `convert_pytest_code()` maps assertions into `testthat::expect_true`, `expect_equal`, and `expect_identical`. |
@@ -88,6 +88,18 @@ The most common cases are:
 - **Container Length Checks in R**:
   - In R base, `length(env)` on a `pyrt_list` returns the count of environment bindings (e.g. 14 methods).
   - *Fix*: Use `pyrt::py_len(x)`, `as.list(x)`, or `as.numeric(x)` to inspect element counts.
+
+### E. Networking and the Operating System
+- **TLS**: the `ssl` module needs OpenSSL 1.1.1 or later when `pyrt` is built from source. Without it, `pyrt` installs, but `import ssl` raises `ModuleNotFoundError`. TLS features that are not implemented, such as session reuse, pre-shared keys and SNI callbacks, raise an error.
+- **Sockets**: only TCP over IPv4 and IPv6. `truststore` converts, but on Windows and macOS it cannot verify certificates, because it calls system libraries.
+- **Programs and threads**: `subprocess` cannot run programs and threads cannot be started. Callbacks of weak references run only when R collects garbage.
+- **Text**: R strings cannot hold the NUL character. `convert()` reports such literals as `PYPORT_NUL_IN_STR`, and they raise an error when used.
+- **Function attributes**: set attributes such as `f.cache = {}` before giving the function a second name. An alias made earlier does not see them.
+
+### F. Dependencies, Data Files and Optional Modules
+- **Dependencies**: convert and install the packages that a package imports first, then name them: `convert("requests", "out/rrequests", dependencies = c(urllib3 = "rurllib3", idna = "ridna", certifi = "rcertifi"))`.
+- **Data files** are copied to `inst/python`. Programs and compiled files are left out and reported as `PYPORT_FILE_SKIPPED`.
+- **Modules that cannot be imported**, for example because they need another system, are left out and reported as `PYPORT_MODULE_NOT_LOADED`.
 
 ---
 

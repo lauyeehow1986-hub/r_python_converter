@@ -105,7 +105,7 @@ os_file_functions <- function() {
       need_path(file.exists(path), path)
       if (!dir.exists(path)) py_raise("NotADirectoryError", 20L, "Not a directory", path)
       if (length(list.files(path, all.files = TRUE, no.. = TRUE)) > 0L) {
-        py_raise("OSError", sprintf("Directory not empty: %s", py_repr(path)))
+        raise_errno("ENOTEMPTY", "Directory not empty", path)
       }
       done(unlink(path, recursive = TRUE) == 0L, "remove directory", path)
     },
@@ -141,7 +141,7 @@ sys_constants <- function() {
     implementation = implementation,
     executable = "",
     prefix = "",
-    modules = py_dict(),
+    modules = sys_modules(),
     path = py_list(),
     maxunicode = 1114111L,
     float_info = record(
@@ -156,13 +156,32 @@ sys_constants <- function() {
     ),
     getdefaultencoding = function() "utf-8",
     getfilesystemencoding = function() "utf-8",
+    getfilesystemencodeerrors = function() if (on_windows()) "surrogatepass" else "surrogateescape",
+    get_int_max_str_digits = function() 0L,
+    audit = function(event, ...) py_none(),
+    path_importer_cache = py_dict(),
+    path_hooks = py_list(),
+    meta_path = py_list(),
+    flags = record(
+      "sys.flags",
+      debug = 0L, inspect = 0L, interactive = 0L, optimize = 0L, dont_write_bytecode = 1L, no_user_site = 0L,
+      no_site = 0L, ignore_environment = 0L, verbose = 0L, bytes_warning = 0L, quiet = 0L, hash_randomization = 0L,
+      isolated = 0L, dev_mode = FALSE, utf8_mode = 1L, warn_default_encoding = 0L, safe_path = FALSE,
+      int_max_str_digits = 0L
+    ),
+    dont_write_bytecode = TRUE,
+    excepthook = function(exctype, value, traceback) {
+      message(paste0(py_getattr(exctype, "__name__"), ": ", py_str(value)))
+      py_none()
+    },
     getrecursionlimit = function() 1000L,
     intern = function(string) string,
     exc_info = function() {
       exc <- active_exc$current
       if (is.null(exc)) return(py_tuple(list(NULL, NULL, NULL)))
       py_tuple(list(py_type(exc), py_exc_value(exc), NULL))
-    }
+    },
+    exception = function() if (is.null(active_exc$current)) py_none() else py_exc_value(active_exc$current)
   )
 }
 
@@ -451,39 +470,144 @@ lock_class <- function(name, reentrant) {
   ))
 }
 
+# R has one thread, so nobody can wake a waiting one. A wait with a time limit
+# ends when that is over, and another wait is an error.
+wait_for_nobody <- function(timeout) {
+  if (is.null(timeout)) py_raise("RuntimeError", "waiting for another thread would never end in R")
+  if (timeout > 0) Sys.sleep(timeout)
+  FALSE
+}
+
+condition_class <- function() {
+  lock_of <- function(self) get(".lock", envir = self, inherits = FALSE)
+  pass_on <- function(name) {
+    force(name)
+    function(self, ...) py_getattr(lock_of(self), name)(...)
+  }
+  py_class("Condition", dict = list(
+    `__init__` = function(self, lock = NULL) {
+      assign(".lock", if (is.null(lock)) py_stdlib("threading")$RLock() else lock, envir = self)
+      py_none()
+    },
+    acquire = pass_on("acquire"),
+    release = pass_on("release"),
+    `__enter__` = pass_on("__enter__"),
+    `__exit__` = pass_on("__exit__"),
+    wait = function(self, timeout = NULL) {
+      if (!py_getattr(lock_of(self), "locked")()) py_raise("RuntimeError", "cannot wait on un-acquired lock")
+      wait_for_nobody(timeout)
+    },
+    wait_for = function(self, predicate, timeout = NULL) {
+      result <- predicate()
+      if (!py_bool(result)) {
+        wait_for_nobody(timeout)
+        result <- predicate()
+      }
+      result
+    },
+    notify = function(self, n = 1L) {
+      if (!py_getattr(lock_of(self), "locked")()) py_raise("RuntimeError", "cannot notify on un-acquired lock")
+      py_none()
+    },
+    notify_all = function(self) py_getattr(self, "notify")()
+  ))
+}
+
+event_class <- function() {
+  py_class("Event", dict = list(
+    `__init__` = function(self) {
+      assign(".flag", FALSE, envir = self)
+      py_none()
+    },
+    is_set = function(self) get(".flag", envir = self),
+    set = function(self) {
+      assign(".flag", TRUE, envir = self)
+      py_none()
+    },
+    clear = function(self) {
+      assign(".flag", FALSE, envir = self)
+      py_none()
+    },
+    wait = function(self, timeout = NULL) get(".flag", envir = self) || wait_for_nobody(timeout)
+  ))
+}
+
+semaphore_class <- function(name, bounded) {
+  count <- function(self) get(".count", envir = self)
+  acquire <- function(self, blocking = TRUE, timeout = NULL) {
+    if (count(self) == 0L) {
+      if (!py_bool(blocking)) return(FALSE)
+      return(wait_for_nobody(timeout))
+    }
+    assign(".count", count(self) - 1L, envir = self)
+    TRUE
+  }
+  release <- function(self, n = 1L) {
+    if (bounded && count(self) + n > get(".limit", envir = self)) {
+      py_raise("ValueError", "Semaphore released too many times")
+    }
+    assign(".count", count(self) + n, envir = self)
+    py_none()
+  }
+  py_class(name, dict = list(
+    `__init__` = function(self, value = 1L) {
+      if (value < 0L) py_raise("ValueError", "semaphore initial value must be >= 0")
+      assign(".count", value, envir = self)
+      assign(".limit", value, envir = self)
+      py_none()
+    },
+    acquire = acquire,
+    release = release,
+    `__enter__` = acquire,
+    `__exit__` = function(self, ...) release(self)
+  ))
+}
+
 build_threading_module <- function() {
+  # Threads can be made and described, but not started.
+  thread_class <- py_class("Thread", dict = list(
+    `__init__` = function(self, group = NULL, target = NULL, name = NULL, args = py_tuple(), kwargs = NULL, daemon = NULL) {
+      py_setattr(self, "name", if (is.null(name)) "Thread-1" else name)
+      py_setattr(self, "daemon", !is.null(daemon) && py_bool(daemon))
+      py_setattr(self, "ident", NULL)
+      for (part in c("target", "args", "kwargs")) assign(paste0("_", part), get(part), envir = .subset2(self, "__dict__"))
+      py_none()
+    },
+    run = function(self) {
+      attrs <- .subset2(self, "__dict__")
+      target <- get0("_target", envir = attrs)
+      if (!is.null(target)) py_call(target, py_collect(get0("_args", envir = attrs)))
+      py_none()
+    },
+    start = function(self) refuse_unsupported("Thread.start(), as R runs one thread,"),
+    join = function(self, timeout = NULL) py_raise("RuntimeError", "cannot join thread before it is started"),
+    is_alive = function(self) !is.null(py_getattr(self, "ident")),
+    getName = function(self) py_getattr(self, "name")
+  ))
+  main <- thread_class(name = "MainThread")
+  py_setattr(main, "ident", Sys.getpid())
   make_mod_env(
     Lock = lock_class("lock", FALSE),
     RLock = lock_class("RLock", TRUE),
     local = py_class("local"),
-    get_ident = function() Sys.getpid()
+    get_ident = function() Sys.getpid(),
+    Condition = condition_class(),
+    Event = event_class(),
+    Semaphore = semaphore_class("Semaphore", FALSE),
+    BoundedSemaphore = semaphore_class("BoundedSemaphore", TRUE),
+    Thread = thread_class,
+    Timer = unsupported_name("'threading.Timer'"),
+    current_thread = function() main,
+    main_thread = function() main,
+    active_count = function() 1L,
+    enumerate = function() py_list(list(main)),
+    TIMEOUT_MAX = 4294967
   )
 }
 
 build_thread_module <- function() {
   threading <- py_stdlib("threading")
   make_mod_env(allocate_lock = threading$Lock, RLock = threading$RLock, get_ident = threading$get_ident)
-}
-
-# ---- time --------------------------------------------------------------------
-
-build_time_module <- function() {
-  elapsed <- function() as.double(proc.time()[["elapsed"]])
-  cpu <- function() sum(proc.time()[c("user.self", "sys.self")])
-  nanoseconds <- function(seconds) py_int(gmp::as.bigz(seconds * 1e9))
-  make_mod_env(
-    time = function() as.numeric(Sys.time()),
-    time_ns = function() nanoseconds(as.numeric(Sys.time())),
-    monotonic = elapsed,
-    perf_counter = elapsed,
-    perf_counter_ns = function() nanoseconds(elapsed()),
-    process_time = cpu,
-    sleep = function(secs) {
-      if (secs < 0) py_raise("ValueError", "sleep length must be non-negative")
-      Sys.sleep(secs)
-      py_none()
-    }
-  )
 }
 
 # ---- base64 and binascii -----------------------------------------------------
@@ -571,95 +695,12 @@ build_binascii_module <- function() {
     b2a_base64 = function(data, newline = TRUE) {
       c(base64_encode(need_bytes(data)), if (py_bool(newline)) charToRaw("\n"))
     },
-    a2b_base64 = function(data) base64_decode(ascii_bytes(data), fail)
-  )
-}
-
-build_base64_module <- function() {
-  binascii <- py_stdlib("binascii")
-  swap <- function(x, from, to) {
-    at <- match(x, from)
-    x[!is.na(at)] <- to[at[!is.na(at)]]
-    x
-  }
-  standard <- charToRaw("+/")
-  url_safe <- charToRaw("-_")
-  encode <- function(s, altchars = NULL) {
-    out <- base64_encode(need_bytes(s))
-    if (is.null(altchars)) out else swap(out, standard, need_bytes(altchars))
-  }
-  decode <- function(s, altchars = NULL, validate = FALSE) {
-    s <- ascii_bytes(s)
-    if (!is.null(altchars)) s <- swap(s, ascii_bytes(altchars), standard)
-    if (py_bool(validate) && !all(s %in% c(base64_chars, charToRaw("=")))) {
-      py_raise(binascii$Error("Only base64 data is allowed"))
-    }
-    binascii$a2b_base64(s)
-  }
-  make_mod_env(
-    b64encode = encode,
-    b64decode = decode,
-    standard_b64encode = function(s) encode(s),
-    standard_b64decode = function(s) decode(s),
-    urlsafe_b64encode = function(s) encode(s, url_safe),
-    urlsafe_b64decode = function(s) decode(s, url_safe),
-    b16encode = function(s) charToRaw(toupper(rawToChar(binascii$hexlify(s)))),
-    b16decode = function(s, casefold = FALSE) {
-      s <- ascii_bytes(s)
-      if (!py_bool(casefold) && any(s %in% charToRaw("abcdef"))) py_raise(binascii$Error("Non-base16 digit found"))
-      binascii$unhexlify(s)
-    }
-  )
-}
-
-# ---- textwrap ----------------------------------------------------------------
-
-build_textwrap_module <- function() {
-  split_lines <- function(text) py_collect(py_str_method(text, "splitlines")(TRUE))
-  make_mod_env(
-    dedent = function(text) {
-      text <- data_of(text)
-      if (!nzchar(text)) return("")
-      lines <- strsplit(paste0(text, "\n"), "\n", fixed = TRUE)[[1L]]
-      blank <- grepl("^[ \t\r\f\v]*$", lines)
-      lines[blank] <- ""
-      margins <- regmatches(lines[!blank], regexpr("^[ \t]*", lines[!blank]))
-      if (length(margins) == 0L) return(paste(lines, collapse = "\n"))
-      margin <- margins[[1L]]
-      while (!all(startsWith(margins, margin))) margin <- substr(margin, 1L, nchar(margin) - 1L)
-      lines[!blank] <- substring(lines[!blank], nchar(margin) + 1L)
-      paste(lines, collapse = "\n")
-    },
-    indent = function(text, prefix, predicate = NULL) {
-      if (is.null(predicate)) predicate <- function(line) grepl("[^[:space:]]", line)
-      lines <- vapply(split_lines(text), function(line) {
-        if (py_bool(predicate(line))) paste0(prefix, line) else line
-      }, character(1))
-      paste(lines, collapse = "")
-    }
+    a2b_base64 = function(data, strict_mode = FALSE) base64_decode(ascii_bytes(data), fail),
+    crc32 = function(data, value = 0L) checksum(data, value, FALSE)
   )
 }
 
 build_builtins_module <- function() {
   known <- py_builtin_names()
   do.call(make_mod_env, stats::setNames(lapply(known, py_builtin), known))
-}
-
-# Of `shutil`, only the terminal size, which help texts are wrapped to.
-build_shutil_module <- function() {
-  terminal_size <- make_namedtuple("terminal_size", c("columns", "lines"))
-  from_environment <- function(name) {
-    value <- suppressWarnings(as.integer(Sys.getenv(name)))
-    if (!is.na(value) && value > 0L) value
-  }
-  make_mod_env(
-    get_terminal_size = function(fallback = py_tuple(list(80L, 24L))) {
-      columns <- from_environment("COLUMNS")
-      lines <- from_environment("LINES")
-      terminal_size(
-        if (is.null(columns)) fallback$items[[1L]] else columns,
-        if (is.null(lines)) fallback$items[[2L]] else lines
-      )
-    }
-  )
 }

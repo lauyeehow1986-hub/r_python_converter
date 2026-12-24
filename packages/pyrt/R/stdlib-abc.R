@@ -35,9 +35,9 @@ mapping_mixin <- function() {
         TRUE
       }, KeyError = function(e) FALSE)
     },
-    keys = function(self) py_list(py_collect(self)),
-    items = function(self) py_list(mapping_items(self)),
-    values = function(self) py_list(lapply(py_collect(self), function(key) py_getitem(self, key))),
+    keys = function(self) mapping_view("KeysView", self),
+    items = function(self) mapping_view("ItemsView", self),
+    values = function(self) mapping_view("ValuesView", self),
     `__eq__` = function(self, other) {
       if (!is_mapping(other)) return(not_implemented)
       py_eq(as_plain_dict(self), as_plain_dict(other))
@@ -317,6 +317,64 @@ user_list_class <- function(MutableSequence) {
       copy = function(self) remake(self, contents(self))
     ),
     stats::setNames(lapply(delegated, delegate), delegated)
+  ))
+}
+
+user_string_class <- function(Sequence) {
+  contents <- function(self) own_value(self, "data")
+  is_user_string <- function(x) inherits(x, "pyrt_instance") && "UserString" %in% cls_field(x$`__class__`, "mro_names")
+  plain <- function(x) if (is_user_string(x)) contents(x) else x
+  remake <- function(self, value) py_type(self)(value)
+  compare <- function(op) function(self, other) op(contents(self), plain(other))
+  call_method <- function(self, name, ...) do.call(py_getattr(contents(self), name), lapply(list(...), plain), quote = TRUE)
+  same_type <- c(
+    "capitalize", "casefold", "center", "expandtabs", "ljust", "lower", "lstrip", "removeprefix", "removesuffix",
+    "replace", "rjust", "rstrip", "strip", "swapcase", "title", "translate", "upper", "zfill"
+  )
+  other_type <- c(
+    "count", "encode", "endswith", "find", "format", "format_map", "index", "isalpha", "isalnum", "isascii",
+    "isdecimal", "isdigit", "isidentifier", "islower", "isnumeric", "isprintable", "isspace", "istitle", "isupper",
+    "join", "partition", "rfind", "rindex", "rpartition", "rsplit", "split", "splitlines", "startswith"
+  )
+  remade <- function(name) {
+    force(name)
+    function(.self, ...) remake(.self, call_method(.self, name, ...))
+  }
+  passed_on <- function(name) {
+    force(name)
+    function(.self, ...) call_method(.self, name, ...)
+  }
+  py_class("UserString", list(Sequence), c(
+    list(
+      `__init__` = function(self, seq) {
+        py_setattr(self, "data", if (is_user_string(seq)) contents(seq) else py_str(seq))
+        py_none()
+      },
+      `__str__` = function(self) py_str(contents(self)),
+      `__repr__` = function(self) py_repr(contents(self)),
+      `__int__` = function(self) py_int(contents(self)),
+      `__float__` = function(self) py_builtin("float")(contents(self)),
+      `__complex__` = function(self) py_builtin("complex")(contents(self)),
+      `__hash__` = function(self) contents(self),
+      `__len__` = function(self) py_len(contents(self)),
+      `__contains__` = function(self, char) py_in(plain(char), contents(self)),
+      `__getitem__` = function(self, index) remake(self, py_getitem(contents(self), index)),
+      `__add__` = function(self, other) {
+        other <- plain(other)
+        remake(self, py_add(contents(self), if (is.character(data_of(other))) other else py_str(other)))
+      },
+      `__radd__` = function(self, other) {
+        remake(self, py_add(if (is.character(data_of(other))) other else py_str(other), contents(self)))
+      },
+      `__mul__` = function(self, n) remake(self, py_mul(contents(self), n)),
+      `__rmul__` = function(self, n) remake(self, py_mul(contents(self), n)),
+      `__mod__` = function(self, args) remake(self, py_mod(contents(self), args)),
+      `__rmod__` = function(self, template) remake(self, py_mod(py_str(template), self)),
+      `__eq__` = compare(py_eq), `__lt__` = compare(py_lt), `__le__` = compare(py_le),
+      `__gt__` = compare(py_gt), `__ge__` = compare(py_ge)
+    ),
+    stats::setNames(lapply(same_type, remade), same_type),
+    stats::setNames(lapply(other_type, passed_on), other_type)
   ))
 }
 

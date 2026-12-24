@@ -60,41 +60,54 @@ clamp_slice_bound <- function(i, n) {
 #' py_setitem(xs, py_slice(1L, 3L), list("B", "C", "CC"))
 #' xs
 py_slice <- function(start = NULL, stop = NULL, step = NULL) {
-  start <- data_of(start)
-  stop <- data_of(stop)
-  step <- data_of(step)
-  if (!is.null(step) && as.integer(step) == 0L) {
-    py_raise("ValueError", "slice step cannot be zero")
-  }
   s <- list(
-    start = if (is.null(start)) NULL else as.integer(start),
-    stop = if (is.null(stop)) NULL else as.integer(stop),
-    step = if (is.null(step)) NULL else as.integer(step),
+    start = start,
+    stop = stop,
+    step = step,
     indices = function(length) {
       ind <- slice_indices_tuple(start, stop, step, as.integer(length))
-      py_tuple(list(ind$start, ind$stop, ind$step))
+      py_tuple(list(ind$start, ind$stop, if (is.null(step)) 1L else index_value(step)))
     }
   )
   class(s) <- "pyrt_slice"
   s
 }
 
+#' @export
+format.pyrt_slice <- function(x, ...) {
+  sprintf("slice(%s, %s, %s)", py_repr(x$start), py_repr(x$stop), py_repr(x$step))
+}
+
+slice_parts <- function(x) py_tuple(list(x$start, x$stop, x$step))
+
+# A part of a slice as an R integer. Larger numbers mean the end of any sequence.
+slice_bound <- function(x) {
+  if (inherits(x, "pyrt_instance")) {
+    x <- if (has_data(x) || !is.null(py_getattr_default(x, "__index__", NULL))) index_value(x)
+  }
+  whole <- is_int_like(x) || (length(x) == 1L && (is.logical(x) || (is.double(x) && isTRUE(x == trunc(x)))))
+  if (!whole) py_raise("TypeError", "slice indices must be integers or None or have an __index__ method")
+  if (is.integer(x) || is.logical(x)) return(as.integer(x))
+  limit <- .Machine$integer.max
+  if (x > limit) limit else if (x < -limit) -limit else as.integer(x)
+}
+
 # Reproduces Python's `slice(start, stop, step).indices(n)` -> (start, stop, step).
 slice_indices_tuple <- function(start, stop, step, n) {
-  st <- if (is.null(step)) 1L else as.integer(step)
+  st <- if (is.null(step)) 1L else slice_bound(step)
   if (st == 0L) py_raise("ValueError", "slice step cannot be zero")
   if (st > 0L) {
-    s <- if (is.null(start)) 0L else as.integer(start)
+    s <- if (is.null(start)) 0L else slice_bound(start)
     if (s < 0L) s <- max(0L, n + s) else s <- min(n, s)
-    e <- if (is.null(stop)) n else as.integer(stop)
+    e <- if (is.null(stop)) n else slice_bound(stop)
     if (e < 0L) e <- max(0L, n + e) else e <- min(n, e)
   } else {
-    s <- if (is.null(start)) n - 1L else as.integer(start)
+    s <- if (is.null(start)) n - 1L else slice_bound(start)
     if (s < 0L) s <- max(-1L, n + s) else s <- min(n - 1L, s)
     if (is.null(stop)) {
       e <- -1L
     } else {
-      e <- as.integer(stop)
+      e <- slice_bound(stop)
       e <- if (e < 0L) max(-1L, n + e) else min(n - 1L, e)
     }
   }
@@ -196,7 +209,7 @@ py_getitem <- function(x, key) {
     r_idx <- norm_index(as.integer(key), length(x), "index out of range")
     return(x[[r_idx]])
   }
-  py_raise("TypeError", "object is not subscriptable")
+  py_raise("TypeError", sprintf("'%s' object is not subscriptable", type_label(x)))
 }
 
 #' @rdname py_slice

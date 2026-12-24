@@ -5,6 +5,12 @@
 * Generated packages need `pyrt` 0.2.0 or later.
 * Each module of a package has its own namespace. When two modules define the same name, the package exports the first; use `module$name` for the other.
 
+## New features
+
+* `convert()` gains `dependencies`, which names the converted R packages that a package imports.
+* Data files of a Python package are copied to `inst/python`, where `__file__`, `open()`, `importlib.resources` and `pkgutil.get_data()` find them. Programs and compiled files are left out.
+* A module that cannot be imported, for example because it needs another system, no longer stops the conversion. The package is generated without its exports.
+
 ## Fixes
 
 * Calls follow Python's argument rules: missing, unexpected and repeated arguments raise a `TypeError`.
@@ -31,6 +37,9 @@
 * `PYPORT_RESERVED_NAME` for a module that defines a name that R uses for its own syntax, such as `function`.
 * `PYPORT_UNKNOWN_NAME` for a name that is not defined anywhere.
 * `PYPORT_NAME_COLLISION` for modules that define the same name, of which only one can be exported.
+* `PYPORT_MODULE_NOT_LOADED` for a module that cannot be imported, with the reason.
+* `PYPORT_FILE_SKIPPED` for a file that is left out of the package.
+* `PYPORT_NUL_IN_STR` for text with a NUL character, which R cannot hold. The character used to be dropped without a message.
 
 # pyport 0.1.1
 

@@ -21,7 +21,7 @@ py_class(name, bases = list(), dict = list(), kwds = list())
 
 py_class(name, bases = list(), dict = list(), kwds = list())
 
-py_property(fget = NULL, fset = NULL, fdel = NULL)
+py_property(fget = NULL, fset = NULL, fdel = NULL, doc = NULL)
 
 py_staticmethod(fn)
 
@@ -58,7 +58,8 @@ objects, namedtuple types, or built-in types such as \code{py_builtin("list")}.}
 \item{kwds}{Named list of class keyword arguments, such as \code{metaclass}.
 Python passes the others to \verb{__init_subclass__()} or to the metaclass.}
 
-\item{fget, fset, fdel}{Getter, setter, and deleter functions for \code{py_property()}.}
+\item{fget, fset, fdel, doc}{Getter, setter, and deleter functions and docstring
+for \code{py_property()}.}
 
 \item{fn}{Function wrapped by \code{py_staticmethod()} or \code{py_classmethod()}.}
 

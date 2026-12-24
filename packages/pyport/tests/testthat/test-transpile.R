@@ -311,3 +311,33 @@ def sample_draws(seed_val):
     list(655L, 115L, 26L, 760L, 282L)
   )
 })
+
+test_that("text with a NUL character is reported and refused, not shortened", {
+  run <- function(src) {
+    result <- list(code = transpile_python(src))
+    result$diagnostics <- attr(result$code, "diagnostics")
+    env <- new.env()
+    list(
+      codes = vapply(result$diagnostics, `[[`, "", "code"), lines = vapply(result$diagnostics, `[[`, 1L, "lineno"),
+      value = function() eval(parse(text = result$code), env), env = env
+    )
+  }
+  encoded <- run('a = "\\x00".encode("ascii")\nb = "a\\0\\u00e9".encode()\nc = r"\\0"\nd = b"\\0"\n')
+  expect_length(encoded$codes, 0L)
+  encoded$value()
+  expect_identical(encoded$env$a, as.raw(0L))
+  expect_identical(encoded$env$b, as.raw(c(0x61, 0x00, 0xc3, 0xa9)))
+  expect_identical(encoded$env$c, "\\0")
+  expect_identical(encoded$env$d, as.raw(0L))
+  for (src in c('x = "a\\0b"', 'x = "a" "\\x00"', 'x = f"\\0{1}"', 'x = f"{1:\\0>3}"', 'x = "\\u00e9\\0".encode("ascii")')) {
+    refused <- run(paste0("\n", src, "\n"))
+    expect_identical(refused$codes, "PYPORT_NUL_IN_STR", info = src)
+    expect_identical(refused$lines, 2L, info = src)
+    expect_error(refused$value(), "NUL character", info = src)
+  }
+  expect_length(run('def f():\n    "doc \\0"\n    return 1\n')$codes, 0L)
+  pattern <- run('import re\na = re.sub("[\\0b]", "-", "abc")\n')
+  expect_length(pattern$codes, 0L)
+  pattern$value()
+  expect_identical(pattern$env$a, "a-c")
+})

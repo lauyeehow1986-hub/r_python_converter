@@ -87,9 +87,38 @@ parse_string_node <- function(node, env) {
                     s_kind = NULL, .ts_node = node))
   }
 
-  str_val <- if (is_raw) content else unescape_py_string(content)
-  ast_node("Constant", value = str_val, ctype = "str",
-           s_kind = s_kind, .ts_node = node)
+  str_constant(function(nul) if (is_raw) content else unescape_py_string(content, nul), s_kind, node)
+}
+
+# An R string cannot hold a NUL character. A literal with one keeps its text in
+# `nul_text`, where `nul_mark` stands for it, and `value` is the text without it.
+nul_mark <- "\U10FFFF"
+
+# `read_text(nul)` returns the text of the literal with `nul` for every NUL.
+str_constant <- function(read_text, s_kind, node) {
+  constant <- ast_node("Constant", value = read_text(""), ctype = "str", s_kind = s_kind, .ts_node = node)
+  marked <- read_text(nul_mark)
+  if (!identical(marked, constant$value)) constant$nul_text <- marked
+  constant
+}
+
+# The constant `constant` with the text of the constants `parts` in order.
+join_str_constants <- function(constant, parts) {
+  joined <- function(texts) paste(texts, collapse = "")
+  constant$value <- joined(vapply(parts, `[[`, "", "value"))
+  if (any(vapply(parts, has_nul, logical(1)))) {
+    constant$nul_text <- joined(vapply(parts, function(p) if (has_nul(p)) p$nul_text else p$value, ""))
+  }
+  constant
+}
+
+has_nul <- function(node) !is.null(node[["nul_text"]])
+
+# The UTF-8 bytes of a literal that has a NUL.
+nul_text_bytes <- function(node) {
+  pieces <- strsplit(paste0(node$nul_text, nul_mark), nul_mark, fixed = TRUE)[[1L]]
+  bytes <- unlist(lapply(pieces, function(piece) c(charToRaw(enc2utf8(piece)), as.raw(0L))))
+  bytes[-length(bytes)]
 }
 
 # Implicit string concatenation (`"a" "b"` or `f"a{x}" "b"`).
@@ -114,9 +143,7 @@ parse_concatenated_string <- function(node, env) {
     return(ast_node("Constant", value = as.raw(raw_all), ctype = "bytes",
                     s_kind = NULL, .ts_node = node))
   }
-  str_all <- paste0(vapply(parts, `[[`, "", "value"), collapse = "")
-  ast_node("Constant", value = str_all, ctype = "str",
-           s_kind = first$s_kind, .ts_node = node)
+  join_str_constants(ast_node("Constant", value = "", ctype = "str", s_kind = first$s_kind, .ts_node = node), parts)
 }
 
 parse_fstring_parts <- function(node, is_raw, env) {
@@ -127,12 +154,8 @@ parse_fstring_parts <- function(node, is_raw, env) {
       ch <- treesitter::node_child(node, i)
       tp <- treesitter::node_type(ch)
       if (tp == "string_content") {
-        txt <- extract_fstring_text(ch, is_raw = is_raw)
-        if (nzchar(txt)) {
-          values[[length(values) + 1L]] <- ast_node(
-            "Constant", value = txt, ctype = "str", s_kind = NULL, .ts_node = ch
-          )
-        }
+        text <- str_constant(function(nul) extract_fstring_text(ch, is_raw = is_raw, nul = nul), NULL, ch)
+        if (nzchar(text$value) || has_nul(text)) values[[length(values) + 1L]] <- text
       } else if (tp %in% c("interpolation", "format_expression")) {
         values <- c(values, parse_interpolation(ch, is_raw = is_raw, env = env))
       }
@@ -141,14 +164,14 @@ parse_fstring_parts <- function(node, is_raw, env) {
   ast_node("JoinedStr", values = merge_adjacent_str_constants(values), .ts_node = node)
 }
 
-extract_fstring_text <- function(content_node, is_raw) {
+extract_fstring_text <- function(content_node, is_raw, nul = "") {
   raw_txt <- treesitter::node_text(content_node)
   # Replace `{{` and `}}` after escape processing so `\\{{` works correctly.
   # Use sentinel bytes \x01 / \x02 temporarily if not raw.
   txt <- gsub("{{", "\x01", raw_txt, fixed = TRUE)
   txt <- gsub("}}", "\x02", txt, fixed = TRUE)
   if (!is_raw) {
-    txt <- unescape_py_string(txt)
+    txt <- unescape_py_string(txt, nul)
   }
   txt <- gsub("\x01", "{", txt, fixed = TRUE)
   gsub("\x02", "}", txt, fixed = TRUE)
@@ -207,26 +230,23 @@ parse_format_specifier <- function(spec_node, is_raw, env) {
   start_b <- treesitter::node_start_byte(spec_node) + 2L  # skip `:` (1-based)
   end_b <- treesitter::node_end_byte(spec_node)
   named <- treesitter::node_named_children(spec_node)
+  spec_text <- function(lit) {
+    str_constant(function(nul) if (is_raw) lit else unescape_py_string(lit, nul), NULL, spec_node)
+  }
   values <- list()
   cursor <- start_b
   for (ch in named) {
     ch_start <- treesitter::node_start_byte(ch) + 1L
     if (ch_start > cursor) {
       lit <- substr(env$source_bytes_str, cursor, ch_start - 1L)
-      if (!is_raw) lit <- unescape_py_string(lit)
-      values[[length(values) + 1L]] <- ast_node(
-        "Constant", value = lit, ctype = "str", s_kind = NULL, .ts_node = spec_node
-      )
+      values[[length(values) + 1L]] <- spec_text(lit)
     }
     values <- c(values, parse_interpolation(ch, is_raw = is_raw, env = env))
     cursor <- treesitter::node_end_byte(ch) + 1L
   }
   if (end_b >= cursor) {
     lit <- substr(env$source_bytes_str, cursor, end_b)
-    if (!is_raw) lit <- unescape_py_string(lit)
-    values[[length(values) + 1L]] <- ast_node(
-      "Constant", value = lit, ctype = "str", s_kind = NULL, .ts_node = spec_node
-    )
+    values[[length(values) + 1L]] <- spec_text(lit)
   }
   ast_node("JoinedStr", values = merge_adjacent_str_constants(values),
            .ts_node = spec_node)
@@ -240,7 +260,7 @@ merge_adjacent_str_constants <- function(values) {
     if (n > 0L && identical(out[[n]]$kind, "Constant") &&
         identical(v$kind, "Constant") &&
         identical(out[[n]]$ctype, "str") && identical(v$ctype, "str")) {
-      out[[n]]$value <- paste0(out[[n]]$value, v$value)
+      out[[n]] <- join_str_constants(out[[n]], list(out[[n]], v))
     } else {
       out[[n + 1L]] <- v
     }
@@ -248,8 +268,10 @@ merge_adjacent_str_constants <- function(values) {
   out
 }
 
-# Unescape Python string escape sequences into a UTF-8 R string.
-unescape_py_string <- function(s) {
+# Unescape Python string escape sequences into a UTF-8 R string. `nul` is the
+# text for a NUL character.
+unescape_py_string <- function(s, nul = "") {
+  character_at <- function(point) if (identical(point, 0L)) nul else intToUtf8(point)
   if (!grepl("\\", s, fixed = TRUE)) return(s)
   # Line continuations: `\` followed by `\r\n` or `\n`, unless another `\`
   # escapes that `\`.
@@ -281,17 +303,17 @@ unescape_py_string <- function(s) {
       "x" = {
         hex <- paste0(chars[seq.int(i, min(n, i + 1L))], collapse = "")
         i <- i + 2L
-        intToUtf8(strtoi(hex, 16L))
+        character_at(strtoi(hex, 16L))
       },
       "u" = {
         hex <- paste0(chars[seq.int(i, min(n, i + 3L))], collapse = "")
         i <- i + 4L
-        intToUtf8(strtoi(hex, 16L))
+        character_at(strtoi(hex, 16L))
       },
       "U" = {
         hex <- paste0(chars[seq.int(i, min(n, i + 7L))], collapse = "")
         i <- i + 8L
-        intToUtf8(strtoi(hex, 16L))
+        character_at(strtoi(hex, 16L))
       },
       {
         if (grepl("^[0-7]$", c2)) {
@@ -304,7 +326,7 @@ unescape_py_string <- function(s) {
               break
             }
           }
-          intToUtf8(strtoi(oct, 8L))
+          character_at(strtoi(oct, 8L))
         } else {
           paste0("\\", c2)
         }

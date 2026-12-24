@@ -19,11 +19,11 @@
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
 | 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
-| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | 23 converted on 0.2.0 (14 modules and 9 packages), 4 on 0.1.0. All 23 pass `R CMD check` with no notes |
-| Calls to the 14 converted modules, compared with CPython | 12 modules gave the same result for all 38 calls; `statistics` for 9 of 11 (1 raised an error, 1 differed in the last digit); all 4 `argparse` calls raised an error |
-| Calls to 6 of the 9 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack` and `distro` gave the same results |
+| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | All 37 converted on 0.2.0, 4 on 0.1.0. `requests` needs its dependencies converted first. All 37 pass `R CMD check` with no notes |
+| Calls to the 22 converted modules, compared with CPython | 21 modules gave the same result for all 94 calls; `statistics` for 10 of 11 (1 differed in the last digit) |
+| Calls to 11 of the 15 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack`, `distro`, `idna` and `packaging` gave the same results. `requests` and `urllib3` did so with a local HTTPS server, except for the wording of one TLS error and no `zstd` compression. `distlib` differed only where it uses `importlib.util.cache_from_source()`, which is not supported |
 
-0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `decimal.Decimal`, `ssl` or `socket`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
+0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `subprocess`, starting threads or calling system libraries through `ctypes`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 - **Works best on**: numeric functions, simple classes, containers and slicing, and code that uses the parts of the standard library and NumPy that `pyrt` implements.
 - **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`), and packages whose dependencies are not implemented in `pyrt`.
@@ -42,7 +42,7 @@ See the [Conversion Guide](docs/conversion-guide.md) for details.
   - Lazy $O(1)$-stack CPS trampoline generators (`py_generator`, `py_yield`, `py_bounce`)
   - Arbitrary-precision integers (`gmp::bigz`) with floor division/modulo toward $-\infty$ and two's-complement bitwise operations
   - Bit-exact CPython 3.12 `random` (`MT19937` + FIPS 180-4 `SHA-512` `version=2` seeding in C)
-  - Curated Python standard library (`math`, `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `copy`, `bisect`, `heapq`, `string`, `datetime`, `dataclasses`, `enum`, `sys`)
+  - Curated Python standard library (`math`, `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `copy`, `bisect`, `heapq`, `string`, `datetime`, `dataclasses`, `enum`, `sys`, `csv`, `zipfile`, `socket`, `ssl`, `http`, `urllib` and others; see `?pyrt::py_stdlib`)
   - `numpy` (`py_ndarray`, broadcasting, axis reductions, `@` matmul, `linalg`, `fft`, `random.RandomState`), `scipy` (`special`, `stats`, `optimize`, `linalg`), and `pandas` (`Series`, `DataFrame`) bridges
 - **`packages/pyport`** — Python-to-R converter package:
   - Vendored `tree-sitter-python` v0.23.6 C grammar (`parse_python()`, `ast_dump()`) — parses Python 3.12 syntax with zero Python dependency

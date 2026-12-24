@@ -12,7 +12,8 @@
 #' instances with a `__call__` method are not.
 #'
 #' @param ... The formals of the calling function, except `...` itself.
-#' @param x Value that Python code calls.
+#' @param x Value that Python code calls, or the object that has the method `name`.
+#' @param name Name of the method.
 #' @returns `py_check_args()` returns `NULL` invisibly and raises `TypeError`
 #'   for missing or partially matched arguments. `py_callable()` returns a
 #'   function and raises `TypeError` when `x` cannot be called.
@@ -127,6 +128,13 @@ py_callable <- function(x) {
   py_raise("TypeError", sprintf("'%s' object is not callable", type_label(x)))
 }
 
+#' @rdname py_check_args
+#' @export
+py_method <- function(x, name) {
+  fn <- py_getattr(x, name)
+  if (is.function(fn)) fn else py_callable(fn)
+}
+
 #' Look up a module-level name
 #'
 #' Generated code uses this for names that the converter could not find in the
@@ -145,8 +153,9 @@ py_callable <- function(x) {
 #' @export
 py_global <- function(name, env) {
   env <- module_env_with(name, env)
-  if (is.null(env)) py_raise("NameError", sprintf("name '%s' is not defined", name))
-  get(name, envir = env, inherits = FALSE)
+  if (!is.null(env)) return(get(name, envir = env, inherits = FALSE))
+  if (name %in% py_builtin_names()) return(py_builtin(name))
+  py_raise("NameError", sprintf("name '%s' is not defined", name))
 }
 
 # The first environment from `env` outwards that defines `name`, or `NULL`.

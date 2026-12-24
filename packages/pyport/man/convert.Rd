@@ -4,7 +4,14 @@
 \alias{convert}
 \title{Convert a Python package or module into a standalone R package}
 \usage{
-convert(source, dest, pkg_name = NULL, overwrite = TRUE, license = NULL)
+convert(
+  source,
+  dest,
+  pkg_name = NULL,
+  overwrite = TRUE,
+  license = NULL,
+  dependencies = character()
+)
 }
 \arguments{
 \item{source}{Path to a Python package directory, \code{.tar.gz} / \code{.whl} archive,
@@ -25,6 +32,11 @@ never overwritten.}
 recognized license is found in \code{source}. By supplying it you confirm that
 you have permission to convert the code. It cannot override a license that
 the source declares.}
+
+\item{dependencies}{Named character vector with the Python packages that
+\code{source} imports and that you have converted before, for example
+\code{c(urllib3 = "rurllib3")}. The names are the Python packages. The values are
+the R packages, which have to be installed. The new package imports them.}
 }
 \value{
 Invisibly returns a list summarizing the generated R package
@@ -44,6 +56,25 @@ with your permissions, to find the exported objects. Top-level statements in
 the Python source therefore run during conversion, as they would on
 \code{import}. Only convert code you trust, or convert it in a disposable
 environment such as a container. A message says so once per session.
+}
+
+\section{Data files}{
+
+Other files in the Python package, such as tables or certificates, go to the
+folder \code{inst/python} of the R package. There \verb{__file__}, \code{open()},
+\code{importlib.resources} and \code{pkgutil.get_data()} find them. Programs and
+compiled files (\code{.exe}, \code{.dll}, \code{.so}) are left out, because CRAN does not
+accept them.
+}
+
+\section{Modules that cannot be imported}{
+
+A Python package may have modules that work only on another system or with
+another package installed. If importing such a module fails, the conversion
+goes on without its exports, and the diagnostics have an entry with the code
+\code{PYPORT_MODULE_NOT_LOADED} that gives the reason. Importing the module in the
+converted package raises the same error. If the package itself cannot be
+imported, \code{convert()} stops.
 }
 
 \section{Licensing}{

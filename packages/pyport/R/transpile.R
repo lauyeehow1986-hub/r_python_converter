@@ -184,6 +184,89 @@ rename_syntax_names <- function(code, renamed) {
   paste(lines, collapse = "\n")
 }
 
+# Names that `from mod_name import *` binds for a module of the standard library.
+stdlib_public_names <- function(mod_name) {
+  target <- new.env()
+  module <- pyrt::py_stdlib(mod_name)
+  if (!inherits(module, "pyrt_package_module")) return(grep("^[^_.]", ls(module), value = TRUE))
+  pyrt::py_import_star(module, target)
+  ls(target, all.names = TRUE)
+}
+
+# Whether code reads the name or docstring of a function. `type(x).__name__` and
+# the like read those of a class.
+reads_function_names <- function(tree) {
+  function_names <- c("__name__", "__qualname__", "__doc__")
+  is_class <- function(node) {
+    (is_py_ast(node, "Attribute") && node$attr == "__class__") ||
+      (is_py_ast(node, "Call") && is_py_ast(node$func, "Name") && node$func$id == "type")
+  }
+  nodes <- find_nodes(tree, c("Attribute", "Constant", "Name", "ImportFrom"))
+  for (node in nodes) {
+    found <- switch(node$kind,
+      Attribute = (node$attr %in% function_names && !is_class(node$value)) || node$attr %in% c("wraps", "update_wrapper"),
+      Constant = is.character(node$value) && length(node$value) == 1L && node$value %in% function_names,
+      ImportFrom = any(vapply(node$names, function(al) al$name %in% c("wraps", "update_wrapper"), logical(1))),
+      FALSE
+    )
+    if (found) return(TRUE)
+  }
+  FALSE
+}
+
+# As CPython 3.13 and later: without the indentation that all lines share.
+clean_docstring <- function(text) {
+  lines <- strsplit(gsub("\t", "        ", text, fixed = TRUE), "\n", fixed = TRUE)[[1L]]
+  if (endsWith(text, "\n")) lines <- c(lines, "")
+  if (length(lines) < 2L) return(sub("^ +", "", text))
+  rest <- lines[-1L]
+  margin <- nchar(sub("[^ ].*$", "", rest[grepl("[^ ]", rest)]))
+  if (length(margin) > 0L) rest <- substring(rest, min(margin) + 1L)
+  paste(c(sub("^ +", "", lines[[1L]]), rest), collapse = "\n")
+}
+
+# Inside a class body `__x` means `_Class__x`.
+mangled_name <- function(name, class) {
+  if (is.null(class) || !startsWith(name, "__") || endsWith(name, "__")) return(name)
+  paste0("_", sub("^_+", "", class), name)
+}
+
+# Renames the private variables, parameters and arguments in class bodies.
+# Methods keep their name here, because `__name__` gives it unchanged.
+mangle_private_names <- function(node, class = NULL, in_class_body = FALSE) {
+  if (!is.list(node)) return(node)
+  kind <- if (is_py_ast(node)) node$kind else ""
+  if (kind == "Global" || kind == "Nonlocal") {
+    if (!is.null(class)) node$names <- lapply(node$names, mangled_name, class = class)
+    return(node)
+  }
+  renamed <- if (is.null(class)) {
+    NULL
+  } else {
+    switch(kind,
+      Name = "id",
+      arg = ,
+      keyword = "arg",
+      ExceptHandler = ,
+      MatchAs = ,
+      MatchStar = "name",
+      MatchMapping = "rest",
+      FunctionDef = ,
+      AsyncFunctionDef = if (!in_class_body) "name"
+    )
+  }
+  if (!is.null(renamed) && is.character(node[[renamed]])) node[[renamed]] <- mangled_name(node[[renamed]], class)
+  for (i in seq_along(node)) {
+    child <- node[[i]]
+    if (!is.list(child) || length(child) == 0L) next
+    is_body <- kind == "ClassDef" && identical(names(node)[[i]], "body")
+    # Statements in `if`, `with` and similar still belong to the class body.
+    still_body <- in_class_body && !(kind %in% c("FunctionDef", "AsyncFunctionDef", "Lambda", "ClassDef"))
+    node[[i]] <- mangle_private_names(child, if (is_body) node$name else class, is_body || still_body)
+  }
+  node
+}
+
 # Names that a module defines itself with `def`, `class` or `from ... import`.
 module_definitions <- function(tree) {
   unlist(lapply(tree$body, function(stmt) {
@@ -221,8 +304,11 @@ qualify_base_calls <- function(code, shadowed) {
 # same package. `package_names` are the objects that the package exports: R finds
 # those outside the module. `imported_names` are names that this module binds in
 # ways that its code does not show, such as `from .utils import *`.
+# `named_functions` records the names and docstrings of functions, for code that
+# reads them. They are left out otherwise.
 transpile_module <- function(source, module_name = NULL, package_names = character(),
-                             imported_names = character(), package_modules = character()) {
+                             imported_names = character(), package_modules = character(),
+                             named_functions = NULL) {
   tree <- if (is_py_ast(source)) {
     source
   } else if (is.character(source)) {
@@ -230,9 +316,11 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   } else {
     stop("`source` must be a Python source string or a `py_ast_node`.")
   }
+  tree <- mangle_private_names(tree)
   analysis <- analyze_python(tree)
   diagnostics <- analysis$diagnostics
   any_object_names <- data_names(tree)
+  if (is.null(named_functions)) named_functions <- reads_function_names(tree)
 
   module_names <- unique(c(bound_names(analysis$scope), package_names, imported_names))
   shadowed <- module_names[vapply(module_names, exists, logical(1), envir = baseenv(),
@@ -296,6 +384,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       exc_var = NULL,
       class_dict = NULL,
       class_ref = parent_ctx$class_ref,
+      qualname = parent_ctx$qualname,
       globals = scope$globals,
       nonlocals = scope$nonlocals,
       in_loop = in_loop,
@@ -358,11 +447,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     )
   }
 
-  # Inside a class body `__x` means `_Class__x`.
-  mangle <- function(name, ctx) {
-    if (is.null(ctx$current_class) || !startsWith(name, "__") || endsWith(name, "__")) return(name)
-    paste0("_", sub("^_+", "", ctx$current_class), name)
-  }
+  mangle <- function(name, ctx) mangled_name(name, ctx$current_class)
 
   # `:=` inside a comprehension binds the name in the enclosing function.
   emit_named_expr <- function(node, ctx) {
@@ -393,13 +478,47 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         else py_repr_float(val)
       },
       complex = sprintf("complex(real = %s, imaginary = %s)", py_repr_float(Re(val)), py_repr_float(Im(val))),
-      str = deparse_ascii_str(val),
+      str = if (has_nul(node)) refuse_nul_text(node) else deparse_ascii_str(val),
       bytes = {
         if (length(val) == 0L) "raw(0L)"
         else sprintf("as.raw(c(%s))", paste0("0x", as.character(val), "L", collapse = ", "))
       },
       deparse_r_str(as.character(val))
     )
+  }
+
+  refuse_nul_text <- function(node) {
+    message <- "R text cannot hold the NUL character in this string. Use bytes."
+    loc <- ast_loc(node)
+    diagnostics[[length(diagnostics) + 1L]] <<- list(
+      code = "PYPORT_NUL_IN_STR", level = "warning", message = message, lineno = loc$lineno, col_offset = loc$col_offset
+    )
+    sprintf("pyrt::py_raise(\"NotImplementedError\", %s)", deparse_r_str(message))
+  }
+
+  is_re_call <- function(node) {
+    is_py_ast(node$func, "Attribute") && is_py_ast(node$func$value, "Name") && identical(node$func$value$id, "re") &&
+      length(node$args) > 0L && is_py_ast(node$args[[1L]], "Constant") && has_nul(node$args[[1L]])
+  }
+
+  # A pattern can write a NUL as an escape sequence.
+  escaped_nul_pattern <- function(pattern) {
+    if (grepl(paste0("\\", nul_mark), pattern$nul_text, fixed = TRUE)) return(pattern)
+    pattern$value <- gsub(nul_mark, "\\x00", pattern$nul_text, fixed = TRUE)
+    pattern$nul_text <- NULL
+    pattern
+  }
+
+  # The bytes of `"\\0".encode()`: text cannot hold a NUL, bytes can.
+  encoded_nul_text <- function(node) {
+    is_text <- function(x) is_py_ast(x, "Constant") && identical(x$ctype, "str")
+    if (!is_py_ast(node$func, "Attribute") || !identical(node$func$attr, "encode")) return(NULL)
+    if (!is_text(node$func$value) || !has_nul(node$func$value)) return(NULL)
+    if (length(node$keywords) > 0L || length(node$args) > 1L || !all(vapply(node$args, is_text, logical(1)))) return(NULL)
+    bytes <- nul_text_bytes(node$func$value)
+    encoding <- if (length(node$args) == 0L) "utf8" else gsub("[-_]", "", tolower(node$args[[1L]]$value))
+    if (encoding != "utf8" && (encoding != "ascii" || any(bytes > as.raw(127L)))) return(NULL)
+    emit_constant(list(value = bytes, ctype = "bytes"))
   }
 
   emit_name_load <- function(id, ctx) {
@@ -423,7 +542,23 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       return(sprintf("(if (%s %%in%% names(%s)) %s else %s)", deparse_r_str(id), ctx$class_dict,
                      field, emit_free_name(id, id %in% ctx$outer_known)))
     }
+    # A module may define the name of a builtin on one path only, or from the
+    # builtin itself, as in `str = str`.
+    if (id %in% pyrt::py_builtin_names() && is_module_name(id, ctx)) {
+      return(sprintf("pyrt::py_global(%s, .py_mod_env)", deparse_r_str(id)))
+    }
     emit_free_name(id, id %in% ctx$known_vars)
+  }
+
+  # Whether `id` is a variable of the module, not one of a function.
+  is_module_name <- function(id, ctx) {
+    while (!is.null(ctx$parent)) {
+      if (id %in% ctx$globals) return(TRUE)
+      own <- c(ctx$comp_vars, if (ctx$scope$kind != "class") c(ctx$scope$locals, ctx$scope$params))
+      if (id %in% own) return(FALSE)
+      ctx <- ctx$parent
+    }
+    id %in% ctx$known_vars
   }
 
   emit_free_name <- function(id, known) {
@@ -525,7 +660,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   emit_joined_str <- function(node, ctx) {
     if (length(node$values) == 0L) return('""')
     parts <- vapply(node$values, function(v) {
-      if (is_py_ast(v, "Constant")) deparse_ascii_str(v$value)
+      if (is_py_ast(v, "Constant")) emit_constant(v)
       else emit_formatted_value(v, ctx)
     }, character(1))
     sprintf("pyrt::py_fstring(%s)", paste(parts, collapse = ", "))
@@ -538,7 +673,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     } else if (is_py_ast(node$format_spec, "JoinedStr") &&
                length(node$format_spec$values) == 1L &&
                is_py_ast(node$format_spec$values[[1L]], "Constant")) {
-      deparse_ascii_str(node$format_spec$values[[1L]]$value)
+      emit_constant(node$format_spec$values[[1L]])
     } else {
       emit_expr(node$format_spec, ctx)
     }
@@ -614,13 +749,16 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     code <- emit_expr(func, ctx)
     is_function <- switch(func$kind,
       Name = !(func$id %in% ctx$known_vars) || !(func$id %in% any_object_names),
-      Attribute = TRUE,
+      Attribute = return(sub("^pyrt::py_getattr\\(", "pyrt::py_method(", code)),
       FALSE
     )
     if (is_function) code else sprintf("pyrt::py_callable(%s)", code)
   }
 
   emit_call <- function(node, ctx) {
+    encoded <- encoded_nul_text(node)
+    if (!is.null(encoded)) return(encoded)
+    if (is_re_call(node)) node$args[[1L]] <- escaped_nul_pattern(node$args[[1L]])
     # 0-argument `super()` inside a class method -> `pyrt::py_super(Cls, self)`.
     if (is_py_ast(node$func, "Name") && identical(node$func$id, "super") &&
         length(node$args) == 0L && length(node$keywords) == 0L &&
@@ -630,6 +768,16 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     if (is_py_ast(node$func, "Name") && identical(node$func$id, "super") &&
         length(node$args) == 2L && !("super" %in% ctx$known_vars)) {
       return(sprintf("pyrt::py_super(%s, %s)", emit_expr(node$args[[1L]], ctx), emit_expr(node$args[[2L]], ctx)))
+    }
+
+    if (is_py_ast(node$func, "Name") && identical(node$func$id, "globals") &&
+        length(node$args) == 0L && length(node$keywords) == 0L && !("globals" %in% ctx$known_vars)) {
+      return("pyrt::py_globals(.py_mod_env)")
+    }
+    # Outside functions and classes `locals()` is the same as `globals()`.
+    if (is_py_ast(node$func, "Name") && identical(node$func$id, "locals") && is.null(ctx$parent) &&
+        length(node$args) == 0L && length(node$keywords) == 0L && !("locals" %in% ctx$known_vars)) {
+      return("pyrt::py_globals(.py_mod_env)")
     }
 
     fn_code <- emit_callee(node$func, ctx)
@@ -1506,16 +1654,20 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       self_param = self_p
     )
     fn_ctx$escape_info <- esc_info
+    qualname <- paste0(ctx$qualname, node$name)
+    fn_ctx$qualname <- paste0(qualname, ".<locals>.")
     fn_ctx$deleted <- setdiff(
       vapply(unique(deleted_names(node$body)), mangle, character(1), ctx = fn_ctx),
       c(fn_ctx$globals, fn_ctx$nonlocals)
     )
 
     body_stmts <- node$body
+    docstring <- NULL
     if (length(body_stmts) >= 1L &&
         is_py_ast(body_stmts[[1L]], "Expr") &&
         is_py_ast(body_stmts[[1L]]$value, "Constant") &&
         identical(body_stmts[[1L]]$value$ctype, "str")) {
+      docstring <- clean_docstring(body_stmts[[1L]]$value$value)
       body_stmts <- body_stmts[-1L]
     }
 
@@ -1556,7 +1708,11 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       "}",
       sep = "\n"
     )
-    wrap_hoisted(fn_code, sig_info$hoisted)
+    fn_code <- wrap_hoisted(fn_code, sig_info$hoisted)
+    if (!named_functions) return(fn_code)
+    sprintf("pyrt::py_function(%s, %s%s%s)", fn_code, deparse_r_str(node$name),
+            if (qualname != node$name) paste0(", ", deparse_r_str(qualname)) else "",
+            if (is.null(docstring)) "" else paste0(", doc = ", deparse_ascii_str(docstring)))
   }
 
   # Names that `node` removes with `del`, not counting nested functions.
@@ -1567,6 +1723,8 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   }
 
   emit_function_def <- function(node, ctx) {
+    # A method that is defined under an `if` or a `try` of the class body.
+    if (!is.null(ctx$class_dict)) return(emit_class_stmt(node, ctx))
     fn_code <- emit_function_value(node, ctx, is_method = FALSE)
     for (dec in rev(node$decorator_list)) {
       fn_code <- sprintf("%s(%s)", emit_callee(dec, ctx), fn_code)
@@ -1579,6 +1737,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     dict_var <- gensym("cdict")
     cls_ctx$class_dict <- dict_var
     cls_ctx$class_ref <- gensym("cls")
+    cls_ctx$qualname <- paste0(ctx$qualname, node$name, ".")
 
     bases_code <- vapply(node$bases, emit_expr, character(1), ctx = ctx)
     keywords <- node$keywords
@@ -1918,7 +2077,12 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       if (identical(al$name, "*")) {
         has_star_import <<- TRUE
         if (mod_name %in% pyrt::py_stdlib_names()) {
-          public <- grep("^[^_.]", ls(pyrt::py_stdlib(mod_name)), value = TRUE)
+          # These modules have other names on other platforms.
+          if (sub("[.].*$", "", mod_name) %in% c("_socket", "socket", "_ssl", "ssl", "errno", "os", "stat")) {
+            lines <- c(lines, sprintf("pyrt::py_import_star(%s, .py_mod_env)", mod_expr))
+            next
+          }
+          public <- stdlib_public_names(mod_name)
           for (nm in public) {
             rhs <- sprintf("pyrt::py_import_from(%s, %s)", mod_expr, deparse_r_str(nm))
             lines <- c(lines, emit_name_store(nm, rhs, ctx))
