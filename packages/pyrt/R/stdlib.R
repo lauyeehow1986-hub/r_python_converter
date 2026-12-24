@@ -1932,6 +1932,7 @@ build_dataclasses_module <- function() {
 
   field_fn <- function(default = missing_sentinel, default_factory = NULL, init = TRUE, repr = TRUE,
                        hash = NULL, compare = TRUE, metadata = NULL, kw_only = FALSE) {
+    if (isTRUE(kw_only)) py_raise("NotImplementedError", "pyrt does not support `kw_only` dataclass fields")
     structure(
       list(
         default = if (!is.null(default_factory)) {

@@ -45,6 +45,12 @@ test_that("namedtuple classes refuse methods that would be ignored", {
   )
 })
 
+test_that("keyword-only dataclass fields raise an error", {
+  dataclasses <- py_stdlib("dataclasses")
+  expect_error(dataclasses$field(kw_only = TRUE), class = "NotImplementedError")
+  expect_error(dataclasses$dataclass(kw_only = TRUE), class = "NotImplementedError")
+})
+
 test_that("unsupported metaclasses raise an error", {
   expect_error(py_class("A", kwds = list(metaclass = function(...) NULL)), class = "NotImplementedError")
 })
