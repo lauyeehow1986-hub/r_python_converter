@@ -4,6 +4,12 @@ Update this file whenever a decision, discovery, or status change happens. Newes
 within each section.
 
 ## Status
+- **2026-12-24** — **0.2.0 prepared (not yet submitted to CRAN): converted code that silently gave wrong results.**
+  - `pyport` 0.2.0 output needs `pyrt` >= 0.2.0. Submit `pyrt` first.
+  - Every 0.1.0 `pyrt` export must stay, because published generated packages call them.
+  - Compare with CPython before fixing semantics: add a program to `tools/python_semantics.py`, run it, and `test-semantics.R` checks it. 113 of 117 snippets match (36 of 78 on 0.1.0); the snippets guided the fixes, so this is not an estimate for other code.
+  - In a generated package, `.py_mod_env` holds global variables that functions reassign (the namespace is locked). They are not exported.
+  - Still unsupported: custom metaclasses, subclassing most built-ins, dunder methods on named tuple classes, `enum.Flag`, `kw_only` dataclasses, deep recursion (R limit), keyword names that abbreviate a parameter of a `**kwargs` function, separate namespaces per module (clashes give `PYPORT_NAME_COLLISION`).
 - **2026-12-24** — **0.1.1 prepared (not yet submitted to CRAN).** After a critical review of 0.1.0:
   - `convert()` refuses missing/unrecognized licenses (new `license =` argument for owned or confirmed code; it never overrides upstream), keeps exact GPL-family versions, and copies upstream license files to `inst/upstream-license/`.
   - `convert()` only replaces a `dest` it generated (first line of `NAMESPACE` is the marker) and says once per session that it executes the source.

@@ -347,6 +347,148 @@ inform_code_execution <- function() {
   )
 }
 
+# Dotted names of the modules at the paths `rel`. `root` names the package if
+# the source directory is itself one.
+python_module_names <- function(rel, root) {
+  path <- sub("(^|/)__init__$", "", tools::file_path_sans_ext(sub("^src/", "", rel)))
+  if ("__init__.py" %in% rel) path <- ifelse(nzchar(path), paste0(root, "/", path), root)
+  gsub("/", ".", path, fixed = TRUE)
+}
+
+parent_modules <- function(names) {
+  unlist(lapply(strsplit(names, ".", fixed = TRUE), function(parts) {
+    vapply(seq_len(length(parts) - 1L), function(n) paste(parts[seq_len(n)], collapse = "."), character(1))
+  }))
+}
+
+# Apply `fn` to every `ImportFrom` node in `node`, including those in functions.
+map_import_from <- function(node, fn) {
+  if (!is.list(node)) return(node)
+  if (is_py_ast(node, "ImportFrom")) return(fn(node))
+  for (i in seq_along(node)) {
+    if (is.list(node[[i]]) && !identical(names(node)[i], ".ts_node")) node[[i]] <- map_import_from(node[[i]], fn)
+  }
+  node
+}
+
+is_relative_import <- function(node) !is.null(node$level) && node$level >= 1L
+
+# Replace relative imports by absolute ones: `from .b import x` in module `p.a`
+# becomes `from p.b import x`.
+absolute_imports <- function(tree, name, is_package) {
+  parts <- strsplit(name, ".", fixed = TRUE)[[1L]]
+  map_import_from(tree, function(node) {
+    if (!is_relative_import(node)) return(node)
+    up <- node$level - if (is_package) 1L else 0L
+    base <- utils::head(parts, max(0L, length(parts) - up))
+    node$module <- paste(c(base, node$module[nzchar(node$module)]), collapse = ".")
+    node$was_relative <- TRUE
+    node
+  })
+}
+
+# Relative imports of modules without a `.py` file refer to native extensions.
+native_module_names <- function(trees, package_modules) {
+  nodes <- Filter(function(node) isTRUE(node$was_relative), unlist(lapply(trees, find_nodes, kinds = "ImportFrom"), recursive = FALSE))
+  setdiff(vapply(nodes, function(node) node$module, character(1)), package_modules)
+}
+
+# Order in which modules can be loaded: each after the modules that it imports
+# at top level. Modules that import each other keep their order.
+order_modules <- function(trees, names) {
+  needs <- lapply(trees, function(tree) {
+    top <- Filter(function(st) is_py_ast(st, c("ImportFrom", "Import")), tree$body)
+    wanted <- unlist(lapply(top, function(st) {
+      targets <- vapply(st$names, function(al) al$name, character(1))
+      if (st$kind == "Import") return(targets)
+      # `from . import utils` needs `utils`, not the package's `__init__`.
+      submodules <- paste0(st$module, ".", targets)
+      c(submodules, if (!all(submodules %in% names)) st$module)
+    }))
+    match(intersect(wanted, names), names)
+  })
+  done <- integer()
+  visiting <- integer()
+  visit <- function(i) {
+    if (i %in% c(done, visiting)) return()
+    visiting <<- c(visiting, i)
+    for (j in needs[[i]]) visit(j)
+    done <<- c(done, i)
+  }
+  for (i in seq_along(trees)) visit(i)
+  done
+}
+
+# Names that the top level of a module defines itself, that is, without imports.
+module_definitions <- function(tree) {
+  unique(unlist(lapply(tree$body, function(st) {
+    if (is_py_ast(st, c("FunctionDef", "AsyncFunctionDef", "ClassDef"))) return(st$name)
+    targets <- if (is_py_ast(st, "Assign")) st$targets else if (is_py_ast(st, "AnnAssign")) list(st$target)
+    unlist(lapply(targets, function(t) if (is_py_ast(t, "Name")) t$id))
+  })))
+}
+
+# Module-level names that code changes after loading, with `global x` or, from
+# another module, with `mod.x = value`.
+reassigned_globals <- function(tree) {
+  declared <- function(scope) c(scope$globals, unlist(lapply(scope$children, declared)))
+  imports <- unlist(lapply(find_nodes(tree, c("Import", "ImportFrom")), function(node) {
+    vapply(node$names, function(al) {
+      if (is.null(al$asname)) strsplit(al$name, ".", fixed = TRUE)[[1L]][[1L]] else al$asname
+    }, character(1))
+  }))
+  root_of <- function(node) {
+    while (is_py_ast(node, "Attribute")) node <- node$value
+    if (is_py_ast(node, "Name")) node$id else ""
+  }
+  set_on_module <- lapply(find_nodes(tree, c("Assign", "AugAssign", "AnnAssign")), function(node) {
+    targets <- if (is_py_ast(node, "Assign")) node$targets else list(node$target)
+    unlist(lapply(targets, function(t) if (is_py_ast(t, "Attribute") && root_of(t) %in% imports) t$attr))
+  })
+  unique(c(declared(analyze_python(tree)$scope), unlist(set_on_module)))
+}
+
+find_nodes <- function(node, kinds) {
+  if (!is.list(node)) return(list())
+  below <- unlist(lapply(unclass(node), find_nodes, kinds = kinds), recursive = FALSE, use.names = FALSE)
+  c(if (is_py_ast(node, kinds)) list(node), below)
+}
+
+# All modules share one namespace, so a name that two of them define refers to
+# the last definition everywhere.
+name_collisions <- function(definitions, rel) {
+  defined <- unlist(definitions)
+  clashing <- unique(defined[duplicated(defined)])
+  lapply(clashing[!grepl("^__.*__$", clashing)], function(name) {
+    where <- rel[vapply(definitions, function(d) name %in% d, logical(1))]
+    list(
+      code = "PYPORT_NAME_COLLISION", level = "warning",
+      message = sprintf(
+        "'%s' is defined in %s. The modules share one R namespace, so all of them will use the last definition.",
+        name, paste(where, collapse = " and ")
+      ),
+      lineno = NA_integer_, col_offset = NA_integer_
+    )
+  })
+}
+
+# `from .mod import x as y` defines `y`, which the package has to export.
+expose_import_aliases <- function(tree, package_modules, defined) {
+  body <- lapply(tree$body, function(st) {
+    if (!is_py_ast(st, "ImportFrom") || !(st$module %in% package_modules)) return(list(st))
+    is_alias <- vapply(st$names, function(al) {
+      !is.null(al$asname) && !identical(al$asname, al$name) && al$name %in% defined
+    }, logical(1))
+    aliases <- lapply(st$names[is_alias], function(al) {
+      ast_node("Assign", targets = list(ast_node("Name", id = al$asname)), value = ast_node("Name", id = al$name))
+    })
+    st$names <- st$names[!is_alias]
+    c(if (length(st$names) > 0L) list(st), aliases)
+  })
+  tree$body <- unlist(body, recursive = FALSE)
+  tree
+}
+
 #' Convert a Python package or module into a standalone R package
 #'
 #' Parses a Python package directory (or `.tar.gz` sdist, `.whl` wheel, or
@@ -454,7 +596,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   # Transpile all discovered modules and evaluate them in a sandbox environment
   # so we can inspect exported objects and build exact `.Rd` documentation.
   eval_env <- new.env(parent = globalenv())
-  eval_env$.py_mod_env <- eval_env
+  eval_env$.py_mod_env <- new.env(parent = eval_env)
   eval_env$`__name__` <- ""
   eval_env$`__doc__` <- ""
   eval_env$`__file__` <- ""
@@ -465,21 +607,37 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   r_files <- "00-pyport-env.R"
   has_dynlib <- FALSE
 
-  for (i in seq_along(discovered$files)) {
-    py_path <- discovered$files[[i]]
+  trees <- lapply(discovered$files, function(py_path) {
+    parse_python(paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  })
+  mod_names <- python_module_names(discovered$rel, default_name)
+  package_modules <- unique(c(mod_names, parent_modules(mod_names)))
+  has_native <- native_ext$has_c || native_ext$has_rust
+  trees <- Map(function(tree, name, rel) {
+    absolute_imports(tree, name, is_package = basename(rel) == "__init__.py")
+  }, trees, mod_names, discovered$rel)
+  if (has_native) {
+    # Functions of native extensions become part of the namespace as well.
+    package_modules <- unique(c(package_modules, native_module_names(trees, package_modules)))
+  }
+  load_order <- order_modules(trees, mod_names)
+  discovered$rel <- discovered$rel[load_order]
+  trees <- trees[load_order]
+  mod_names <- mod_names[load_order]
+  package_names <- unique(unlist(lapply(trees, function(tr) bound_names(analyze_python(tr)$scope))))
+  definitions <- lapply(trees, module_definitions)
+  all_diags <- c(all_diags, name_collisions(definitions, discovered$rel))
+  reassigned <- unique(unlist(lapply(trees, reassigned_globals)))
+
+  for (i in seq_along(trees)) {
     rel_i <- discovered$rel[[i]]
-    py_txt <- paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-    tree_i <- parse_python(py_txt)
+    tree_i <- expose_import_aliases(trees[[i]], package_modules, unlist(definitions))
 
-    # Strip intra-package relative imports (`from .mod import x`) since all
-    # modules in the generated R package share the package namespace!
-    tree_i$body <- Filter(function(st) {
-      !(st$kind == "ImportFrom" && !is.null(st$level) && st$level >= 1L)
-    }, tree_i$body)
-
-    r_code <- transpile_python(tree_i, module_name = rel_i)
+    r_code <- transpile_module(tree_i, module_name = rel_i, package_names = package_names,
+                               package_modules = package_modules, defined_names = unlist(definitions),
+                               reassigned_names = reassigned)
     info_i <- attr(r_code, "analysis")
-    all_diags <- c(all_diags, info_i$diagnostics)
+    all_diags <- c(all_diags, attr(r_code, "diagnostics"))
     m_syn <- regmatches(as.character(r_code), gregexpr("\\.py_[A-Za-z0-9_]+", as.character(r_code)))[[1L]]
     all_globals <- unique(c(all_globals, collect_all_scope_vars(info_i$scope), m_syn))
     all_exports <- unique(c(all_exports, extract_module_exports(tree_i)))
@@ -541,7 +699,8 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   gv_quoted <- paste(vapply(unique(all_globals), deparse_r_str, character(1)), collapse = ", ")
   env_lines <- c(
     "# Generated by pyport: module environment and codetools declarations",
-    ".py_mod_env <- environment()",
+    "# Holds the global variables that functions reassign: the namespace is locked.",
+    ".py_mod_env <- new.env(parent = environment())",
     "`__name__` <- \"\"",
     "`__doc__` <- \"\"",
     "`__file__` <- \"\"",
@@ -566,7 +725,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     "Depends: R (>= 4.3.0)",
     "Imports:",
     "    gmp (>= 0.7-1),",
-    "    pyrt (>= 0.0.0.9000),",
+    "    pyrt (>= 0.2.0),",
     "    utils",
     "Suggests:",
     "    testthat (>= 3.0.0)",
@@ -608,7 +767,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     pkg_and_mods <- unique(c(meta$name, tools::file_path_sans_ext(basename(discovered$files))))
     for (tf in discovered$test_files) {
       py_test_src <- paste(readLines(tf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-      r_test_code <- convert_pytest_code(py_test_src, pkg_name = pkg_and_mods)
+      r_test_code <- convert_pytest_code(py_test_src, pkg_name = pkg_and_mods, package_modules = package_modules)
       out_tname <- paste0(
         "test-",
         gsub("[^A-Za-z0-9_]", "-", sub("^test_", "", tools::file_path_sans_ext(basename(tf)))),

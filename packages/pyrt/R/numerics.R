@@ -10,6 +10,9 @@ is_int_like <- function(x) {
   (is.integer(x) && length(x) == 1L && !is.na(x)) || gmp::is.bigz(x)
 }
 
+# Python `bytes` are raw vectors. So is the inside of a big integer.
+is_bytes <- function(x) is.raw(x) && !inherits(x, "bigz")
+
 is_num_scalar <- function(x) {
   if (inherits(x, "pyrt_ndarray")) {
     v <- as.vector(x$.arr)
@@ -147,15 +150,127 @@ parse_str_int <- function(s, base) {
 # ---- Dunder dispatch helper -------------------------------------------------
 
 try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
-  if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") || inherits(x, "pyrt_Series")) {
-    fn <- py_getattr_default(x, dunder, NULL)
-    if (!is.null(fn)) return(list(handled = TRUE, value = fn(y)))
+  has_dunders <- function(z) inherits(z, c("pyrt_instance", "pyrt_ndarray", "pyrt_Series"))
+  attempt <- function(obj, other, name) {
+    if (is.null(name) || !has_dunders(obj)) return(not_implemented)
+    fn <- py_getattr_default(obj, name, NULL)
+    if (is.null(fn)) not_implemented else fn(other)
   }
-  if (!is.null(rdunder) && (inherits(y, "pyrt_instance") || inherits(y, "pyrt_ndarray") || inherits(y, "pyrt_Series"))) {
-    fn <- py_getattr_default(y, rdunder, NULL)
-    if (!is.null(fn)) return(list(handled = TRUE, value = fn(x)))
+  # A subclass gets to answer before its base class.
+  reflected_first <- inherits(x, "pyrt_instance") && inherits(y, "pyrt_instance") &&
+    !same_class(unwrap_cls(x$`__class__`), unwrap_cls(y$`__class__`)) &&
+    py_isinstance(y, unwrap_cls(x$`__class__`))
+  if (reflected_first) {
+    value <- attempt(y, x, rdunder)
+    if (is_not_implemented(value)) value <- attempt(x, y, dunder)
+  } else {
+    value <- attempt(x, y, dunder)
+    if (is_not_implemented(value)) value <- attempt(y, x, rdunder)
   }
-  list(handled = FALSE, value = NULL)
+  if (is_not_implemented(value)) return(list(handled = FALSE, value = NULL))
+  list(handled = TRUE, value = value)
+}
+
+# R arithmetic on the wrong types can succeed silently: `NULL + 1` is
+# `numeric(0)`. Python raises `TypeError`.
+check_operands <- function(x, y, op) {
+  ok <- function(z) is.numeric(z) || is.logical(z) || is.complex(z) || gmp::is.bigz(z)
+  if (!ok(x) || !ok(y)) {
+    if (op == "+" && type_label(x) %in% c("str", "list", "tuple")) {
+      py_raise("TypeError", sprintf(
+        'can only concatenate %s (not "%s") to %s', type_label(x), type_label(y), type_label(x)
+      ))
+    }
+    py_raise("TypeError", sprintf(
+      "unsupported operand type(s) for %s: '%s' and '%s'", op, type_label(x), type_label(y)
+    ))
+  }
+}
+
+#' Python in-place operators
+#'
+#' `x += y` changes `x` itself when it is a list, a set, a dict or an array, so
+#' that every other name for the object sees the change. Other values are
+#' replaced: `py_inplace()` returns the new value for the caller to assign.
+#'
+#' @param op Operator name as in the Python method: `"add"` for `+=`, and
+#'   likewise `"sub"`, `"mul"`, `"truediv"`, `"floordiv"`, `"mod"`, `"pow"`,
+#'   `"and"`, `"or"`, `"xor"`, `"lshift"`, `"rshift"` or `"matmul"`.
+#' @param x,y Operands.
+#' @returns The object to assign back: `x` itself if it was changed in place.
+#' @examples
+#' xs <- py_list(list(1L))
+#' alias <- xs
+#' xs <- py_inplace("add", xs, py_list(list(2L)))
+#' alias
+#' @export
+py_inplace <- function(op, x, y) {
+  force(x)
+  force(y)
+  if (inherits(x, "pyrt_instance")) {
+    fn <- py_getattr_default(x, paste0("__i", op, "__"), NULL)
+    if (!is.null(fn)) {
+      value <- fn(y)
+      if (!is_not_implemented(value)) return(value)
+    }
+  } else if (inherits(x, "pyrt_list")) {
+    if (op == "add") {
+      x$extend(y)
+      return(x)
+    }
+    if (op == "mul" && (is_int_like(y) || is.logical(y))) {
+      x$.items <- rep(x$.items, times = max(0L, as.integer(y)))
+      return(x)
+    }
+  } else if (inherits(x, "pyrt_dict") && op == "or") {
+    x$update(y)
+    return(x)
+  } else if (inherits(x, "pyrt_set") && !inherits(x, "pyrt_frozenset") && inherits(y, "pyrt_set")) {
+    result <- switch(op, or = x$union(y), and = x$intersection(y), sub = x$difference(y),
+                     xor = x$symmetric_difference(y))
+    if (!is.null(result)) {
+      x$.hashes <- result$.hashes
+      x$.items <- result$.items
+      return(x)
+    }
+  }
+  result <- switch(op,
+    add = py_add(x, y),
+    sub = py_sub(x, y),
+    mul = py_mul(x, y),
+    truediv = py_truediv(x, y),
+    floordiv = py_floordiv(x, y),
+    mod = py_mod(x, y),
+    pow = py_pow(x, y),
+    and = py_bitand(x, y),
+    or = py_bitor(x, y),
+    xor = py_bitxor(x, y),
+    lshift = py_lshift(x, y),
+    rshift = py_rshift(x, y),
+    matmul = py_matmul(x, y),
+    stop(sprintf("unknown in-place operator '%s'", op))
+  )
+  if (inherits(x, "pyrt_ndarray") && inherits(result, "pyrt_ndarray")) {
+    return(update_ndarray(x, result))
+  }
+  result
+}
+
+# Store `result` in array `x` itself, so other names for the array see it.
+update_ndarray <- function(x, result) {
+  kind <- function(a) if (is.logical(a$.arr)) 1L else if (is.integer(a$.arr)) 2L else if (is.complex(a$.arr)) 4L else 3L
+  if (!identical(as.integer(x$.shape), as.integer(result$.shape))) {
+    py_raise("ValueError", "non-broadcastable output operand in an in-place array operation")
+  }
+  if (kind(result) > kind(x)) {
+    py_raise("TypeError", sprintf(
+      "Cannot cast in-place result from dtype('%s') to dtype('%s')", result$.dtype, x$.dtype
+    ))
+  }
+  vals <- result$.arr
+  storage.mode(vals) <- storage.mode(x$.arr)
+  x$.arr <- vals
+  x
 }
 
 #' @rdname py_int
@@ -163,6 +278,7 @@ try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
 py_add <- function(x, y) {
   d <- try_dunder_binop(x, y, "__add__", "__radd__")
   if (d$handled) return(d$value)
+  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, 1L))
   if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
     return(paste0(x, y))
   }
@@ -172,6 +288,7 @@ py_add <- function(x, y) {
   if (inherits(x, "pyrt_tuple") && inherits(y, "pyrt_tuple")) {
     return(py_tuple(c(x$items, y$items)))
   }
+  if (is_bytes(x) && is_bytes(y)) return(c(x, y))
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     if (!gmp::is.bigz(x) && !gmp::is.bigz(y)) {
       res_d <- as.double(x) + as.double(y)
@@ -179,6 +296,7 @@ py_add <- function(x, y) {
     }
     return(normalize_py_int(as_bigz_exact(x) + as_bigz_exact(y)))
   }
+  check_operands(x, y, "+")
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
   x + y
@@ -189,6 +307,7 @@ py_add <- function(x, y) {
 py_sub <- function(x, y) {
   d <- try_dunder_binop(x, y, "__sub__", "__rsub__")
   if (d$handled) return(d$value)
+  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, -1L))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$difference(y))
   }
@@ -199,6 +318,7 @@ py_sub <- function(x, y) {
     }
     return(normalize_py_int(as_bigz_exact(x) - as_bigz_exact(y)))
   }
+  check_operands(x, y, "-")
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
   x - y
@@ -233,6 +353,7 @@ py_mul <- function(x, y) {
     }
     return(normalize_py_int(as_bigz_exact(x) * as_bigz_exact(y)))
   }
+  check_operands(x, y, "*")
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
   x * y
@@ -243,6 +364,7 @@ py_mul <- function(x, y) {
 py_truediv <- function(x, y) {
   d <- try_dunder_binop(x, y, "__truediv__", "__rtruediv__")
   if (d$handled) return(d$value)
+  check_operands(x, y, "/")
   if (gmp::is.bigz(y)) {
     if (all(y == 0L)) py_raise("ZeroDivisionError", "division by zero")
   } else if (is.numeric(y) || is.logical(y) || is.complex(y)) {
@@ -275,6 +397,7 @@ py_floordiv <- function(x, y) {
     }
     return(normalize_py_int(q))
   }
+  check_operands(x, y, "//")
   if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float floor division by zero")
   floor(as.double(x) / as.double(y))
 }
@@ -294,6 +417,7 @@ py_mod <- function(x, y) {
     q <- as_bigz_exact(py_floordiv(za, zb))
     return(normalize_py_int(za - q * zb))
   }
+  check_operands(x, y, "%")
   if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float modulo")
   xd <- as.double(x)
   yd <- as.double(y)
@@ -328,8 +452,13 @@ py_pow <- function(x, y, mod = NULL) {
     za <- as_bigz_exact(x)
     return(normalize_py_int(gmp::pow.bigz(za, zb)))
   }
+  check_operands(x, y, "** or pow()")
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
+  if (is_num_scalar(x) && is_num_scalar(y)) {
+    if (x == 0 && y < 0) py_raise("ZeroDivisionError", "zero to a negative power")
+    if (x < 0 && is.finite(y) && y != trunc(y)) return(as.complex(x)^y)
+  }
   x ^ y
 }
 
@@ -340,6 +469,15 @@ py_pow <- function(x, y, mod = NULL) {
 # mapping a negative integer `x` to `x + 2^w`, applying unsigned bitwise AND /
 # OR / XOR on `[0, 2^w - 1]`, and mapping results with top sign bit `>= 2^(w-1)`
 # back by subtracting `2^w` reproduces Python's exact result for all signs.
+
+check_int_operands <- function(x, y, op) {
+  ok <- function(z) is_int_like(z) || (is.logical(z) && length(z) == 1L)
+  if (!ok(x) || !ok(y)) {
+    py_raise("TypeError", sprintf(
+      "unsupported operand type(s) for %s: '%s' and '%s'", op, type_label(x), type_label(y)
+    ))
+  }
+}
 
 twos_comp_bitop <- function(x, y, op) {
   za <- as_bigz_exact(x)
@@ -380,6 +518,7 @@ py_bitand <- function(x, y) {
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$intersection(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(x && y)
+  check_int_operands(x, y, "&")
   twos_comp_bitop(x, y, "and")
 }
 
@@ -395,6 +534,7 @@ py_bitor <- function(x, y) {
     return(out)
   }
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(x || y)
+  check_int_operands(x, y, "|")
   twos_comp_bitop(x, y, "or")
 }
 
@@ -405,6 +545,7 @@ py_bitxor <- function(x, y) {
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$symmetric_difference(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(xor(x, y))
+  check_int_operands(x, y, "^")
   twos_comp_bitop(x, y, "xor")
 }
 
@@ -459,6 +600,9 @@ py_neg <- function(x) {
   }
   if (is_int_like(x) || is.logical(x)) {
     return(normalize_py_int(-as_bigz_exact(x)))
+  }
+  if (!is.numeric(x) && !is.complex(x)) {
+    py_raise("TypeError", sprintf("bad operand type for unary -: '%s'", type_label(x)))
   }
   -x
 }
@@ -517,6 +661,9 @@ py_eq <- function(x, y) {
   d <- try_dunder_binop(x, y, "__eq__", "__eq__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is.null(x) || is.null(y)) return(is.null(x) && is.null(y))
+  if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
+    return(same_class(unwrap_cls(x), unwrap_cls(y)))
+  }
   if (inherits(x, "pyrt_ellipsis") || inherits(y, "pyrt_ellipsis")) {
     return(inherits(x, "pyrt_ellipsis") && inherits(y, "pyrt_ellipsis"))
   }
@@ -529,7 +676,7 @@ py_eq <- function(x, y) {
     return(as.double(x) == as.double(y))
   }
   if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
-    return(identical(x, y))
+    return(x == y)
   }
   if (inherits(x, "pyrt_list") && inherits(y, "pyrt_list")) {
     lx <- x$as_r_list()
@@ -573,21 +720,46 @@ py_lt <- function(x, y) {
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issubset(y) && !x$equals(y))
   }
+  ordered_lt(x, y, "<")
+}
+
+# `x < y` for built-in values. `op` is the operator that Python code used; it
+# matters for the error message, and for which dunder nested instances see.
+ordered_lt <- function(x, y, op) {
+  if (inherits(x, "pyrt_instance") || inherits(y, "pyrt_instance")) {
+    d <- try_dunder_binop(x, y, "__lt__", "__gt__")
+    if (d$handled) return(py_bool(d$value))
+  }
   if ((inherits(x, "pyrt_list") && inherits(y, "pyrt_list")) ||
       (inherits(x, "pyrt_tuple") && inherits(y, "pyrt_tuple"))) {
     lx <- if (inherits(x, "pyrt_list")) x$as_r_list() else x$items
     ly <- if (inherits(y, "pyrt_list")) y$as_r_list() else y$items
     n <- min(length(lx), length(ly))
     for (i in seq_len(n)) {
-      if (!py_eq(lx[[i]], ly[[i]])) return(py_lt(lx[[i]], ly[[i]]))
+      if (!py_eq(lx[[i]], ly[[i]])) return(ordered_lt(lx[[i]], ly[[i]], op))
     }
     return(length(lx) < length(ly))
   }
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     return(all(as_bigz_exact(x) < as_bigz_exact(y)))
   }
+  if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
+    # Radix ordering compares code points; `<` would use the locale's collation.
+    return(x != y && order(c(enc2utf8(x), enc2utf8(y)), method = "radix")[[1L]] == 1L)
+  }
+  if (is_bytes(x) && is_bytes(y)) {
+    return(ordered_lt(py_list(as.list(as.integer(x))), py_list(as.list(as.integer(y))), op))
+  }
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
+  number <- function(z) is.numeric(z) || is.logical(z)
+  if (!number(x) || !number(y)) {
+    swapped <- op %in% c(">", ">=")
+    py_raise("TypeError", sprintf(
+      "'%s' not supported between instances of '%s' and '%s'",
+      op, type_label(if (swapped) y else x), type_label(if (swapped) x else y)
+    ))
+  }
   isTRUE(x < y)
 }
 
@@ -597,7 +769,7 @@ py_le <- function(x, y) {
   d <- try_dunder_binop(x, y, "__le__", "__ge__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issubset(y))
-  py_lt(x, y) || py_eq(x, y)
+  ordered_lt(x, y, "<=") || py_eq(x, y)
 }
 
 #' @rdname py_eq
@@ -608,7 +780,7 @@ py_gt <- function(x, y) {
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issuperset(y) && !x$equals(y))
   }
-  py_lt(y, x)
+  ordered_lt(y, x, ">")
 }
 
 #' @rdname py_eq
@@ -617,7 +789,7 @@ py_ge <- function(x, y) {
   d <- try_dunder_binop(x, y, "__ge__", "__le__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issuperset(y))
-  py_gt(x, y) || py_eq(x, y)
+  ordered_lt(y, x, ">=") || py_eq(x, y)
 }
 
 #' @rdname py_eq
@@ -626,6 +798,9 @@ py_is <- function(x, y) {
   if (is.null(x) || is.null(y)) return(is.null(x) && is.null(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) {
     return(identical(x, y))
+  }
+  if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
+    return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
   if (is.environment(x) || is.environment(y)) {
     return(identical(x, y))
@@ -655,7 +830,11 @@ py_in <- function(x, y) {
     if (!is.character(x) || length(x) != 1L) {
       py_raise("TypeError", "'in <string>' requires string as left operand")
     }
-    return(grepl(x, y, fixed = TRUE))
+    return(!nzchar(x) || grepl(x, y, fixed = TRUE))
+  }
+  if (is_bytes(y) && is_bytes(x)) return(bytes_find(y, x) >= 0L)
+  if (is.null(y) || is_num_scalar(y)) {
+    py_raise("TypeError", sprintf("argument of type '%s' is not iterable", type_label(y)))
   }
   it <- py_iter(y)
   repeat {

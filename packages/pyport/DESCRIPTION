@@ -1,6 +1,6 @@
 Package: pyport
 Title: Convert 'Python' Packages into Native 'R' Packages
-Version: 0.1.1
+Version: 0.2.0
 Authors@R: c(
     person("Yee How", "Lau", role = c("aut", "cre", "cph"),
            email = "lauyeehow1986@gmail.com"),
@@ -21,7 +21,7 @@ Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports:
     gmp (>= 0.7-1),
-    pyrt (>= 0.1.0),
+    pyrt (>= 0.2.0),
     tools,
     treesitter (>= 0.3.0),
     utils

@@ -37,15 +37,16 @@
 
     <section>
       <h2>1. Summary: What to Expect</h2>
-      <p><strong>pyport is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.</strong> A review of version 0.1.0, separate from the test suite (December 2026, Windows, R 4.5.2) measured:</p>
+      <p><strong>pyport is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.</strong> Measured in December 2026 on Windows with R 4.5.2:</p>
       <table>
         <thead><tr><th>Check</th><th>Result</th></tr></thead>
         <tbody>
-          <tr><td>78 short snippets covering everyday Python, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
-          <tr><td>37 modules from the Python standard library passed to <code>convert()</code></td><td>4 converted (<code>bisect</code>, <code>heapq</code>, <code>colorsys</code>, <code>fnmatch</code>); of these, <code>bisect</code> and <code>colorsys</code> matched Python, <code>fnmatch</code> failed when called, <code>heapq</code> was not confirmed</td></tr>
+          <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
+          <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>113 gave the same result, 3 raised an error, 1 differed only in the wording of an error message</td></tr>
+          <tr><td>37 modules from the Python standard library passed to <code>convert()</code> on 0.1.0</td><td>4 converted (<code>bisect</code>, <code>heapq</code>, <code>colorsys</code>, <code>fnmatch</code>); of these, <code>bisect</code> and <code>colorsys</code> matched Python, <code>fnmatch</code> failed when called, <code>heapq</code> was not confirmed</td></tr>
         </tbody>
       </table>
-      <p>0.1.1 does not change the transpiler, so these figures still apply. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <p>0.2.0 was developed against these snippets, so expect other code to do worse. The standard library check has not been repeated for 0.2.0. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
       <h3>Before you convert</h3>
       <ul>
         <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>

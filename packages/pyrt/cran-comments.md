@@ -1,6 +1,7 @@
 ## Update
 
-This update registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines. There are no other code changes.
+* Registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines.
+* Corrects operations that gave a different result from Python, and adds functions that `pyport` 0.2.0 needs. No exported function was removed.
 
 ## R CMD check results
 
@@ -14,4 +15,4 @@ This update registers compiled routines with `R_forceSymbols(dll, TRUE)`, to add
 
 ## Reverse dependencies
 
-`pyport` imports `pyrt`. `pyport` 0.1.1 was checked against this version, with no errors or warnings.
+`pyport` imports `pyrt`. `pyport` 0.2.0 was checked against this version, with no errors or warnings.

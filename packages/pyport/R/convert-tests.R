@@ -11,6 +11,8 @@
 #'
 #' @param source Character string of Python test code or a `py_ast_node`.
 #' @param pkg_name Optional name of the R package under test.
+#' @param package_modules Full names of the modules of that package, such as
+#'   `"pkg.utils"`, which test code may use as objects.
 #' @returns A character string containing valid `testthat` R code.
 #' @export
 #' @examples
@@ -21,7 +23,7 @@
 #'         _ = 1 // 0
 #' "
 #' cat(convert_pytest_code(py_test), "\n")
-convert_pytest_code <- function(source, pkg_name = NULL) {
+convert_pytest_code <- function(source, pkg_name = NULL, package_modules = character()) {
   tree <- if (is_py_ast(source)) {
     source
   } else if (is.character(source)) {
@@ -52,7 +54,7 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
               } else {
                 # Wrap multi-statement body in a helper block via transpile_python
                 ast_node("Constant", value = paste(vapply(st$body, function(b) {
-                  as.character(transpile_python(ast_node("Module", body = list(b), type_ignores = list())))
+                  lower(list(b), setup_names)
                 }, character(1)), collapse = "\n"), ctype = "r_raw_block")
               }
             )),
@@ -103,6 +105,16 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
     st
   }
 
+  # Statements are lowered one at a time, so each has to be told which names the
+  # rest of the test file binds.
+  setup_names <- character()
+  lower <- function(stmts, known) {
+    module <- ast_node("Module", body = stmts, type_ignores = list())
+    strip_mod_header(as.character(transpile_module(
+      module, package_names = known, imported_names = known, package_modules = package_modules
+    )))
+  }
+
   extract_raises_exc <- function(call_node) {
     if (!is_py_ast(call_node, "Call")) return(NULL)
     fn <- call_node$func
@@ -115,7 +127,9 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
     "Exception"
   }
 
-  emit_test_body <- function(stmts) {
+  emit_test_body <- function(test_fn) {
+    stmts <- test_fn$body
+    known <- unique(c(setup_names, bound_names(analyze_python(test_fn)$scope)))
     out_lines <- character()
     for (st in stmts) {
       # Skip docstring
@@ -126,8 +140,7 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
       if (st$kind == "With" && length(st$items) == 1L) {
         exc_name <- extract_raises_exc(st$items[[1L]]$context_expr)
         if (!is.null(exc_name)) {
-          sub_mod <- ast_node("Module", body = st$body, type_ignores = list())
-          sub_r <- strip_mod_header(as.character(transpile_python(sub_mod)))
+          sub_r <- lower(st$body, known)
           out_lines <- c(
             out_lines,
             sprintf("testthat::expect_error({\n%s\n}, class = %s)",
@@ -139,13 +152,10 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
       }
       st2 <- rewrite_test_stmt(st)
       if (st2$kind == "Assert") {
-        cond_mod <- ast_node("Module", body = list(ast_node("Expr", value = st2$test)), type_ignores = list())
-        cond_r <- strip_mod_header(as.character(transpile_python(cond_mod)))
+        cond_r <- lower(list(ast_node("Expr", value = st2$test)), known)
         out_lines <- c(out_lines, sprintf("testthat::expect_true(pyrt::py_bool(%s))", cond_r))
       } else {
-        sub_mod <- ast_node("Module", body = list(st2), type_ignores = list())
-        sub_r <- strip_mod_header(as.character(transpile_python(sub_mod)))
-        out_lines <- c(out_lines, sub_r)
+        out_lines <- c(out_lines, lower(list(st2), known))
       }
     }
     paste(out_lines[nzchar(out_lines)], collapse = "\n")
@@ -166,7 +176,7 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
   }
 
   setup_stmts <- list()
-  test_blocks <- character()
+  tests <- list()
 
   for (st in tree$body) {
     # Skip `import pytest` / `import unittest`
@@ -186,23 +196,11 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
     }
 
     if (st$kind == "FunctionDef" && grepl("^test_", st$name)) {
-      tbody <- emit_test_body(st$body)
-      test_blocks <- c(
-        test_blocks,
-        sprintf("test_that(%s, {\n%s\n})",
-                paste0('"', st$name, '"'),
-                indent_block(tbody, 2L))
-      )
+      tests[[length(tests) + 1L]] <- list(name = st$name, fn = st)
     } else if (st$kind == "ClassDef" && grepl("^Test", st$name)) {
       for (mst in st$body) {
         if (mst$kind == "FunctionDef" && grepl("^test_", mst$name)) {
-          tbody <- emit_test_body(mst$body)
-          test_blocks <- c(
-            test_blocks,
-            sprintf("test_that(%s, {\n%s\n})",
-                    paste0('"', st$name, "::", mst$name, '"'),
-                    indent_block(tbody, 2L))
-          )
+          tests[[length(tests) + 1L]] <- list(name = paste0(st$name, "::", mst$name), fn = mst)
         }
       }
     } else {
@@ -210,11 +208,22 @@ convert_pytest_code <- function(source, pkg_name = NULL) {
     }
   }
 
-  header_r <- if (length(setup_stmts) > 0L) {
-    strip_mod_header(as.character(transpile_python(ast_node("Module", body = setup_stmts, type_ignores = list()))))
-  } else {
-    character()
+  header_r <- character()
+  if (length(setup_stmts) > 0L) {
+    setup <- ast_node("Module", body = setup_stmts, type_ignores = list())
+    setup_names <- bound_names(analyze_python(setup)$scope)
+    header_r <- lower(setup_stmts, setup_names)
   }
+  test_blocks <- vapply(tests, function(test) {
+    sprintf("test_that(\"%s\", {\n%s\n})", test$name, indent_block(emit_test_body(test$fn), 2L))
+  }, character(1))
 
-  paste(c(header_r[nzchar(header_r)], test_blocks), collapse = "\n\n")
+  code <- c(header_r[nzchar(header_r)], test_blocks)
+  # Modules of the package are looked up in the package, not in the test file.
+  in_test <- "pyrt::py_package_module(.py_mod_env"
+  uses_package <- any(grepl(in_test, code, fixed = TRUE))
+  code <- gsub(in_test, "pyrt::py_package_module(.py_pkg_env", code, fixed = TRUE)
+  if (any(grepl(".py_mod_env", code, fixed = TRUE))) code <- c(".py_mod_env <- environment()", code)
+  if (uses_package) code <- c(".py_pkg_env <- .py_mod_env", code)
+  paste(code, collapse = "\n\n")
 }

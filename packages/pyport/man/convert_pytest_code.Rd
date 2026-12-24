@@ -4,12 +4,15 @@
 \alias{convert_pytest_code}
 \title{Convert a Python \code{pytest} / \code{unittest} test file into \code{testthat} R code}
 \usage{
-convert_pytest_code(source, pkg_name = NULL)
+convert_pytest_code(source, pkg_name = NULL, package_modules = character())
 }
 \arguments{
 \item{source}{Character string of Python test code or a \code{py_ast_node}.}
 
 \item{pkg_name}{Optional name of the R package under test.}
+
+\item{package_modules}{Full names of the modules of that package, such as
+\code{"pkg.utils"}, which test code may use as objects.}
 }
 \value{
 A character string containing valid \code{testthat} R code.

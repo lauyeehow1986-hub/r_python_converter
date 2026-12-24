@@ -3,6 +3,7 @@
 * Registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines.
 * `convert()` no longer replaces a non-empty directory that it did not generate.
 * `convert()` stops when the upstream license is missing or not recognized, instead of assuming MIT.
+* Corrects converted code that gave a different result from Python. Needs `pyrt` 0.2.0, which should be accepted first.
 
 ## R CMD check results
 

@@ -1,0 +1,494 @@
+{
+ "late_closure_loop": {
+  "code": "def f():\n    fs=[]\n    for i in range(3):\n        fs.append(lambda i=i: i)\n    return repr([g() for g in fs])\n",
+  "expected": "[0, 1, 2]"
+ },
+ "mutable_default": {
+  "code": "def g(x, acc=[]):\n    acc.append(x)\n    return acc\ndef f():\n    g(1); g(2)\n    return repr(g(3))\n",
+  "expected": "[1, 2, 3]"
+ },
+ "default_eval_at_def": {
+  "code": "n=1\ndef g(x=n):\n    return x\ndef f():\n    global n\n    n=5\n    return repr(g())\n",
+  "expected": "1"
+ },
+ "partial_match_error": {
+  "code": "def g(value=1):\n    return value\ndef f():\n    try:\n        return repr(g(val=3))\n    except TypeError:\n        return 'TypeError'\n",
+  "expected": "TypeError"
+ },
+ "arg_eval_order": {
+  "code": "log=[]\ndef t(x):\n    log.append(x)\n    return x\ndef g(a,b):\n    return b+a\ndef f():\n    g(t(1),t(2))\n    return repr(log)\n",
+  "expected": "[1, 2]"
+ },
+ "unused_arg_effect": {
+  "code": "log=[]\ndef t(x):\n    log.append(x)\n    return x\ndef g(a):\n    return 0\ndef f():\n    g(t(1))\n    return repr(log)\n",
+  "expected": "[1]"
+ },
+ "lazy_arg_mutation": {
+  "code": "def g(a, xs):\n    xs.append(9)\n    return a\ndef f():\n    xs=[1]\n    return repr(g(len(xs), xs))\n",
+  "expected": "1"
+ },
+ "int_overflow": {
+  "code": "def f():\n    return repr(2147483647+1) + repr(2**64) + repr(46341*46341)\n",
+  "expected": "2147483648184467440737095516162147488281"
+ },
+ "big_mul_mod": {
+  "code": "def f():\n    h=1469598103934665603\n    for c in 'hello':\n        h=((h^ord(c))*1099511628211)%(2**64)\n    return repr(h)\n",
+  "expected": "25347132070217633"
+ },
+ "int_str": {
+  "code": "def f():\n    x=2\n    return str(x)+str(4/2)+str(7//2)+str(2.0**3)\n",
+  "expected": "22.038.0"
+ },
+ "float_repr": {
+  "code": "def f():\n    return repr([0.1+0.2,1e16,1e22,1e-5,123456789.123,1/3])\n",
+  "expected": "[0.30000000000000004, 1e+16, 1e+22, 1e-05, 123456789.123, 0.3333333333333333]"
+ },
+ "dict_order": {
+  "code": "def f():\n    d={'b':1,'a':2}\n    d['c']=3\n    del d['b']\n    d['b']=4\n    return repr(d)\n",
+  "expected": "{'a': 2, 'c': 3, 'b': 4}"
+ },
+ "dict_none": {
+  "code": "def f():\n    d={'a':None}\n    d['b']=None\n    return repr((d, 'b' in d, d.get('b','x'), len(d)))\n",
+  "expected": "({'a': None, 'b': None}, True, None, 2)"
+ },
+ "list_none": {
+  "code": "def f():\n    a=[None,1,None]\n    a[1]=None\n    a.append(None)\n    return repr((a,len(a)))\n",
+  "expected": "([None, None, None, None], 4)"
+ },
+ "str_methods": {
+  "code": "def f():\n    s=' Hello, World '\n    return repr([s.strip().lower(), s.split(','), s.strip().partition(','), 'a-b-c'.rsplit('-',1), 'x'.zfill(4), 'abc'.center(9,'*'), 'Ab'.swapcase(), 'a b'.title(), s.strip().find('W')])\n",
+  "expected": "['hello, world', [' Hello', ' World '], ('Hello', ',', ' World'), ['a-b', 'c'], '000x', '***abc***', 'aB', 'A B', 7]"
+ },
+ "str_format": {
+  "code": "def f():\n    return '{:>8.2f}|{:<5}|{:,}|{:08b}|{!r}|{a}'.format(3.14159,'ab',1234567,37,'q',a=1)\n",
+  "expected": "    3.14|ab   |1,234,567|00100101|'q'|1"
+ },
+ "percent_fmt": {
+  "code": "def f():\n    return '%s-%05d-%.3f-%x-%%' % ('a',42,2.5,255)\n",
+  "expected": "a-00042-2.500-ff-%"
+ },
+ "fstr": {
+  "code": "def f():\n    x=3.14159; n=10; w=8\n    return f'{x:.2f} {n:>{w}} {n=} {x!r} {n:#x} {x:e}'\n",
+  "expected": "3.14       10 n=10 3.14159 0xa 3.141590e+00"
+ },
+ "slice_assign": {
+  "code": "def f():\n    a=list(range(10))\n    a[2:5]=[99]\n    a[::3]=[0]*len(a[::3])\n    del a[1:3]\n    return repr(a)\n",
+  "expected": "[0, 0, 6, 7, 0, 9]"
+ },
+ "exc_chain": {
+  "code": "def f():\n    out=[]\n    try:\n        try:\n            int('x')\n        except ValueError as e:\n            raise KeyError('k') from e\n        finally:\n            out.append('fin')\n    except KeyError as e:\n        out.append(type(e.__cause__).__name__)\n        out.append(str(e))\n    return repr(out)\n",
+  "expected": "['fin', 'ValueError', \"'k'\"]"
+ },
+ "finally_return": {
+  "code": "def g():\n    for i in range(5):\n        try:\n            if i==2: return i\n        finally:\n            pass\n    return -1\ndef f():\n    return repr(g())\n",
+  "expected": "2"
+ },
+ "continue_try": {
+  "code": "def f():\n    out=[]\n    for i in range(4):\n        try:\n            if i%2: continue\n            out.append(i)\n        except ValueError:\n            break\n    return repr(out)\n",
+  "expected": "[0, 2]"
+ },
+ "gen_send": {
+  "code": "def g():\n    t=0\n    while True:\n        x=yield t\n        if x is None: return\n        t+=x\ndef f():\n    c=g(); next(c)\n    return repr([c.send(1),c.send(5)])\n",
+  "expected": "[1, 6]"
+ },
+ "gen_try_finally": {
+  "code": "def g(out):\n    try:\n        yield 1\n        yield 2\n    finally:\n        out.append('closed')\ndef f():\n    out=[]\n    for x in g(out):\n        out.append(x)\n    return repr(out)\n",
+  "expected": "[1, 2, 'closed']"
+ },
+ "gen_try_except": {
+  "code": "def g():\n    for s in ['1','x','3']:\n        try:\n            v=int(s)\n        except ValueError:\n            yield -1\n        else:\n            yield v\ndef f():\n    return repr(list(g()))\n",
+  "expected": "[1, -1, 3]"
+ },
+ "gen_with": {
+  "code": "class C:\n    def __enter__(self): return 7\n    def __exit__(self,*a): return False\ndef g():\n    with C() as c:\n        yield c\ndef f():\n    return repr(list(g()))\n",
+  "expected": "[7]"
+ },
+ "class_features": {
+  "code": "class A:\n    k=0\n    def __init__(self,x): self.x=x; A.k+=1\n    def __eq__(self,o): return self.x==o.x\n    def __hash__(self): return hash(self.x)\n    def __repr__(self): return f'A({self.x})'\n    def __lt__(self,o): return self.x<o.x\ndef f():\n    return repr((sorted([A(3),A(1)]), A(1)==A(1), len({A(1),A(1)}), A.k))\n",
+  "expected": "([A(1), A(3)], True, 1, 6)"
+ },
+ "slots_property": {
+  "code": "class A:\n    def __init__(self): self._v=1\n    @property\n    def v(self): return self._v\n    @v.setter\n    def v(self,x): self._v=x*2\ndef f():\n    a=A(); a.v=5\n    return repr(a.v)\n",
+  "expected": "10"
+ },
+ "getattr_dyn": {
+  "code": "class A:\n    def __getattr__(self,n): return 'dyn_'+n\ndef f():\n    return repr((A().foo, getattr(A(),'bar'), hasattr(3,'zzz')))\n",
+  "expected": "('dyn_foo', 'dyn_bar', False)"
+ },
+ "isinstance_builtin": {
+  "code": "def f():\n    return repr([isinstance(1,int),isinstance(True,int),isinstance('a',str),isinstance([],list),isinstance(1.0,(int,float)),type(1).__name__,type('a') is str])\n",
+  "expected": "[True, True, True, True, True, 'int', True]"
+ },
+ "list_mul_alias": {
+  "code": "def f():\n    a=[[0]*2]*2\n    a[0][0]=1\n    return repr(a)\n",
+  "expected": "[[1, 0], [1, 0]]"
+ },
+ "aug_alias": {
+  "code": "def f():\n    a=[1]; b=a\n    b+=[2]\n    return repr(a)\n",
+  "expected": "[1, 2]"
+ },
+ "tuple_cmp": {
+  "code": "def f():\n    return repr([(1,2)<(1,3), [1]<[1,0], max([(1,'b'),(1,'a')]), sorted(['b','B','a'])])\n",
+  "expected": "[True, True, (1, 'b'), ['B', 'a', 'b']]"
+ },
+ "bytes_ops": {
+  "code": "def f():\n    b=b'abc'\n    return repr((b[0], b[1:], b+b'd', b.decode(), '\u00e9'.encode('utf-8'), b.hex()))",
+  "expected": "(97, b'bc', b'abcd', 'abc', b'\\xc3\\xa9', '616263')"
+ },
+ "unicode": {
+  "code": "def f():\n    s='h\u00e9llo\ud83d\ude00'\n    return repr((len(s), s[-1], s.upper(), ord(s[1]), s[::-1]))",
+  "expected": "(6, '\ud83d\ude00', 'H\u00c9LLO\ud83d\ude00', 233, '\ud83d\ude00oll\u00e9h')"
+ },
+ "set_ops": {
+  "code": "def f():\n    a={1,2,3}; b={2,3,4}\n    return repr((sorted(a&b),sorted(a|b),sorted(a^b),sorted(a-b),a<=b))\n",
+  "expected": "([2, 3], [1, 2, 3, 4], [1, 4], [1], False)"
+ },
+ "walrus_comp": {
+  "code": "def f():\n    return repr([y for x in range(6) if (y:=x*x)>4])\n",
+  "expected": "[9, 16, 25]"
+ },
+ "comp_scope": {
+  "code": "def f():\n    x=10\n    l=[x for x in range(3)]\n    return repr((x,l))\n",
+  "expected": "(10, [0, 1, 2])"
+ },
+ "comp_lambda": {
+  "code": "def f():\n    return repr([g() for g in [lambda: i for i in range(3)]])\n",
+  "expected": "[2, 2, 2]"
+ },
+ "nested_comp": {
+  "code": "def f():\n    m=[[1,2],[3,4]]\n    return repr([[r[i] for r in m] for i in range(2)])\n",
+  "expected": "[[1, 3], [2, 4]]"
+ },
+ "global_state": {
+  "code": "cnt=0\ndef inc():\n    global cnt\n    cnt+=1\ndef f():\n    inc(); inc()\n    return repr(cnt)\n",
+  "expected": "2"
+ },
+ "nonlocal": {
+  "code": "def f():\n    c=0\n    def inc():\n        nonlocal c\n        c+=1\n        return c\n    inc()\n    return repr(inc())\n",
+  "expected": "2"
+ },
+ "starargs": {
+  "code": "def g(a,*b,c=3,**d): return (a,b,c,d)\ndef f():\n    return repr(g(1,2,3,c=4,z=5)) + repr(g(*[1,2],**{'q':1}))\n",
+  "expected": "(1, (2, 3), 4, {'z': 5})(1, (2,), 3, {'q': 1})"
+ },
+ "too_many_args": {
+  "code": "def g(a): return a\ndef f():\n    try:\n        g(1,2)\n    except TypeError:\n        return 'TypeError'\n    return 'none'\n",
+  "expected": "TypeError"
+ },
+ "missing_arg": {
+  "code": "def g(a,b): return a\ndef f():\n    try:\n        g(1)\n    except TypeError:\n        return 'TypeError'\n    return 'none'\n",
+  "expected": "TypeError"
+ },
+ "unbound_attr": {
+  "code": "def f():\n    try:\n        (1).foo\n    except AttributeError:\n        return 'AttributeError'\n",
+  "expected": "AttributeError"
+ },
+ "undefined_name": {
+  "code": "def f():\n    try:\n        return zzz_undefined\n    except NameError:\n        return 'NameError'\n",
+  "expected": "NameError"
+ },
+ "r_name_collision": {
+  "code": "def f():\n    c=[1,2]; t=3; T=4; F=5; list_=6\n    return repr((c,t,T,F))\n",
+  "expected": "([1, 2], 3, 4, 5)"
+ },
+ "py_name_is_r_fn": {
+  "code": "def f():\n    try:\n        return repr(mean)\n    except NameError:\n        return 'NameError'\n",
+  "expected": "NameError"
+ },
+ "match": {
+  "code": "def g(x):\n    match x:\n        case {'t':'a','v':v}: return v\n        case [1,*r]: return r\n        case int(): return 'int'\n        case _: return 'other'\ndef f():\n    return repr([g({'t':'a','v':2}),g([1,2,3]),g(5),g('s')])\n",
+  "expected": "[2, [2, 3], 'int', 'other']"
+ },
+ "re_named": {
+  "code": "import re\ndef f():\n    m=re.match(r'(?P<y>\\d{4})-(?P<m>\\d\\d)','2024-05-01')\n    return repr((m.group('y'),m.groupdict(),m.span(),re.sub(r'(\\w)(\\w)',r'\\2\\1','abcd')))",
+  "expected": "('2024', {'y': '2024', 'm': '05'}, (0, 7), 'badc')"
+ },
+ "re_sub_fn": {
+  "code": "import re\ndef f():\n    return repr((re.sub(r'\\d+',lambda m:str(int(m.group())*2),'a1b22'),[m.start() for m in re.finditer('a','banana')],re.split(r'(,)','a,b')))",
+  "expected": "('a2b44', [1, 3, 5], ['a', ',', 'b'])"
+ },
+ "json": {
+  "code": "import json\ndef f():\n    return json.dumps({'b':[1,2.5,None,True],'a':'\u00e9\"'},sort_keys=True)+repr(json.loads('{\"x\":[1,2,{\"y\":null}]}'))",
+  "expected": "{\"a\": \"\\u00e9\\\"\", \"b\": [1, 2.5, null, true]}{'x': [1, 2, {'y': None}]}"
+ },
+ "json_indent": {
+  "code": "import json\ndef f():\n    return json.dumps({'a':[1,2],'b':{}},indent=2)\n",
+  "expected": "{\n  \"a\": [\n    1,\n    2\n  ],\n  \"b\": {}\n}"
+ },
+ "collections": {
+  "code": "from collections import Counter,defaultdict,OrderedDict,deque,namedtuple\ndef f():\n    P=namedtuple('P','x y')\n    d=defaultdict(list); d['a'].append(1)\n    q=deque([1,2,3],maxlen=3); q.append(4)\n    return repr((Counter('abca').most_common(1),dict(d),list(q),P(1,2),P(1,2)._replace(x=5)))\n",
+  "expected": "([('a', 2)], {'a': [1]}, [2, 3, 4], P(x=1, y=2), P(x=5, y=2))"
+ },
+ "itertools": {
+  "code": "import itertools as it\ndef f():\n    return repr((list(it.combinations('abc',2)),list(it.accumulate([1,2,3])),[(k,list(g)) for k,g in it.groupby('aabb')],list(it.zip_longest([1],[2,3],fillvalue=0))))\n",
+  "expected": "([('a', 'b'), ('a', 'c'), ('b', 'c')], [1, 3, 6], [('a', ['a', 'a']), ('b', ['b', 'b'])], [(1, 2), (0, 3)])"
+ },
+ "datetime": {
+  "code": "from datetime import datetime,timedelta\ndef f():\n    d=datetime(2024,2,28,23,0)+timedelta(hours=26)\n    return d.isoformat()+d.strftime('%Y/%m/%d %H:%M')+str(d.weekday())+str((d-datetime(2024,1,1)).days)\n",
+  "expected": "2024-03-01T01:00:002024/03/01 01:00460"
+ },
+ "dataclass": {
+  "code": "from dataclasses import dataclass,field\n@dataclass(order=True)\nclass P:\n    x:int\n    y:list=field(default_factory=list)\ndef f():\n    a=P(1);b=P(1);a.y.append(1)\n    return repr((a,b,a==b,P(1)<P(2)))\n",
+  "expected": "(P(x=1, y=[1]), P(x=1, y=[]), False, True)"
+ },
+ "enum": {
+  "code": "from enum import Enum\nclass C(Enum):\n    R=1\n    G=2\ndef f():\n    return repr((C.R.name,C(2).name,[c.value for c in C],C.R is C['R'],C.R))\n",
+  "expected": "('R', 'G', [1, 2], True, <C.R: 1>)"
+ },
+ "functools": {
+  "code": "import functools\n@functools.lru_cache(maxsize=None)\ndef fib(n): return n if n<2 else fib(n-1)+fib(n-2)\ndef f():\n    return repr((fib(60),functools.reduce(lambda a,b:a*b,[1,2,3,4])))\n",
+  "expected": "(1548008755920, 24)"
+ },
+ "random": {
+  "code": "import random\ndef f():\n    r=random.Random(42)\n    return repr((r.random(),r.randint(1,100),r.sample(range(50),3),r.gauss(0,1),r.choice('abc')))\n",
+  "expected": "(0.6394267984578837, 4, [47, 17, 15], 0.2735990065583831, 'c')"
+ },
+ "math": {
+  "code": "import math\ndef f():\n    return repr((math.factorial(25),math.gcd(12,18),math.comb(50,25),math.isclose(.1+.2,.3),math.floor(-1.5)))\n",
+  "expected": "(15511210043330985984000000, 6, 126410606437752, True, -2)"
+ },
+ "round_bankers": {
+  "code": "def f():\n    return repr([round(0.5),round(1.5),round(2.675,2),round(1234,-2),round(-2.5)])\n",
+  "expected": "[0, 2, 2.67, 1200, -2]"
+ },
+ "divmod_float": {
+  "code": "def f():\n    return repr((divmod(-7,2),divmod(7.5,-2),-7%3,7%-3,-7.5//2))\n",
+  "expected": "((-4, 1), (-4.0, -0.5), 2, -2, -4.0)"
+ },
+ "int_methods": {
+  "code": "def f():\n    return repr(((255).bit_length(),(1024).to_bytes(2,'big'),int.from_bytes(b'\\x01\\x00','big'),(0.5).is_integer(),bin(10),hex(255)))",
+  "expected": "(8, b'\\x04\\x00', 256, False, '0b1010', '0xff')"
+ },
+ "sort_stable_key": {
+  "code": "def f():\n    a=[('b',2),('a',2),('c',1)]\n    a.sort(key=lambda t:t[1],reverse=True)\n    return repr(a)\n",
+  "expected": "[('b', 2), ('a', 2), ('c', 1)]"
+ },
+ "string_iter_join": {
+  "code": "def f():\n    return repr((''.join(reversed('abc')),','.join(map(str,[1,2,3])),list(zip('ab',[1,2])),list(enumerate('ab',1)),any([0,1]),all([])))\n",
+  "expected": "('cba', '1,2,3', [('a', 1), ('b', 2)], [(1, 'a'), (2, 'b')], True, True)"
+ },
+ "chained_cmp_none": {
+  "code": "def f():\n    a=None\n    return repr((a is None, a==None, 1<2<3, not a, a or 5))\n",
+  "expected": "(True, True, True, True, 5)"
+ },
+ "del_var": {
+  "code": "def f():\n    x=1\n    del x\n    try:\n        return repr(x)\n    except NameError:\n        return 'NameError'\n",
+  "expected": "NameError"
+ },
+ "assert_stmt": {
+  "code": "def f():\n    try:\n        assert 1==2,'bad'\n    except AssertionError as e:\n        return str(e)\n",
+  "expected": "bad"
+ },
+ "custom_exc": {
+  "code": "class E(ValueError):\n    def __init__(self,m,c):\n        super().__init__(m); self.c=c\ndef f():\n    try: raise E('m',3)\n    except ValueError as e: return repr((e.c,str(e),e.args))\n",
+  "expected": "(3, 'm', ('m',))"
+ },
+ "ctx_suppress": {
+  "code": "class C:\n    def __enter__(self): return self\n    def __exit__(self,t,v,tb): return t is KeyError\ndef f():\n    with C():\n        raise KeyError('x')\n    return 'ok'\n",
+  "expected": "ok"
+ },
+ "os_path": {
+  "code": "import os\ndef f():\n    return repr((os.path.splitext('a/b.txt'),os.path.basename('a/b.txt')))\n",
+  "expected": "(('a/b', '.txt'), 'b.txt')"
+ },
+ "io_stringio": {
+  "code": "import io\ndef f():\n    b=io.StringIO(); b.write('hi')\n    return b.getvalue()\n",
+  "expected": "hi"
+ },
+ "numpy_free_matrix": {
+  "code": "def f():\n    n=5\n    m=[[ (i*j)%7 for j in range(n)] for i in range(n)]\n    return repr(sum(m[i][j]*m[j][i] for i in range(n) for j in range(n)))\n",
+  "expected": "207"
+ },
+ "try_assign": {
+  "code": "def f():\n    x=1\n    try:\n        x=2\n        y=int('z')\n    except ValueError as e:\n        x=x+10\n        z=str(e)\n    return repr((x,z))\n",
+  "expected": "(12, \"invalid literal for int() with base 10: 'z'\")"
+ },
+ "isinst": {
+  "code": "def f():\n    return repr([isinstance(1,int),isinstance('a',(str,int)),isinstance([],list),isinstance(True,int),type(1) is int,type('a')==str,type(1.0).__name__])\n",
+  "expected": "[True, True, True, True, True, True, 'float']"
+ },
+ "user_exc": {
+  "code": "class E(Exception):\n    pass\nclass G(E):\n    def __init__(self,m,c=3):\n        super().__init__(m)\n        self.c=c\ndef f():\n    r=[]\n    try:\n        raise G('m',c=5)\n    except E as e:\n        r.append((str(e),e.c,type(e).__name__,e.args))\n    try:\n        raise ValueError('a',2)\n    except (KeyError,ValueError) as e:\n        r.append(e.args)\n    return repr(r)\n",
+  "expected": "[('m', 5, 'G', ('m',)), ('a', 2)]"
+ },
+ "obj_base": {
+  "code": "class A(object):\n    list=5\n    name='n'\n    def g(self): return list((1,2))\n    def h(self): return self.list\ndef f():\n    a=A()\n    return repr((a.g(),a.h(),A.name,A.__name__))\n",
+  "expected": "([1, 2], 5, 'n', 'A')"
+ },
+ "aug_once": {
+  "code": "n=[0]\ndef k():\n    n[0]+=1\n    return 'a'\ndef f():\n    d={'a':1}\n    d[k()]+=5\n    return repr((d,n))\n",
+  "expected": "({'a': 6}, [1])"
+ },
+ "flow": {
+  "code": "def g(m,log):\n    for i in range(5):\n        try:\n            if m=='r' and i==2: return ('ret',i)\n            if m=='b' and i==3: break\n            if i==1: continue\n            log.append(i)\n        finally:\n            log.append('f')\n    else:\n        log.append('else')\n    return 'end'\ndef f():\n    o=[]\n    for m in 'rbx':\n        l=[]; o.append((g(m,l),l))\n    return repr(o)\n",
+  "expected": "[(('ret', 2), [0, 'f', 'f', 'f']), ('end', [0, 'f', 'f', 2, 'f', 'f']), ('end', [0, 'f', 'f', 2, 'f', 3, 'f', 4, 'f', 'else'])]"
+ },
+ "fin_return": {
+  "code": "def g():\n    try:\n        return 1\n    finally:\n        return 2\ndef h():\n    while True:\n        try:\n            raise ValueError('x')\n        finally:\n            break\n    return 'swallowed'\ndef f(): return repr((g(),h()))\n",
+  "expected": "(2, 'swallowed')"
+ },
+ "with_flow": {
+  "code": "class C:\n    def __init__(s,l): s.l=l\n    def __enter__(s): s.l.append('in'); return 7\n    def __exit__(s,t,v,b): s.l.append(None if t is None else t.__name__); return False\ndef g(l):\n    for i in range(3):\n        with C(l) as x:\n            if i==0: continue\n            return x+i\ndef f():\n    l=[]; r=g(l)\n    try:\n        with C(l): raise KeyError('k')\n    except KeyError as e: r=(r,repr(e))\n    return repr((r,l))\n",
+  "expected": "((8, \"KeyError('k')\"), ['in', None, 'in', None, 'in', 'KeyError'])"
+ },
+ "none_plus": {
+  "code": "def f():\n    r=[]\n    for g in (lambda: None+1, lambda: 'a'+1, lambda: [1]+(2,), lambda: 'a'<1, lambda: 1<None, lambda: -'a', lambda: len(5)):\n        try: r.append(g())\n        except TypeError as e: r.append(str(e))\n    return repr(r)\n",
+  "expected": "[\"unsupported operand type(s) for +: 'NoneType' and 'int'\", 'can only concatenate str (not \"int\") to str', 'can only concatenate list (not \"tuple\") to list', \"'<' not supported between instances of 'str' and 'int'\", \"'<' not supported between instances of 'int' and 'NoneType'\", \"bad operand type for unary -: 'str'\", \"object of type 'int' has no len()\"]"
+ },
+ "gen_flow": {
+  "code": "def g(l):\n    for i in range(4):\n        try:\n            if i==1: continue\n            x=yield i\n            if x=='stop': return 'r'\n        except KeyError as e:\n            l.append('ke')\n            yield 'handled'\n        else:\n            l.append('else')\n        finally:\n            l.append('fin%d'%i)\ndef h(l):\n    r=yield from g(l)\n    l.append(r)\ndef f():\n    l=[]; a=h(l); o=[next(a)]\n    o.append(a.throw(KeyError('q')))\n    o.append(next(a))\n    try: a.send('stop')\n    except StopIteration: o.append('si')\n    b=g(l); next(b); b.close()\n    return repr((o,l))\n",
+  "expected": "([0, 'handled', 2, 'si'], ['ke', 'fin0', 'fin1', 'fin2', 'r', 'fin0'])"
+ },
+ "gen_match_with": {
+  "code": "class C:\n    def __enter__(s): return 1\n    def __exit__(s,*a): return a[0] is KeyError\ndef g(xs):\n    for x in xs:\n        match x:\n            case [a,*r]: yield (a,r)\n            case {'k':v,**o}: yield (v,o)\n            case int(): yield 'int'\n            case _:\n                with C() as c:\n                    yield c\n                    raise KeyError('z')\n    yield 'end'\ndef f(): return repr(list(g([[1,2,3],{'k':1,'j':2},5,'s'])))\n",
+  "expected": "[(1, [2, 3]), (1, {'j': 2}), 'int', 1, 'end']"
+ },
+ "walrus": {
+  "code": "def f():\n    xs=[1,5,3]\n    a=any((m:=x)>4 for x in xs)\n    y=[z:=q for q in xs]\n    if (n:=len(xs))>2: n+=1\n    return repr((a,m,z,n,y))\n",
+  "expected": "(True, 5, 3, 4, [1, 5, 3])"
+ },
+ "shadow_helpers": {
+  "code": "def list(x): return ('mylist',x)\ndef c(*a): return a\ndef f(length=3):\n    get=1; assign=2\n    r=[i for i in range(length)]\n    return repr((list(1),c(1,*r),[1,2],{'a':1},get,assign))\n",
+  "expected": "(('mylist', 1), (1, 0, 1, 2), [1, 2], {'a': 1}, 1, 2)"
+ },
+ "callable_inst": {
+  "code": "class M:\n    def __call__(self,x): return x*2\ndef ap(c,x): return c(x)\ndef f():\n    m=M(); return repr((m(3),ap(m,4),ap(lambda v:v+1,1),{'a':m}['a'](5)))\n",
+  "expected": "(6, 8, 2, 10)"
+ },
+ "mangle": {
+  "code": "class A:\n    def __init__(self): self.__x=1\n    def a(self): return self.__x\nclass B(A):\n    def __init__(self):\n        super().__init__(); self.__x=2\n    def b(self): return self.__x\ndef f():\n    o=B(); return repr((o.a(),o.b()))\n",
+  "expected": "(1, 2)"
+ },
+ "nested_class": {
+  "code": "class A:\n    X=1\n    class B:\n        Y=2\n    Z=[i for i in range(3)]\n    a,b=1,None\n    if X: q='yes'\n    @property\n    def p(self): return self._p\n    @p.setter\n    def p(self,v): self._p=v+1\ndef f():\n    o=A(); o.p=4\n    return repr((A.B.Y,A.Z,A.a,A.b,A.q,o.p,hasattr(A,'X')))\n",
+  "expected": "(2, [0, 1, 2], 1, None, 'yes', 5, True)"
+ },
+ "decor": {
+  "code": "def d(k):\n    def w(fn):\n        def i(*a,**kw): return (k,fn(*a,**kw))\n        return i\n    return w\n@d('x')\n@d('y')\ndef g(a,b=2,*c,z=1,**k): return (a,b,c,z,k)\ndef f(): return repr((g(1),g(1,3,4,z=5,q=6)))\n",
+  "expected": "(('x', ('y', (1, 2, (), 1, {}))), ('x', ('y', (1, 3, (4,), 5, {'q': 6}))))"
+ },
+ "unicode_esc": {
+  "code": "def f(): return 'caf\\u00e9 \\U0001f600 \\x1b[0m'.replace('\\x1b','E')",
+  "expected": "caf\u00e9 \ud83d\ude00 E[0m"
+ },
+ "star_import": {
+  "code": "from math import *\ndef f(): return repr((floor(2.5),sqrt(16.0)))\n",
+  "expected": "(2, 4.0)"
+ },
+ "in_sets": {
+  "code": "def f():\n    a={1,2}; b=a; b|={3}\n    d={'a':1}; e=d; e|={'b':2}\n    t=(1,); u=t; u+=(2,)\n    s=[1]; q=s; q*=2\n    return repr((a,d,t,u,s))\n",
+  "expected": "({1, 2, 3}, {'a': 1, 'b': 2}, (1,), (1, 2), [1, 1])"
+ },
+ "methods_unbound": {
+  "code": "def f(): return repr((list(map(str.upper,['a','b'])),dict.fromkeys('ab',0),int.from_bytes(b'\\x01\\x00','big'),sorted(['B','a','C'],key=str.lower),max([3,1],default=None),max([],default=None)))",
+  "expected": "(['A', 'B'], {'a': 0, 'b': 0}, 256, ['a', 'B', 'C'], 3, None)"
+ },
+ "bare_raise": {
+  "code": "def f():\n    try:\n        try: raise ValueError('a')\n        except ValueError:\n            try: int('q')\n            except ValueError: pass\n            raise\n    except ValueError as e: return repr(e)\n",
+  "expected": "ValueError('a')"
+ },
+ "kwdefault_eval": {
+  "code": "x=1\ndef g(a=x,*,b=[]):\n    b.append(a); return b\nx=2\ndef f(): g(); return repr(g())\n",
+  "expected": "[1, 1]"
+ },
+ "while_gen": {
+  "code": "def f():\n    def g():\n        i=0\n        while True:\n            i+=1\n            if i%2: continue\n            if i>6: break\n            for j in range(3):\n                if j==1: break\n            yield i,j\n    return repr(list(g()))\n",
+  "expected": "[(2, 1), (4, 1), (6, 1)]"
+ },
+ "fn_loop_deep": {
+  "code": "def f():\n    t=0\n    for i in range(300):\n        try:\n            if i%3==0: raise KeyError(i)\n            if i%3==1: continue\n            t+=i\n        except KeyError as e: t+=1\n    return str(t)\n",
+  "expected": "15150"
+ },
+ "big_ops": {
+  "code": "def f():\n    a=4807526976\n    b=2971215073\n    d={a:1,b:2}\n    return repr((a+b,a-b,a*b,a//b,a%b,a**2,-a,abs(-a),a&b,a|b,a^b,a>>3,a<<3,a<b,a==b,max(a,b),sum([a,b]),d[a],{a,b,a}=={a,b},str(a),float(a),a/b,divmod(a,b),bool(a),[a,b].index(b),sorted([a,b])))\n",
+  "expected": "(7778742049, 1836311903, 14284196614945309248, 1, 1836311903, 23112315624967704576, -4807526976, 4807526976, 269025344, 7509716705, 7240691361, 600940872, 38460215808, False, False, 4807526976, 7778742049, 1, True, '4807526976', 4807526976.0, 1.618033988749895, (1, 1836311903), True, 1, [2971215073, 4807526976])"
+ },
+ "nt_more": {
+  "code": "from collections import namedtuple\nP=namedtuple('P','x y',defaults=[3])\ndef f():\n    p=P(1)\n    x,y=p\n    return repr((p,p.y,p._replace(x=5),p._asdict(),P._make([7,8]),p==(1,3),P._fields,x+y,p[0]))\n",
+  "expected": "(P(x=1, y=3), 3, P(x=5, y=3), {'x': 1, 'y': 3}, P(x=7, y=8), True, ('x', 'y'), 4, 1)"
+ },
+ "dc_more": {
+  "code": "from dataclasses import dataclass,field,asdict,replace\n@dataclass\nclass A:\n    x:int\n    y:list=field(default_factory=list)\n@dataclass(order=True)\nclass B(A):\n    z:int=0\n    def __post_init__(self): self.w=self.x+self.z\n@dataclass(frozen=True)\nclass C:\n    a:int=1\ndef f():\n    b=B(1); b.y.append(2); c=B(1)\n    out=[b,c,b==c,asdict(b),b.w,replace(b,x=9),c<b,hash(C())==hash(C())]\n    try: C().a=3\n    except AttributeError as e: out.append((type(e).__name__,str(e)))\n    try: A()\n    except TypeError as e: out.append(str(e))\n    return repr(out)\n",
+  "expected": "[B(x=1, y=[2], z=0), B(x=1, y=[], z=0), False, {'x': 1, 'y': [2], 'z': 0}, 1, B(x=9, y=[2], z=0), True, True, ('FrozenInstanceError', \"cannot assign to field 'a'\"), \"A.__init__() missing 1 required positional argument: 'x'\"]"
+ },
+ "enum_more": {
+  "code": "from enum import Enum,IntEnum,auto\nclass Col(Enum):\n    RED=1\n    GREEN=auto()\n    CRIMSON=1\n    def low(self): return self.name.lower()\nclass L(IntEnum):\n    A=1\n    B=2\ndef f():\n    out=[Col.RED,Col(2),Col['RED'],Col.CRIMSON is Col.RED,[c.name for c in Col],len(Col),Col.GREEN.low(),Col.RED==1,L.A<L.B,L.A+1,L.B==2,{Col.RED:1}[Col(1)],Col.RED in Col,isinstance(L.A,L)]\n    try: Col(9)\n    except ValueError as e: out.append(str(e))\n    return repr(out)+str(Col.RED)\n",
+  "expected": "[<Col.RED: 1>, <Col.GREEN: 2>, <Col.RED: 1>, True, ['RED', 'GREEN'], 2, 'green', False, True, 2, True, 1, True, True, '9 is not a valid Col']Col.RED"
+ },
+ "re_more": {
+  "code": "import re\ndef f():\n    out=[re.split(r'(,)\\s*','a, b,c'),re.split(',','a,b,c',maxsplit=1),re.sub(r'(?P<w>\\w+)',r'<\\g<w>>','ab cd',count=1),re.findall(r'(\\w)(\\d)?','a1b'),re.sub('x*','-','abxd'),[m.span() for m in re.finditer('a*','baac')],re.compile('^b',re.M).findall('a\\nb'),re.subn('a','b','aaa'),re.escape('a.b-c'),bool(re.match('b','ab')),re.compile('b').match('ab',1).span()]\n    m=re.match(r'(a)(b)?(?P<n>c)','ac')\n    out+=[m.groups(),m.groups('z'),m.groupdict(),m.span(2),m['n'],m[0],m.lastgroup]\n    try: re.compile('(')\n    except re.error: out.append('err')\n    return repr(out)",
+  "expected": "[['a', ',', 'b', ',', 'c'], ['a', 'b,c'], '<ab> cd', [('a', '1'), ('b', '')], '-a-b--d-', [(0, 0), (1, 3), (3, 3), (4, 4)], ['b'], ('bbb', 3), 'a\\\\.b\\\\-c', False, (1, 2), ('a', None, 'c'), ('a', 'z', 'c'), {'n': 'c'}, (-1, -1), 'c', 'ac', 'n', 'err']"
+ },
+ "ctx_gen": {
+  "code": "from contextlib import contextmanager,suppress\nlog=[]\n@contextmanager\ndef cm(x):\n    log.append('in')\n    try:\n        yield x\n    except KeyError:\n        log.append('caught')\n    finally:\n        log.append('out')\ndef f():\n    with cm(3) as v: log.append(v)\n    with cm(4): raise KeyError('k')\n    try:\n        with cm(5): raise ValueError('v')\n    except ValueError as e: log.append(str(e))\n    with suppress(ZeroDivisionError): 1/0\n    return repr(log)\n",
+  "expected": "['in', 3, 'out', 'in', 'caught', 'out', 'in', 'out', 'v']"
+ },
+ "dt_more": {
+  "code": "from datetime import datetime,date,timedelta\ndef f():\n    d=datetime(2024,2,29,13,5,9)\n    return repr((d.strftime('%Y-%m-%d %I:%M %p %a %B %j %%'),datetime.strptime('2023-01-31 23:59','%Y-%m-%d %H:%M').isoformat(),f'{d:%d/%m/%y}',(d+timedelta(days=1)).strftime('%A'),date(2024,1,1).strftime('%b %d')))\n",
+  "expected": "('2024-02-29 01:05 PM Thu February 060 %', '2023-01-31T23:59:00', '29/02/24', 'Friday', 'Jan 01')"
+ },
+ "osp_more": {
+  "code": "import os\ndef f():\n    p=os.path\n    return repr((p.basename('a/b.txt'),p.dirname('a/b.txt'),p.splitext('a/b.tar.gz'),p.splitext('.bashrc'),p.split('/a/b')))\n",
+  "expected": "('b.txt', 'a', ('a/b.tar', '.gz'), ('.bashrc', ''), ('/a', 'b'))"
+ },
+ "counter_more": {
+  "code": "from collections import Counter,OrderedDict,defaultdict,deque\ndef f():\n    c=Counter('abca'); c.update('ab'); c.subtract(['a'])\n    d=deque([1,2,3],maxlen=3); d.append(4)\n    return repr((c,c.most_common(1),sorted(c.elements()),c['zz'],list(d)))\n",
+  "expected": "(Counter({'a': 2, 'b': 2, 'c': 1}), [('a', 2)], ['a', 'a', 'b', 'b', 'c'], 0, [2, 3, 4])"
+ },
+ "lru_kw": {
+  "code": "from functools import lru_cache,partial\nn=[]\n@lru_cache(None)\ndef g(a,b=1):\n    n.append(a); return a*b\ndef h(a,b,c=0): return (a,b,c)\ndef f():\n    r=[g(1,b=2),g(1,b=3),g(1,b=2),len(n),partial(h,1,c=5)(2),partial(h,1,c=5)(2,c=6)]\n    try: g([1])\n    except TypeError as e: r.append(str(e))\n    return repr(r)\n",
+  "expected": "[2, 3, 2, 2, (1, 2, 5), (1, 2, 6), \"unhashable type: 'list'\"]"
+ },
+ "coll_ops": {
+  "code": "from collections import Counter,defaultdict,deque\ndef f():\n    a=Counter(a=3,b=1); b=Counter(a=1,b=2)\n    d=defaultdict(int); d['x']+=1\n    return repr((a+b,a-b,Counter(),d,deque([1,2]),deque([1],maxlen=2),a==Counter({'a':3,'b':1})))\n",
+  "expected": "(Counter({'a': 4, 'b': 3}), Counter({'a': 2}), Counter(), defaultdict(<class 'int'>, {'x': 1}), deque([1, 2]), deque([1], maxlen=2), True)"
+ },
+ "inst_key": {
+  "code": "class A: pass\ndef f():\n    a=A(); b=A(); d={a:1,b:2}\n    return repr((d[a],d[b],len({a,b,a})))\n",
+  "expected": "(1, 2, 2)"
+ },
+ "none_kw": {
+  "code": "def g(a,b=None,*args,c=None,**kw): return (a,b,args,c,sorted(kw.items()))\ndef f():\n    return repr((g(1),g(None,None),g(1,2,None,c=None,z=None),[None,1].count(None),{'a':None}.get('a',3)))\n",
+  "expected": "((1, None, (), None, []), (None, None, (), None, []), (1, 2, (None,), None, [('z', None)]), 1, None)"
+ },
+ "typing_hints": {
+  "code": "from typing import Any, Dict, Generic, List, Optional, TypeVar, Union, cast\nimport typing as t\nT = TypeVar('T')\nAlias = Dict[str, List[int]]\nclass Stack(Generic[T]):\n    def __init__(self) -> None:\n        self.items: List[T] = []\n    def push(self, x: T) -> 'Stack[T]':\n        self.items.append(x)\n        return self\ndef g(x: Optional[int] = None) -> Union[int, None]:\n    return cast(int, x)\ndef f():\n    s = Stack[int]()\n    return repr((s.push(3).items, g(2), g(), t.TYPE_CHECKING))\n",
+  "expected": "([3], 2, None, False)"
+ },
+ "abc_abstract": {
+  "code": "from abc import ABC, abstractmethod\nclass A(ABC):\n    @abstractmethod\n    def g(self): ...\n    @property\n    @abstractmethod\n    def h(self): ...\nclass B(A):\n    def g(self):\n        return 2\nclass C(B):\n    h = 5\ndef f():\n    out = []\n    for k in (A, B):\n        try:\n            k()\n        except TypeError as e:\n            out.append(str(e))\n    c = C()\n    return repr((out, c.g(), c.h, isinstance(c, A)))\n",
+  "expected": "([\"Can't instantiate abstract class A without an implementation for abstract methods 'g', 'h'\", \"Can't instantiate abstract class B without an implementation for abstract method 'h'\"], 2, 5, True)"
+ },
+ "abc_collections": {
+  "code": "from collections.abc import Iterable, Mapping, Sequence, Callable, Hashable\nfrom numbers import Number, Integral\nclass It:\n    def __iter__(self):\n        return iter([1])\nclass Eq:\n    def __eq__(self, other):\n        return True\ndef f():\n    vals = [1, 1.5, 'a', [1], (1,), {1: 2}, {1}, None, len, It(), Eq()]\n    kinds = [Iterable, Mapping, Sequence, Callable, Hashable, Number, Integral]\n    return repr([[isinstance(v, k) for k in kinds] for v in vals])\n",
+  "expected": "[[False, False, False, False, True, True, True], [False, False, False, False, True, True, False], [True, False, True, False, True, False, False], [True, False, True, False, False, False, False], [True, False, True, False, True, False, False], [True, True, False, False, False, False, False], [True, False, False, False, False, False, False], [False, False, False, False, True, False, False], [False, False, False, True, True, False, False], [True, False, False, False, True, False, False], [False, False, False, False, False, False, False]]"
+ },
+ "simple_namespace": {
+  "code": "from types import SimpleNamespace\ndef f():\n    n = SimpleNamespace(a=1, b='x')\n    n.c = [1]\n    return repr((n, n.a, n == SimpleNamespace(a=1, b='x', c=[1]), n == 3))\n",
+  "expected": "(namespace(a=1, b='x', c=[1]), 1, True, False)"
+ },
+ "namedtuple_class": {
+  "code": "from collections import namedtuple\nfrom typing import NamedTuple\nclass P(NamedTuple):\n    x: int\n    y: int = 2\n    def total(self):\n        return self.x + self.y\n    @property\n    def neg(self):\n        return -self.x\n    @classmethod\n    def make(cls, v):\n        return cls(v, v)\nclass Q(namedtuple('Q', 'a b')):\n    __slots__ = ()\n    def s(self):\n        return self.a * self.b\ndef f():\n    p = P(1)\n    a, b = p\n    return repr((p, a, b, p.total(), p.neg, P.make(5), isinstance(p, P), isinstance(p, tuple), isinstance(p, Q), type(p) is P, type(p).__name__, Q(3, 4).s(), Q(3, 4)._replace(a=9).s(), p == (1, 2), P._fields))\n",
+  "expected": "(P(x=1, y=2), 1, 2, 3, -1, P(x=5, y=5), True, True, False, True, 'P', 12, 36, True, ('x', 'y'))"
+ },
+ "dataclass_eq_other": {
+  "code": "from dataclasses import dataclass\n@dataclass\nclass A:\n    x: int\ndef f():\n    return repr((A(1) == A(1), A(1) == A(2), A(1) == 1, A(1) != None))\n",
+  "expected": "(True, False, False, True)"
+ },
+ "typed_dict": {
+  "code": "from typing import TypedDict\nclass D(TypedDict, total=False):\n    a: int\n    b: str\ndef f():\n    d = D(a=1)\n    d['b'] = 'x'\n    return repr(d)\n",
+  "expected": "{'a': 1, 'b': 'x'}"
+ },
+ "import_fallback": {
+  "code": "try:\n    import surely_missing_module\nexcept ImportError:\n    surely_missing_module = None\ntry:\n    from surely_missing_module2 import jit\nexcept ImportError:\n    def jit(fn):\n        return fn\n@jit\ndef g():\n    return 4\ndef f():\n    return repr((surely_missing_module is None, g()))\n",
+  "expected": "(True, 4)"
+ },
+ "big_int_sum": {
+  "code": "def f():\n    a = 2**40\n    b = 2**41 + 1\n    return repr((a + b, a - b, a * b, a + 1.5, sum([a, b]), a < b, -a // 3, -a % 7))\n",
+  "expected": "(3298534883329, -1099511627777, 2417851639230357861040128, 1099511627777.5, 3298534883329, True, -366503875926, 5)"
+ },
+ "global_counter": {
+  "code": "count = 0\ndef bump():\n    global count\n    count += 1\n    return count\ndef f():\n    bump()\n    bump()\n    return repr(count)\n",
+  "expected": "2"
+ }
+}

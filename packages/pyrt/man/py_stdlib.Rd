@@ -2,24 +2,44 @@
 % Please edit documentation in R/stdlib.R
 \name{py_stdlib}
 \alias{py_stdlib}
+\alias{py_import_from}
 \alias{py_stdlib_names}
 \title{Retrieve a Python standard-library module implemented in \code{pyrt}}
 \usage{
-py_stdlib(name)
+py_stdlib(name, strict = FALSE)
+
+py_import_from(module, attr)
 
 py_stdlib_names()
 }
 \arguments{
 \item{name}{Module name string (e.g. \code{"math"}, \code{"itertools"}, \code{"collections"}).}
+
+\item{strict}{If \code{TRUE}, raise \code{ModuleNotFoundError} for an unsupported module.}
+
+\item{module}{A module.}
+
+\item{attr}{Name of the attribute to import from \code{module}.}
 }
 \value{
-A \code{pyrt_module} environment.
+\code{py_stdlib()} returns a \code{pyrt_module} environment and
+\code{py_import_from()} the attribute, or raises \code{ImportError} if there is none.
+\code{py_stdlib_names()} returns the names of the supported modules.
 }
 \description{
 Returns an environment implementing the requested Python standard-library
 module (\code{math}, \code{itertools}, \code{functools}, \code{operator}, \code{collections}, \code{re},
 \code{json}, \code{copy}, \code{bisect}, \code{heapq}, \code{string}, \code{datetime}, \code{dataclasses},
-\code{enum}, \code{random}, \code{sys}).
+\code{enum}, \code{random}, \code{sys}, \code{contextlib}, \code{io}, \code{os}, \code{typing}, \code{abc},
+\code{numbers}, \code{types}, \code{warnings}). Paths handled by
+\code{os.path} use \code{/} on every platform.
+}
+\details{
+Each module implements the commonly used part of its Python original. A module
+that \code{pyrt} does not support is returned empty, so that code which never uses
+it still runs; using one of its attributes raises an error that says so.
+
+\code{py_import_from()} implements \verb{from module import attr}.
 }
 \examples{
 m <- py_stdlib("math")

@@ -35,7 +35,8 @@ py_str <- function(x = "") {
   if (is.null(x)) return("None")
   if (inherits(x, "pyrt_ellipsis")) return("Ellipsis")
   if (inherits(x, "pyrt_exception")) {
-    return(if (is.null(x$value)) "" else as.character(x$value))
+    if (!is.null(x$instance)) return(py_str(x$instance))
+    return(exc_args_str(x$type, x$args, class(x)))
   }
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, "__str__", NULL)
@@ -60,14 +61,17 @@ py_str <- function(x = "") {
     im_s <- if (is.finite(im) && im == trunc(im) && abs(im) < 1e16) sprintf("%.0fj", im) else paste0(fmt_py_float(im), "j")
     if (re == 0) return(im_s)
     sign_ch <- if (im >= 0) "+" else ""
-    return(paste0("(", fmt_py_float(re), sign_ch, im_s, ")"))
+    re_s <- sub("\\.0$", "", fmt_py_float(re))
+    return(paste0("(", re_s, sign_ch, im_s, ")"))
   }
-  if (is.raw(x)) {
+  if (is_bytes(x)) {
     return(fmt_py_bytes(x))
   }
   if (is.character(x) && length(x) == 1L) {
     return(x)
   }
+  if (!is.null(type_name <- builtin_type_name(x))) return(sprintf("<class '%s'>", type_name))
+  if (is.function(x)) return("<function>")
   paste(format(x), collapse = " ")
 }
 
@@ -79,6 +83,9 @@ py_repr <- function(x) {
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, "__repr__", NULL)
     if (!is.null(fn)) return(as.character(fn()))
+  }
+  if (inherits(x, "pyrt_exception")) {
+    return(if (is.null(x$instance)) exc_repr(x$type, x$args) else py_repr(x$instance))
   }
   if (is.character(x) && length(x) == 1L) {
     return(quote_py_str(x, ascii_only = FALSE))
@@ -105,8 +112,51 @@ fmt_py_float <- function(x) {
   if (is.nan(x)) return("nan")
   if (is.infinite(x)) return(if (x > 0) "inf" else "-inf")
   if (x == 0) return(if (1 / x < 0) "-0.0" else "0.0")
-  s <- format(x, digits = 15, scientific = NA, trim = TRUE)
-  if (!grepl("[.eE]", s)) paste0(s, ".0") else s
+  # Shortest decimal that reads back as `x`, as in CPython.
+  for (digits in c(15L, 16L, 17L)) {
+    s <- sprintf(paste0("%.", digits - 1L, "e"), x)
+    if (as.double(s) == x) break
+  }
+  parts <- strsplit(s, "e", fixed = TRUE)[[1L]]
+  sign_ch <- if (x < 0) "-" else ""
+  digs <- sub("0+$", "", gsub("[-.]", "", parts[[1L]]))
+  expo <- as.integer(parts[[2L]])
+  n <- nchar(digs)
+  if (expo < -4L || expo >= 16L) {
+    frac <- if (n > 1L) paste0(".", substring(digs, 2L)) else ""
+    return(sprintf("%s%s%se%s%02d", sign_ch, substr(digs, 1L, 1L), frac, if (expo < 0L) "-" else "+", abs(expo)))
+  }
+  body <- if (expo < 0L) {
+    paste0("0.", strrep("0", -expo - 1L), digs)
+  } else if (n <= expo + 1L) {
+    paste0(digs, strrep("0", expo + 1L - n), ".0")
+  } else {
+    paste0(substr(digs, 1L, expo + 1L), ".", substring(digs, expo + 2L))
+  }
+  paste0(sign_ch, body)
+}
+
+# Characters of a string. `strsplit(x, "")` splits non-ASCII text into bytes in
+# some Windows locales unless the string is marked as UTF-8.
+str_chars <- function(s) {
+  if (!nzchar(s)) return(character())
+  strsplit(enc2utf8(s), "", perl = TRUE)[[1L]]
+}
+
+# `toupper()` / `tolower()` that also handle text outside the native encoding.
+str_case <- function(s, to) {
+  s <- enc2utf8(s)
+  if (to == "upper") s <- gsub("\u00df", "SS", s, fixed = TRUE)
+  paste(case_chars(str_chars(s), to), collapse = "")
+}
+
+# `toupper()` damages characters above U+FFFF on Windows. None that Python
+# would change are in common use, so they are left as they are.
+case_chars <- function(chars, to) {
+  if (length(chars) == 0L) return(chars)
+  basic <- vapply(chars, utf8ToInt, integer(1)) <= 0xffff
+  chars[basic] <- if (to == "upper") toupper(chars[basic]) else tolower(chars[basic])
+  chars
 }
 
 quote_py_str <- function(s, ascii_only = FALSE) {
@@ -295,6 +345,147 @@ py_percent_format <- function(fmt, args) {
   })))
 }
 
+# Attributes of a `bytes` value, or `NULL`.
+bytes_attr <- function(x, attr) {
+  chars <- function(b) rawToChar(b, multiple = TRUE)
+  switch(attr,
+    decode = function(encoding = "utf-8", errors = "strict") bytes_decode(x, encoding, errors),
+    hex = function() paste(format(x), collapse = ""),
+    startswith = function(prefix) length(prefix) <= length(x) && identical(x[seq_along(prefix)], prefix),
+    endswith = function(suffix) length(suffix) <= length(x) && identical(utils::tail(x, length(suffix)), suffix),
+    find = function(sub) bytes_find(x, sub),
+    count = function(sub) length(bytes_find_all(x, sub)),
+    split = function(sep) {
+      hits <- bytes_find_all(x, sep)
+      starts <- c(0L, hits + length(sep))
+      ends <- c(hits, length(x))
+      py_list(Map(function(s, e) x[seq_len(e - s) + s], starts, ends))
+    },
+    join = function(iterable) {
+      out <- raw()
+      for (i in seq_along(items <- py_collect(iterable))) {
+        out <- c(out, if (i > 1L) x, items[[i]])
+      }
+      out
+    },
+    upper = function() {
+      is_lower <- x >= as.raw(97L) & x <= as.raw(122L)
+      x[is_lower] <- as.raw(as.integer(x[is_lower]) - 32L)
+      x
+    },
+    lower = function() {
+      is_upper <- x >= as.raw(65L) & x <= as.raw(90L)
+      x[is_upper] <- as.raw(as.integer(x[is_upper]) + 32L)
+      x
+    },
+    NULL
+  )
+}
+
+# Non-overlapping 0-based positions of `sub` in `x`.
+bytes_find_all <- function(x, sub) {
+  n <- length(sub)
+  if (n == 0L) py_raise("ValueError", "empty separator")
+  hits <- integer()
+  i <- 0L
+  while (i + n <= length(x)) {
+    if (identical(x[seq_len(n) + i], sub)) {
+      hits <- c(hits, i)
+      i <- i + n
+    } else {
+      i <- i + 1L
+    }
+  }
+  hits
+}
+
+bytes_find <- function(x, sub) {
+  if (length(sub) == 0L) return(0L)
+  hits <- bytes_find_all(x, sub)
+  if (length(hits) == 0L) -1L else hits[[1L]]
+}
+
+norm_codec <- function(encoding) {
+  key <- gsub("[^a-z0-9]", "", tolower(encoding))
+  switch(key,
+    utf8 = "UTF-8",
+    ascii = , usascii = "ASCII",
+    latin1 = , iso88591 = "latin1",
+    utf16le = "UTF-16LE",
+    utf16be = "UTF-16BE",
+    py_raise("LookupError", sprintf("unknown or unsupported encoding: %s", encoding))
+  )
+}
+
+bytes_decode <- function(x, encoding, errors) {
+  codec <- norm_codec(encoding)
+  fail <- function() {
+    py_raise("UnicodeDecodeError", sprintf("'%s' codec can't decode the given bytes", encoding))
+  }
+  if (codec == "ASCII" && any(x > as.raw(127L))) {
+    if (errors == "strict") fail()
+    if (errors != "ignore") py_raise("LookupError", sprintf("unsupported error handler '%s'", errors))
+    x <- x[x <= as.raw(127L)]
+  }
+  sub <- switch(errors, strict = NA, ignore = "", replace = "\ufffd", NA)
+  out <- iconv(list(x), from = codec, to = "UTF-8", sub = sub)
+  if (is.na(out)) fail()
+  out
+}
+
+str_encode <- function(s, encoding, errors) {
+  codec <- norm_codec(encoding)
+  s <- enc2utf8(s)
+  if (codec == "UTF-8") return(charToRaw(s))
+  sub <- switch(errors, strict = NA, ignore = "", replace = "?", NA)
+  chars <- lapply(str_chars(s), function(ch) {
+    out <- iconv(ch, from = "UTF-8", to = codec, sub = NA, toRaw = TRUE)[[1L]]
+    if (!is.null(out)) return(out)
+    if (is.na(sub)) {
+      py_raise("UnicodeEncodeError", sprintf("'%s' codec can't encode character %s", encoding, py_ascii(ch)))
+    }
+    charToRaw(sub)
+  })
+  as.raw(unlist(chars))
+}
+
+hex_to_raw <- function(string) {
+  digits <- gsub("[[:space:]]", "", string)
+  if (nchar(digits) %% 2L != 0L || grepl("[^0-9a-fA-F]", digits)) {
+    py_raise("ValueError", "non-hexadecimal number found in fromhex() arg")
+  }
+  starts <- seq_len(nchar(digits) %/% 2L) * 2L - 1L
+  as.raw(strtoi(substring(digits, starts, starts + 1L), 16L))
+}
+
+str_maketrans <- function(x, y = NULL, z = NULL) {
+  out <- py_dict()
+  if (inherits(x, "pyrt_dict")) {
+    for (i in seq_along(x$.keys)) {
+      key <- x$.keys[[i]]
+      out$set(if (is.character(key)) utf8ToInt(key) else key, x$.vals[[i]])
+    }
+    return(out)
+  }
+  from <- utf8ToInt(enc2utf8(x))
+  to <- utf8ToInt(enc2utf8(y))
+  if (length(from) != length(to)) {
+    py_raise("ValueError", "the first two maketrans arguments must have equal length")
+  }
+  for (i in seq_along(from)) out$set(from[[i]], to[[i]])
+  if (!is.null(z)) for (cp in utf8ToInt(enc2utf8(z))) out$set(cp, NULL)
+  out
+}
+
+str_method_names <- c(
+  "upper", "lower", "casefold", "capitalize", "title", "swapcase", "strip", "lstrip",
+  "rstrip", "startswith", "endswith", "removeprefix", "removesuffix", "replace",
+  "split", "rsplit", "splitlines", "join", "find", "rfind", "index", "rindex",
+  "count", "partition", "rpartition", "zfill", "ljust", "rjust", "center",
+  "isdigit", "isdecimal", "isnumeric", "isalpha", "isalnum", "isspace", "isupper",
+  "islower", "isidentifier", "isascii", "format", "encode", "translate", "expandtabs"
+)
+
 # ---- Python `str` methods ---------------------------------------------------
 
 #' @rdname py_str
@@ -304,16 +495,40 @@ py_str_method <- function(s, method) {
     py_raise("TypeError", "py_str_method expects a single character string")
   }
   switch(method,
-    upper = function() toupper(s),
-    lower = function() tolower(s),
+    upper = function() str_case(s, "upper"),
+    lower = function() str_case(s, "lower"),
+    casefold = function() str_case(gsub("\u00df", "ss", enc2utf8(s), fixed = TRUE), "lower"),
+    encode = function(encoding = "utf-8", errors = "strict") str_encode(s, encoding, errors),
+    translate = function(table) {
+      mapped <- vapply(str_chars(s), function(ch) {
+        cp <- utf8ToInt(ch)
+        if (!py_in(cp, table)) return(ch)
+        to <- py_getitem(table, cp)
+        if (is.null(to)) "" else if (is.character(to)) to else intToUtf8(to)
+      }, character(1))
+      paste(mapped, collapse = "")
+    },
+    expandtabs = function(tabsize = 8L) {
+      col <- 0L
+      out <- vapply(str_chars(s), function(ch) {
+        if (ch == "\t") ch <- strrep(" ", tabsize - col %% tabsize)
+        col <<- if (ch %in% c("\n", "\r")) 0L else col + nchar(ch)
+        ch
+      }, character(1))
+      paste(out, collapse = "")
+    },
     capitalize = function() {
       if (!nzchar(s)) return("")
-      paste0(toupper(substr(s, 1L, 1L)), tolower(substring(s, 2L)))
+      paste0(str_case(substr(s, 1L, 1L), "upper"), str_case(substring(s, 2L), "lower"))
     },
     title = function() {
-      gsub("(\\b[a-zA-Z])([a-zA-Z]*)", "\\U\\1\\L\\2", s, perl = TRUE)
+      gsub("(*UCP)([\\p{L}])([\\p{L}]*)", "\\U\\1\\L\\2", enc2utf8(s), perl = TRUE)
     },
-    swapcase = function() chartr("a-zA-Z", "A-Za-z", s),
+    swapcase = function() {
+      chars <- str_chars(s)
+      up <- case_chars(chars, "upper")
+      paste(ifelse(chars == up, tolower(chars), up), collapse = "")
+    },
     strip = function(chars = NULL) str_strip_impl(s, chars, "both"),
     lstrip = function(chars = NULL) str_strip_impl(s, chars, "left"),
     rstrip = function(chars = NULL) str_strip_impl(s, chars, "right"),
@@ -342,18 +557,16 @@ py_str_method <- function(s, method) {
     replace = function(old, new, count = -1L) {
       count <- as.integer(count)
       if (count == 0L) return(s)
-      if (count < 0L) return(gsub(old, new, s, fixed = TRUE))
-      out <- s
-      for (i in seq_len(count)) {
-        pos <- regexpr(old, out, fixed = TRUE)
-        if (pos < 0L) break
-        out <- paste0(
-          substr(out, 1L, pos - 1L),
-          new,
-          substring(out, pos + nchar(old))
-        )
+      if (count < 0L) {
+        if (nzchar(old)) return(paste(str_split_impl(s, old, -1L, FALSE)$as_r_list(), collapse = new))
+        return(paste0(new, paste0(str_chars(s), new, collapse = "")))
       }
-      out
+      if (!nzchar(old)) {
+        chars <- str_chars(s)
+        lead <- rep(c(new, ""), c(min(count, length(chars) + 1L), max(0L, length(chars) + 1L - count)))
+        return(paste0(lead, c(chars, ""), collapse = ""))
+      }
+      paste(str_split_impl(s, old, count, FALSE)$as_r_list(), collapse = new)
     },
     split = function(sep = NULL, maxsplit = -1L) {
       str_split_impl(s, sep, as.integer(maxsplit), from_right = FALSE)
@@ -440,6 +653,10 @@ py_str_method <- function(s, method) {
       apply_padding(s, "", as.integer(width), "^", fillchar)
     },
     isdigit = function() nzchar(s) && grepl("^[0-9]+$", s),
+    isdecimal = function() nzchar(s) && grepl("^[0-9]+$", s),
+    isnumeric = function() nzchar(s) && grepl("^[0-9]+$", s),
+    isascii = function() !grepl("[^\\x01-\\x7f]", s, perl = TRUE),
+    isidentifier = function() grepl("^[[:alpha:]_][[:alnum:]_]*$", s),
     isalpha = function() nzchar(s) && grepl("^[[:alpha:]]+$", s),
     isalnum = function() nzchar(s) && grepl("^[[:alnum:]]+$", s),
     isspace = function() nzchar(s) && grepl("^[[:space:]]+$", s),

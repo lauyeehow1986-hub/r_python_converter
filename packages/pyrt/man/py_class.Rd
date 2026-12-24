@@ -16,9 +16,9 @@
 \alias{py_with}
 \title{Python class system: C3 MRO, \code{super()}, descriptors, and \code{with} context managers}
 \usage{
-py_class(name, bases = list(), dict = list())
+py_class(name, bases = list(), dict = list(), kwds = list())
 
-py_class(name, bases = list(), dict = list())
+py_class(name, bases = list(), dict = list(), kwds = list())
 
 py_property(fget = NULL, fset = NULL, fdel = NULL)
 
@@ -50,6 +50,9 @@ py_with(mgr, body)
 \item{bases}{List of base \code{pyrt_class} objects (defaults to \code{object}).}
 
 \item{dict}{Named list of methods, properties, and class attributes.}
+
+\item{kwds}{Named list of class keyword arguments, such as \code{metaclass}. Only
+\code{abc.ABCMeta} and \code{type} are supported as metaclasses.}
 
 \item{fget, fset, fdel}{Getter, setter, and deleter functions for \code{py_property()}.}
 

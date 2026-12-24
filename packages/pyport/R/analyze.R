@@ -132,9 +132,9 @@ analyze_python <- function(tree) {
         assigned <<- c(assigned, n$name)
         walk(n$bases)
         for (kw in n$keywords) {
-          if (identical(kw$arg, "metaclass")) {
+          if (identical(kw$arg, "metaclass") && !is_abcmeta(kw$value)) {
             add_diag("PYPORT_METACLASS", "warning",
-                     sprintf("Class '%s' specifies a custom metaclass; lowered to standard py_class.", n$name),
+                     sprintf("Class '%s' has a custom metaclass, which pyrt does not support.", n$name),
                      kw)
           }
           walk(kw$value)
@@ -337,3 +337,9 @@ analyze_escape <- function(fn_node) {
   )
 }
 
+
+# `ABCMeta` or `abc.ABCMeta`, the only metaclass that `pyrt` implements.
+is_abcmeta <- function(node) {
+  (is_py_ast(node, "Name") && identical(node$id, "ABCMeta")) ||
+    (is_py_ast(node, "Attribute") && identical(node$attr, "ABCMeta"))
+}

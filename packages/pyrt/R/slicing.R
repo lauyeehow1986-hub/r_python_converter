@@ -8,6 +8,20 @@ norm_index <- function(i, n, err_msg = "index out of range") {
   idx + 1L
 }
 
+# An index must be an integer: `x[1.5]` and `x["a"]` are errors, not `x[1]`.
+as_index <- function(key, what) {
+  if (is_int_like(key) || (is.logical(key) && length(key) == 1L)) return(as.integer(key))
+  if (inherits(key, "pyrt_instance")) {
+    fn <- py_getattr_default(key, "__index__", NULL)
+    if (!is.null(fn)) return(as.integer(fn()))
+  }
+  # R users index with doubles such as `x[1]`.
+  if (is.double(key) && length(key) == 1L && is.finite(key) && key == trunc(key)) {
+    return(as.integer(key))
+  }
+  py_raise("TypeError", sprintf("%s must be integers or slices, not %s", what, type_label(key)))
+}
+
 clamp_slice_bound <- function(i, n) {
   idx <- if (i < 0L) n + i else i
   max(0L, min(n, idx))
@@ -74,8 +88,12 @@ slice_indices_tuple <- function(start, stop, step, n) {
   } else {
     s <- if (is.null(start)) n - 1L else as.integer(start)
     if (s < 0L) s <- max(-1L, n + s) else s <- min(n - 1L, s)
-    e <- if (is.null(stop)) -1L else as.integer(stop)
-    if (e < 0L) e <- max(-1L, n + e) else e <- min(n - 1L, e)
+    if (is.null(stop)) {
+      e <- -1L
+    } else {
+      e <- as.integer(stop)
+      e <- if (e < 0L) max(-1L, n + e) else min(n - 1L, e)
+    }
   }
   list(start = s, stop = e, step = st)
 }
@@ -103,37 +121,63 @@ py_getitem <- function(x, key) {
       inherits(x, "pyrt_Series") || inherits(x, "pyrt_DataFrame")) {
     fn <- py_getattr_default(x, "__getitem__", NULL)
     if (!is.null(fn)) return(fn(key))
-    py_raise("TypeError", paste0("'", x$`__class__`$name, "' object is not subscriptable"))
+    py_raise("TypeError", paste0("'", type_label(x), "' object is not subscriptable"))
   }
   if (inherits(x, "pyrt_dict")) {
     return(x$getitem(key))
   }
+  if (inherits(x, "pyrt_re_Match")) {
+    return(x$group(key))
+  }
+  if (!is.null(members <- enum_members(x))) {
+    if (!(key %in% names(members))) py_raise("KeyError", key)
+    return(members[[key]])
+  }
+  if (is_generic(x)) return(x)
   if (inherits(x, "pyrt_list")) {
     items <- x$.items
     if (inherits(key, "pyrt_slice")) {
       pos <- slice_r_positions(key, length(items))
       return(py_list(items[pos]))
     }
-    r_idx <- norm_index(as.integer(key), length(items), "list index out of range")
+    r_idx <- norm_index(as_index(key, "list indices"), length(items), "list index out of range")
     return(items[[r_idx]])
   }
-  if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
+  if (inherits(x, "pyrt_range")) {
+    if (inherits(key, "pyrt_slice")) {
+      ind <- slice_indices_tuple(key$start, key$stop, key$step, length(x$items))
+      return(py_range(
+        x$start + ind$start * x$step, x$start + ind$stop * x$step, x$step * ind$step
+      ))
+    }
+    r_idx <- norm_index(as_index(key, "range indices"), length(x$items), "range object index out of range")
+    return(x$items[[r_idx]])
+  }
+  if (inherits(x, "pyrt_tuple")) {
     items <- x$items
     if (inherits(key, "pyrt_slice")) {
       pos <- slice_r_positions(key, length(items))
       return(py_tuple(items[pos]))
     }
-    r_idx <- norm_index(as.integer(key), length(items), "tuple index out of range")
+    r_idx <- norm_index(as_index(key, "tuple indices"), length(items), "tuple index out of range")
     return(items[[r_idx]])
   }
   if (is.character(x) && length(x) == 1L) {
-    chars <- if (nzchar(x)) strsplit(x, "", fixed = TRUE)[[1L]] else character()
+    chars <- str_chars(x)
     if (inherits(key, "pyrt_slice")) {
       pos <- slice_r_positions(key, length(chars))
       return(paste0(chars[pos], collapse = ""))
     }
-    r_idx <- norm_index(as.integer(key), length(chars), "string index out of range")
+    r_idx <- norm_index(as_index(key, "string indices"), length(chars), "string index out of range")
     return(chars[[r_idx]])
+  }
+  if (is_bytes(x)) {
+    if (inherits(key, "pyrt_slice")) return(x[slice_r_positions(key, length(x))])
+    r_idx <- norm_index(as_index(key, "byte indices"), length(x), "index out of range")
+    return(as.integer(x[[r_idx]]))
+  }
+  if (is.null(x) || is_num_scalar(x) || is.function(x)) {
+    py_raise("TypeError", sprintf("'%s' object is not subscriptable", type_label(x)))
   }
   if (is.vector(x) || is.list(x)) {
     if (inherits(key, "pyrt_slice")) {
@@ -155,7 +199,7 @@ py_setitem <- function(x, key, value) {
       fn(key, value)
       return(invisible(x))
     }
-    py_raise("TypeError", paste0("'", x$`__class__`$name, "' object does not support item assignment"))
+    py_raise("TypeError", paste0("'", type_label(x), "' object does not support item assignment"))
   }
   if (inherits(x, "pyrt_dict")) {
     x$set(key, value)
@@ -188,14 +232,11 @@ py_setitem <- function(x, key, value) {
       }
       return(invisible(x))
     }
-    r_idx <- norm_index(as.integer(key), n, "list assignment index out of range")
+    r_idx <- norm_index(as_index(key, "list indices"), n, "list assignment index out of range")
     x$.items[r_idx] <- list(value)
     return(invisible(x))
   }
-  if (inherits(x, "pyrt_tuple") || is.character(x)) {
-    py_raise("TypeError", "object does not support item assignment")
-  }
-  py_raise("TypeError", "object does not support item assignment")
+  py_raise("TypeError", sprintf("'%s' object does not support item assignment", type_label(x)))
 }
 
 #' @rdname py_slice
@@ -207,7 +248,7 @@ py_delitem <- function(x, key) {
       fn(key)
       return(invisible(x))
     }
-    py_raise("TypeError", paste0("'", x$`__class__`$name, "' object does not support item deletion"))
+    py_raise("TypeError", paste0("'", type_label(x), "' object does not support item deletion"))
   }
   if (inherits(x, "pyrt_dict")) {
     x$delitem(key)
@@ -222,11 +263,11 @@ py_delitem <- function(x, key) {
       }
       return(invisible(x))
     }
-    r_idx <- norm_index(as.integer(key), n, "list assignment index out of range")
+    r_idx <- norm_index(as_index(key, "list indices"), n, "list assignment index out of range")
     x$.items <- x$.items[-r_idx]
     return(invisible(x))
   }
-  py_raise("TypeError", "object doesn't support item deletion")
+  py_raise("TypeError", sprintf("'%s' object doesn't support item deletion", type_label(x)))
 }
 
 #' @rdname py_slice
@@ -256,4 +297,15 @@ py_unpack <- function(x, n_before, n_after = 0L, has_star = FALSE) {
   mid_len <- n - min_req
   mid_items <- if (mid_len > 0L) items[seq.int(n_before + 1L, n_before + mid_len)] else list()
   c(head_part, list(py_list(mid_items)), tail_part)
+}
+
+# Whether `x[...]` is a type hint such as `list[int]` or `Stack[T]`. Type
+# parameters have no effect when the code runs, so the result is `x` itself.
+is_generic <- function(x) {
+  if (inherits(x, "pyrt_typing_form")) return(TRUE)
+  type_name <- builtin_type_name(x)
+  if (!is.null(type_name)) return(type_name %in% c("list", "dict", "tuple", "set", "frozenset", "type"))
+  inherits(x, "pyrt_class") && any(vapply(cls_field(x, "mro"), function(k) {
+    isTRUE(get0("generic", envir = k, inherits = FALSE))
+  }, logical(1)))
 }

@@ -82,7 +82,7 @@ py_random_generator <- function(a = NULL) {
       .Call(ffi_mt_seed_bytes, self$.ptr, raw_b)
       return(invisible(NULL))
     }
-    if (is.raw(a)) {
+    if (is_bytes(a)) {
       .Call(ffi_mt_seed_bytes, self$.ptr, a)
       return(invisible(NULL))
     }

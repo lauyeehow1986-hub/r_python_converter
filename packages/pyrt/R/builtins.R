@@ -66,34 +66,46 @@ py_builtin_dict <- function(x = NULL, ...) {
   d
 }
 
+# Float totals use Neumaier's compensated summation, as CPython 3.12+ does:
+# `sum([0.1] * 10)` is exactly `1.0`.
 py_builtin_sum <- function(iterable, start = 0L) {
+  is_float <- function(x) is.double(x) && length(x) == 1L
   acc <- start
+  comp <- 0
   for (item in py_collect(iterable)) {
-    acc <- py_add(acc, item)
+    if (is_float(acc) && (is_float(item) || is.integer(item))) {
+      total <- acc + item
+      if (is.finite(total)) {
+        comp <- comp + if (abs(acc) >= abs(item)) (acc - total) + item else (item - total) + acc
+      }
+      acc <- total
+    } else {
+      acc <- py_add(acc, item)
+    }
   }
-  acc
+  if (is_float(acc) && comp != 0) acc + comp else acc
 }
 
-py_builtin_all <- function(iterable) {
-  for (item in py_collect(iterable)) {
-    if (!py_bool(item)) return(FALSE)
+# Stops reading `iterable` at the first item whose truth value is `value`.
+any_item_is <- function(iterable, value) {
+  it <- py_iter(iterable)
+  repeat {
+    cell <- py_next_cell(it)
+    if (cell$stopped) return(FALSE)
+    if (py_bool(cell$value) == value) return(TRUE)
   }
-  TRUE
 }
 
-py_builtin_any <- function(iterable) {
-  for (item in py_collect(iterable)) {
-    if (py_bool(item)) return(TRUE)
-  }
-  FALSE
-}
+py_builtin_all <- function(iterable) !any_item_is(iterable, FALSE)
+
+py_builtin_any <- function(iterable) any_item_is(iterable, TRUE)
 
 py_builtin_min <- function(..., key = NULL, default = NULL) {
   args <- list(...)
   items <- if (length(args) == 1L) py_collect(args[[1L]]) else args
   if (length(items) == 0L) {
-    if (!is.null(default)) return(default)
-    py_raise("ValueError", "min() arg is an empty sequence")
+    if (!missing(default)) return(default)
+    py_raise("ValueError", "min() iterable argument is empty")
   }
   best <- items[[1L]]
   best_k <- if (is.null(key)) best else py_call(key, list(best))
@@ -114,8 +126,8 @@ py_builtin_max <- function(..., key = NULL, default = NULL) {
   args <- list(...)
   items <- if (length(args) == 1L) py_collect(args[[1L]]) else args
   if (length(items) == 0L) {
-    if (!is.null(default)) return(default)
-    py_raise("ValueError", "max() arg is an empty sequence")
+    if (!missing(default)) return(default)
+    py_raise("ValueError", "max() iterable argument is empty")
   }
   best <- items[[1L]]
   best_k <- if (is.null(key)) best else py_call(key, list(best))
@@ -140,6 +152,7 @@ py_builtin_sorted <- function(iterable, key = NULL, reverse = FALSE) {
 }
 
 py_builtin_map <- function(fn, ...) {
+  force(fn)
   iters <- lapply(list(...), py_iter)
   py_generator(function() {
     args <- vector("list", length(iters))
@@ -156,6 +169,7 @@ py_builtin_map <- function(fn, ...) {
 }
 
 py_builtin_filter <- function(fn, iterable) {
+  force(fn)
   it <- py_iter(iterable)
   py_generator(function() {
     repeat {
@@ -201,17 +215,115 @@ py_builtin_bin <- function(x) {
 }
 
 py_builtin_round <- function(number, ndigits = NULL) {
-  if (is.null(ndigits) || is_py_none(ndigits)) {
-    return(normalize_py_int(gmp::as.bigz(round(as.double(number)))))
+  if (inherits(number, "pyrt_instance")) {
+    fn <- py_getattr_default(number, "__round__", NULL)
+    if (!is.null(fn)) return(if (is.null(ndigits)) fn() else fn(ndigits))
   }
-  round(as.double(number), digits = as.integer(ndigits))
+  if (!is_num_scalar(number)) {
+    py_raise("TypeError", sprintf("type %s doesn't define __round__ method", type_label(number)))
+  }
+  if (is_int_like(number) || is.logical(number)) {
+    n <- py_int(number)
+    if (is.null(ndigits) || ndigits >= 0L) return(n)
+    return(round_int_half_even(n, -as.integer(ndigits)))
+  }
+  x <- as.double(number)
+  if (is.null(ndigits)) return(py_int(round(x)))
+  ndigits <- as.integer(ndigits)
+  if (!is.finite(x) || ndigits > 22L) return(x)
+  # `sprintf()` rounds the exact binary value; `round()` uses its decimal form.
+  if (ndigits >= 0L) return(as.double(sprintf(paste0("%.", ndigits, "f"), x)))
+  if (x != trunc(x)) {
+    # A fraction breaks any tie, so nudge ties away from the even neighbour.
+    half <- 5 * 10^(-ndigits - 1)
+    if (trunc(abs(x)) %% (2 * half) == half) x <- sign(x) * (trunc(abs(x)) + 1)
+  }
+  as.double(round_int_half_even(py_int(x), -ndigits))
 }
 
-py_builtin_print <- function(..., sep = " ", end = "\n") {
-  args <- list(...)
-  strs <- vapply(args, py_str, character(1))
-  cat(paste(strs, collapse = sep), end, sep = "")
+round_int_half_even <- function(n, places) {
+  unit <- gmp::pow.bigz(gmp::as.bigz(10L), places)
+  quot <- as_bigz_exact(py_floordiv(n, unit))
+  twice_rem <- (as_bigz_exact(n) - quot * unit) * 2L
+  round_up <- twice_rem > unit || (twice_rem == unit && quot %% 2L == 1L)
+  normalize_py_int((if (round_up) quot + 1L else quot) * unit)
+}
+
+py_builtin_print <- function(..., sep = " ", end = "\n", file = NULL, flush = FALSE) {
+  strs <- vapply(list(...), py_str, character(1))
+  text <- paste0(paste(strs, collapse = if (is.null(sep)) " " else sep), if (is.null(end)) "\n" else end)
+  if (is.null(file)) {
+    cat(text)
+  } else {
+    py_getattr(file, "write")(text)
+  }
   invisible(py_none())
+}
+
+not_implemented <- structure(list(), class = "pyrt_not_implemented")
+
+is_not_implemented <- function(x) inherits(x, "pyrt_not_implemented")
+
+py_builtin_type <- function(x, bases, dict) {
+  if (missing(bases)) return(py_type(x))
+  members <- stats::setNames(dict$.vals, vapply(dict$.keys, as.character, character(1)))
+  py_class(x, coerce_items(bases), members)
+}
+
+# Equal values hash equally. Hashes of `int`s match CPython; others do not
+# (CPython itself randomises the hashes of strings).
+py_builtin_hash <- function(x) {
+  key <- hash_key(x)
+  if (grepl("^num:-?[0-9]+$", key)) {
+    n <- gmp::as.bigz(sub("^num:", "", key))
+    modulus <- gmp::as.bigz("2305843009213693951")
+    h <- abs(n) %% modulus
+    if (n < 0L) h <- -h
+    return(if (h == -1L) -2L else normalize_py_int(h))
+  }
+  h <- 7
+  for (cp in utf8ToInt(enc2utf8(key))) h <- (h * 31 + cp) %% 2147483629
+  as.integer(h)
+}
+
+py_builtin_id <- function(x) {
+  x <- unwrap_cls(x)
+  if (!is.environment(x)) return(py_builtin_hash(py_repr(x)))
+  if (!exists(".id", envir = x, inherits = FALSE)) assign(".id", next_object_id(), envir = x)
+  normalize_py_int(gmp::as.bigz(gsub("[^0-9]", "", .subset2(x, ".id"))))
+}
+
+py_builtin_vars <- function(x) {
+  if (!inherits(x, "pyrt_instance")) py_raise("TypeError", "vars() argument must have __dict__ attribute")
+  instance_dict(x)
+}
+
+py_builtin_bytes <- function(x = NULL, encoding = NULL, errors = "strict") {
+  if (is.null(x)) return(raw())
+  if (is_bytes(x)) return(x)
+  if (is.character(x)) {
+    if (is.null(encoding)) py_raise("TypeError", "string argument without an encoding")
+    return(py_str_method(x, "encode")(encoding, errors))
+  }
+  if (is_int_like(x)) return(raw(as.integer(x)))
+  vals <- vapply(py_collect(x), as.integer, integer(1))
+  if (any(vals < 0L | vals > 255L)) py_raise("ValueError", "bytes must be in range(0, 256)")
+  as.raw(vals)
+}
+
+py_builtin_slice <- function(...) {
+  args <- list(...)
+  if (length(args) == 1L) py_slice(NULL, args[[1L]]) else do.call(py_slice, args)
+}
+
+py_builtin_complex <- function(real = 0, imag = 0) {
+  if (is.character(real)) {
+    val <- suppressWarnings(as.complex(sub("j", "i", real, fixed = TRUE)))
+    if (is.na(val)) py_raise("ValueError", "complex() arg is a malformed string")
+    return(val)
+  }
+  z <- as.complex(real) + as.complex(imag) * 1i
+  z
 }
 
 py_builtin_callable <- function(x) {
@@ -239,6 +351,18 @@ py_builtin_callable <- function(x) {
 #' py_builtin("len")(py_list(list(1L, 2L, 3L)))
 #' py_builtin("sum")(py_range(5L))
 py_builtin <- function(name) {
+  fn <- builtin_value(name)
+  # Mark type objects, so `isinstance(x, int)` and `type(x) is int` work.
+  if (name %in% builtin_types) attr(fn, "pyrt_type") <- name
+  fn
+}
+
+builtin_types <- c(
+  "int", "float", "bool", "str", "list", "tuple", "dict", "set", "frozenset",
+  "bytes", "complex", "range", "slice", "type"
+)
+
+builtin_value <- function(name) {
   switch(name,
     len = py_len,
     range = py_range,
@@ -286,6 +410,17 @@ py_builtin <- function(name) {
     round = py_builtin_round,
     print = py_builtin_print,
     callable = py_builtin_callable,
+    type = py_builtin_type,
+    object = wrap_callable_class(py_object_class),
+    hash = py_builtin_hash,
+    id = py_builtin_id,
+    vars = py_builtin_vars,
+    format = function(value, format_spec = "") py_format(value, format_spec),
+    frozenset = py_frozenset,
+    bytes = py_builtin_bytes,
+    slice = py_builtin_slice,
+    complex = py_builtin_complex,
+    NotImplemented = not_implemented,
     {
       if (name %in% c("BaseException", "Exception", names(py_exc_parents))) {
         return(make_builtin_exc_class(name))
@@ -305,6 +440,8 @@ py_builtin_names <- function() {
     "map", "filter", "isinstance", "issubclass", "getattr", "setattr",
     "hasattr", "delattr", "super", "property", "staticmethod", "classmethod",
     "ord", "chr", "hex", "oct", "bin", "round", "print", "callable",
+    "type", "object", "hash", "id", "vars", "format", "frozenset", "bytes",
+    "slice", "complex", "NotImplemented",
     "BaseException", "Exception", names(py_exc_parents)
   )
 }
