@@ -1525,12 +1525,22 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       !(is_py_ast(ann, "Name") && ann$id == "ClassVar") &&
         !(is_py_ast(ann, "Attribute") && ann$attr == "ClassVar")
     }, logical(1))
-    fields <- vapply(annotated[is_field], function(st) deparse_r_str(st$target$id), character(1))
+    # Fields after the pseudo-field `_: KW_ONLY` are keyword-only.
+    is_marker <- vapply(annotated, function(st) {
+      ann <- st$annotation
+      (is_py_ast(ann, "Name") && ann$id == "KW_ONLY") || (is_py_ast(ann, "Attribute") && ann$attr == "KW_ONLY")
+    }, logical(1))
+    field_name <- function(st) deparse_r_str(st$target$id)
+    fields <- vapply(annotated[is_field & !is_marker], field_name, character(1))
+    kw_only <- vapply(annotated[is_field & cumsum(is_marker) > 0L & !is_marker], field_name, character(1))
 
     body_lines <- c(
       sprintf("%s <- list()", dict_var),
       if (length(fields) > 0L) {
         sprintf('%s[[".py_fields"]] <- c(%s)', dict_var, paste(fields, collapse = ", "))
+      },
+      if (length(kw_only) > 0L) {
+        sprintf('%s[[".py_kw_only"]] <- c(%s)', dict_var, paste(kw_only, collapse = ", "))
       },
       vapply(node$body, emit_class_stmt, character(1), ctx = cls_ctx),
       sprintf("%s <- pyrt::py_class(%s, bases = list(%s), dict = %s%s)",

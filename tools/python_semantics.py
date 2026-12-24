@@ -1046,6 +1046,428 @@ def f():
     bump()
     return repr(count)
 ''',
+    'dataclass_kw_only': '''\
+from dataclasses import dataclass, field, fields, KW_ONLY, replace
+@dataclass
+class A:
+    x: int
+    _: KW_ONLY
+    y: int = 5
+    z: int
+@dataclass(kw_only=True)
+class B:
+    p: int = 1
+    q: int
+@dataclass
+class C(B):
+    r: int
+    s: int = field(default=3, kw_only=True)
+def attempt(fn):
+    try:
+        return repr(fn())
+    except TypeError as e:
+        return str(e)
+def f():
+    out = [attempt(lambda: A(1, z=2)), attempt(lambda: A(1)), attempt(lambda: B(q=4)),
+           attempt(lambda: B()), attempt(lambda: C(7, q=8)), attempt(lambda: C(q=8)),
+           attempt(lambda: replace(C(7, q=8), s=9))]
+    return '; '.join(out) + repr([(g.name, g.kw_only) for g in fields(C)])
+''',
+    'enum_flag': '''\
+from enum import Flag, IntFlag, auto
+class Perm(Flag):
+    R = auto()
+    W = auto()
+    X = auto()
+    RW = R | W
+class Bits(IntFlag):
+    A = 1
+    B = 2
+    C = 8
+def attempt(fn):
+    try:
+        return fn()
+    except (ValueError, TypeError) as e:
+        return type(e).__name__
+def f():
+    rx = Perm.R | Perm.X
+    return repr([rx, str(rx), rx.value, rx.name, Perm.R in rx, Perm.W in rx, list(rx), len(rx), bool(rx & Perm.W),
+                 rx & Perm.W, str(Perm(0)), ~rx, rx ^ Perm.R, Perm(3), Perm.RW, list(Perm), len(Perm), rx == Perm(5),
+                 rx is Perm(5), attempt(lambda: Perm(8)), attempt(lambda: Perm.R | 1), [p.name for p in Perm if p in rx],
+                 Bits.A | Bits.C, Bits.A | 2, Bits.A + 1, str(Bits.A), Bits(16), Bits.A | 4, ~Bits.A, Bits.B == 2,
+                 isinstance(Bits.A, int), Bits(0), {Perm.R: 1}[Perm.R], Perm['W']])
+''',
+    'enum_mixins': '''\
+from enum import Enum, IntEnum, StrEnum, auto
+import json
+class S(str, Enum):
+    RED = 'red'
+    BLUE = 'blue'
+class T(StrEnum):
+    ONE = auto()
+    TWO = 'zwei'
+class N(IntEnum):
+    LOW = 1
+    HIGH = 5
+class P(Enum):
+    EARTH = (3, 4)
+    MARS = (1, 2)
+    def __init__(self, mass, radius):
+        self.mass = mass
+        self.radius = radius
+class V(Enum):
+    A = 'x'
+    def __new__(cls, code):
+        obj = object.__new__(cls)
+        obj._value_ = code * 2
+        obj.code = code
+        return obj
+def f():
+    return repr([S.RED, S.RED == 'red', str(S.RED), S.RED.upper(), 'a' + S.RED, isinstance(S.RED, str), S('blue'),
+                 {'red': 1}[S.RED], T.ONE, str(T.TWO), f'{T.ONE}', T.TWO + '!', N.LOW, isinstance(N.LOW, int),
+                 N.LOW < N.HIGH, N.HIGH + 1, str(N.LOW), f'{N.HIGH}', [10, 20][N.LOW], json.dumps([S.RED, N.HIGH]),
+                 P.EARTH.mass, P.MARS.value, V.A.value, V.A.code, ', '.join(S), sorted(N, reverse=True)])
+''',
+    'subclass_list': '''\
+import copy
+class Stack(list):
+    def push(self, x):
+        self.append(x)
+        return self
+    def append(self, x):
+        super().append(x * 10)
+    def __getitem__(self, i):
+        got = super().__getitem__(i)
+        return got if isinstance(i, slice) else got + 1
+class Plain(list):
+    pass
+class Named(list):
+    def __init__(self, name, items=()):
+        super().__init__(items)
+        self.name = name
+def f():
+    s = Stack([1, 2])
+    s.push(3).push(4)
+    alias = s
+    alias.extend([5])
+    n = Named('n', (1, 2, 3))
+    c = copy.copy(n)
+    c.append(9)
+    d = copy.deepcopy(Plain([[1]]))
+    p = Plain('ab')
+    p += ['c']
+    p[0] = 'z'
+    del p[1]
+    return repr([s, len(s), s[0], s[1:3], [x for x in s], 30 in s, isinstance(s, list), type(s).__name__,
+                 s == [1, 2, 30, 40, 5], s + [6], type(s + [6]).__name__, n.name, n, c, c.name, sum(n), sorted(n, reverse=True),
+                 d, p, type(p).__name__, bool(Plain()), issubclass(Stack, list), max(n), n * 2, [0] + n, s.index(30),
+                 Plain([1, 2]) < Plain([1, 3]), list(reversed(n)), n.count(1), n.pop(), len(n), list.__len__(n)])
+''',
+    'subclass_dict': '''\
+import json
+class Attr(dict):
+    __getattr__ = dict.__getitem__
+    __setattr__ = dict.__setitem__
+class Default(dict):
+    def __missing__(self, key):
+        self[key] = value = key * 2
+        return value
+class Lower(dict):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+        self.update(dict(*args, **kwargs))
+    def __setitem__(self, k, v):
+        super().__setitem__(k.lower(), v)
+    def __getitem__(self, k):
+        return super().__getitem__(k.lower())
+    def __contains__(self, k):
+        return super().__contains__(k.lower())
+    def update(self, other):
+        for k, v in other.items():
+            self[k] = v
+def f():
+    a = Attr(x=1)
+    a.y = 2
+    d = Default()
+    d['ab']
+    low = Lower({'A': 1}, B=2)
+    low['C'] = 3
+    try:
+        low['zz']
+    except KeyError as e:
+        err = repr(e)
+    return repr([a, a.x, a['y'], d, d.get('q'), low, low['a'], 'B' in low, 'x' in low, err, len(low), list(low),
+                 list(low.items()), isinstance(low, dict), json.dumps(low), {**low}, dict(low), low == {'a': 1, 'b': 2, 'c': 3},
+                 low.pop('a'), low, type(low.copy()).__name__, {k: v for k, v in low.items()}, Attr.fromkeys('ab', 0),
+                 type(Attr.fromkeys('ab')).__name__, a | {'z': 0}])
+''',
+    'subclass_scalars': '''\
+class Metres(float):
+    def __new__(cls, value, unit='m'):
+        obj = super().__new__(cls, value)
+        obj.unit = unit
+        return obj
+    def __repr__(self):
+        return f'{float(self)}{self.unit}'
+    def __add__(self, other):
+        return Metres(float(self) + float(other), self.unit)
+class Id(int):
+    pass
+class Path(str):
+    def __truediv__(self, other):
+        return Path(self + '/' + other)
+    def shout(self):
+        return self.upper() + '!'
+class Pair(tuple):
+    def __new__(cls, a, b):
+        return super().__new__(cls, (a, b))
+    @property
+    def first(self):
+        return self[0]
+class Tags(set):
+    pass
+class Frozen(frozenset):
+    pass
+class Raw(bytes):
+    pass
+def f():
+    m = Metres(2.5, 'km')
+    i = Id(7)
+    p = Path('a') / 'b'
+    q = Pair(1, 2)
+    t = Tags([1, 2])
+    t.add(3)
+    return repr([m, m + 1, m * 2, m > 2, i, i + 1, type(i + 1).__name__, i == 7, {7: 'x'}[i], f'{i:03d}', str(i), i // 2,
+                 -i, 10 % i, [0] * Id(2), 'abcdefghi'[i], list(range(Id(3))), i.bit_length(), hash(i) == hash(7), p, type(p).__name__,
+                 p.shout(), len(p), p[0], 'a/' in p, p == 'a/b', p + 'c', f'{p:>5}', '%s' % p, ','.join([p, p]), p.split('/'),
+                 q, q.first, len(q), q == (1, 2), {q: 1}[(1, 2)], isinstance(q, tuple), [*q], t, 3 in t, t | {4}, len(t),
+                 Frozen([1]), {Frozen([1]): 2}[frozenset([1])], Raw(b'ab'), Raw(b'ab') + b'c', isinstance(m, float), int(i),
+                 abs(Id(-3)), round(Metres(2.567), 1), divmod(i, 2), bool(Id(0)), i & 3, 2 ** i, sorted([Id(3), Id(1)])])
+''',
+    'subclass_collections': '''\
+from collections import OrderedDict, defaultdict, Counter, deque
+class Log(deque):
+    def last(self):
+        return self[-1]
+class Groups(defaultdict):
+    pass
+class Tally(Counter):
+    def top(self):
+        return self.most_common(1)[0][0]
+class LRU(OrderedDict):
+    def __init__(self, size):
+        super().__init__()
+        self.size = size
+    def put(self, k, v):
+        self[k] = v
+        self.move_to_end(k)
+        if len(self) > self.size:
+            self.popitem(last=False)
+def f():
+    log = Log([1, 2, 3], maxlen=2)
+    log.append(4)
+    g = Groups(list)
+    g['a'].append(1)
+    t = Tally('abca')
+    lru = LRU(2)
+    for k in 'abac':
+        lru.put(k, k)
+    o = OrderedDict(a=1, b=2)
+    return repr([log, log.last(), log.maxlen, g, g['zz'], len(g), t, t.top(), t['none'], lru, o, isinstance(o, OrderedDict),
+                 isinstance(o, dict), isinstance({}, OrderedDict), isinstance(log, deque), isinstance(deque(), list),
+                 isinstance(g, defaultdict), isinstance(Counter(), Counter), o == OrderedDict(b=2, a=1), o == {'b': 2, 'a': 1},
+                 type(o).__name__, type(deque()).__name__, deque([1]) == [1], deque([1]) == deque([1])])
+''',
+    'metaclass_registry': '''\
+class Registry(type):
+    classes = {}
+    def __new__(mcs, name, bases, namespace, **kwargs):
+        namespace['tag'] = kwargs.get('tag', name.lower())
+        cls = super().__new__(mcs, name, bases, namespace)
+        if bases:
+            mcs.classes[name] = cls
+        return cls
+    def __init__(cls, name, bases, namespace, **kwargs):
+        super().__init__(name, bases, namespace)
+        cls.initialised = True
+    def __len__(cls):
+        return len(cls.classes)
+    def __iter__(cls):
+        return iter(sorted(cls.classes))
+    def __contains__(cls, name):
+        return name in cls.classes
+    def __getitem__(cls, name):
+        return cls.classes[name]
+    def __repr__(cls):
+        return f'<{cls.__name__}>'
+    def __eq__(cls, other):
+        return cls is other
+    def __hash__(cls):
+        return id(cls)
+    @property
+    def shout(cls):
+        return cls.__name__.upper()
+    def describe(cls):
+        return cls.tag + '?'
+class Base(metaclass=Registry):
+    pass
+class One(Base):
+    def go(self):
+        return self.tag
+class Two(Base, tag='second'):
+    pass
+def f():
+    try:
+        One().describe()
+    except AttributeError as e:
+        err = str(e)
+    return repr([len(Base), list(Base), 'One' in Base, Base['Two'].tag, Base['One']().go(), One, str(Two), Base.shout,
+                 One.describe(), One.initialised, type(One).__name__, isinstance(One, Registry), isinstance(One, type),
+                 One == One, One == Two, err, type(One()) is One, {One: 1}[One]])
+''',
+    'metaclass_singleton': '''\
+from abc import ABCMeta, abstractmethod
+class Singleton(type):
+    _instances = {}
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super().__call__(*args, **kwargs)
+        return cls._instances[cls]
+class Config(metaclass=Singleton):
+    def __init__(self, value=0):
+        self.value = value
+class Other(Config):
+    pass
+class Meta(ABCMeta):
+    def __new__(mcs, name, bases, ns):
+        return super().__new__(mcs, name, bases, {k: v for k, v in ns.items() if k != 'drop'})
+class Shape(metaclass=Meta):
+    drop = 1
+    keep = 2
+    @abstractmethod
+    def area(self): ...
+class Sq(Shape):
+    def area(self):
+        return 4
+class Checker(type):
+    def __instancecheck__(cls, obj):
+        return hasattr(obj, 'quack')
+class Duck(metaclass=Checker):
+    pass
+class Mallard:
+    quack = 1
+def upper_attrs(name, bases, ns):
+    return type(name, bases, {(k if k.startswith('__') else k.upper()): v for k, v in ns.items()})
+class Up(metaclass=upper_attrs):
+    size = 3
+def f():
+    a, b = Config(1), Config(2)
+    try:
+        Shape()
+    except TypeError as e:
+        err = str(e)
+    Dyn = type('Dyn', (Config,), {'extra': 5})
+    try:
+        class Clash(metaclass=type('M1', (type,), {}), ): pass
+        class Clash2(Clash, Config): pass
+    except TypeError as e:
+        clash = str(e)
+    return repr([a is b, b.value, Other(5) is a, Other().value, err, hasattr(Shape, 'drop'), Shape.keep, Sq().area(),
+                 isinstance(Mallard(), Duck), isinstance(3, Duck), Up.SIZE, hasattr(Up, 'size'), Dyn(9).value, Dyn.extra,
+                 type(Dyn).__name__, clash])
+''',
+    'namedtuple_dunders': '''\
+from collections import namedtuple
+from typing import NamedTuple
+class Vec(NamedTuple):
+    x: int
+    y: int = 0
+    def __add__(self, other):
+        return Vec(self.x + other.x, self.y + other.y)
+    def __str__(self):
+        return f'<{self.x},{self.y}>'
+    def norm(self):
+        return self.x + self.y
+class Pt(namedtuple('Pt', 'a b')):
+    __slots__ = ()
+    def __new__(cls, a, b=2):
+        return super().__new__(cls, a * 10, b)
+    def __bool__(self):
+        return self.a > 10
+def f():
+    v = Vec(1) + Vec(2, 3)
+    p = Pt(1)
+    x, y = v
+    return repr([v, str(v), v.norm(), v == (3, 3), x, y, len(v), v[0], v._replace(x=9), v._asdict(), Vec._fields,
+                 isinstance(v, tuple), isinstance(v, Vec), p, bool(p), bool(Pt(2)), p.b, {v: 1}[(3, 3)], Vec._make([4, 5])])
+''',
+    'kw_abbreviation': '''\
+def g(alpha, beta=2, *rest, gamma=3, **kw):
+    return (alpha, beta, rest, gamma, sorted(kw.items()))
+class K:
+    def __init__(self, name=None, **options):
+        self.got = (name, options)
+def f():
+    return repr([g(1, al=5), g(1, 7, 8, be=5, gam=6), g(alpha=1, al=2, b=3), g(1, a=4, gamma=9), K(na=1).got, K('x', n=2).got])
+''',
+    'copy_instances': '''\
+import copy
+class Node:
+    def __init__(self, v):
+        self.v = v
+        self.kids = []
+class Hook:
+    def __copy__(self):
+        return 'copied'
+    def __deepcopy__(self, memo):
+        return 'deep'
+def f():
+    a = Node([1])
+    a.kids.append(a)
+    b = copy.copy(a)
+    c = copy.deepcopy(a)
+    a.v.append(2)
+    b.w = 1
+    return repr([b.v, c.v, c.kids[0] is c, b.kids is a.kids, hasattr(a, 'w'), copy.copy(Hook()), copy.deepcopy([Hook()])])
+''',
+    'dunder_access': '''\
+class Eq:
+    def __init__(self, v):
+        self.v = v
+    def __hash__(self):
+        return hash(self.v)
+class Sub(Eq):
+    def __eq__(self, other):
+        return True
+def f():
+    try:
+        hash(Sub(1))
+    except TypeError as e:
+        err = str(e)
+    return repr([hasattr([], '__iter__'), hasattr(3, '__iter__'), 'a'.__len__(), (5).__add__(3), [1, 2].__contains__(2),
+                 dict.__getitem__({'a': 1}, 'a'), hasattr(f, '__call__'), hasattr('a', '__iter__'), err, list.__mro__[0].__name__,
+                 str.__eq__('a', 'a'), hasattr({}, 'keys'), callable(int)])
+''',
+    'class_misc': '''\
+class Base:
+    registry = []
+    def __class_getitem__(cls, item):
+        return (cls.__name__, item)
+class A(Base): pass
+class B(Base): pass
+def f():
+    A.label = 'lab'
+    return repr([[c.__name__ for c in Base.__subclasses__()], A['q'], A.__class__.__name__, A.label, A().label,
+                 A.__mro__[1].__name__, [b.__name__ for b in B.__bases__]])
+''',
+    'recursion_900': '''\
+def depth(n):
+    if n == 0:
+        return 0
+    return 1 + depth(n - 1)
+def f():
+    return repr(depth(900))
+''',
 }
 
 OUTPUT = Path(__file__).parent.parent / "packages/pyport/tests/testthat/fixtures/python-semantics.json"

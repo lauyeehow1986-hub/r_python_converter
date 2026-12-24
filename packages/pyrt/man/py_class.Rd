@@ -47,12 +47,13 @@ py_with(mgr, body)
 \arguments{
 \item{name}{Class name string.}
 
-\item{bases}{List of base \code{pyrt_class} objects (defaults to \code{object}).}
+\item{bases}{List of base classes (defaults to \code{object}): \code{pyrt_class}
+objects, namedtuple types, or built-in types such as \code{py_builtin("list")}.}
 
 \item{dict}{Named list of methods, properties, and class attributes.}
 
-\item{kwds}{Named list of class keyword arguments, such as \code{metaclass}. Only
-\code{abc.ABCMeta} and \code{type} are supported as metaclasses.}
+\item{kwds}{Named list of class keyword arguments, such as \code{metaclass}.
+Python passes the others to \verb{__init_subclass__()} or to the metaclass.}
 
 \item{fget, fset, fdel}{Getter, setter, and deleter functions for \code{py_property()}.}
 

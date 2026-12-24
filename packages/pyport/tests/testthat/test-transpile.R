@@ -40,7 +40,6 @@ def dyn(code):
   expect_true(gen_scope$is_generator)
 
   codes <- vapply(info$diagnostics, `[[`, character(1), "code")
-  expect_true("PYPORT_METACLASS" %in% codes)
   expect_true("PYPORT_DYNAMIC_EXEC" %in% codes)
 })
 

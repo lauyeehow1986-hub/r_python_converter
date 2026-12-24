@@ -36,6 +36,7 @@
 #' py_collect(it)
 py_iter <- function(x) {
   if (inherits(x, "pyrt_iterator")) return(x)
+  if (!is.null(method <- metaclass_method(x, "__iter__"))) return(py_iter(method()))
   if (!is.null(members <- enum_members(x))) return(py_iter(py_list(unname(canonical_members(members)))))
   not_iterable <- is.null(x) || is_num_scalar(x) || is.function(x)
   if (not_iterable && !inherits(x, "pyrt_ndarray")) {
@@ -380,6 +381,9 @@ py_for <- function(x, body, orelse = NULL) {
 #' @rdname py_iter
 #' @export
 py_range_seq <- function(start, stop = NULL, step = 1L) {
+  start <- data_of(start)
+  stop <- data_of(stop)
+  step <- data_of(step)
   if (is.null(stop)) {
     stop <- as.integer(start)
     start <- 0L
@@ -401,6 +405,9 @@ py_range_seq <- function(start, stop = NULL, step = 1L) {
 #' @rdname py_iter
 #' @export
 py_range <- function(start, stop = NULL, step = 1L) {
+  start <- data_of(start)
+  stop <- data_of(stop)
+  step <- data_of(step)
   ints <- py_range_seq(start, stop, step)
   if (is.null(stop)) {
     stop <- as.integer(start)

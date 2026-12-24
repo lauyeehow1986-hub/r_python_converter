@@ -33,6 +33,8 @@
 #' py_str_method("  hello, world  ", "strip")()
 py_str <- function(x = "") {
   if (is.null(x)) return("None")
+  if (!is.null(method <- metaclass_method(x, "__str__"))) return(as.character(method()))
+  if (inherits(x, "pyrt_class")) return(py_repr(x))
   if (inherits(x, "pyrt_ellipsis")) return("Ellipsis")
   if (inherits(x, "pyrt_exception")) {
     if (!is.null(x$instance)) return(py_str(x$instance))
@@ -40,10 +42,10 @@ py_str <- function(x = "") {
   }
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, "__str__", NULL)
-    if (!is.null(fn)) return(as.character(fn()))
+    if (!is.null(fn)) return(as.character(data_of(fn())))
     return(py_repr(x))
   }
-  if (inherits(x, "pyrt_container") || inherits(x, "pyrt_range") || inherits(x, "pyrt_class")) {
+  if (inherits(x, "pyrt_container") || inherits(x, "pyrt_range")) {
     return(format(x))
   }
   if (is.logical(x) && length(x) == 1L) {
@@ -70,7 +72,7 @@ py_str <- function(x = "") {
   if (is.character(x) && length(x) == 1L) {
     return(x)
   }
-  if (!is.null(type_name <- builtin_type_name(x))) return(sprintf("<class '%s'>", type_name))
+  if (!is.null(type_name <- builtin_type_name(x))) return(sprintf("<class '%s'>", qualified_type_name(type_name)))
   if (is.function(x)) return("<function>")
   paste(format(x), collapse = " ")
 }
@@ -80,9 +82,13 @@ py_str <- function(x = "") {
 py_repr <- function(x) {
   if (is.null(x)) return("None")
   if (inherits(x, "pyrt_ellipsis")) return("Ellipsis")
+  if (inherits(x, "pyrt_class")) {
+    method <- metaclass_method(x, "__repr__")
+    return(if (is.null(method)) format(x) else as.character(method()))
+  }
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, "__repr__", NULL)
-    if (!is.null(fn)) return(as.character(fn()))
+    if (!is.null(fn)) return(as.character(data_of(fn())))
   }
   if (inherits(x, "pyrt_exception")) {
     return(if (is.null(x$instance)) exc_repr(x$type, x$args) else py_repr(x$instance))
@@ -203,6 +209,7 @@ py_format <- function(value, spec = "", conversion = -1L) {
     else if (identical(conversion, 97L) || identical(conversion, "a")) value <- py_ascii(value)
   }
 
+  spec <- data_of(spec)
   if (!nzchar(spec)) {
     if (inherits(value, "pyrt_instance")) {
       ffn <- py_getattr_default(value, "__format__", NULL)
@@ -339,7 +346,7 @@ py_fstring <- function(...) {
 
 # Classic `"fmt %s %d" % args` formatting.
 py_percent_format <- function(fmt, args) {
-  vals <- if (inherits(args, "pyrt_tuple")) args$items else list(args)
+  vals <- lapply(if (inherits(args, "pyrt_tuple")) args$items else list(args), data_of)
   do.call(sprintf, c(list(fmt), lapply(vals, function(v) {
     if (gmp::is.bigz(v)) as.character(v) else v
   })))
@@ -491,6 +498,20 @@ str_method_names <- c(
 #' @rdname py_str
 #' @export
 py_str_method <- function(s, method) {
+  fn <- str_method(s, method)
+  if (method %in% c("format", "translate")) return(fn)
+  # Arguments may be instances of a class that derives from `str` or `int`.
+  function(...) {
+    args <- list(...)
+    if (any(vapply(args, inherits, logical(1), what = "pyrt_instance"))) {
+      do.call(fn, lapply(args, data_of), quote = TRUE)
+    } else {
+      fn(...)
+    }
+  }
+}
+
+str_method <- function(s, method) {
   if (!is.character(s) || length(s) != 1L) {
     py_raise("TypeError", "py_str_method expects a single character string")
   }
@@ -587,7 +608,7 @@ py_str_method <- function(s, method) {
       py_list(as.list(parts))
     },
     join = function(iterable) {
-      items <- coerce_items(iterable)
+      items <- lapply(coerce_items(iterable), data_of)
       strs <- vapply(items, function(el) {
         if (!is.character(el) || length(el) != 1L) {
           py_raise("TypeError", "sequence item: expected str instance")

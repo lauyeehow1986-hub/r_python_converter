@@ -7,9 +7,12 @@ within each section.
 - **2026-12-24** — **0.2.0 prepared (not yet submitted to CRAN): converted code that silently gave wrong results.**
   - `pyport` 0.2.0 output needs `pyrt` >= 0.2.0. Submit `pyrt` first.
   - Every 0.1.0 `pyrt` export must stay, because published generated packages call them.
-  - Compare with CPython before fixing semantics: add a program to `tools/python_semantics.py`, run it, and `test-semantics.R` checks it. 113 of 117 snippets match (36 of 78 on 0.1.0); the snippets guided the fixes, so this is not an estimate for other code.
-  - In a generated package, `.py_mod_env` holds global variables that functions reassign (the namespace is locked). They are not exported.
-  - Still unsupported: custom metaclasses, subclassing most built-ins, dunder methods on named tuple classes, `enum.Flag`, `kw_only` dataclasses, deep recursion (R limit), keyword names that abbreviate a parameter of a `**kwargs` function, separate namespaces per module (clashes give `PYPORT_NAME_COLLISION`).
+  - Compare with CPython before fixing semantics: add a program to `tools/python_semantics.py`, run it, and `test-semantics.R` checks it. 115 of 117 snippets match (36 of 78 on 0.1.0); the snippets guided the fixes, so this is not an estimate for other code.
+  - Each converted module has its own environment and loads on first import (`pyrt/R/modules.R`). Reassigned globals are exported with their current value. `PYPORT_NAME_COLLISION` now only means that two modules want the same export.
+  - Built-in types that classes derive from are modelled in `pyrt/R/builtin_bases.R`; such an instance keeps its value in `.data`, and `data_of()` unwraps it. Runtime functions that check the type of an argument must unwrap first.
+  - On a class environment, `cls$x` is Python attribute access. Use `.subset2(cls, "x")` for internal fields.
+  - In methods that take `...`, name the first parameter `.self` or `.cls`, or R matches keywords such as `s=` to it.
+  - Recursion: about 700 levels with R's default `expressions`, about 1,400 when raised (R's node stack is the hard limit). pyrt does not change the option.
 - **2026-12-24** — **0.1.1 prepared (not yet submitted to CRAN).** After a critical review of 0.1.0:
   - `convert()` refuses missing/unrecognized licenses (new `license =` argument for owned or confirmed code; it never overrides upstream), keeps exact GPL-family versions, and copies upstream license files to `inst/upstream-license/`.
   - `convert()` only replaces a `dest` it generated (first line of `NAMESPACE` is the marker) and says once per session that it executes the source.

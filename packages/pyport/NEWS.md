@@ -3,7 +3,7 @@
 ## Breaking changes
 
 * Generated packages need `pyrt` 0.2.0 or later.
-* Global variables that a function reassigns are no longer exported, because an R package cannot change its exports after loading. Functions of the package still read and change them.
+* Each module of a package has its own namespace. When two modules define the same name, the package exports the first; use `module$name` for the other.
 
 ## Fixes
 
@@ -11,6 +11,9 @@
 * `try`/`except`/`finally` and `with` blocks work with `return`, `break`, `continue` and `yield` inside them.
 * Reading a variable that is not set raises `NameError` or `UnboundLocalError` instead of finding an R object of the same name.
 * Functions can reassign global variables in an installed package. This used to fail with "cannot change value of locked binding".
+* Exported global variables show the current value after a function reassigns them.
+* A keyword that abbreviates a parameter name reaches `**kwargs` instead of that parameter.
+* Classes with a custom metaclass no longer get a `PYPORT_METACLASS` warning, because `pyrt` 0.2.0 supports them.
 * Modules of one package can import each other, under any name and in any file order.
 * `try: import x` / `except ImportError:` runs the fallback when `x` is not supported.
 
@@ -18,7 +21,7 @@
 
 * `PYPORT_UNSUPPORTED_IMPORT` for a module that `pyrt` does not implement.
 * `PYPORT_UNKNOWN_NAME` for a name that is not defined anywhere.
-* `PYPORT_NAME_COLLISION` for modules that define the same name. All modules of a generated package share one namespace, so one definition replaces the other.
+* `PYPORT_NAME_COLLISION` for modules that define the same name, of which only one can be exported.
 
 # pyport 0.1.1
 

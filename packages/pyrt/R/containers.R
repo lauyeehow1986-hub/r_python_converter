@@ -20,6 +20,8 @@ hash_key <- function(k) {
     mro <- cls_field(k$`__class__`, "mro")
     hash_hit <- find_in_mro(mro, "__hash__")
     if (hash_hit$found && is.function(hash_hit$attr)) {
+      # The hash of a value that derives from a built-in type.
+      if (isTRUE(.subset2(hash_hit$owner, "builtin")) && has_data(k)) return(hash_key(data_of(k)))
       # `hash(int)` is the int itself, so an instance can share a bucket with it.
       return(hash_key(hash_hit$attr(k)))
     }
@@ -29,7 +31,10 @@ hash_key <- function(k) {
     return(paste0("inst:", .subset2(k, ".id")))
   }
   if (inherits(k, "pyrt_class")) {
-    return(paste0("class:", cls_field(k, "name")))
+    own_hash <- metaclass_method(k, "__hash__")
+    if (!is.null(own_hash)) return(hash_key(own_hash()))
+    id <- if (!isTRUE(cls_field(k, "builtin"))) get0(".id", envir = unwrap_cls(k), inherits = FALSE)
+    return(paste0("class:", if (is.null(id)) cls_field(k, "name") else id))
   }
   if (!is.null(type_name <- builtin_type_name(k))) return(paste0("type:", type_name))
   if (is_bytes(k)) return(paste0("bytes:", paste(k, collapse = "")))
@@ -88,6 +93,7 @@ py_len <- function(x) {
   if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
     return(length(x$items))
   }
+  if (!is.null(method <- metaclass_method(x, "__len__"))) return(as.integer(method()))
   if (!is.null(members <- enum_members(x))) return(length(canonical_members(members)))
   if (is.null(x) || is_num_scalar(x) || is.function(x)) {
     py_raise("TypeError", sprintf("object of type '%s' has no len()", type_label(x)))
@@ -109,7 +115,8 @@ coerce_items <- function(x) {
   if (inherits(x, "pyrt_tuple")) return(x$items)
   if (inherits(x, "pyrt_set")) return(x$as_r_list())
   if (inherits(x, "pyrt_dict")) return(x$keys()$as_r_list())
-  if (inherits(x, "pyrt_iterator") || inherits(x, "pyrt_generator") || inherits(x, "pyrt_instance")) {
+  if (inherits(x, "pyrt_iterator") || inherits(x, "pyrt_generator") ||
+      inherits(x, "pyrt_instance") || inherits(x, "pyrt_class")) {
     return(py_collect(x))
   }
   if (is.character(x) && length(x) == 1L) return(as.list(str_chars(x)))
@@ -437,6 +444,7 @@ py_dict <- function(x = NULL, ...) {
   }
 
   self$update <- function(other = NULL, ...) {
+    other <- as_mapping(other)
     if (!is.null(other)) {
       if (inherits(other, "pyrt_dict")) {
         for (i in seq_along(other$.keys)) {
@@ -462,6 +470,7 @@ py_dict <- function(x = NULL, ...) {
   }
 
   self$equals <- function(other) {
+    other <- data_of(other)
     if (!inherits(other, "pyrt_dict")) return(FALSE)
     if (length(self$.keys) != length(other$.keys)) return(FALSE)
     for (i in seq_along(self$.keys)) {

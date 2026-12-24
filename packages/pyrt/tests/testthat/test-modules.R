@@ -103,20 +103,51 @@ test_that("warnings carry their Python category and can be ignored", {
   expect_warning(warnings$warn("loud"), "UserWarning: loud")
 })
 
-test_that("namedtuple classes refuse methods that would be ignored", {
+test_that("namedtuple classes can define dunder methods", {
   base <- py_stdlib("typing")$NamedTuple
-  expect_error(
-    py_class("P", list(base), list(.py_fields = "x", `__eq__` = function(self, other) TRUE)),
-    class = "NotImplementedError"
-  )
+  point <- py_class("P", list(base), list(.py_fields = "x", `__eq__` = function(self, other) TRUE))
+  expect_true(py_eq(point(1L), point(2L)))
+  expect_identical(point(1L)$x, 1L)
 })
 
-test_that("keyword-only dataclass fields raise an error", {
+test_that("keyword-only dataclass fields cannot be given by position", {
   dataclasses <- py_stdlib("dataclasses")
-  expect_error(dataclasses$field(kw_only = TRUE), class = "NotImplementedError")
-  expect_error(dataclasses$dataclass(kw_only = TRUE), class = "NotImplementedError")
+  point <- dataclasses$dataclass(kw_only = TRUE)(py_class("P", dict = list(.py_fields = c("x", "y"), y = 2L)))
+  expect_identical(point(x = 1L)$y, 2L)
+  expect_error(point(1L), "takes 1 positional argument but 2 were given", class = "TypeError")
+  expect_error(point(), "missing 1 required keyword-only argument: 'x'", class = "TypeError")
 })
 
-test_that("unsupported metaclasses raise an error", {
-  expect_error(py_class("A", kwds = list(metaclass = function(...) NULL)), class = "NotImplementedError")
+test_that("a function can serve as metaclass", {
+  tag <- function(name, bases, ns, ...) paste("made", name)
+  expect_identical(py_class("A", kwds = list(metaclass = tag)), "made A")
+})
+
+test_that("flags combine and reject values out of range", {
+  enum <- py_stdlib("enum")
+  perm <- py_class("Perm", list(enum$Flag), list(R = 4L, W = 2L, X = 1L))
+  expect_identical(py_repr(py_bitor(perm$R, perm$X)), "<Perm.R|X: 5>")
+  expect_true(py_in(perm$R, perm(6L)))
+  expect_error(perm(8L), "invalid value 8", class = "ValueError")
+})
+
+test_that("copies of objects are independent", {
+  copy <- py_stdlib("copy")
+  node <- py_class("Node")()
+  py_setattr(node, "items", py_list(list(1L)))
+  py_setattr(node, "me", node)
+  deep <- copy$deepcopy(node)
+  expect_true(py_is(deep$me, deep))
+  expect_false(py_is(deep$items, node$items))
+  expect_true(py_is(copy$copy(node)$items, node$items))
+})
+
+test_that("keywords that abbreviate a parameter reach `**kwargs`", {
+  fn <- function(alpha, ...) {
+    py_check_args(...)
+    list(alpha = alpha, kwargs = py_split_varargs(list(...))$kwargs)
+  }
+  got <- fn(1L, al = 5L)
+  expect_identical(got$alpha, 1L)
+  expect_identical(py_repr(got$kwargs), "{'al': 5}")
 })

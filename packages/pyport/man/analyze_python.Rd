@@ -24,7 +24,7 @@ Walks a \code{py_ast_node} returned by \code{\link[=parse_python]{parse_python()
 scope information (parameters, local assignments, \code{global} and \code{nonlocal}
 declarations, generator status for functions containing \code{yield} /
 \verb{yield from}, imported modules) together with structured diagnostics for
-dynamic Python constructs (\code{eval()}, \code{exec()}, custom \verb{metaclass=}, \code{async}).
+dynamic Python constructs (\code{eval()}, \code{exec()}, \code{async}).
 }
 \examples{
 tree <- parse_python("def gen(n):\n    for i in range(n):\n        yield i * 2\n")

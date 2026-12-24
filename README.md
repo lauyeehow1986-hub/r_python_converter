@@ -18,13 +18,13 @@
 | Check | Result |
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
-| 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 113 gave the same result, 3 raised an error, 1 differed only in the wording of an error message |
+| 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
 | 37 modules from the Python standard library passed to `convert()` on 0.1.0 | 4 converted (`bisect`, `heapq`, `colorsys`, `fnmatch`); of these, `bisect` and `colorsys` matched Python, `fnmatch` failed when called, `heapq` was not confirmed |
 
 0.2.0 was developed against these snippets, so expect other code to do worse. The standard library check has not been repeated for 0.2.0. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 - **Works best on**: numeric functions, simple classes, containers and slicing, and code that uses the parts of the standard library and NumPy that `pyrt` implements.
-- **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`, `type()`), and packages whose dependencies are not implemented in `pyrt`.
+- **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`), and packages whose dependencies are not implemented in `pyrt`.
 - **Security**: `convert()` runs the package's top-level code in your R session. Only convert code you trust.
 - **Licensing**: `convert()` stops if it cannot find a recognized upstream license, or if the license forbids derivative works.
 

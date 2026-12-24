@@ -119,12 +119,9 @@ test_that("unsupported imports are reported", {
   expect_identical(result$codes, rep("PYPORT_UNSUPPORTED_IMPORT", 2L))
 })
 
-test_that("only unsupported metaclasses are reported", {
-  codes <- function(code) {
-    vapply(attr(transpile_python(code), "diagnostics"), function(d) d$code, character(1))
-  }
-  expect_false("PYPORT_METACLASS" %in% codes("import abc\nclass A(metaclass=abc.ABCMeta):\n    pass"))
-  expect_true("PYPORT_METACLASS" %in% codes("class M:\n    pass\nclass A(metaclass=M):\n    pass"))
+test_that("classes with a custom metaclass convert without a diagnostic", {
+  code <- transpile_python("class M(type):\n    pass\nclass A(metaclass=M):\n    pass")
+  expect_length(attr(code, "diagnostics"), 0L)
 })
 
 test_that("tests of a package can use its modules as objects", {

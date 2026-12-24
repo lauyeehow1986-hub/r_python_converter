@@ -10,10 +10,10 @@ make_base_object_class <- function() {
   cls$bases <- list()
   cls$dict <- list(
     `__new__` = structure(
-      list(fn = function(cls, ...) new_instance(unwrap_cls(cls))),
+      list(fn = function(.cls, ...) new_instance(unwrap_cls(.cls))),
       class = "pyrt_staticmethod"
     ),
-    `__init__` = function(self, ...) invisible(NULL),
+    `__init__` = function(.self, ...) invisible(NULL),
     `__repr__` = function(self) sprintf("<%s object>", cls_field(self$`__class__`, "name")),
     `__str__` = function(self) {
       find_in_mro(cls_field(self$`__class__`, "mro"), "__repr__")$attr(self)
@@ -166,10 +166,11 @@ is_data_descriptor <- function(attr) {
 #' `__exit__` returns a truthy value).
 #'
 #' @param name Class name string.
-#' @param bases List of base `pyrt_class` objects (defaults to `object`).
+#' @param bases List of base classes (defaults to `object`): `pyrt_class`
+#'   objects, namedtuple types, or built-in types such as `py_builtin("list")`.
 #' @param dict Named list of methods, properties, and class attributes.
-#' @param kwds Named list of class keyword arguments, such as `metaclass`. Only
-#'   `abc.ABCMeta` and `type` are supported as metaclasses.
+#' @param kwds Named list of class keyword arguments, such as `metaclass`.
+#'   Python passes the others to `__init_subclass__()` or to the metaclass.
 #' @param fget,fset,fdel Getter, setter, and deleter functions for `py_property()`.
 #' @param fn Function wrapped by `py_staticmethod()` or `py_classmethod()`.
 #' @param cls,self Current `pyrt_class` and `pyrt_instance` passed to `py_super()`,
@@ -201,42 +202,34 @@ is_data_descriptor <- function(attr) {
 #' ))
 #' c1 <- Counter(10L)
 #' c1$inc(5L)
-py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
-  # Normalize string base names (e.g. built-in exception names like "ValueError").
-  norm_bases <- lapply(bases, function(b) {
-    b <- unwrap_cls(b)
-    if (inherits(b, "pyrt_class")) {
-      b
-    } else if (is.character(b) && length(b) == 1L) {
-      unwrap_cls(make_builtin_exc_class(b))
-    } else {
-      py_raise("TypeError", sprintf(
-        "class '%s' has a base that pyrt cannot subclass", name
-      ))
-    }
-  })
-
-  metaclass <- kwds$metaclass
-  kwds$metaclass <- NULL
-  if (!is.null(metaclass) && !inherits(metaclass, "pyrt_abcmeta") &&
-        !identical(builtin_type_name(metaclass), "type")) {
-    py_raise("NotImplementedError", sprintf("pyrt does not support the metaclass of class '%s'", name))
-  }
+py_class <- function(name, bases = list(), dict = list(), kwds = list(), metaclass = NULL) {
+  norm_bases <- lapply(bases, as_base, name = name)
+  if (is.null(metaclass)) metaclass <- derived_metaclass(NULL, norm_bases)
+  # A class with its own `__eq__` is unhashable unless it also defines `__hash__`.
+  if ("__eq__" %in% names(dict) && !("__hash__" %in% names(dict))) dict["__hash__"] <- list(NULL)
+  # `__new__`, `__init_subclass__` and `__class_getitem__` need no decorator.
+  implicit <- intersect(c("__init_subclass__", "__class_getitem__"), names(dict))
+  for (nm in implicit) if (is.function(dict[[nm]])) dict[[nm]] <- py_classmethod(dict[[nm]])
 
   cls <- new.env(parent = emptyenv())
   cls$name <- name
   cls$bases <- norm_bases
+  cls$.id <- next_object_id()
   cls$dict <- dict
   cls$mro <- compute_c3_mro(cls, norm_bases)
   cls$mro_names <- vapply(cls$mro, .subset2, character(1), "name")
   is_exc <- "BaseException" %in% cls$mro_names
   class(cls) <- "pyrt_class"
 
-  cls$checks_abstract <- inherits(metaclass, "pyrt_abcmeta") || any(vapply(
-    cls$mro[-1L], function(base) isTRUE(get0("checks_abstract", envir = base, inherits = FALSE)), logical(1)
+  if (!same_class(metaclass, builtin_base("type"))) cls$metaclass <- metaclass
+  cls$checks_abstract <- "ABCMeta" %in% .subset2(metaclass, "mro_names") || any(vapply(
+    .subset2(cls, "mro")[-1L], function(base) isTRUE(get0("checks_abstract", envir = base, inherits = FALSE)), logical(1)
   ))
+  for (base in norm_bases) {
+    if (!isTRUE(.subset2(base, "builtin"))) assign("subclasses", c(.subset2(base, "subclasses"), list(cls)), envir = base)
+  }
 
-  cls$new <- function(...) {
+  cls$instantiate <- function(...) {
     mro <- .subset2(cls, "mro")
     if (.subset2(cls, "checks_abstract")) refuse_abstract(cls)
     init <- find_in_mro(mro, "__init__")
@@ -249,7 +242,7 @@ py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
     } else {
       new_fn <- if (is.function(new_hit$attr)) new_hit$attr else new_hit$attr$fn
       inst <- new_fn(wrap_callable_class(cls), ...)
-      if (!py_isinstance(inst, cls)) return(inst)
+      if (!instance_of(inst, cls, hooks = FALSE)) return(inst)
     }
     if (is_exc) {
       args <- list(...)
@@ -259,6 +252,8 @@ py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
     init$attr(inst, ...)
     inst
   }
+  has_own_call <- !is.null(metaclass_method(cls, "__call__"))
+  cls$new <- if (has_own_call) function(...) metaclass_method(cls, "__call__")(...) else .subset2(cls, "instantiate")
 
   for (nm in names(dict)) {
     val <- dict[[nm]]
@@ -326,7 +321,8 @@ builtin_exc_env <- function(name) {
 base_exception_dict <- function() {
   own_args <- function(self) coerce_items(self$`__dict__`$args)
   list(
-    `__init__` = function(self, ...) {
+    `__init__` = function(.self, ...) {
+      self <- .self
       assign("args", py_tuple(list(...)), envir = self$`__dict__`)
       invisible(NULL)
     },
@@ -369,13 +365,30 @@ py_class_env <- py_class
 #' @rdname py_class
 #' @export
 py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
-  if (any(vapply(bases, is_namedtuple_type, logical(1)))) return(subclass_namedtuple(name, bases, dict))
+  if (is_plain_namedtuple_class(bases, dict)) return(subclass_namedtuple(name, bases, dict))
   if (any(vapply(bases, inherits, logical(1), what = "pyrt_typeddict"))) {
     return(structure(function(...) py_builtin("dict")(...), class = c("pyrt_typeddict", "function")))
   }
-  bases_env <- lapply(bases, unwrap_cls)
-  cls_env <- py_class_env(name, bases = bases_env, dict = dict, kwds = kwds)
-  wrap_callable_class(cls_env)
+  # `class P(NamedTuple)` with operators: the fields make the type to extend.
+  is_root <- vapply(bases, function(b) {
+    is_namedtuple_type(b) && isTRUE(attr(b, "nt_type", exact = TRUE)$is_root)
+  }, logical(1))
+  if (any(is_root)) {
+    fields <- dict[[".py_fields"]]
+    is_field <- names(dict) %in% c(fields, ".py_fields")
+    bases[[which(is_root)]] <- subclass_namedtuple(name, bases[is_root], dict[is_field])
+    dict <- dict[!is_field]
+  }
+  metaclass <- kwds$metaclass
+  kwds$metaclass <- NULL
+  if (is.function(metaclass) && !inherits(metaclass, "pyrt_class") && is.null(builtin_type_name(metaclass))) {
+    made <- do.call(metaclass, c(list(name, py_tuple(bases), named_list_dict(dict)), kwds), quote = TRUE)
+    return(made)
+  }
+  base_envs <- lapply(bases, as_base, name = name)
+  meta <- derived_metaclass(metaclass, base_envs)
+  if (has_custom_creation(meta)) return(class_from_metaclass(name, bases, dict, kwds, meta))
+  wrap_callable_class(py_class_env(name, bases = base_envs, dict = dict, kwds = kwds, metaclass = meta))
 }
 
 #' @export
@@ -385,7 +398,7 @@ py_class <- function(name, bases = list(), dict = list(), kwds = list()) {
 
 named_list_dict <- function(x) {
   out <- py_dict()
-  for (nm in setdiff(names(x), ".py_fields")) out$set(nm, x[[nm]])
+  for (nm in setdiff(names(x), hidden_members)) out$set(nm, x[[nm]])
   out
 }
 
@@ -395,9 +408,20 @@ enum_members <- function(x) {
   get0("enum_members", envir = unwrap_cls(x), inherits = FALSE)
 }
 
-# Without aliases, that is, second names for the same member.
+# Without aliases: second names for a member, and flags that combine others.
 canonical_members <- function(members) {
-  members[vapply(names(members), function(nm) identical(py_getattr(members[[nm]], "name"), nm), logical(1))]
+  members[vapply(names(members), function(nm) {
+    member <- members[[nm]]
+    identical(py_getattr(member, "name"), nm) && !exists(".multi", envir = member, inherits = FALSE)
+  }, logical(1))]
+}
+
+# Direct subclasses, in the order of their definition.
+class_subclasses <- function(env) {
+  if (isTRUE(.subset2(env, "builtin"))) {
+    py_raise("NotImplementedError", "pyrt does not record the subclasses of built-in classes")
+  }
+  py_list(lapply(.subset2(env, "subclasses"), wrap_callable_class))
 }
 
 class_metadata <- c("name", "bases", "dict", "mro", "mro_names", "new")
@@ -412,11 +436,28 @@ class_getattr <- function(cls, attr, default = missing_sentinel) {
     `__mro__` = py_tuple(lapply(.subset2(env, "mro"), wrap_callable_class)),
     `__bases__` = py_tuple(lapply(.subset2(env, "bases"), wrap_callable_class)),
     `__dict__` = named_list_dict(.subset2(env, "dict")),
+    `__class__` = py_type(cls),
+    `__subclasses__` = function() class_subclasses(env),
+    `__module__` = if (!("__module__" %in% names(.subset2(env, "dict")))) "__main__",
     NULL
   )
   if (!is.null(special)) return(special)
+  # The class of a class is its metaclass, so attributes come from there too.
+  meta <- get0("metaclass", envir = env, inherits = FALSE)
+  meta_hit <- if (is.null(meta)) list(found = FALSE) else find_in_mro(.subset2(meta, "mro"), attr)
+  if (meta_hit$found && is_data_descriptor(meta_hit$attr)) return(bind_descriptor(meta_hit$attr, cls, meta))
   hit <- find_in_mro(.subset2(env, "mro"), attr)
-  if (hit$found) return(bind_descriptor(hit$attr, NULL, env))
+  # `Meta.__call__` and the like are not attributes that instances share.
+  from_object <- hit$found && same_class(hit$owner, py_object_class)
+  if (hit$found && !(from_object && meta_hit$found && !isTRUE(.subset2(meta_hit$owner, "builtin")))) {
+    return(bind_descriptor(hit$attr, NULL, env))
+  }
+  if (meta_hit$found) return(bind_descriptor(meta_hit$attr, wrap_callable_class(env), meta))
+  fallback <- metaclass_method(cls, "__getattr__")
+  if (!is.null(fallback) && !(attr %in% class_metadata)) {
+    if (inherits(default, "pyrt_missing")) return(fallback(attr))
+    return(py_try(fallback(attr), handlers = list(AttributeError = function(e) default)))
+  }
   if (attr %in% class_metadata) return(.subset2(env, attr))
   if (!inherits(default, "pyrt_missing")) return(default)
   py_raise("AttributeError", sprintf(
@@ -426,6 +467,8 @@ class_getattr <- function(cls, attr, default = missing_sentinel) {
 
 #' @export
 format.pyrt_class <- function(x, ...) {
+  kind <- get0("enum_kind", envir = unwrap_cls(x), inherits = FALSE)
+  if (!is.null(kind) && !isTRUE(cls_field(x, "builtin"))) return(sprintf("<%s '%s'>", kind, cls_field(x, "name")))
   sprintf("<class '%s'>", cls_field(x, "name"))
 }
 
@@ -538,6 +581,10 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
     if (!inherits(default, "pyrt_missing")) return(default)
     py_raise("AttributeError", sprintf("'numpy.ndarray' object has no attribute '%s'", attr))
   }
+  if (startsWith(attr, "__")) {
+    dunder <- plain_dunder(obj, attr)
+    if (!is.null(dunder)) return(dunder)
+  }
   if (is.character(obj) && length(obj) == 1L) {
     if (!inherits(default, "pyrt_missing") && !(attr %in% str_method_names)) return(default)
     return(py_str_method(obj, attr))
@@ -563,6 +610,7 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
   } else if (is.function(obj) || inherits(obj, "pyrt_callable_obj")) {
     a_val <- base::attr(obj, attr, exact = TRUE)
     if (!is.null(a_val)) return(a_val)
+    if (attr == "__call__") return(obj)
   }
   if (!inherits(default, "pyrt_missing")) return(default)
   if (inherits(obj, "pyrt_module")) {
@@ -623,6 +671,25 @@ int_to_bytes <- function(z, length, byteorder, signed) {
   if (identical(byteorder, "little")) rev(out) else out
 }
 
+# Class environment that holds the special methods of a built-in type, or `NULL`.
+plain_base <- function(type_name) {
+  if (identical(type_name, "bool")) type_name <- "int"
+  if (type_name %in% c(immutable_types, "list", "dict", "set", collections_types)) builtin_base(type_name)
+}
+
+# Special method `attr` of a built-in value, such as `(5).__add__`, or `NULL`.
+plain_dunder <- function(x, attr) {
+  if (is.null(x) || !endsWith(attr, "__") || inherits(x, c("pyrt_ndarray", "pyrt_class", "pyrt_module"))) return(NULL)
+  type_name <- if (inherits(x, "pyrt_tuple")) "tuple" else builtin_type_name(py_type(x))
+  if (is.null(type_name) || is.null(base <- plain_base(type_name))) return(NULL)
+  switch(attr,
+    `__str__` = return(function() py_str(x)),
+    `__hash__` = if (type_name %in% immutable_types) return(function() py_builtin_hash(x))
+  )
+  hit <- find_in_mro(.subset2(base, "mro"), attr)
+  if (hit$found && !is.null(hit$attr)) bind_descriptor(hit$attr, x, base)
+}
+
 # Attributes of built-in types themselves, such as `dict.fromkeys`, or `NULL`.
 type_attr <- function(type_name, attr) {
   special <- switch(paste(type_name, attr, sep = "."),
@@ -645,7 +712,18 @@ type_attr <- function(type_name, attr) {
     str.maketrans = function(x, y = NULL, z = NULL) str_maketrans(x, y, z),
     NULL
   )
-  if (!is.null(special) || startsWith(attr, "__")) return(special)
+  if (!is.null(special)) return(special)
+  if (startsWith(attr, "__")) {
+    base <- plain_base(type_name)
+    if (attr %in% c("__mro__", "__bases__") && !is.null(base)) {
+      types <- .subset2(base, if (attr == "__mro__") "mro" else "bases")
+      return(py_tuple(lapply(types, function(k) {
+        if (same_class(k, py_object_class)) wrap_callable_class(k) else type_object(.subset2(k, "name"))
+      })))
+    }
+    hit <- if (!is.null(base)) find_in_mro(.subset2(base, "mro"), attr)
+    return(if (isTRUE(hit$found)) bind_descriptor(hit$attr, NULL, base))
+  }
   # Unbound method: `str.upper(s)`, `list.append(xs, x)`.
   known <- switch(type_name,
     str = attr %in% str_method_names,
@@ -655,7 +733,7 @@ type_attr <- function(type_name, attr) {
     tuple = exists(attr, envir = py_tuple(), inherits = FALSE),
     FALSE
   )
-  if (known) function(self, ...) py_getattr(self, attr)(...) else NULL
+  if (known) function(.self, ...) py_getattr(.self, attr)(...) else NULL
 }
 
 #' @rdname py_class
@@ -672,10 +750,8 @@ py_setattr <- function(obj, attr, value) {
     return(invisible(obj))
   }
   if (inherits(obj, "pyrt_class")) {
-    env <- unwrap_cls(obj)
-    dict <- .subset2(env, "dict")
-    dict[attr] <- list(value)
-    assign("dict", dict, envir = env)
+    setter <- metaclass_method(obj, "__setattr__")
+    if (is.null(setter)) set_class_attr(obj, attr, value) else setter(attr, value)
     return(invisible(obj))
   }
   if (inherits(obj, "pyrt_package_module")) {
@@ -687,6 +763,30 @@ py_setattr <- function(obj, attr, value) {
     return(invisible(obj))
   }
   py_raise("AttributeError", sprintf("cannot set attribute '%s' on this object", attr))
+}
+
+# `type.__setattr__`: honour properties of the metaclass, else store the value.
+set_class_attr <- function(cls, attr, value) {
+  env <- unwrap_cls(cls)
+  meta <- get0("metaclass", envir = env, inherits = FALSE)
+  hit <- if (!is.null(meta)) find_in_mro(.subset2(meta, "mro"), attr)
+  if (isTRUE(hit$found) && inherits(hit$attr, "pyrt_property")) {
+    if (is.null(hit$attr$fset)) {
+      py_raise("AttributeError", sprintf(
+        "property '%s' of '%s' object has no setter", attr, .subset2(meta, "name")
+      ))
+    }
+    return(invisible(hit$attr$fset(cls, value)))
+  }
+  if (isTRUE(.subset2(env, "builtin"))) {
+    py_raise("TypeError", sprintf(
+      "cannot set '%s' attribute of immutable type '%s'", attr, .subset2(env, "name")
+    ))
+  }
+  dict <- .subset2(env, "dict")
+  dict[attr] <- list(value)
+  assign("dict", dict, envir = env)
+  invisible(NULL)
 }
 
 # `object.__setattr__`: honour properties and descriptors, else store the value.
@@ -798,6 +898,14 @@ py_super <- function(cls, self) {
   sup$.cls <- cls_env
   sup$.self <- self
   sup$.mro <- .subset2(inst_cls, "mro")
+  # Inside a method of a metaclass, `self` is a class but acts as an instance.
+  if (inherits(self, "pyrt_class") && !derives_from(inst_cls, cls_env)) {
+    meta <- metaclass_of(inst_cls)
+    if (derives_from(meta, cls_env)) {
+      sup$.mro <- .subset2(meta, "mro")
+      sup$.meta <- meta
+    }
+  }
   class(sup) <- "pyrt_super"
   sup
 }
@@ -808,7 +916,11 @@ py_super <- function(cls, self) {
   cls <- get(".cls", envir = x, inherits = FALSE)
   self_obj <- get(".self", envir = x, inherits = FALSE)
   hit <- find_in_mro(mro, name, start_after = cls)
-  if (!hit$found) {
+  meta <- get0(".meta", envir = x, inherits = FALSE)
+  if (hit$found && !is.null(meta)) return(bind_descriptor(hit$attr, self_obj, meta))
+  if (!hit$found || (is.null(hit$attr) && name == "__hash__")) {
+    method <- object_method(name, self_obj)
+    if (!is.null(method)) return(method)
     py_raise("AttributeError", sprintf("'super' object has no attribute '%s'", name))
   }
   if (inherits(self_obj, "pyrt_class")) {
@@ -820,17 +932,49 @@ py_super <- function(cls, self) {
   bind_descriptor(hit$attr, self_obj, hit$owner)
 }
 
+# Methods of `object` that its class environment leaves out, because their
+# presence there would look like a user-defined override. `NULL` if unknown.
+object_method <- function(name, self) {
+  switch(name,
+    `__eq__` = function(other) if (py_is(self, other)) TRUE else not_implemented,
+    `__ne__` = function(other) {
+      equal <- py_getattr(self, "__eq__")(other)
+      if (is_not_implemented(equal)) equal else !py_bool(equal)
+    },
+    `__hash__` = function() paste0("inst:", .subset2(unwrap_cls(self), ".id")),
+    `__init_subclass__` = function(...) {
+      if (...length() > 0L) {
+        py_raise("TypeError", sprintf("%s.__init_subclass__() takes no keyword arguments", cls_field(self, "name")))
+      }
+      py_none()
+    },
+    `__getattribute__` = function(name) py_getattr(self, name),
+    `__delattr__` = function(name) {
+      py_delattr(self, name)
+      py_none()
+    },
+    `__format__` = function(spec = "") py_format(py_str(self), spec),
+    NULL
+  )
+}
+
 # ---- `isinstance`, `issubclass`, and `py_call` ------------------------------
 
 #' @rdname py_class
 #' @export
-py_isinstance <- function(obj, classinfo) {
+py_isinstance <- function(obj, classinfo) instance_of(obj, classinfo)
+
+# `hooks = FALSE` skips a user-defined `__instancecheck__`.
+instance_of <- function(obj, classinfo, hooks = TRUE) {
   if (inherits(classinfo, "pyrt_tuple")) classinfo <- classinfo$items
   if (is.list(classinfo)) {
-    return(any(vapply(classinfo, function(ci) py_isinstance(obj, ci), logical(1))))
+    return(any(vapply(classinfo, function(ci) instance_of(obj, ci, hooks), logical(1))))
   }
   if (inherits(classinfo, "pyrt_class")) {
     target <- unwrap_cls(classinfo)
+    hook <- if (hooks) metaclass_method(classinfo, "__instancecheck__")
+    if (!is.null(hook)) return(py_bool(hook(obj)))
+    if (!is.null(.subset2(target, "registered")) && is_registered(py_type(obj), target)) return(TRUE)
     is_builtin <- isTRUE(.subset2(target, "builtin"))
     target_name <- .subset2(target, "name")
     if (is_builtin && identical(target_name, "object")) return(TRUE)
@@ -844,14 +988,21 @@ py_isinstance <- function(obj, classinfo) {
     if (inherits(obj, "pyrt_exception")) {
       return(is_builtin && target_name %in% class(obj))
     }
-    if (inherits(obj, "pyrt_class")) return(is_builtin && identical(target_name, "type"))
+    if (inherits(obj, "pyrt_class")) return(derives_from(metaclass_of(obj), target))
     obj_type <- py_type(obj)
     return(is_builtin && inherits(obj_type, "pyrt_class") && same_class(unwrap_cls(obj_type), target))
   }
-  if (is_namedtuple_type(classinfo)) return(is_namedtuple_of(obj, classinfo))
+  if (is_namedtuple_type(classinfo)) {
+    base <- attr(classinfo, "nt_type", exact = TRUE)$base_class
+    if (inherits(obj, "pyrt_instance")) return(!is.null(base) && derives_from(unwrap_cls(obj$`__class__`), base))
+    return(is_namedtuple_of(obj, classinfo))
+  }
   type_name <- builtin_type_name(classinfo)
   if (!is.null(type_name)) classinfo <- type_name
   if (is.character(classinfo) && length(classinfo) == 1L) {
+    if (has_data(obj)) {
+      return(classinfo == "object" || classinfo %in% builtin_ancestors(unwrap_cls(obj$`__class__`)))
+    }
     return(switch(classinfo,
       bool = is.logical(obj) && length(obj) == 1L,
       int = is_int_like(obj) || (is.logical(obj) && length(obj) == 1L),
@@ -859,7 +1010,8 @@ py_isinstance <- function(obj, classinfo) {
       complex = is.complex(obj) && length(obj) == 1L,
       str = is.character(obj) && length(obj) == 1L,
       bytes = is_bytes(obj),
-      list = inherits(obj, "pyrt_list"),
+      list = inherits(obj, "pyrt_list") && !inherits(obj, "pyrt_deque"),
+      deque = , defaultdict = , Counter = , OrderedDict = inherits(obj, paste0("pyrt_", classinfo)),
       tuple = inherits(obj, "pyrt_tuple"),
       dict = inherits(obj, "pyrt_dict"),
       set = inherits(obj, "pyrt_set") && !inherits(obj, "pyrt_frozenset"),
@@ -882,13 +1034,26 @@ py_isinstance <- function(obj, classinfo) {
   FALSE
 }
 
+# Names of the built-in types that a class derives from.
+builtin_ancestors <- function(cls) {
+  unlist(lapply(.subset2(cls, "mro"), function(k) if (isTRUE(.subset2(k, "builtin"))) .subset2(k, "name")))
+}
+
 #' @rdname py_class
 #' @export
-py_issubclass <- function(cls, classinfo) {
+py_issubclass <- function(cls, classinfo) subclass_of(cls, classinfo)
+
+# `hooks = FALSE` skips a user-defined `__subclasscheck__`.
+subclass_of <- function(cls, classinfo, hooks = TRUE) {
   if (inherits(classinfo, "pyrt_tuple")) classinfo <- classinfo$items
   if (is.list(classinfo)) {
-    return(any(vapply(classinfo, function(ci) py_issubclass(cls, ci), logical(1))))
+    return(any(vapply(classinfo, function(ci) subclass_of(cls, ci, hooks), logical(1))))
   }
+  hook <- if (hooks) metaclass_method(classinfo, "__subclasscheck__")
+  if (!is.null(hook)) return(py_bool(hook(cls)))
+  if (inherits(classinfo, "pyrt_class") && is_registered(cls, classinfo)) return(TRUE)
+  if (is_namedtuple_type(cls)) cls <- namedtuple_base(cls)
+  if (is_namedtuple_type(classinfo)) classinfo <- namedtuple_base(classinfo)
   target_name <- builtin_type_name(classinfo)
   sub_name <- builtin_type_name(cls)
   if (!is.null(sub_name)) {
@@ -897,14 +1062,17 @@ py_issubclass <- function(cls, classinfo) {
       return(identical(cls_field(classinfo, "name"), "object") || sub_name %in% subtypes)
     }
     if (is.character(classinfo) && length(classinfo) == 1L) target_name <- classinfo
+    if (identical(target_name, "dict") && sub_name %in% c("defaultdict", "Counter", "OrderedDict")) return(TRUE)
     return(identical(sub_name, target_name) || (sub_name == "bool" && identical(target_name, "int")))
   }
   if (!inherits(cls, "pyrt_class")) {
     py_raise("TypeError", "issubclass() arg 1 must be a class")
   }
   if (inherits(classinfo, "pyrt_class")) {
-    return(any(vapply(cls_field(cls, "mro"), same_class, logical(1), b = unwrap_cls(classinfo))))
+    subtypes <- get0("builtin_subtypes", envir = unwrap_cls(classinfo), inherits = FALSE)
+    return(derives_from(unwrap_cls(cls), unwrap_cls(classinfo)) || any(subtypes %in% builtin_ancestors(unwrap_cls(cls))))
   }
+  if (!is.null(target_name)) return(target_name %in% builtin_ancestors(unwrap_cls(cls)))
   if (is.character(classinfo) && length(classinfo) == 1L) {
     return(classinfo %in% cls_field(cls, "mro_names"))
   }
@@ -942,9 +1110,14 @@ py_type <- function(x) {
     if (!is.null(x$instance)) return(py_type(x$instance))
     return(make_builtin_exc_class(x$type))
   }
-  if (inherits(x, "pyrt_class") || !is.null(builtin_type_name(x))) return(py_builtin("type"))
+  if (inherits(x, "pyrt_class")) {
+    meta <- get0("metaclass", envir = unwrap_cls(x), inherits = FALSE)
+    return(if (is.null(meta)) py_builtin("type") else wrap_callable_class(meta))
+  }
+  if (!is.null(builtin_type_name(x))) return(py_builtin("type"))
   if (is.null(x)) return(named_type("NoneType"))
   if (!is.null(ctor <- namedtuple_type(x))) return(ctor)
+  for (nm in collections_types) if (inherits(x, paste0("pyrt_", nm))) return(type_object(nm))
   for (nm in c("bool", "int", "float", "complex", "str", "bytes", "list", "tuple", "dict",
                "frozenset", "set", "range", "slice")) {
     if (py_isinstance(x, nm)) return(py_builtin(nm))
@@ -994,7 +1167,8 @@ exc_getattr <- function(exc, attr) {
 #' @rdname py_class
 #' @export
 py_call <- function(obj, args = list(), kwargs = list()) {
-  pos <- if (inherits(args, "pyrt_list") || inherits(args, "pyrt_tuple")) args$as_r_list() else as.list(args)
+  pos <- if (inherits(args, c("pyrt_list", "pyrt_tuple", "pyrt_instance"))) coerce_items(args) else as.list(args)
+  kwargs <- as_mapping(kwargs)
   kw <- if (inherits(kwargs, "pyrt_dict")) {
     stats::setNames(kwargs$.vals, vapply(kwargs$.keys, as.character, character(1)))
   } else {

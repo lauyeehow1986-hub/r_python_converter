@@ -5,7 +5,8 @@
 py_builtin_float <- function(x = 0.0) {
   if (inherits(x, "pyrt_instance")) {
     m <- py_getattr_default(x, "__float__", NULL)
-    if (!is.null(m)) return(as.double(m()))
+    if (!is.null(m)) return(as.double(data_of(m())))
+    x <- data_of(x)
   }
   if (is.logical(x) && length(x) == 1L) return(if (isTRUE(x)) 1.0 else 0.0)
   if (is.numeric(x) && length(x) == 1L) return(as.double(x))
@@ -43,6 +44,7 @@ py_builtin_set <- function(x = NULL) {
 
 py_builtin_dict <- function(x = NULL, ...) {
   d <- py_dict()
+  x <- as_mapping(x)
   if (!is.null(x)) {
     if (inherits(x, "pyrt_dict")) {
       d$update(x)
@@ -266,8 +268,7 @@ is_not_implemented <- function(x) inherits(x, "pyrt_not_implemented")
 
 py_builtin_type <- function(x, bases, dict) {
   if (missing(bases)) return(py_type(x))
-  members <- stats::setNames(dict$.vals, vapply(dict$.keys, as.character, character(1)))
-  py_class(x, coerce_items(bases), members)
+  py_class(x, coerce_items(bases), r_named_list(dict))
 }
 
 # Equal values hash equally. Hashes of `int`s match CPython; others do not
@@ -469,6 +470,7 @@ py_builtin_names <- function() {
 #' @export
 py_split_varargs <- function(dots, vararg = TRUE, kwarg = TRUE) {
   nms <- names(dots)
+  if (!is.null(nms)) names(dots) <- nms <- sub(paste0("^", exact_name_prefix), "", nms)
   if (is.null(nms)) {
     is_kw <- rep(FALSE, length(dots))
   } else {

@@ -42,7 +42,7 @@
         <thead><tr><th>Check</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
-          <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>113 gave the same result, 3 raised an error, 1 differed only in the wording of an error message</td></tr>
+          <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message</td></tr>
           <tr><td>37 modules from the Python standard library passed to <code>convert()</code> on 0.1.0</td><td>4 converted (<code>bisect</code>, <code>heapq</code>, <code>colorsys</code>, <code>fnmatch</code>); of these, <code>bisect</code> and <code>colorsys</code> matched Python, <code>fnmatch</code> failed when called, <code>heapq</code> was not confirmed</td></tr>
         </tbody>
       </table>
@@ -141,12 +141,18 @@ pkgload::load_all(res$path)</code></pre>
 
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>B. Dynamic Runtime Metaprogramming</h3>
-        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, <code>type("DynamicClass", ...)</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved.</p>
+        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved.</p>
         <p><strong>Recommended Solution:</strong> Replace dynamic class generation with explicit class hierarchies or declarative registries before running <code>pyport::convert()</code>.</p>
       </div>
 
       <div class="card" style="margin-bottom:1.5rem;">
-        <h3>C. Type Subtleties Between Python and R</h3>
+        <h3>C. Deep Recursion</h3>
+        <p><strong>Limitation:</strong> R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 490. The error is a <code>RecursionError</code>, which converted code can catch.</p>
+        <p><strong>Recommended Solution:</strong> Run <code>options(expressions = 20000)</code> before the call, which allows about 1,400 levels, or rewrite the function as a loop.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>D. Type Subtleties Between Python and R</h3>
         <p><strong>String Conversion of Numbers:</strong> In Python, <code>str(2)</code> produces <code>"2"</code>. In R, numeric literal <code>2</code> is a double (<code>2.0</code>). Calling <code>pyrt::py_builtin("str")(2)</code> produces <code>"2.0"</code>. <em>Fix:</em> Pass integer literals (<code>2L</code>) or strings directly when exact character formatting is required.</p>
         <p><strong>Container Length Checks in R:</strong> In R base, <code>length(env)</code> on a <code>pyrt_list</code> returns the count of environment bindings. <em>Fix:</em> Use <code>pyrt::py_len(x)</code>, <code>as.list(x)</code>, or <code>as.numeric(x)</code> to inspect element counts.</p>
       </div>

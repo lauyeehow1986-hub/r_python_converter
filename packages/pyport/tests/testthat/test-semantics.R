@@ -2,6 +2,9 @@
 # repository holds the programs and regenerates the fixture.
 test_that("converted code gives the same results as CPython", {
   skip_if_not_installed("jsonlite")
+  # `recursion_900` nests deeper than R allows by default.
+  old <- options(expressions = 20000L)
+  on.exit(options(old))
   programs <- jsonlite::fromJSON(test_path("fixtures", "python-semantics.json"), simplifyVector = FALSE)
   for (name in names(programs)) {
     actual <- tryCatch(
@@ -14,15 +17,16 @@ test_that("converted code gives the same results as CPython", {
 
 test_that("code that cannot be converted faithfully fails instead of guessing", {
   expect_error(
-    eval_python("class M(type):\n    pass"),
-    "cannot subclass"
-  )
-  partial <- eval_python("def g(value=1, **kw):\n    return value\ndef f():\n    return g(val=3)")
-  expect_error(partial$f(), class = "TypeError")
-  expect_error(
     eval_python("import socket\ndef f():\n    return socket.create_connection(1)")$f(),
     "module 'socket' has no attribute 'create_connection' (pyrt does not support this module)",
     fixed = TRUE
   )
   expect_error(eval_python("from socket import create_connection"), class = "ImportError")
+})
+
+test_that("recursion that is too deep for R raises RecursionError", {
+  module <- eval_python(
+    "def loop(n):\n    return loop(n + 1)\ndef f():\n    try:\n        loop(0)\n    except RecursionError as e:\n        return str(e)"
+  )
+  expect_identical(module$f(), "maximum recursion depth exceeded")
 })

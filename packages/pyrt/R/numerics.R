@@ -80,7 +80,9 @@ py_int <- function(x = 0L, base = NULL) {
   if (is.list(x) && length(x) == 1L) return(py_int(x[[1L]]))
   if (inherits(x, "pyrt_instance")) {
     m <- py_getattr_default(x, "__int__", NULL)
-    if (!is.null(m)) return(m())
+    if (is.null(m)) m <- py_getattr_default(x, "__index__", NULL)
+    if (!is.null(m)) return(data_of(m()))
+    x <- data_of(x)
   }
   if (gmp::is.bigz(x)) return(normalize_py_int(x))
   if (is.logical(x) && length(x) == 1L) return(if (isTRUE(x)) 1L else 0L)
@@ -149,9 +151,15 @@ parse_str_int <- function(s, base) {
 
 # ---- Dunder dispatch helper -------------------------------------------------
 
+# Operators force both operands first. That is Python's order of evaluation, and
+# it keeps `1 + f(n - 1)` from running `f` several calls deep in R, whose limit on
+# nested calls is low.
 try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
+  if (is.atomic(x) && is.atomic(y) && !is.object(x) && !is.object(y)) return(unhandled)
   has_dunders <- function(z) inherits(z, c("pyrt_instance", "pyrt_ndarray", "pyrt_Series"))
   attempt <- function(obj, other, name) {
+    if (!is.null(name) && !is.null(method <- metaclass_method(obj, name))) return(method(other))
+    if (inherits(obj, "pyrt_enum_auto")) return(enum_expression(name, x, y))
     if (is.null(name) || !has_dunders(obj)) return(not_implemented)
     fn <- py_getattr_default(obj, name, NULL)
     if (is.null(fn)) not_implemented else fn(other)
@@ -167,9 +175,11 @@ try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
     value <- attempt(x, y, dunder)
     if (is_not_implemented(value)) value <- attempt(y, x, rdunder)
   }
-  if (is_not_implemented(value)) return(list(handled = FALSE, value = NULL))
+  if (is_not_implemented(value)) return(unhandled)
   list(handled = TRUE, value = value)
 }
+
+unhandled <- list(handled = FALSE, value = NULL)
 
 # R arithmetic on the wrong types can succeed silently: `NULL + 1` is
 # `numeric(0)`. Python raises `TypeError`.
@@ -276,6 +286,8 @@ update_ndarray <- function(x, result) {
 #' @rdname py_int
 #' @export
 py_add <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__add__", "__radd__")
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, 1L))
@@ -305,6 +317,8 @@ py_add <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_sub <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__sub__", "__rsub__")
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, -1L))
@@ -327,6 +341,8 @@ py_sub <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_mul <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__mul__", "__rmul__")
   if (d$handled) return(d$value)
   # String / list / tuple repetition `s * n` or `n * s`.
@@ -362,6 +378,8 @@ py_mul <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_truediv <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__truediv__", "__rtruediv__")
   if (d$handled) return(d$value)
   check_operands(x, y, "/")
@@ -378,6 +396,8 @@ py_truediv <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_floordiv <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__floordiv__", "__rfloordiv__")
   if (d$handled) return(d$value)
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
@@ -405,6 +425,8 @@ py_floordiv <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_mod <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__mod__", "__rmod__")
   if (d$handled) return(d$value)
   if (is.character(x) && length(x) == 1L) {
@@ -427,6 +449,8 @@ py_mod <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_divmod <- function(x, y) {
+  force(x)
+  force(y)
   py_tuple(list(py_floordiv(x, y), py_mod(x, y)))
 }
 
@@ -514,6 +538,8 @@ twos_comp_bitop <- function(x, y, op) {
 #' @rdname py_int
 #' @export
 py_bitand <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__and__", "__rand__")
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$intersection(y))
@@ -525,6 +551,8 @@ py_bitand <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_bitor <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__or__", "__ror__")
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$union(y))
@@ -541,6 +569,8 @@ py_bitor <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_bitxor <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__xor__", "__rxor__")
   if (d$handled) return(d$value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$symmetric_difference(y))
@@ -552,6 +582,7 @@ py_bitxor <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_invert <- function(x) {
+  if (inherits(x, "pyrt_enum_auto")) return(enum_expression("__invert__", x))
   if (inherits(x, "pyrt_ndarray")) {
     if (identical(x$.dtype, "bool") || is.logical(x$.arr)) {
       res <- !x$.arr
@@ -573,6 +604,8 @@ py_invert <- function(x) {
 #' @rdname py_int
 #' @export
 py_lshift <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__lshift__", "__rlshift__")
   if (d$handled) return(d$value)
   n <- as.integer(y)
@@ -583,6 +616,8 @@ py_lshift <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_rshift <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__rshift__", "__rrshift__")
   if (d$handled) return(d$value)
   n <- as.integer(y)
@@ -633,6 +668,8 @@ py_abs <- function(x) {
 #' @rdname py_int
 #' @export
 py_matmul <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__matmul__", "__rmatmul__")
   if (d$handled) return(d$value)
   np_dot(x, y)
@@ -658,12 +695,16 @@ py_matmul <- function(x, y) {
 #' py_eq(1L, TRUE)
 #' py_eq(py_list(list(1L, 2L)), py_list(list(1.0, 2.0)))
 py_eq <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__eq__", "__eq__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is.null(x) || is.null(y)) return(is.null(x) && is.null(y))
   if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
     return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
+  # A generated package stores its own copy of each built-in type it uses.
+  if (!is.null(type_name <- builtin_type_name(x))) return(identical(type_name, builtin_type_name(y)))
   if (inherits(x, "pyrt_ellipsis") || inherits(y, "pyrt_ellipsis")) {
     return(inherits(x, "pyrt_ellipsis") && inherits(y, "pyrt_ellipsis"))
   }
@@ -679,6 +720,7 @@ py_eq <- function(x, y) {
     return(x == y)
   }
   if (inherits(x, "pyrt_list") && inherits(y, "pyrt_list")) {
+    if (inherits(x, "pyrt_deque") != inherits(y, "pyrt_deque")) return(FALSE)
     lx <- x$as_r_list()
     ly <- y$as_r_list()
     if (length(lx) != length(ly)) return(FALSE)
@@ -707,6 +749,8 @@ py_eq <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_ne <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__ne__", "__ne__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   !py_eq(x, y)
@@ -715,6 +759,8 @@ py_ne <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_lt <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__lt__", "__gt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
@@ -766,6 +812,8 @@ ordered_lt <- function(x, y, op) {
 #' @rdname py_eq
 #' @export
 py_le <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__le__", "__ge__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issubset(y))
@@ -775,6 +823,8 @@ py_le <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_gt <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__gt__", "__lt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
@@ -786,6 +836,8 @@ py_gt <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_ge <- function(x, y) {
+  force(x)
+  force(y)
   d <- try_dunder_binop(x, y, "__ge__", "__le__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issuperset(y))
@@ -795,6 +847,8 @@ py_ge <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_is <- function(x, y) {
+  force(x)
+  force(y)
   if (is.null(x) || is.null(y)) return(is.null(x) && is.null(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) {
     return(identical(x, y))
@@ -802,6 +856,8 @@ py_is <- function(x, y) {
   if (inherits(x, "pyrt_class") && inherits(y, "pyrt_class")) {
     return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
+  # A generated package stores its own copy of each built-in type it uses.
+  if (!is.null(type_name <- builtin_type_name(x))) return(identical(type_name, builtin_type_name(y)))
   if (is.environment(x) || is.environment(y)) {
     return(identical(x, y))
   }
@@ -811,6 +867,9 @@ py_is <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_in <- function(x, y) {
+  force(x)
+  force(y)
+  if (!is.null(method <- metaclass_method(y, "__contains__"))) return(py_bool(method(x)))
   if (inherits(y, "pyrt_instance")) {
     fn <- py_getattr_default(y, "__contains__", NULL)
     if (!is.null(fn)) return(py_bool(fn(x)))
@@ -827,6 +886,7 @@ py_in <- function(x, y) {
     return(FALSE)
   }
   if (is.character(y) && length(y) == 1L) {
+    x <- data_of(x)
     if (!is.character(x) || length(x) != 1L) {
       py_raise("TypeError", "'in <string>' requires string as left operand")
     }

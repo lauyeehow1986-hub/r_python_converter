@@ -11,7 +11,7 @@ This guide describes what to expect from [`pyport`](../packages/pyport) and [`py
 | Check | Result |
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
-| 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 113 gave the same result, 3 raised an error, 1 differed only in the wording of an error message |
+| 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
 | 37 modules from the Python standard library passed to `convert()` on 0.1.0 | 4 converted (`bisect`, `heapq`, `colorsys`, `fnmatch`); of these, `bisect` and `colorsys` matched Python, `fnmatch` failed when called, `heapq` was not confirmed |
 
 0.2.0 was developed against these snippets, so expect other code to do worse. The standard library check has not been repeated for 0.2.0. Always compare a converted package with the original Python on your own inputs before you rely on it.
@@ -71,10 +71,14 @@ The most common cases are:
   - Use `pyport`'s C extension bridge (`cpython_shim_header()` and `transpile_c_extension()`) for lightweight C extensions.
 
 ### B. Dynamic Runtime Metaprogramming
-- **Limitation**: Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via `eval()`, `exec()`, `type("DynamicClass", ...)`, or inspect live stack frames via `inspect.getsource()` or `sys._getframe()` cannot be statically resolved.
+- **Limitation**: Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via `eval()`, `exec()`, or inspect live stack frames via `inspect.getsource()` or `sys._getframe()` cannot be statically resolved.
 - **Recommended Solution**: Replace dynamic class generation with explicit class hierarchies or declarative registries before running `pyport::convert()`.
 
-### C. Type Subtleties Between Python and R
+### C. Deep Recursion
+- **Limitation**: R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 490. The error is a `RecursionError`, which converted code can catch.
+- **Recommended Solution**: Run `options(expressions = 20000)` before the call, which allows about 1,400 levels, or rewrite the function as a loop.
+
+### D. Type Subtleties Between Python and R
 - **String Conversion of Numbers**:
   - In Python, `str(2)` produces `"2"`.
   - In R, numeric literal `2` is a double (`2.0`). Calling `pyrt::py_builtin("str")(2)` produces `"2.0"`.

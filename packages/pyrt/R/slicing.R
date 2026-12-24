@@ -60,6 +60,9 @@ clamp_slice_bound <- function(i, n) {
 #' py_setitem(xs, py_slice(1L, 3L), list("B", "C", "CC"))
 #' xs
 py_slice <- function(start = NULL, stop = NULL, step = NULL) {
+  start <- data_of(start)
+  stop <- data_of(stop)
+  step <- data_of(step)
   if (!is.null(step) && as.integer(step) == 0L) {
     py_raise("ValueError", "slice step cannot be zero")
   }
@@ -128,6 +131,11 @@ py_getitem <- function(x, key) {
   }
   if (inherits(x, "pyrt_re_Match")) {
     return(x$group(key))
+  }
+  if (inherits(x, "pyrt_class")) {
+    method <- metaclass_method(x, "__getitem__")
+    if (is.null(method)) method <- class_getattr(x, "__class_getitem__", NULL)
+    if (!is.null(method)) return(method(key))
   }
   if (!is.null(members <- enum_members(x))) {
     if (!(key %in% names(members))) py_raise("KeyError", key)
@@ -236,6 +244,10 @@ py_setitem <- function(x, key, value) {
     x$.items[r_idx] <- list(value)
     return(invisible(x))
   }
+  if (!is.null(method <- metaclass_method(x, "__setitem__"))) {
+    method(key, value)
+    return(invisible(x))
+  }
   py_raise("TypeError", sprintf("'%s' object does not support item assignment", type_label(x)))
 }
 
@@ -265,6 +277,10 @@ py_delitem <- function(x, key) {
     }
     r_idx <- norm_index(as_index(key, "list indices"), n, "list assignment index out of range")
     x$.items <- x$.items[-r_idx]
+    return(invisible(x))
+  }
+  if (!is.null(method <- metaclass_method(x, "__delitem__"))) {
+    method(key)
     return(invisible(x))
   }
   py_raise("TypeError", sprintf("'%s' object doesn't support item deletion", type_label(x)))

@@ -36,7 +36,12 @@ py_check_args <- function(...) {
   fn_env <- parent.frame()
   arg_names <- names(supplied)[-1L]
   if (is.null(arg_names)) arg_names <- rep("", length(supplied) - 1L)
-  if (has_dots) arg_names <- c(arg_names, dots_names(parent.frame(2L)))
+  if (has_dots) {
+    is_dots <- vapply(as.list(supplied)[-1L], identical, logical(1), y = quote(...))
+    arg_names <- as.list(arg_names)
+    arg_names[is_dots] <- list(dots_names(parent.frame(2L)))
+    arg_names <- as.character(unlist(arg_names))
+  }
   keywords <- arg_names[nzchar(arg_names)]
   fn_formals <- names(formals(sys.function(fn_frame)))
   before_dots <- if ("..." %in% fn_formals) {
@@ -48,13 +53,12 @@ py_check_args <- function(...) {
   for (kw in setdiff(keywords, fn_formals)) {
     partial <- before_dots[startsWith(before_dots, kw)]
     if (length(partial) == 0L) next
-    fn_name <- if (is.name(supplied[[1L]])) paste0(as.character(supplied[[1L]]), "()") else "function"
     if ("..." %in% fn_formals) {
-      py_raise("TypeError", sprintf(
-        "%s cannot take keyword '%s': R matches it to the parameter '%s'; pass '%s' by name as well",
-        fn_name, kw, partial[[1L]], partial[[1L]]
-      ))
+      # Leave the caller with the result of a call that R cannot misread.
+      value <- call_with_exact_names(sys.function(fn_frame), fn_formals, before_dots, arg_names, fn_env)
+      do.call("return", list(value), envir = fn_env, quote = TRUE)
     }
+    fn_name <- if (is.name(supplied[[1L]])) paste0(as.character(supplied[[1L]]), "()") else "function"
     py_raise("TypeError", sprintf("%s got an unexpected keyword argument '%s'", fn_name, kw))
   }
 
@@ -69,6 +73,38 @@ py_check_args <- function(...) {
   invisible(NULL)
 }
 
+# R matches the keyword `al` to a parameter `alpha`. Python passes it on in
+# `**kwargs`. This repeats the call of `fn` whose frame is `env` with a prefix on
+# such keywords; `py_split_varargs()` removes the prefix.
+call_with_exact_names <- function(fn, fn_formals, before_dots, arg_names, env) {
+  target <- ifelse(arg_names %in% fn_formals, arg_names, "")
+  is_partial <- vapply(arg_names, function(nm) {
+    nzchar(nm) && !(nm %in% fn_formals) && any(startsWith(setdiff(before_dots, target), nm))
+  }, logical(1))
+  for (i in which(is_partial)) {
+    open <- setdiff(before_dots, target)
+    target[[i]] <- open[startsWith(open, arg_names[[i]])][[1L]]
+  }
+  # Unnamed arguments fill the other parameters in order; `...` takes the rest.
+  unnamed <- which(!nzchar(arg_names))
+  open <- setdiff(before_dots, target)
+  n <- min(length(unnamed), length(open))
+  target[unnamed[seq_len(n)]] <- open[seq_len(n)]
+
+  extra <- eval(quote(list(...)), env)
+  in_dots <- cumsum(!nzchar(target))
+  args <- lapply(seq_along(target), function(i) {
+    if (nzchar(target[[i]])) get(target[[i]], envir = env, inherits = FALSE) else extra[[in_dots[[i]]]]
+  })
+  is_ambiguous <- vapply(arg_names, function(nm) {
+    nzchar(nm) && !(nm %in% fn_formals) && any(startsWith(before_dots, nm))
+  }, logical(1))
+  names(args) <- ifelse(is_ambiguous, paste0(exact_name_prefix, arg_names), arg_names)
+  do.call(fn, args, quote = TRUE)
+}
+
+exact_name_prefix <- "\001"
+
 is_missing_arg <- function(name, env) {
   identical(eval(call("substitute", as.name(name)), env), quote(expr = ))
 }
@@ -76,8 +112,8 @@ is_missing_arg <- function(name, env) {
 # Names of the `...` in frame `env`; "" for unnamed elements.
 dots_names <- function(env) {
   if (!exists("...", envir = env, inherits = TRUE)) return(character())
-  nms <- eval(quote(names(as.list(substitute(list(...)))[-1L])), env)
-  if (is.null(nms)) character() else nms
+  dots <- eval(quote(as.list(substitute(list(...)))[-1L]), env)
+  if (is.null(names(dots))) rep("", length(dots)) else names(dots)
 }
 
 #' @rdname py_check_args
