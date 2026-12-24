@@ -136,6 +136,9 @@ file_store <- function(path, flags) {
       now <- size()
       if (new_size < now) {
         seek(con, new_size, "start", "write")
+        # `truncate()` uses the position of the descriptor, which the C library
+        # may only move to that of the stream in a flush.
+        flush(con)
         truncate(con)
         flush(con)
       } else if (new_size > now) {
