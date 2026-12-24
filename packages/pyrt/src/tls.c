@@ -291,10 +291,28 @@ static SEXP der_of(X509* cert) {
   return res;
 }
 
+/* A copy of what the store holds, or the store's own list before OpenSSL 3.3. */
+static STACK_OF(X509_OBJECT)* objects_of(X509_STORE* store) {
+#if OPENSSL_VERSION_NUMBER >= 0x30300000L
+  return X509_STORE_get1_objects(store);
+#else
+  return X509_STORE_get0_objects(store);
+#endif
+}
+
+static void release_objects(STACK_OF(X509_OBJECT)* all) {
+#if OPENSSL_VERSION_NUMBER >= 0x30300000L
+  sk_X509_OBJECT_pop_free(all, X509_OBJECT_free);
+#else
+  (void) all;
+#endif
+}
+
 /* `list(certificates that may sign, other certificates, revocation lists)` */
 SEXP ffi_tls_trusted(SEXP ptr) {
   X509_STORE* store = SSL_CTX_get_cert_store(context_of(ptr)->ctx);
-  STACK_OF(X509_OBJECT)* all = X509_STORE_get0_objects(store);
+  STACK_OF(X509_OBJECT)* all = objects_of(store);
+  if (all == NULL) Rf_error("OpenSSL cannot list the trusted certificates");
   int n = sk_X509_OBJECT_num(all);
   int others = 0, lists = 0, count = 0;
   SEXP found = PROTECT(Rf_allocVector(VECSXP, n));
@@ -309,6 +327,7 @@ SEXP ffi_tls_trusted(SEXP ptr) {
       ++others;
     }
   }
+  release_objects(all);
   SEXP res = PROTECT(Rf_allocVector(VECSXP, 3));
   SET_VECTOR_ELT(res, 0, Rf_lengthgets(found, count));
   SET_VECTOR_ELT(res, 1, Rf_ScalarInteger(others));
@@ -467,6 +486,14 @@ SEXP ffi_tls_peer(SEXP con, SEXP chain) {
 
 static SEXP utf8_text(const char* text, int len) { return Rf_ScalarString(Rf_mkCharLenCE(text, len, CE_UTF8)); }
 
+static int text_length(const ASN1_STRING* text) {
+#if OPENSSL_VERSION_NUMBER >= 0x40100000L
+  return (int) ASN1_STRING_get_length(text);
+#else
+  return ASN1_STRING_length(text);
+#endif
+}
+
 static SEXP pair_of(SEXP first, SEXP second) {
   PROTECT(first);
   PROTECT(second);
@@ -519,11 +546,11 @@ static SEXP other_name(const GENERAL_NAME* name) {
     const ASN1_STRING* text = name->type == GEN_DNS ? name->d.dNSName : name->type == GEN_EMAIL ? name->d.rfc822Name
                                                                                              : name->d.uniformResourceIdentifier;
     const char* label = name->type == GEN_DNS ? "DNS" : name->type == GEN_EMAIL ? "email" : "URI";
-    return pair_of(Rf_mkString(label), utf8_text((const char*) ASN1_STRING_get0_data(text), ASN1_STRING_length(text)));
+    return pair_of(Rf_mkString(label), utf8_text((const char*) ASN1_STRING_get0_data(text), text_length(text)));
   }
   if (name->type == GEN_IPADD) {
     const unsigned char* p = ASN1_STRING_get0_data(name->d.iPAddress);
-    int len = ASN1_STRING_length(name->d.iPAddress);
+    int len = text_length(name->d.iPAddress);
     char text[64] = "<invalid>";
     if (len == 4) {
       snprintf(text, sizeof(text), "%d.%d.%d.%d", p[0], p[1], p[2], p[3]);
@@ -554,7 +581,7 @@ static SEXP other_names(X509* cert) {
 static SEXP uri_of(const GENERAL_NAME* name) {
   if (name->type != GEN_URI) return R_NilValue;
   const ASN1_STRING* text = name->d.uniformResourceIdentifier;
-  return utf8_text((const char*) ASN1_STRING_get0_data(text), ASN1_STRING_length(text));
+  return utf8_text((const char*) ASN1_STRING_get0_data(text), text_length(text));
 }
 
 static SEXP access_uris(X509* cert, int nid) {
