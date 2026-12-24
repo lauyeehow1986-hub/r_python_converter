@@ -41,6 +41,39 @@ builtin_function_name <- function(fn) {
   NULL
 }
 
+# Modules that are written in C in CPython, with the functions in them that are not.
+c_modules <- list(
+  math = NULL, operator = NULL, `_operator` = NULL, bisect = NULL, struct = NULL, select = NULL, time = NULL,
+  binascii = NULL, zlib = NULL, unicodedata = NULL, gc = NULL, `_socket` = NULL, `_csv` = NULL, sys = NULL,
+  heapq = c("merge", "nlargest", "nsmallest"),
+  os = c(
+    "makedirs", "removedirs", "renames", "walk", "fwalk", "get_exec_path", "fdopen", "popen", "fsencode", "fsdecode",
+    "getenv", "getenvb", "add_dll_directory"
+  )
+)
+
+mark_c_functions <- function(module, name) {
+  if (!(name %in% names(c_modules))) return(invisible(module))
+  for (item in setdiff(ls(module, all.names = TRUE), c_modules[[name]])) {
+    fn <- get(item, envir = module)
+    if (is.function(fn) && !is.primitive(fn) && !is.object(fn)) {
+      attr(fn, "py_c_function") <- TRUE
+      assign(item, fn, envir = module)
+    }
+  }
+  invisible(module)
+}
+
+package_env <- topenv()
+
+# As in Python, a class does not turn C functions or bound methods into methods.
+becomes_method <- function(fn) {
+  if (!is.null(attr(fn, "py_c_function", exact = TRUE)) || identical(body(fn), bound_method_body)) return(FALSE)
+  # Functions of Python code are not in the namespace of this package.
+  if (!is.primitive(fn) && !identical(environment(fn), package_env)) return(TRUE)
+  is.null(builtin_function_name(fn))
+}
+
 # ---- Bound methods -----------------------------------------------------------
 
 bound_method <- function(func, self) {

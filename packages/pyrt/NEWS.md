@@ -30,6 +30,9 @@
 * `repr()` escapes characters that cannot be printed.
 * Many operations that returned a different result from Python without an error now match it. Among them are `==` and `is` on classes, `any()` and `all()` (which now stop early), reversed slices and case conversion of emoji.
 * `slice` objects keep and show their original parts, and compare by them.
+* Functions that are written in C in Python, such as `len()`, `math.floor()` and `select.select()`, do not become methods when a class has them as attributes.
+* On Linux and macOS, a file that is open still works after its name is deleted, as `tempfile.TemporaryFile()` does.
+* Functions of modules have a `__name__` when `pyrt` is installed with source references.
 * An optional module of a package that cannot be imported no longer gives its warnings when the package loads. They come when code imports it.
 * Unsupported modules raise an error that names them, instead of being ignored. The error comes when they are used, not when they are imported.
 * Operators evaluate their operands first, so recursive functions reach deeper before R stops them.

@@ -3455,6 +3455,35 @@ def f():
         out.append(str(e))
     return "\\n".join(out)
 ''',
+    'c_functions_in_classes': '''import bisect, math, operator, select, struct, time
+def g(*args):
+    return len(args)
+class A:
+    size = len
+    down = math.floor
+    times = operator.mul
+    wait = select.select
+    find = bisect.bisect_left
+    pack = struct.pack
+    clock = time.monotonic
+    method = g
+class B(A):
+    def size2(self, x):
+        return self.size(x) + super().size(x)
+def f():
+    a = A()
+    out = [a.size([1, 2]), a.down(2.5), a.times(3, 4), a.find([1, 2, 3], 2), a.pack("B", 7), a.clock() > 0]
+    out += [a.method(1), A.method(1), A.size("abc"), B().size2("abc"), a.size is len, a.down is math.floor]
+    a.own = g
+    out.append(a.own(1))
+    A.late = operator.neg
+    out.append(a.late(5))
+    try:
+        a.wait([], [], [], -1)
+    except ValueError as e:
+        out.append(str(e))
+    return repr(out)
+''',
     'builtin_function_names': '''import operator, math
 def f():
     out = [len.__name__, divmod.__name__, operator.add.__name__, math.floor.__name__, print.__name__, repr.__name__]

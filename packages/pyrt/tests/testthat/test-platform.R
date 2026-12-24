@@ -120,3 +120,37 @@ test_that("a slice shows and compares its parts", {
   expect_true(py_eq(py_slice(1L, 2L), py_slice(1L, 2L)))
   expect_false(py_eq(py_slice(1L, 2L), py_slice(1L, 3L)))
 })
+
+test_that("functions of a module have a name when R keeps their source", {
+  fn <- eval(parse(text = "function(x) x", keep.source = TRUE))
+  module <- make_mod_env(identity = fn)
+  expect_identical(py_getattr(module$identity, "__name__"), "identity")
+})
+
+test_that("the size of an open file does not depend on its name", {
+  for (mode in c("w+b", "r+b", "rb", "ab", "wb")) {
+    path <- tempfile()
+    writeBin(as.raw(1:5), path)
+    con <- file(path, mode)
+    if (mode != "rb") writeBin(as.raw(1:3), con)
+    flush(con)
+    expected <- c(`w+b` = 3, `r+b` = 5, rb = 5, ab = 8, wb = 3)[[mode]]
+    expect_identical(connection_size(con, reads = mode %in% c("w+b", "r+b", "rb")), expected, label = mode)
+    close(con)
+    unlink(path)
+  }
+})
+
+test_that("an open file works after its name is gone", {
+  skip_on_os("windows")
+  path <- tempfile()
+  store <- file_store(path, "w+")
+  unlink(path)
+  store$write(0, as.raw(1:4))
+  expect_identical(store$size(), 4)
+  store$write(6, as.raw(9L))
+  expect_identical(store$read(0, 100), as.raw(c(1:4, 0, 0, 9)))
+  store$truncate(2)
+  expect_identical(store$read(0, 100), as.raw(1:2))
+  store$close()
+})

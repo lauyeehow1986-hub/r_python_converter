@@ -165,7 +165,7 @@ bind_descriptor <- function(attr, instance, owner_cls) {
     return(bound_method(attr$fn, callable_cls))
   }
   is_method <- is.function(attr) && !inherits(attr, "pyrt_class") && is.null(builtin_type_name(attr))
-  if (is_method && !is.null(instance)) {
+  if (is_method && !is.null(instance) && becomes_method(attr)) {
     return(bound_method(attr, instance))
   }
   if (inherits(attr, "pyrt_instance")) {

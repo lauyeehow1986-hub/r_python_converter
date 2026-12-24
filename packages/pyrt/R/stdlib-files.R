@@ -83,6 +83,15 @@ plain_path <- function(path) {
   if (grepl("^([/\\\\]|[A-Za-z]:)", path)) path else paste0("./", path)
 }
 
+# Size of the file behind an open connection. Elsewhere than on Windows, a program
+# may delete the name of a file that it still uses, as `tempfile` does. This moves
+# the position in the file.
+connection_size <- function(con, reads) {
+  rw <- if (reads) "read" else "write"
+  seek(con, 0, "end", rw)
+  seek(con, NA, rw = rw)
+}
+
 file_store <- function(path, flags) {
   con <- open_connection(path, flags)
   appends <- startsWith(flags, "a")
@@ -91,7 +100,12 @@ file_store <- function(path, flags) {
   # Where the next read or write of the connection happens, if that is known.
   read_at <- if (startsWith(flags, "r")) 0 else -1
   write_at <- if (startsWith(flags, "w")) 0 else -1
-  size <- function() file.size(plain_path(path))
+  size <- function() {
+    if (on_windows()) return(file.size(plain_path(path)))
+    read_at <<- -1
+    write_at <<- -1
+    connection_size(con, can_read)
+  }
   list(
     size = size,
     read = function(at, count) {

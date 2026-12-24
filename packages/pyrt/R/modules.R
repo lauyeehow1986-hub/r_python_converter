@@ -160,7 +160,7 @@ make_mod_env <- function(...) {
   items <- list(...)
   for (name in names(items)) {
     item <- items[[name]]
-    is_plain <- is.function(item) && !is.primitive(item) && is.null(attributes(item)[names(attributes(item)) != "srcref"])
+    is_plain <- is.function(item) && !is.primitive(item) && length(setdiff(names(attributes(item)), "srcref")) == 0L
     if (is_plain) attr(items[[name]], "__name__") <- name
   }
   env <- list2env(items, parent = emptyenv())

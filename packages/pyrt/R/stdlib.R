@@ -3025,6 +3025,7 @@ py_stdlib <- function(name, strict = FALSE) {
       unsupported_module()
     )
     assign("__name__", top, envir = mod)
+    mark_c_functions(mod, top)
     assign(top, mod, envir = stdlib_cache)
     if (!isTRUE(attr(mod, "unsupported", exact = TRUE))) sys_modules()$set(top, mod)
     if (top == "os") sys_modules()$set("os.path", get("path", envir = mod))
