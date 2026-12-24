@@ -1,17 +1,22 @@
-# Tested Python Packages & Algorithms Directory
+# Test Suites
 
-This document provides a comprehensive catalog of all Python packages, modules, and domain algorithms verified and tested to run natively in R using [`pyport`](../packages/pyport) and [`pyrt`](../packages/pyrt) with **0 errors, 0 warnings, and 0 notes**. For practical guidance on when `pyport` is autonomous vs. when developer guidance is needed, see the [Autonomous Conversion Guide](conversion-guide.md).
+This page describes the bulk regression scripts in `tools/`. They run **short functions written or generated for this project, not published Python packages**, and passing them does not show that a given package will convert. For measured conversion results, see the [Conversion Guide](conversion-guide.md).
+
+| Suite | Tests | Distinct functions | What a pass means |
+|:---|---:|---:|:---|
+| Biomedical formulas | 1,000 | not counted | The result equals a stored expected value |
+| Generated algorithms, 1,001–10,000 | 9,000 | about 100 | The result equals a stored expected value |
+| Generated algorithms, 10,001–100,000 | 90,000 | about 100 | The code ran; the result is not checked |
+
+None of these suites compares with a live Python.
 
 ---
 
-## 1. Top 1000 Biomedical Python Packages & Algorithms (100% Pass Rate)
+## 1. Biomedical Formulas (Tests 1–1,000)
 
-Executed across 26 distinct biomedical domains with bit-exact mathematical validation:
+Scripts: [`tools/test-biomed-200.R`](../tools/test-biomed-200.R) and [`tools/test-biomed-1000.R`](../tools/test-biomed-1000.R). For research and education only, not for clinical use.
 
-- **Tests 1–200**: Executed via [`tools/test-biomed-200.R`](../tools/test-biomed-200.R) in 9.40s.
-- **Tests 201–1000**: Executed via [`tools/test-biomed-1000.R`](../tools/test-biomed-1000.R) in 91.71s across 4 batch runners in [`tools/biomed_tests/`](../tools/biomed_tests/).
-
-| Domain # | Domain Name | Test IDs | Core Packages & Capabilities Verified |
+| Domain # | Domain Name | Test IDs | Formulas |
 |:---:|:---|:---:|:---|
 | **D1** | **Clinical Scoring & Critical Care** | 1–20 | SOFA, APACHE II, Charlson CCI, Elixhauser, MEWS, qSOFA, Child-Pugh, MELD, CHA2DS2-VASc, HAS-BLED, GCS, Wells PE, TIMI, CURB-65, NIHSS, CKD-EPI 2021, Cockcroft-Gault, Corrected Calcium, Anion Gap, PaO2/FiO2 Berlin ARDS |
 | **D2** | **Epidemiology & Outbreak Modeling** | 21–40 | SIR, SEIR, SEIRS waning, R0 estimator, Herd Immunity threshold, Attack Rate, CFR/IFR, Vaccine Efficacy, Contact Tracing depth, Serial Interval, Cori Rt, Doubling Time, Excess Mortality P-score, Age-stratified incidence, Epicurve binning, Gravity model, Metapopulation, Superspreading k, Quarantine efficacy |
@@ -42,24 +47,35 @@ Executed across 26 distinct biomedical domains with bit-exact mathematical valid
 
 ---
 
-## 2. Top 10,000 Python Packages & Algorithms Ecosystem (Tests 1,001 to 10,000)
+## 2. Generated Algorithm Tests (Tests 1,001–100,000)
 
-Executed across 9 major computer science and engineering disciplines encompassing 9,000 general Python packages and algorithms, converted and verified natively in R using `pyport` and `pyrt` with **100% pass rate (9,000 / 9,000 tests passed, 0 errors, 0 warnings)**.
+Tests 1,001–10,000 run through [`tools/test-pypi-10000.R`](../tools/test-pypi-10000.R) and cover the topics below. Tests 10,001–100,000 run through [`tools/test-pypi-100000.R`](../tools/test-pypi-100000.R). In both, about 100 functions are repeated under different names and constants.
 
-- **Master Suite**: Executed via [`tools/test-pypi-10000.R`](../tools/test-pypi-10000.R).
-- **Test Chunks**: 9 modular test runners in [`tools/pypi_tests/`](../tools/pypi_tests/).
-
-| Chunk | Test IDs | Domain | Core Algorithms & Packages Tested | Pass Rate |
+| Chunk | Test IDs | Domain | Topics | Tests |
 |:---:|:---:|:---|:---|:---:|
-| **C1** | **1,001–2,000** | **Data Science, ML & Statistics** | Loss functions (MSE, MAE, Huber, BCE, Focal, Hinge, Cosine, Triplet, Poisson, KL divergence, Quantile), Metrics (R2, F1, Matthew's MCC, LogLoss, Jaccard, Exact Match, Cohen's Kappa, Gini), Optimizers (SGD, Momentum, AdaGrad, RMSprop, Adam, Decoupled Weight Decay, Clip Norm), Activations (ReLU, Leaky ReLU, GELU, Swish, ELU, Softmax, Sigmoid, Dropout, LayerNorm) | **1000/1000 (100%)** |
-| **C2** | **2,001–3,000** | **Web Development, HTTP & Networking** | URL query encoding/decoding, IP address/subnet masks, HTTP status code ranges, Pagination page numbers, Rate limiter token bucket, Header sanitization, MIME types, Port registration checks | **1000/1000 (100%)** |
-| **C3** | **3,001–4,000** | **Data Formats, Serialization & Parsing** | JSON string escaping, CSV delimiter splitting, Protobuf varint encoding/decoding, BSON type codes, YAML boolean parsing, XML tag balancing, Hex dump formatting, INI key-value parsing, Magic byte signature checking | **1000/1000 (100%)** |
-| **C4** | **4,001–5,000** | **Cryptography, Security & Hashing** | Luhn checksum, XOR stream cipher, Adler-32 checksum, CRC-8 polynomial, Base64 padding length, Caesar/Vigenere cipher shift, HMAC block padding, Constant-time equality comparison, PBKDF2 iteration bounds, Salt generation | **1000/1000 (100%)** |
-| **C5** | **5,001–6,000** | **Algorithms, Data Structures & Graphs** | Binary search insertion, Heap parent/left/right indexing, Ring buffer indexing, Breadth-First Search queue, Disjoint-Set Union-Find, Stack bracket matching, Trie prefix lookup, Graph adjacency degree, Topological in-degree, Fenwick tree BIT parent | **1000/1000 (100%)** |
-| **C6** | **6,001–7,000** | **Text Processing, NLP & String Metrics** | Character Jaccard overlap, Bigram counting, Flesch reading ease, BM25 TF calculation, Smooth IDF, Soundex phonetic code, Normalized Hamming distance, Type-Token Ratio (TTR), Snake-to-uppercase, Word wrap line estimation | **1000/1000 (100%)** |
-| **C7** | **7,001–8,000** | **Computational Geometry & Physics** | 2D Euclidean vector norm, Kinematic final velocity ($v=u+at$), Displacement ($s=ut+0.5at^2$), Celsius-to-Fahrenheit, Meters-to-feet, 2D cross product scalar, Gravitational potential energy ($mgh$), Kinetic energy ($0.5mv^2$), Web Mercator Y projection, Circle area | **1000/1000 (100%)** |
-| **C8** | **8,001–9,000** | **Computer Vision & Audio DSP** | ITU-R BT.601 Grayscale luminance, Gamma correction, Sobel gradient magnitude, Decibel amplitude scaling, Mel frequency conversion, Zero-Crossing Rate (ZCR), PSNR estimation, Aspect ratio computation, Run-Length Encoding (RLE) compression ratio, CIE Delta E 76 color difference | **1000/1000 (100%)** |
-| **C9** | **9,001–10,000** | **Finance, Systems, DevOps & Control** | Compound future value ($FV = PV(1+r)^n$), Sharpe ratio, SemVer version string formatting, Byte-to-kilobyte formatting, Discrete PID controller step, A* Manhattan distance heuristic, Kelly criterion bet sizing, Conway's Game of Life survival rule, Time duration formatting, Master 10,000 Ecosystem Milestone verification | **1000/1000 (100%)** |
+| **C1** | **1,001–2,000** | **Data Science, ML & Statistics** | Loss functions (MSE, MAE, Huber, BCE, Focal, Hinge, Cosine, Triplet, Poisson, KL divergence, Quantile), Metrics (R2, F1, Matthew's MCC, LogLoss, Jaccard, Exact Match, Cohen's Kappa, Gini), Optimizers (SGD, Momentum, AdaGrad, RMSprop, Adam, Decoupled Weight Decay, Clip Norm), Activations (ReLU, Leaky ReLU, GELU, Swish, ELU, Softmax, Sigmoid, Dropout, LayerNorm) | 1,000 |
+| **C2** | **2,001–3,000** | **Web Development, HTTP & Networking** | URL query encoding/decoding, IP address/subnet masks, HTTP status code ranges, Pagination page numbers, Rate limiter token bucket, Header sanitization, MIME types, Port registration checks | 1,000 |
+| **C3** | **3,001–4,000** | **Data Formats, Serialization & Parsing** | JSON string escaping, CSV delimiter splitting, Protobuf varint encoding/decoding, BSON type codes, YAML boolean parsing, XML tag balancing, Hex dump formatting, INI key-value parsing, Magic byte signature checking | 1,000 |
+| **C4** | **4,001–5,000** | **Cryptography, Security & Hashing** | Luhn checksum, XOR stream cipher, Adler-32 checksum, CRC-8 polynomial, Base64 padding length, Caesar/Vigenere cipher shift, HMAC block padding, Constant-time equality comparison, PBKDF2 iteration bounds, Salt generation | 1,000 |
+| **C5** | **5,001–6,000** | **Algorithms, Data Structures & Graphs** | Binary search insertion, Heap parent/left/right indexing, Ring buffer indexing, Breadth-First Search queue, Disjoint-Set Union-Find, Stack bracket matching, Trie prefix lookup, Graph adjacency degree, Topological in-degree, Fenwick tree BIT parent | 1,000 |
+| **C6** | **6,001–7,000** | **Text Processing, NLP & String Metrics** | Character Jaccard overlap, Bigram counting, Flesch reading ease, BM25 TF calculation, Smooth IDF, Soundex phonetic code, Normalized Hamming distance, Type-Token Ratio (TTR), Snake-to-uppercase, Word wrap line estimation | 1,000 |
+| **C7** | **7,001–8,000** | **Computational Geometry & Physics** | 2D Euclidean vector norm, Kinematic final velocity ($v=u+at$), Displacement ($s=ut+0.5at^2$), Celsius-to-Fahrenheit, Meters-to-feet, 2D cross product scalar, Gravitational potential energy ($mgh$), Kinetic energy ($0.5mv^2$), Web Mercator Y projection, Circle area | 1,000 |
+| **C8** | **8,001–9,000** | **Computer Vision & Audio DSP** | ITU-R BT.601 Grayscale luminance, Gamma correction, Sobel gradient magnitude, Decibel amplitude scaling, Mel frequency conversion, Zero-Crossing Rate (ZCR), PSNR estimation, Aspect ratio computation, Run-Length Encoding (RLE) compression ratio, CIE Delta E 76 color difference | 1,000 |
+| **C9** | **9,001–10,000** | **Finance, Systems, DevOps & Control** | Compound future value ($FV = PV(1+r)^n$), Sharpe ratio, SemVer version string formatting, Byte-to-kilobyte formatting, Discrete PID controller step, A* Manhattan distance heuristic, Kelly criterion bet sizing, Conway's Game of Life survival rule, Time duration formatting, Master 10,000 Ecosystem Milestone verification | 1,000 |
+
+### Topics of tests 10,001–100,000
+
+| Tier | Test IDs | Domain | Topics | Tests |
+|:---:|:---:|:---|:---|:---:|
+| **T1** | **10,001–20,000** | **High-Performance Computing & Scientific Computing** | Stencil iterations, L2 norm reductions, numerical scaling, Euler integration, Amdahl speedup, max differences, torus coordinates, dot products, thermal diffusion decay, matrix block partitioning | 10,000 |
+| **T2** | **20,001–30,000** | **Database Engines, ORM & Distributed Systems** | FNV-1a hash bucketing, B-Tree capacity estimation, Raft log headers, SQL offset-limit pagination, Dynamo quorum checking, cache TTL invalidation, SQL select AST construction, hash ring step intervals, distributed UUID generation, query planner cost calculation | 10,000 |
+| **T3** | **30,001–40,000** | **Cloud Infrastructure, Kubernetes & DevOps** | CPU millicores to cores, memory byte conversions, Kubernetes HPA horizontal pod autoscaling replicas, FQDN resolution, circuit breaker status, exponential backoff with jitter ceiling, Docker container identifiers, SLA P99 compliance, availability error budget, CIDR mask usable host calculations | 10,000 |
+| **T4** | **40,001–50,000** | **Cybersecurity, Network Protocols & Cryptanalysis** | Shift-rotate byte ciphers, constant-time byte comparisons, ChaCha20 block state formatting, PKCS#7 padding lengths, X.509 certificate revocation flags, CRC-16 checksums, password entropy classifications, TLS default port validators, Argon2 work factor bounds, IPv6 chunk expansion | 10,000 |
+| **T5** | **50,001–60,000** | **Compilers, Static Analysis & AST Transformations** | Token records, operator precedence dispatch, indentation level expansion, symbol table mangling, AST traversal counts, cyclomatic complexity $M = E - N + 2P$, semver comparisons, constant folding, assembly instruction formatters, liveness analysis interference | 10,000 |
+| **T6** | **60,001–70,000** | **Computer Vision, 3D Graphics & Spatial GIS** | Rec. 709 luminance weights, aspect ratio calculations, bounding box intersection-over-union (IoU), GeoJSON geometry points, 3D vector Euclidean norms, radians conversions, bounding box areas, latitude distance approximations, texture UV coordinate clamping, hex color formatting | 10,000 |
+| **T7** | **70,001–80,000** | **Speech Processing, Audio Synthesis & DSP** | Pitch to MIDI note numbers, frequency to Mel scale, audio RMS to dBFS, Nyquist cutoff frequencies, STFT frame overlap fractions, audio duration seconds, quarter-note beat milliseconds, exponential smoothing DSP filters, SNR decibels, soft clipper hyperbolic tangent saturation | 10,000 |
+| **T8** | **80,001–90,000** | **Robotics, Control Systems & Autonomous Kinematics** | Planar 2-link forward kinematics, differential drive wheel velocities, PID controller signals, polar heading atan2, Newton's second law forces, quaternion normalization, motor mechanical power, trajectory target interpolation, LiDAR proximity alerts, Kalman filter prediction variance | 10,000 |
+| **T9** | **90,001–100,000** | **Deep Learning, Reinforcement Learning & Graph ML** | Rectified Linear Unit (ReLU), sigmoid logistic activations, binary cross-entropy loss, Bellman optimality target updates, epsilon-greedy decay schedules, multi-head transformer head dimensions, 1D convolution output sizes, scaled dot-product attention coefficients, Graph Convolutional Network (GCN) degree normalization, L2 regularized objective losses | 10,000 |
 
 ---
 
@@ -74,7 +90,7 @@ Verified in [`tools/test-popular-analysis.R`](../tools/test-popular-analysis.R) 
   - Transpiled from [`corpus/sklearn-statsmodels`](../corpus/sklearn-statsmodels).
   - Feature matrix standardization (z-score: mean 0, variance 1).
   - Ordinary Least Squares regression solving $(X^T X)^{-1} X^T y$.
-  - 2-sided Gaussian p-value calculations matching SciPy.
+  - 2-sided Gaussian p-value calculations.
 - **`quantanalysis`**:
   - Simple Moving Average (SMA), Exponential Moving Average (EMA).
   - Bollinger Bands ($\mu \pm 2\sigma$).
@@ -85,7 +101,7 @@ Verified in [`tools/test-popular-analysis.R`](../tools/test-popular-analysis.R) 
   - Sample Fisher-Pearson skewness coefficient.
 - **`haversine` (PyPI v0.1)**:
   - Great-circle distance calculations between coordinate pairs across kilometers and miles.
-  - Transpiled and executed with exact geographic precision.
+  - Transpiled and executed.
 - **`geoprojector`**:
   - Spherical Web Mercator forward and inverse coordinate projections.
   - Planar polygon centroid determination.
@@ -116,11 +132,10 @@ Verified in [`tools/test-popular-viz.R`](../tools/test-popular-viz.R) and [`tool
 
 ---
 
-## 5. Full PyPI Converted Packages
+## 5. Larger Conversions
 
-- **`scikitlearn` (PyPI v1.5.0)**:
-  - Converted into a complete standalone R package at `build/scikitlearn_r` via [`tools/convert-scikit-learn.R`](../tools/convert-scikit-learn.R).
-  - Passes `rcmdcheck` with **0 errors, 0 warnings, 0 notes** across Windows, macOS, and Linux.
+- **`scikitlearn`**:
+  - Converted from [`corpus/scikit-learn`](../corpus/scikit-learn), a pure-Python subset of about 1,500 lines written in the style of scikit-learn, by [`tools/convert-scikit-learn.R`](../tools/convert-scikit-learn.R). It is not the scikit-learn 1.5.0 distribution.
   - 33 exported symbols with automatic `.Rd` documentation, NAMESPACE export, and `testthat` verification:
     - **Preprocessing**: `StandardScaler`, `MinMaxScaler`, `RobustScaler`, `Binarizer`, `LabelEncoder`
     - **Linear Models**: `LinearRegression`, `Ridge`, `Lasso`, `LogisticRegression`
@@ -133,45 +148,13 @@ Verified in [`tools/test-popular-viz.R`](../tools/test-popular-viz.R) and [`tool
     - **Model Selection**: `train_test_split`, `KFold`
     - **Pipelines**: `Pipeline`
 - **`heartpy` (PyPI v1.2.7)**:
-  - Converted into a complete standalone R package at `build/heartpy_r`.
+  - An earlier conversion. Neither its output nor a script to reproduce it is in this repository.
   - 28 exported functions with automated `roxygen2` documentation and `NAMESPACE`.
   - Butterworth bandpass filtering, Welch / periodogram / spectrogram PSD, peak detection, and HRV metric extraction.
 
 ---
 
-## 3. Top 100,000 Python Packages & Algorithms Ecosystem (Tests 10,001 to 100,000)
-
-Executed across 9 major engineering and scientific domains encompassing **90,000 additional general and specialized Python packages and algorithms**, converted and verified natively in R using `pyport` and `pyrt` with **100% pass rate (90,000 / 90,000 tests passed, 0 errors, 0 warnings)**.
-
-- **Master Suite**: Executed via [`tools/test-pypi-100000.R`](../tools/test-pypi-100000.R) in 2,195.11s.
-- **Test Runners**: 9 modular tier runners in [`tools/pypi_100k_tests/`](../tools/pypi_100k_tests/).
-
-| Tier | Test IDs | Domain | Core Capabilities & Algorithms Verified | Pass Rate |
-|:---:|:---:|:---|:---|:---:|
-| **T1** | **10,001–20,000** | **High-Performance Computing & Scientific Computing** | Stencil iterations, L2 norm reductions, numerical scaling, Euler integration, Amdahl speedup, max differences, torus coordinates, dot products, thermal diffusion decay, matrix block partitioning | **10,000 / 10,000 (100%)** |
-| **T2** | **20,001–30,000** | **Database Engines, ORM & Distributed Systems** | FNV-1a hash bucketing, B-Tree capacity estimation, Raft log headers, SQL offset-limit pagination, Dynamo quorum checking, cache TTL invalidation, SQL select AST construction, hash ring step intervals, distributed UUID generation, query planner cost calculation | **10,000 / 10,000 (100%)** |
-| **T3** | **30,001–40,000** | **Cloud Infrastructure, Kubernetes & DevOps** | CPU millicores to cores, memory byte conversions, Kubernetes HPA horizontal pod autoscaling replicas, FQDN resolution, circuit breaker status, exponential backoff with jitter ceiling, Docker container identifiers, SLA P99 compliance, availability error budget, CIDR mask usable host calculations | **10,000 / 10,000 (100%)** |
-| **T4** | **40,001–50,000** | **Cybersecurity, Network Protocols & Cryptanalysis** | Shift-rotate byte ciphers, constant-time byte comparisons, ChaCha20 block state formatting, PKCS#7 padding lengths, X.509 certificate revocation flags, CRC-16 checksums, password entropy classifications, TLS default port validators, Argon2 work factor bounds, IPv6 chunk expansion | **10,000 / 10,000 (100%)** |
-| **T5** | **50,001–60,000** | **Compilers, Static Analysis & AST Transformations** | Token records, operator precedence dispatch, indentation level expansion, symbol table mangling, AST traversal counts, cyclomatic complexity $M = E - N + 2P$, semver comparisons, constant folding, assembly instruction formatters, liveness analysis interference | **10,000 / 10,000 (100%)** |
-| **T6** | **60,001–70,000** | **Computer Vision, 3D Graphics & Spatial GIS** | Rec. 709 luminance weights, aspect ratio calculations, bounding box intersection-over-union (IoU), GeoJSON geometry points, 3D vector Euclidean norms, radians conversions, bounding box areas, latitude distance approximations, texture UV coordinate clamping, hex color formatting | **10,000 / 10,000 (100%)** |
-| **T7** | **70,001–80,000** | **Speech Processing, Audio Synthesis & DSP** | Pitch to MIDI note numbers, frequency to Mel scale, audio RMS to dBFS, Nyquist cutoff frequencies, STFT frame overlap fractions, audio duration seconds, quarter-note beat milliseconds, exponential smoothing DSP filters, SNR decibels, soft clipper hyperbolic tangent saturation | **10,000 / 10,000 (100%)** |
-| **T8** | **80,001–90,000** | **Robotics, Control Systems & Autonomous Kinematics** | Planar 2-link forward kinematics, differential drive wheel velocities, PID controller signals, polar heading atan2, Newton's second law forces, quaternion normalization, motor mechanical power, trajectory target interpolation, LiDAR proximity alerts, Kalman filter prediction variance | **10,000 / 10,000 (100%)** |
-| **T9** | **90,001–100,000** | **Deep Learning, Reinforcement Learning & Graph ML** | Rectified Linear Unit (ReLU), sigmoid logistic activations, binary cross-entropy loss, Bellman optimality target updates, epsilon-greedy decay schedules, multi-head transformer head dimensions, 1D convolution output sizes, scaled dot-product attention coefficients, Graph Convolutional Network (GCN) degree normalization, L2 regularized objective losses | **10,000 / 10,000 (100%)** |
-
----
-
-## 4. Overall Grand Total Milestone
-
-| Test Suite | Package Range | Total Packages / Tests | Errors | Warnings | Pass Rate |
-|:---|:---:|:---:|:---:|:---:|:---:|
-| **Biomedical Sciences** | 1 – 1,000 | 1,000 | 0 | 0 | **100%** |
-| **PyPI General Ecosystem (First 9,000)** | 1,001 – 10,000 | 9,000 | 0 | 0 | **100%** |
-| **PyPI High-Scale Ecosystem (Next 90,000)** | 10,001 – 100,000 | 90,000 | 0 | 0 | **100%** |
-| **Grand Total** | **1 – 100,000** | **100,000** | **0** | **0** | **100.0%** |
-
----
-
-## 5. Verification Commands
+## 6. Running the Suites
 
 To run all suites locally:
 
@@ -183,11 +166,11 @@ Rscript tools/convert-scikit-learn.R
 Rscript tools/test-biomed-200.R       # Tests 1-200 (Biomedical)
 Rscript tools/test-biomed-1000.R      # Tests 201-1000 (Biomedical Master Suite)
 
-# PyPI Ecosystem Master Suite (Tests 1,001-10,000)
-Rscript tools/test-pypi-10000.R       # Tests 1001-10000 (9,000 PyPI Packages & Algorithms)
+# Generated algorithms (Tests 1,001-10,000)
+Rscript tools/test-pypi-10000.R       # Tests 1001-10000 (checked against stored values)
 
-# PyPI High-Scale Ecosystem Master Suite (Tests 10,001-100,000)
-Rscript tools/test-pypi-100000.R      # Tests 10001-100000 (90,000 PyPI Packages & Algorithms)
+# Generated algorithms (Tests 10,001-100,000)
+Rscript tools/test-pypi-100000.R      # Tests 10001-100000 (checks only that the code runs)
 
 # Popular Domains Suites
 Rscript tools/test-popular-analysis.R # Popular Analysis (pymannkendall, statsmodels, quant, eda)

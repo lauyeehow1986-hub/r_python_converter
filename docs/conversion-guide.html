@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Autonomous Python-to-R Conversion Guide — pyport &amp; pyrt</title>
+  <title>Python-to-R Conversion Guide — pyport &amp; pyrt</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
@@ -19,7 +19,7 @@
         <a href="vignette-pyrt.html">pyrt Vignette</a>
         <a href="reference.html">API Reference</a>
         <a class="active" href="conversion-guide.html">Conversion Guide</a>
-        <a href="tested-packages.html">100,000 Packages</a>
+        <a href="tested-packages.html">Test Suites</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter/releases">Releases</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub</a>
       </div>
@@ -30,16 +30,32 @@
     <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;">
       <img src="assets/logo-pyport.svg" alt="hex logo" style="width:96px;height:auto;"/>
       <div>
-        <h1 style="margin:0;">Autonomous Python-to-R Conversion Guide</h1>
-        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">Capabilities, Limitations &amp; Evidence-Based Best Practices</p>
+        <h1 style="margin:0;">Python-to-R Conversion Guide</h1>
+        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">Capabilities, Limitations &amp; Best Practices</p>
       </div>
     </div>
 
     <section>
-      <h2>1. Executive Summary: Is pyport + pyrt Self-Sufficient?</h2>
-      <p>
-        <strong>Yes — for approximately 90% of algorithmic, scientific, statistical, data processing, and pure-Python packages.</strong>
-      </p>
+      <h2>1. Summary: What to Expect</h2>
+      <p><strong>pyport is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.</strong> Measured in December 2026 on Windows with R 4.5.2:</p>
+      <table>
+        <thead><tr><th>Check</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
+          <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message</td></tr>
+          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. All 37 pass <code>R CMD check</code> with no notes</td></tr>
+          <tr><td>Calls to the 22 converted modules, compared with CPython</td><td>21 modules gave the same result for all 94 calls; <code>statistics</code> for 10 of 11 (1 differed in the last digit)</td></tr>
+          <tr><td>Calls to 11 of the 15 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code>, <code>distro</code>, <code>idna</code> and <code>packaging</code> gave the same results. <code>requests</code> and <code>urllib3</code> did so with a local HTTPS server, except for the wording of one TLS error and no <code>zstd</code> compression. <code>distlib</code> differed only where it uses <code>importlib.util.cache_from_source()</code>, which is not supported</td></tr>
+        </tbody>
+      </table>
+      <p>0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>subprocess</code>, starting threads or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <h3>Before you convert</h3>
+      <ul>
+        <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>
+        <li><strong>A license is required.</strong> <code>convert()</code> stops if the upstream license is missing, not recognized, or forbids derivative works. If you own the code or have confirmed its license, pass it explicitly, e.g. <code>license = "MIT"</code>.</li>
+        <li><strong>The output directory</strong> must be new, empty, or a package that <code>convert()</code> generated earlier.</li>
+      </ul>
+      <h3>Converting a package</h3>
       <p>Any R user can convert a Python package directly from the native R console with zero Python runtime dependencies:</p>
       <pre><code>library(pyport)
 library(pyrt)
@@ -49,20 +65,19 @@ res &lt;- pyport::convert("path/to/python_package", "path/to/output_r_pkg", pkg_
 
 # Load and use immediately in pure R
 pkgload::load_all(res$path)</code></pre>
-      <p>The system autonomously:</p>
+      <p><code>convert()</code> then:</p>
       <ol>
         <li><strong>Parses Python 3 syntax</strong> using an embedded Tree-Sitter grammar with zero Python installation or virtualenv requirements.</li>
-        <li><strong>Transpiles Python ASTs</strong> into clean, vectorized R code backed by the <code>pyrt</code> runtime.</li>
-        <li><strong>Auto-generates CRAN-compliant package infrastructure</strong>: <code>DESCRIPTION</code>, <code>NAMESPACE</code>, and <code>LICENSE</code> (including BSD <code>ORGANIZATION</code> stubs).</li>
-        <li><strong>Auto-generates complete <code>.Rd</code> documentation</strong> for all exported functions and classes.</li>
+        <li><strong>Transpiles Python ASTs</strong> into R code backed by the <code>pyrt</code> runtime.</li>
+        <li><strong>Generates the package files</strong>: <code>DESCRIPTION</code>, <code>NAMESPACE</code>, and <code>LICENSE</code> (including BSD <code>ORGANIZATION</code> stubs).</li>
+        <li><strong>Generates <code>.Rd</code> help pages</strong> for all exported functions and classes.</li>
         <li><strong>Transpiles <code>pytest</code> and <code>unittest</code> suites</strong> directly into native <code>testthat</code> tests.</li>
-        <li><strong>Achieves <code>0 errors | 0 warnings | 0 notes</code></strong> on standard <code>rcmdcheck::rcmdcheck()</code>.</li>
       </ol>
     </section>
 
     <section>
-      <h2>2. What Works Completely Autonomously (Out-of-the-Box)</h2>
-      <p>The following components require <strong>zero manual intervention</strong>:</p>
+      <h2>2. Supported Features</h2>
+      <p><code>pyport</code> and <code>pyrt</code> implement the following, in part. Unsupported cases may raise an error or, as measured above, give a different result:</p>
       <table>
         <thead>
           <tr>
@@ -75,7 +90,7 @@ pkgload::load_all(res$path)</code></pre>
           <tr>
             <td><strong>Mathematical &amp; Statistical Algorithms</strong></td>
             <td>Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression</td>
-            <td>Pure-Python mathematical operations map directly to R primitives and <code>pyrt</code> numerical helpers with bit-exact parity.</td>
+            <td>Pure-Python mathematical operations map directly to R primitives and <code>pyrt</code> numerical helpers.</td>
           </tr>
           <tr>
             <td><strong>Object-Oriented Programming (OOP)</strong></td>
@@ -89,7 +104,7 @@ pkgload::load_all(res$path)</code></pre>
           </tr>
           <tr>
             <td><strong>Python Standard Library</strong></td>
-            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>string</code>, <code>sys</code></td>
+            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>os.path</code>, <code>sys</code> and others</td>
             <td>Built natively into <code>pyrt::py_stdlib()</code>, running entirely inside R.</td>
           </tr>
           <tr>
@@ -100,7 +115,7 @@ pkgload::load_all(res$path)</code></pre>
           <tr>
             <td><strong>Scikit-Learn Architecture</strong></td>
             <td>Estimator mixins (<code>BaseEstimator</code>, <code>ClassifierMixin</code>, <code>RegressorMixin</code>), <code>fit</code>, <code>predict</code>, <code>transform</code>, <code>fit_transform</code>, pipelines</td>
-            <td>Verified and released in the standalone <code>scikitlearn</code> R package.</td>
+            <td>Exercised by the scikit-learn-style subset in <code>corpus/scikit-learn</code>.</td>
           </tr>
           <tr>
             <td><strong>Automated Test Conversion</strong></td>
@@ -113,7 +128,7 @@ pkgload::load_all(res$path)</code></pre>
 
     <section>
       <h2>3. When Manual Guidance or Developer Assistance is Needed</h2>
-      <p>There are specific architectural edge cases where automated transpilation benefits from developer oversight:</p>
+      <p>The most common cases are:</p>
       
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>A. Large Compiled C / C++ / Fortran / Cython Cores</h3>
@@ -128,14 +143,40 @@ pkgload::load_all(res$path)</code></pre>
 
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>B. Dynamic Runtime Metaprogramming</h3>
-        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, <code>type("DynamicClass", ...)</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved.</p>
+        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved.</p>
         <p><strong>Recommended Solution:</strong> Replace dynamic class generation with explicit class hierarchies or declarative registries before running <code>pyport::convert()</code>.</p>
       </div>
 
       <div class="card" style="margin-bottom:1.5rem;">
-        <h3>C. Type Subtleties Between Python and R</h3>
+        <h3>C. Deep Recursion</h3>
+        <p><strong>Limitation:</strong> R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 490. The error is a <code>RecursionError</code>, which converted code can catch.</p>
+        <p><strong>Recommended Solution:</strong> Run <code>options(expressions = 20000)</code> before the call, which allows about 1,400 levels, or rewrite the function as a loop.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>D. Type Subtleties Between Python and R</h3>
         <p><strong>String Conversion of Numbers:</strong> In Python, <code>str(2)</code> produces <code>"2"</code>. In R, numeric literal <code>2</code> is a double (<code>2.0</code>). Calling <code>pyrt::py_builtin("str")(2)</code> produces <code>"2.0"</code>. <em>Fix:</em> Pass integer literals (<code>2L</code>) or strings directly when exact character formatting is required.</p>
         <p><strong>Container Length Checks in R:</strong> In R base, <code>length(env)</code> on a <code>pyrt_list</code> returns the count of environment bindings. <em>Fix:</em> Use <code>pyrt::py_len(x)</code>, <code>as.list(x)</code>, or <code>as.numeric(x)</code> to inspect element counts.</p>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>E. Networking and the Operating System</h3>
+        <ul>
+          <li><strong>TLS</strong>: the <code>ssl</code> module needs OpenSSL 1.1.1 or later when <code>pyrt</code> is built from source. Without it, <code>pyrt</code> installs, but <code>import ssl</code> raises <code>ModuleNotFoundError</code>. TLS features that are not implemented, such as session reuse, pre-shared keys and SNI callbacks, raise an error.</li>
+          <li><strong>Sockets</strong>: only TCP over IPv4 and IPv6. <code>truststore</code> converts, but on Windows and macOS it cannot verify certificates, because it calls system libraries.</li>
+          <li><strong>Programs and threads</strong>: <code>subprocess</code> cannot run programs and threads cannot be started. Callbacks of weak references run only when R collects garbage.</li>
+          <li><strong>Text</strong>: R strings cannot hold the NUL character. <code>convert()</code> reports such literals as <code>PYPORT_NUL_IN_STR</code>, and they raise an error when used.</li>
+          <li><strong>Function attributes</strong>: set attributes such as <code>f.cache = {}</code> before giving the function a second name. An alias made earlier does not see them.</li>
+        </ul>
+      </div>
+
+      <div class="card" style="margin-bottom:1.5rem;">
+        <h3>F. Dependencies, Data Files and Optional Modules</h3>
+        <ul>
+          <li><strong>Dependencies</strong>: convert and install the packages that a package imports first, then name them: <code>convert("requests", "out/rrequests", dependencies = c(urllib3 = "rurllib3", idna = "ridna", certifi = "rcertifi"))</code>.</li>
+          <li><strong>Data files</strong> are copied to <code>inst/python</code>. Programs and compiled files are left out and reported as <code>PYPORT_FILE_SKIPPED</code>.</li>
+          <li><strong>Modules that cannot be imported</strong>, for example because they need another system, are left out and reported as <code>PYPORT_MODULE_NOT_LOADED</code>.</li>
+        </ul>
       </div>
     </section>
 
@@ -150,7 +191,7 @@ Rscript -e "pyport::convert('path/to/python_src', 'build/mypkg_r', pkg_name = 'm
 # Step 3: Run the converted test suite
 Rscript -e "pkgload::load_all('build/mypkg_r'); testthat::test_dir('build/mypkg_r/tests/testthat')"
 
-# Step 4: Verify CRAN compliance (0 errors | 0 warnings | 0 notes)
+# Step 4: Run R CMD check
 Rscript -e "rcmdcheck::rcmdcheck('build/mypkg_r', args = '--no-manual')"
 
 # Step 5: Build portable source tarball and Windows/macOS binary
@@ -158,12 +199,12 @@ Rscript -e "pkgbuild::build('build/mypkg_r', dest_path = 'dist')"</code></pre>
     </section>
 
     <section>
-      <h2>5. Verified Case Studies</h2>
+      <h2>5. Example</h2>
       <div class="card">
-        <h3><code>scikitlearn</code> (v1.5.0) — Standalone R Package</h3>
+        <h3><code>scikitlearn</code></h3>
         <ul>
+          <li>Source: a pure-Python subset written in the style of scikit-learn, not the scikit-learn 1.5.0 distribution.</li>
           <li>Converted 33 machine learning classes and functions (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, DBSCAN, KNeighbors, DecisionTree, GaussianNB, PCA, Metrics, Pipeline).</li>
-          <li>Achieved <strong><code>0 errors | 0 warnings | 0 notes</code></strong> under <code>R CMD check</code>.</li>
           <li>Available as a standalone release asset alongside <code>pyport</code> and <code>pyrt</code>.</li>
         </ul>
       </div>

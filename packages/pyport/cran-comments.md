@@ -1,28 +1,21 @@
-## Resubmission
+## Update
 
-This is a resubmission of `pyport` 0.1.0 addressing all reviewer feedback:
-
-1. **Working directory and environment restoration (`R/convert.R`)**:
-   * In `build_r_package()`, `on.exit(setwd(old_wd), add = TRUE, after = FALSE)` is registered immediately before `setwd(work_build)`, guaranteeing restoration even on error and prior to temporary directory cleanup.
-   * `R_LIBS` for child `R CMD INSTALL` processes is passed to the child process (`env` on Unix, child batch wrapper on Windows) without modifying the parent R session's environment variables.
-2. **Documentation `\value` tags**:
-   * All exported function `.Rd` files in `man/` include `\value` tags describing the returned object structure and meaning.
-3. **`pyrt` dependency availability on Windows**:
-   * `pyrt` (0.1.0) is published on CRAN (<https://CRAN.R-project.org/package=pyrt>) with source, macOS, and Windows (`r-devel`, `r-release`, `r-oldrel`) binaries available.
+* Registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines.
+* `convert()` no longer replaces a non-empty directory that it did not generate.
+* `convert()` stops when the upstream license is missing or not recognized, instead of assuming MIT.
+* Corrects converted code that gave a different result from Python. Needs `pyrt` 0.2.0, which should be accepted first.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 2 notes
 
-* Note: New submission.
+* Note: days since last update. The update is early because the previous version could delete a user's directory and could assign a license that upstream did not grant.
+* Note: `'NULL'` is found in the check directory. It is an empty directory that also appears when `pyrt` 0.1.0 is checked on the same Windows machine.
 
 ## Test environments
 
 * Local Windows 11 x64 (R 4.5.2 ucrt, Rtools45 GCC 14.3.0)
-* Debian GNU/Linux (CRAN incoming pre-test, R-devel)
-* GitHub Actions: Ubuntu latest (R-release, R-devel), macOS latest (R-release), Windows latest (R-release)
 
 ## Notes for CRAN reviewers
 
-* `pyport` is the companion transpiler package to `pyrt` (accepted on CRAN: <https://CRAN.R-project.org/package=pyrt>).
-* `pyport` includes the MIT-licensed `tree-sitter-python` v0.23.6 C grammar (`src/parser.c`, `src/scanner.c`) so Python source code can be parsed offline without any Python installation. The copyright holders (`Max Brunsfeld` and `Tree-sitter authors`) are credited in `Authors@R` and `LICENSE`.
+* `pyport` includes the MIT-licensed `tree-sitter-python` v0.23.6 C grammar (`src/parser.c`, `src/scanner.c`) so that Python source code can be parsed offline without a Python installation. The copyright holders are credited in `Authors@R` and `LICENSE`.

@@ -36,6 +36,12 @@
 #' py_collect(it)
 py_iter <- function(x) {
   if (inherits(x, "pyrt_iterator")) return(x)
+  if (!is.null(method <- metaclass_method(x, "__iter__"))) return(py_iter(method()))
+  if (!is.null(members <- enum_members(x))) return(py_iter(py_list(unname(canonical_members(members)))))
+  not_iterable <- is.null(x) || is_num_scalar(x) || is.function(x)
+  if (not_iterable && !inherits(x, "pyrt_ndarray")) {
+    py_raise("TypeError", sprintf("'%s' object is not iterable", type_label(x)))
+  }
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, "__iter__", NULL)
     if (!is.null(fn)) {
@@ -56,7 +62,7 @@ py_iter <- function(x) {
         )
       }))
     }
-    py_raise("TypeError", paste0("'", x$`__class__`$name, "' object is not iterable"))
+    py_raise("TypeError", paste0("'", type_label(x), "' object is not iterable"))
   }
 
   # Snapshot keys for dict; read live items for list so in-place list mutations
@@ -70,6 +76,8 @@ py_iter <- function(x) {
     }))
   }
 
+  if (inherits(x, "pyrt_buffer")) return(buffer_iter(x))
+
   items <- if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
     x$items
   } else if (inherits(x, "pyrt_ndarray")) {
@@ -81,12 +89,16 @@ py_iter <- function(x) {
     x$.items
   } else if (inherits(x, "pyrt_dict")) {
     x$.keys
+  } else if (is_dict_view(x)) {
+    x$as_r_list()
   } else if (is.character(x) && length(x) == 1L) {
-    if (!nzchar(x)) list() else as.list(strsplit(x, "", fixed = TRUE)[[1L]])
+    as.list(str_chars(x))
+  } else if (is_bytes(x)) {
+    as.list(as.integer(x))
   } else if (is.vector(x) || is.list(x)) {
     as.list(x)
   } else {
-    py_raise("TypeError", "object is not iterable")
+    py_raise("TypeError", sprintf("'%s' object is not iterable", type_label(x)))
   }
 
   i <- 0L
@@ -118,13 +130,13 @@ py_next_cell <- function(it) {
   }
   if (inherits(it, "pyrt_instance")) {
     nfn <- py_getattr_default(it, "__next__", NULL)
-    if (is.null(nfn)) py_raise("TypeError", paste0("'", it$`__class__`$name, "' object is not an iterator"))
+    if (is.null(nfn)) py_raise("TypeError", paste0("'", type_label(it), "' object is not an iterator"))
     return(py_try(
       list(stopped = FALSE, value = nfn()),
       handlers = list(StopIteration = function(e) list(stopped = TRUE, value = e$value))
     ))
   }
-  py_raise("TypeError", "object is not an iterator")
+  py_raise("TypeError", sprintf("'%s' object is not an iterator", type_label(it)))
 }
 
 #' @rdname py_iter
@@ -181,40 +193,167 @@ py_stop_iteration <- function(value = NULL) {
 py_generator <- function(step_fn) {
   env <- new.env(parent = emptyenv())
   env$.exhausted <- FALSE
-  env$.sent <- NULL
+  env$.started <- FALSE
   env$.cont <- step_fn
-  env$.pull <- function() {
-    if (env$.exhausted) return(list(stopped = TRUE, value = NULL))
-    res <- py_try(
+  env$.advance <- function(sent = NULL, thrown = NULL) {
+    if (env$.exhausted) {
+      if (!is.null(thrown)) stop(thrown)
+      return(list(stopped = TRUE, value = NULL))
+    }
+    env$.started <- TRUE
+    finished <- FALSE
+    on.exit(if (!finished) env$.exhausted <- TRUE, add = TRUE)
+    res <- tryCatch(
       {
-        cur <- env$.cont
-        r <- if (length(formals(cur)) == 0L) cur() else cur(env$.sent)
+        r <- if (is.null(thrown)) resume_cont(env$.cont, sent) else throw_into(env$.cont, thrown)
         while (inherits(r, "pyrt_bounce")) {
           r <- r$thunk()
         }
         r
       },
-      handlers = list(StopIteration = function(e) list(stopped = TRUE, value = e$value))
+      StopIteration = function(e) {
+        stop(py_exception("RuntimeError", "generator raised StopIteration"))
+      }
     )
-    env$.sent <- NULL
-    if (!is.null(res$cont)) {
-      env$.cont <- res$cont
-    }
+    finished <- TRUE
+    if (!is.null(res$cont)) env$.cont <- res$cont
     if (isTRUE(res$stopped)) env$.exhausted <- TRUE
     res
   }
-  env$send <- function(value = NULL) {
-    env$.sent <- value
-    cell <- env$.pull()
+  env$.pull <- function() env$.advance()
+  value_or_stop <- function(cell) {
     if (cell$stopped) py_raise("StopIteration", value = cell$value)
     cell$value
   }
+  env$send <- function(value = NULL) {
+    if (!env$.started && !is.null(value)) {
+      py_raise("TypeError", "can't send non-None value to a just-started generator")
+    }
+    value_or_stop(env$.advance(sent = value))
+  }
+  env$throw <- function(typ, val = NULL, tb = NULL) {
+    exc <- if (is.null(val)) as_raisable(typ) else as_raisable(typ, val)
+    value_or_stop(env$.advance(thrown = exc))
+  }
   env$close <- function() {
-    env$.exhausted <- TRUE
+    if (env$.exhausted) return(invisible(NULL))
+    if (!env$.started) {
+      env$.exhausted <- TRUE
+      return(invisible(NULL))
+    }
+    cell <- tryCatch(
+      env$.advance(thrown = py_exception("GeneratorExit")),
+      GeneratorExit = function(e) list(stopped = TRUE)
+    )
+    if (!cell$stopped) py_raise("RuntimeError", "generator ignored GeneratorExit")
     invisible(NULL)
   }
   class(env) <- c("pyrt_generator", "pyrt_iterator")
   env
+}
+
+# ---- Generator bodies that suspend inside `try` / `with` / `yield from` -----
+#
+# A plain continuation cannot receive an exception: throwing into it raises at
+# the `yield`, outside any handler. A "region" continuation can, because it
+# re-enters the protected block that the generator is suspended in.
+
+region_cont <- function(fn) {
+  structure(fn, class = "pyrt_region_cont")
+}
+
+resume_cont <- function(cont, sent) {
+  # The block that contains the `yield` has to see that it is being left.
+  if (inherits(cont, "pyrt_leave")) return(py_bounce(cont))
+  if (length(formals(cont)) == 0L) cont() else cont(sent)
+}
+
+throw_into <- function(cont, exc) {
+  if (inherits(cont, "pyrt_region_cont")) cont(NULL, exc) else stop(exc)
+}
+
+#' Support functions for generators that suspend inside a block
+#'
+#' Code generated by the 'pyport' package uses these helpers for `yield` inside
+#' `try` and `with` blocks and for `yield from`. They are exported for that
+#' purpose and are rarely useful on their own.
+#'
+#' @param body Function returning the first step of the protected block.
+#' @param on_exc Function of the exception, returning the next step when the
+#'   block raises. `NULL` lets the exception through.
+#' @param on_exit Function of the pending step, returning the next step when the
+#'   block finishes without raising.
+#' @param k Continuation function.
+#' @param iterable Python iterable to delegate to.
+#' @returns A generator step, as returned by [py_yield()], [py_bounce()] or
+#'   [py_stop_iteration()]. `py_leave()` returns a continuation that leaves the
+#'   protected block.
+#' @name pyrt-generator-blocks
+#' @examples
+#' gen <- py_generator(function() {
+#'   py_yield_from(py_list(list(1L, 2L)), function(result) py_stop_iteration())
+#' })
+#' py_list(gen)
+NULL
+
+#' @rdname pyrt-generator-blocks
+#' @export
+py_leave <- function(k) {
+  force(k)
+  structure(function(...) py_bounce(k), k = k, class = "pyrt_leave")
+}
+
+#' @rdname pyrt-generator-blocks
+#' @export
+py_gen_block <- function(body, on_exc = NULL, on_exit = NULL) {
+  run <- function(first) {
+    res <- tryCatch(
+      {
+        r <- first()
+        while (inherits(r, "pyrt_bounce") && !inherits(r$thunk, "pyrt_leave")) {
+          r <- r$thunk()
+        }
+        r
+      },
+      error = function(e) structure(list(condition = e), class = "pyrt_block_error")
+    )
+    if (inherits(res, "pyrt_block_error")) {
+      if (is.null(on_exc)) stop(res$condition)
+      return(on_exc(as_py_exception(res$condition)))
+    }
+    if (inherits(res, "pyrt_bounce")) {
+      res <- py_bounce(attr(res$thunk, "k"))
+    } else if (!isTRUE(res$stopped)) {
+      return(py_yield(res$value, cont = region_cont(function(sent = NULL, thrown = NULL) {
+        run(function() if (is.null(thrown)) resume_cont(res$cont, sent) else throw_into(res$cont, thrown))
+      })))
+    }
+    if (is.null(on_exit)) res else on_exit(res)
+  }
+  run(body)
+}
+
+#' @rdname pyrt-generator-blocks
+#' @export
+py_yield_from <- function(iterable, k) {
+  force(k)
+  it <- py_iter(iterable)
+  is_gen <- inherits(it, "pyrt_generator")
+  step <- function(cell) {
+    if (cell$stopped) return(py_bounce(function() k(cell$value)))
+    py_yield(cell$value, cont = region_cont(function(sent = NULL, thrown = NULL) {
+      if (!is_gen) {
+        if (!is.null(thrown)) stop(thrown)
+        return(step(py_next_cell(it)))
+      }
+      if (inherits(thrown, "GeneratorExit")) {
+        it$close()
+        stop(thrown)
+      }
+      step(it$.advance(sent, thrown))
+    }))
+  }
+  step(py_next_cell(it))
 }
 
 break_tok <- structure(list(), class = "pyrt_break")
@@ -246,6 +385,9 @@ py_for <- function(x, body, orelse = NULL) {
 #' @rdname py_iter
 #' @export
 py_range_seq <- function(start, stop = NULL, step = 1L) {
+  start <- data_of(start)
+  stop <- data_of(stop)
+  step <- data_of(step)
   if (is.null(stop)) {
     stop <- as.integer(start)
     start <- 0L
@@ -267,6 +409,9 @@ py_range_seq <- function(start, stop = NULL, step = 1L) {
 #' @rdname py_iter
 #' @export
 py_range <- function(start, stop = NULL, step = 1L) {
+  start <- data_of(start)
+  stop <- data_of(stop)
+  step <- data_of(step)
   ints <- py_range_seq(start, stop, step)
   if (is.null(stop)) {
     stop <- as.integer(start)

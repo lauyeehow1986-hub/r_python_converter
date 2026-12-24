@@ -30,7 +30,7 @@ uint32_words_to_py_int <- function(words) {
   acc <- gmp::as.bigz(0L)
   mult <- gmp::as.bigz(1L)
   for (w in words) {
-    acc <- acc + gmp::as.bigz(sprintf("%.0f", w)) * mult
+    acc <- acc + gmp::as.bigz(w) * mult
     mult <- mult * two32
   }
   normalize_py_int(acc)
@@ -72,6 +72,11 @@ py_random_generator <- function(a = NULL) {
     if (is.logical(a) && length(a) == 1L) {
       a <- if (isTRUE(a)) 1L else 0L
     }
+    if (is_num_scalar(a) && is.double(a)) {
+      # CPython seeds with the hash, read as an unsigned number.
+      a <- as_bigz_exact(py_builtin_hash(a))
+      if (a < 0L) a <- a + gmp::pow.bigz(gmp::as.bigz(2L), 64L)
+    }
     if (is_int_like(a)) {
       words <- bigz_to_uint32_words(a)
       .Call(ffi_mt_seed_words, self$.ptr, words)
@@ -82,11 +87,11 @@ py_random_generator <- function(a = NULL) {
       .Call(ffi_mt_seed_bytes, self$.ptr, raw_b)
       return(invisible(NULL))
     }
-    if (is.raw(a)) {
-      .Call(ffi_mt_seed_bytes, self$.ptr, a)
+    if (is_bytes(a) || is_bytearray(a)) {
+      .Call(ffi_mt_seed_bytes, self$.ptr, bytes_of(a))
       return(invisible(NULL))
     }
-    py_raise("TypeError", "The only supported seed types are: None, int, str, bytes")
+    py_raise("TypeError", "The only supported seed types are:\nNone, int, float, str, bytes, and bytearray.")
   }
 
   self$random <- function() {
@@ -105,7 +110,7 @@ py_random_generator <- function(a = NULL) {
     if (!gmp::is.bigz(n) && is.numeric(n) && length(n) == 1L && n >= 1 && n <= 9007199254740992) {
       r <- .Call(ffi_mt_randbelow, self$.ptr, as.double(n))
       if (r <= 2147483647) return(as.integer(r))
-      return(normalize_py_int(gmp::as.bigz(sprintf("%.0f", r))))
+      return(normalize_py_int(gmp::as.bigz(r)))
     }
     zn <- as_bigz_exact(n)
     if (zn <= 1L) return(0L)

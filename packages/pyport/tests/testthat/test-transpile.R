@@ -40,7 +40,6 @@ def dyn(code):
   expect_true(gen_scope$is_generator)
 
   codes <- vapply(info$diagnostics, `[[`, character(1), "code")
-  expect_true("PYPORT_METACLASS" %in% codes)
   expect_true("PYPORT_DYNAMIC_EXEC" %in% codes)
 })
 
@@ -311,4 +310,45 @@ def sample_draws(seed_val):
     mod$sample_draws(42L)$as_r_list(),
     list(655L, 115L, 26L, 760L, 282L)
   )
+})
+
+test_that("text with a NUL character is reported and refused, not shortened", {
+  run <- function(src) {
+    result <- list(code = transpile_python(src))
+    result$diagnostics <- attr(result$code, "diagnostics")
+    env <- new.env()
+    list(
+      codes = vapply(result$diagnostics, `[[`, "", "code"), lines = vapply(result$diagnostics, `[[`, 1L, "lineno"),
+      value = function() eval(parse(text = result$code), env), env = env
+    )
+  }
+  encoded <- run('a = "\\x00".encode("ascii")\nb = "a\\0\\u00e9".encode()\nc = r"\\0"\nd = b"\\0"\n')
+  expect_length(encoded$codes, 0L)
+  encoded$value()
+  expect_identical(encoded$env$a, as.raw(0L))
+  expect_identical(encoded$env$b, as.raw(c(0x61, 0x00, 0xc3, 0xa9)))
+  expect_identical(encoded$env$c, "\\0")
+  expect_identical(encoded$env$d, as.raw(0L))
+  for (src in c('x = "a\\0b"', 'x = "a" "\\x00"', 'x = f"\\0{1}"', 'x = f"{1:\\0>3}"', 'x = "\\u00e9\\0".encode("ascii")')) {
+    refused <- run(paste0("\n", src, "\n"))
+    expect_identical(refused$codes, "PYPORT_NUL_IN_STR", info = src)
+    expect_identical(refused$lines, 2L, info = src)
+    expect_error(refused$value(), "NUL character", info = src)
+  }
+  expect_length(run('def f():\n    "doc \\0"\n    return 1\n')$codes, 0L)
+  pattern <- run('import re\na = re.sub("[\\0b]", "-", "abc")\n')
+  expect_length(pattern$codes, 0L)
+  pattern$value()
+  expect_identical(pattern$env$a, "a-c")
+})
+
+test_that("R reads float literals of generated code exactly on every platform", {
+  literal <- function(text) sub("^x <- ", "", grep("^x <- ", strsplit(transpile_python(paste("x =", text)), "\n")[[1L]], value = TRUE))
+  for (text in c("0.5", "3.141592653589793", "1e+22", "1e+05", "0.0")) expect_identical(literal(text), text)
+  # Wrong with an 80-bit `long double`, then with a 64-bit one.
+  for (text in c("93.617089", "0.9236205677220981", "1e+300", "1e+28")) {
+    expect_identical(literal(text), sprintf("pyrt::py_builtin(\"float\")(\"%s\")", text))
+  }
+  expect_identical(eval_python("def f(): return 5e-324")$f(), 2^-1074)
+  expect_match(literal("1e300j"), "imaginary = pyrt::py_builtin(\"float\")(\"1e+300\")", fixed = TRUE)
 })

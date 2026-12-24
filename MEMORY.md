@@ -4,6 +4,33 @@ Update this file whenever a decision, discovery, or status change happens. Newes
 within each section.
 
 ## Status
+- **2026-12-24** — **0.2.0 prepared (not yet submitted to CRAN): converted code that silently gave wrong results.**
+  - `pyport` 0.2.0 output needs `pyrt` >= 0.2.0. Submit `pyrt` first.
+  - Every 0.1.0 `pyrt` export must stay, because published generated packages call them.
+  - Compare with CPython before fixing semantics: add a program to `tools/python_semantics.py`, run it, and `test-semantics.R` checks it. 115 of 117 snippets match (36 of 78 on 0.1.0); the snippets guided the fixes, so this is not an estimate for other code.
+  - Each converted module has its own environment and loads on first import (`pyrt/R/modules.R`). Reassigned globals are exported with their current value. `PYPORT_NAME_COLLISION` now only means that two modules want the same export.
+  - Built-in types that classes derive from are modelled in `pyrt/R/builtin_bases.R`; such an instance keeps its value in `.data`, and `data_of()` unwraps it. Runtime functions that check the type of an argument must unwrap first.
+  - On a class environment, `cls$x` is Python attribute access. Use `.subset2(cls, "x")` for internal fields.
+  - In methods that take `...`, name the first parameter `.self` or `.cls`, or R matches keywords such as `s=` to it.
+  - Generated packages run their modules in `.onLoad`. Do not move this to top-level code: R would then store copies of `pyrt` classes in the installed package, and `isinstance()` would silently fail.
+  - Names that `pyrt` lacks are placeholders (`pyrt/R/unsupported.R`) that raise an error on use. `isinstance(x, placeholder)` is `FALSE` only for the classes listed in `never_instantiated`.
+  - `os.path` is `ntpath` or `posixpath`, by platform. Both can be imported anywhere, so test both.
+  - All 37 real sources convert (22 stdlib modules and 15 packages from pip's `_vendor`; 4 did on 0.1.0) and pass `R CMD check` with no notes. `requests` needs its dependencies converted first (`dependencies =`). Compared with CPython: 21 modules equal, `statistics` 10 of 11; 11 packages, with known differences for `distlib` (`cache_from_source`), `requests`/`urllib3` (wording of one TLS error, no `zstd`).
+  - `R/pystd-*.R` is generated: `tools/stdlib-modules.R <CPython Lib> [module...]` converts CPython modules with an installed `pyport`. Never edit these files; change `tools/stdlib-patches/` (edits to CPython code) or `tools/stdlib-parts/` (own Python code, `_pyrt_*`, hidden from `py_stdlib_names()`). Run it again after changing the transpiler.
+  - `socket`, `ssl`, `zlib` and file functions are C code in `pyrt/src` (`net.c`, `tls.c`, `deflate.c`, `files.c`). `configure` looks for OpenSSL, which is optional (`-DPYRT_OPENSSL`); Windows uses the Rtools library. `configure` and `cleanup` need the executable bit in git. `configure` has not run on real Linux or macOS yet.
+  - TLS must fail closed: anything not implemented raises an error. `wrap_bio()` without a host name fails at the handshake instead of at once.
+  - `pyrt` has no `Collate` field: code that runs when the package is built can only use files whose names sort earlier.
+  - `py_load_modules()` tries every module when a generated package loads. Failing optional modules go to `modules$failed`, and their warnings are held back.
+  - `decimal` (`pyrt/R/stdlib-decimal.R`) was compared with CPython on 12,000 random calculations with random contexts; 2 differ, both in `power` near the limits of a context. Rerun such a comparison after changing it.
+  - `pyrt/R/sysdata.rda` holds Unicode tables. Rebuild it with `tools/unicode-data.R`; `pyrt/inst/COPYRIGHTS` has the Unicode and PSF licenses.
+  - `sprintf()` on Windows prints only 17 correct digits. Use `format_double()` for longer output and `gmp::as.bigz(x)`, not `sprintf("%.0f")`, for large floats. The byte compiler merges the constants `0` and `-0`.
+  - Recursion: about 700 levels with R's default `expressions`, about 1,400 when raised (R's node stack is the hard limit). pyrt does not change the option.
+- **2026-12-24** — **0.1.1 prepared (not yet submitted to CRAN).** After a critical review of 0.1.0:
+  - `convert()` refuses missing/unrecognized licenses (new `license =` argument for owned or confirmed code; it never overrides upstream), keeps exact GPL-family versions, and copies upstream license files to `inst/upstream-license/`.
+  - `convert()` only replaces a `dest` it generated (first line of `NAMESPACE` is the marker) and says once per session that it executes the source.
+  - `R_forceSymbols()` in both packages, so `.Call()` must use registered symbol objects, never strings.
+  - README/docs claims of "~90% self-sufficient" and "100,000 packages, 100% passed" were removed. Tests 1,001–100,000 are ~200 generated functions; the last 90,000 do not check results. Measured on 0.1.0: 36/78 snippets match CPython, 21 silently differ, 21 error; 4/37 stdlib modules convert.
+  - Known gaps for later versions: argument binding, `try/finally` in generators, per-module namespaces, missing built-ins, performance.
 - **2026-10-17** — **Documentation website (`docs/site/`), SVG hex sticker logos (`man/figures/logo.svg`), GitHub Pages workflow (`.github/workflows/pages.yaml`), and CRAN `0.1.0` source tarballs & Windows binaries (`dist/` + `tools/submit-cran.R`) created and pushed.**
 - **2026-10-17** — **Completed all 5 post-Phase-8 deliverables in sequence (`pyrt` 0.1.0 & `pyport` 0.1.0, `0 errors | 0 warnings | 0 notes`):**
   1. **Binary & PyPI Batch Builder (`pyport::build_r_package()`, `tools/convert-pypi.R`)**: Builds `.tar.gz` source tarballs and `.zip`/`.tgz` binary R packages via `R CMD INSTALL --build` and benchmarks corpus conversion.
@@ -52,6 +79,11 @@ within each section.
 | 2026-10-17 | Converter written in R; parse Python via tree-sitter | Converting needs no Python. |
 
 ## Environment facts (dev machine)
+- CI installs packages with `R_KEEP_PKG_SOURCE=yes`, so functions have a `srcref` attribute there and not in
+  local installs. Reproduce such failures with `R CMD INSTALL --with-keep.source`.
+- R's parser and `as.double()` read decimal text through `long double`, so they are off by one bit for about 1 in
+  15,000 numbers on x86 (`93.617089`) and for many on macOS arm64, where `long double` is `double`. Use
+  `text_to_double()` in pyrt and `r_float()` for literals that pyport writes. Never parse numbers with `as.double()`.
 - Windows. R 4.5.2 (ucrt) at `C:\Program Files\R`. Rtools45 present (`C:\rtools45`).
 - Installed R pkgs: `treesitter` (0.3.1), `treesitter.r`, `gmp` (0.7-5.1), `Rcpp`, `cpp11`,
   `R6`, `testthat`, `devtools`, `pkgbuild`, `roxygen2`, `rextendr`, `reticulate`.

@@ -44,6 +44,20 @@ sanitize_r_version <- function(ver) {
   if (length(m) == 1L && nzchar(m)) m else "0.1.0"
 }
 
+first_capture <- function(txt, pattern) {
+  m <- regmatches(txt, regexec(pattern, txt, perl = TRUE))[[1L]]
+  if (length(m) >= 2L) m[[2L]] else character()
+}
+
+# Lines of the named tables of a TOML or INI file, without the table headers.
+# Tool-specific tables also hold `name`, `version` and `license` keys.
+config_sections <- function(lines, sections) {
+  is_header <- grepl("^\\s*\\[", lines) & grepl("\\]\\s*(#.*)?$", lines) & !grepl("=", lines, fixed = TRUE)
+  headers <- gsub("^\\s*\\[|\\]\\s*(#.*)?$", "", lines[is_header])
+  current <- c("", trimws(headers))[cumsum(is_header) + 1L]
+  lines[!is_header & current %in% sections]
+}
+
 read_python_metadata <- function(src_dir, default_name = "pypkg") {
   meta <- list(
     name = default_name,
@@ -54,12 +68,15 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
       default_name
     ),
     author = sprintf("%s authors", default_name),
-    license = "MIT"
+    # Never guessed: stays empty unless the source declares a license.
+    license = character(),
+    license_classifiers = character()
   )
 
   pyproject <- file.path(src_dir, "pyproject.toml")
   if (file.exists(pyproject)) {
-    txt <- paste(readLines(pyproject, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    lines <- readLines(pyproject, warn = FALSE, encoding = "UTF-8")
+    txt <- paste(config_sections(lines, c("", "project", "tool.poetry")), collapse = "\n")
     extract_toml <- function(key) {
       pat <- paste0("(?m)^\\s*", key, "\\s*=\\s*[\"']([^\"'\r\n]+)[\"']")
       m <- regmatches(txt, regexec(pat, txt, perl = TRUE))[[1L]]
@@ -79,7 +96,9 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
 
   setup_cfg <- file.path(src_dir, "setup.cfg")
   if (file.exists(setup_cfg)) {
-    lines <- readLines(setup_cfg, warn = FALSE, encoding = "UTF-8")
+    lines <- config_sections(readLines(setup_cfg, warn = FALSE, encoding = "UTF-8"), "metadata")
+    # `file:` and `attr:` point elsewhere, and an empty value starts a list.
+    lines <- lines[!grepl("=\\s*((file|attr)\\s*:.*)?$", lines)]
     for (ln in lines) {
       if (grepl("^\\s*name\\s*=", ln)) meta$name <- trimws(sub("^\\s*name\\s*=\\s*", "", ln))
       if (grepl("^\\s*version\\s*=", ln)) {
@@ -91,16 +110,47 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
     }
   }
 
-  pkg_info <- file.path(src_dir, "PKG-INFO")
-  if (file.exists(pkg_info)) {
+  # `PKG-INFO` (sdist) and `.dist-info/METADATA` (wheel) share one format:
+  # header fields, a blank line, then the free-text description.
+  pkg_infos <- c(
+    file.path(src_dir, "PKG-INFO"),
+    file.path(list.files(src_dir, pattern = "\\.dist-info$", full.names = TRUE), "METADATA")
+  )
+  pkg_infos <- pkg_infos[file.exists(pkg_infos)]
+  for (pkg_info in pkg_infos) {
     lines <- readLines(pkg_info, warn = FALSE, encoding = "UTF-8")
+    lines <- lines[cumsum(!nzchar(lines)) == 0L]
     for (ln in lines) {
       if (startsWith(ln, "Name:")) meta$name <- trimws( substring(ln, 6L))
       if (startsWith(ln, "Version:")) meta$version <- trimws(substring(ln, 9L))
       if (startsWith(ln, "Summary:")) meta$summary <- trimws(substring(ln, 9L))
       if (startsWith(ln, "License:")) meta$license <- trimws(substring(ln, 9L))
     }
+    # `License-Expression` (Metadata 2.4) supersedes the free-text `License`.
+    expr <- grep("^License-Expression:", lines, value = TRUE)
+    if (length(expr) > 0L) meta$license <- trimws(sub("^License-Expression:", "", expr[[1L]]))
   }
+
+  # License declared in `setup.py`, or by an SPDX tag in a single-file module.
+  setup_py <- file.path(src_dir, "setup.py")
+  if (length(meta$license) == 0L && file.exists(setup_py)) {
+    meta$license <- first_capture(read_text_file(setup_py), "\\blicense\\s*=\\s*[\"']([^\"'\r\n]+)[\"']")
+  }
+  top_py <- list.files(src_dir, pattern = "\\.py$", full.names = TRUE)
+  if (length(meta$license) == 0L && length(top_py) == 1L) {
+    meta$license <- first_capture(read_text_file(top_py), "(?m)^#\\s*SPDX-License-Identifier:\\s*(.+?)\\s*$")
+  }
+  if (length(meta$license) == 1L && toupper(meta$license) %in% c("", "UNKNOWN")) {
+    meta$license <- character()
+  }
+
+  for (f in c(pyproject, setup_cfg, setup_py, pkg_infos)) {
+    if (!file.exists(f)) next
+    txt <- read_text_file(f)
+    hits <- regmatches(txt, gregexpr("License :: [^\"'\r\n]+", txt))[[1L]]
+    meta$license_classifiers <- c(meta$license_classifiers, trimws(sub("^.*:: ", "", hits)))
+  }
+  meta$license_classifiers <- setdiff(meta$license_classifiers, "OSI Approved")
 
   meta
 }
@@ -127,40 +177,47 @@ discover_python_modules <- function(src_dir) {
   )
 }
 
-extract_module_exports <- function(tree) {
-  # If `__all__ = [...]` is assigned at top level, respect it; otherwise export
-  # all public top-level FunctionDef, ClassDef, and Assign Name targets (not
-  # starting with `_`).
-  explicit_all <- NULL
-  public <- character()
-
+# Elements of `__all__`, or `NULL` if the module does not define it.
+all_names <- function(tree) {
+  found <- NULL
   for (st in tree$body) {
-    if (st$kind %in% c("FunctionDef", "AsyncFunctionDef", "ClassDef")) {
-      if (!startsWith(st$name, "_")) public <- c(public, st$name)
-    } else if (st$kind == "Assign") {
-      for (t in st$targets) {
-        if (is_py_ast(t, "Name")) {
-          if (identical(t$id, "__all__") && is_py_ast(st$value, c("List", "Tuple"))) {
-            elts <- st$value$elts
-            strs <- unlist(lapply(elts, function(e) {
-              if (is_py_ast(e, "Constant") && identical(e$ctype, "str")) e$value else NULL
-            }))
-            explicit_all <- c(explicit_all, strs)
-          } else if (!startsWith(t$id, "_")) {
-            public <- c(public, t$id)
-          }
-        }
-      }
-    }
+    if (!is_py_ast(st, c("Assign", "AugAssign", "AnnAssign")) || !is_py_ast(st$value, c("List", "Tuple"))) next
+    targets <- if (is_py_ast(st, "Assign")) st$targets else list(st$target)
+    is_all <- vapply(targets, function(t) is_py_ast(t, "Name") && identical(t$id, "__all__"), logical(1))
+    if (!any(is_all)) next
+    is_string <- vapply(st$value$elts, function(e) is_py_ast(e, "Constant") && identical(e$ctype, "str"), logical(1))
+    found <- unique(c(found, vapply(st$value$elts[is_string], function(e) e$value, character(1))))
   }
+  found
+}
 
-  if (!is.null(explicit_all)) unique(explicit_all) else unique(public)
+# `__all__` if there is one. Otherwise the public functions, classes and
+# variables, and the objects that the module renames when it imports them from
+# another module of the package.
+extract_module_exports <- function(tree, package_modules = character()) {
+  explicit <- all_names(tree)
+  if (!is.null(explicit)) return(explicit)
+  public <- unlist(lapply(tree$body, function(st) {
+    if (is_py_ast(st, c("FunctionDef", "AsyncFunctionDef", "ClassDef"))) return(st$name)
+    if (is_py_ast(st, "ImportFrom")) {
+      if (!(st$module %in% package_modules)) return(NULL)
+      renamed <- Filter(function(al) {
+        !is.null(al$asname) && !identical(al$asname, al$name) &&
+          !(paste0(st$module, ".", al$name) %in% package_modules)
+      }, st$names)
+      return(vapply(renamed, function(al) al$asname, character(1)))
+    }
+    targets <- if (is_py_ast(st, "Assign")) st$targets else if (is_py_ast(st, "AnnAssign")) list(st$target)
+    unlist(lapply(targets, function(t) if (is_py_ast(t, "Name")) t$id))
+  }))
+  unique(public[!startsWith(as.character(public), "_")])
 }
 
 generate_rd_for_package <- function(r_pkg_name, title, description, exports, envir) {
   # Build a clean package-level Rd file and one Rd file per exported symbol
   # whose `\usage` and `\arguments` match the actual R object in `envir`.
   rd_list <- list()
+  stems <- character()
 
   escape_rd <- function(s) {
     s <- gsub("\\", "\\\\", s, fixed = TRUE)
@@ -184,24 +241,33 @@ generate_rd_for_package <- function(r_pkg_name, title, description, exports, env
   for (sym in exports) {
     if (!exists(sym, envir = envir, inherits = FALSE)) next
     obj <- get(sym, envir = envir, inherits = FALSE)
-    safe_file <- paste0("py_", gsub("[^A-Za-z0-9_]", "_", sym), ".Rd")
+    # Windows and macOS ignore case in file names.
+    stem <- paste0("py_", gsub("[^A-Za-z0-9_]", "_", sym))
+    number <- sum(tolower(stem) == stems)
+    stems <- c(stems, tolower(stem))
+    safe_file <- paste0(stem, if (number > 0L) paste0("-", number + 1L), ".Rd")
 
     if (is.function(obj) && !inherits(obj, "pyrt_class")) {
       fmls <- formals(obj)
       fml_names <- names(fmls)
       usage_args <- character()
+      # `R CMD check` compares the names in `\arguments` with those in `\usage`.
+      # It keeps the backticks of an argument that has no default, unless that
+      # argument comes first.
+      item_names <- fml_names
       for (i in seq_along(fmls)) {
         fn_i <- r_ident(fml_names[[i]])
         def_i <- fmls[[i]]
         if (missing(def_i) || (is.symbol(def_i) && identical(as.character(def_i), ""))) {
           usage_args <- c(usage_args, fn_i)
+          if (i > 1L) item_names[[i]] <- fn_i
         } else {
           dep <- paste(deparse(def_i, width.cutoff = 500L), collapse = " ")
           usage_args <- c(usage_args, paste0(fn_i, " = ", dep))
         }
       }
       usage_str <- sprintf("%s(%s)", r_ident(sym), paste(usage_args, collapse = ", "))
-      arg_items <- vapply(fml_names, function(nm) {
+      arg_items <- vapply(item_names, function(nm) {
         sprintf("  \\item{%s}{Argument passed to \\code{%s}.}", escape_rd(nm), escape_rd(sym))
       }, character(1))
 
@@ -239,21 +305,366 @@ generate_rd_for_package <- function(r_pkg_name, title, description, exports, env
   rd_list
 }
 
+generated_namespace_header <- "# Generated by pyport: do not edit by hand"
+
+is_generated_package <- function(path) {
+  ns <- file.path(path, "NAMESPACE")
+  file.exists(ns) && identical(readLines(ns, n = 1L, warn = FALSE), generated_namespace_header)
+}
+
+# Make `dest` ready for a generated package. Only directories that are empty or
+# that pyport generated earlier are reused, and only the generated parts are
+# removed, so files such as `.git` survive a re-conversion.
+prepare_dest <- function(dest, source, overwrite) {
+  if (file.exists(dest) && !dir.exists(dest)) {
+    stop(sprintf("Destination '%s' is an existing file, not a directory.", dest))
+  }
+  if (dir.exists(dest)) {
+    if (!isTRUE(overwrite)) {
+      stop(sprintf("Destination '%s' already exists and `overwrite = FALSE`.", dest))
+    }
+    dest_path <- paste0(normalizePath(dest, winslash = "/"), "/")
+    source_path <- paste0(normalizePath(source, winslash = "/"), "/")
+    if (.Platform$OS.type == "windows") {
+      dest_path <- tolower(dest_path)
+      source_path <- tolower(source_path)
+    }
+    if (startsWith(source_path, dest_path)) {
+      stop(sprintf("Destination '%s' contains `source`; choose another directory.", dest))
+    }
+    existing <- list.files(dest, all.files = TRUE, no.. = TRUE)
+    if (length(existing) > 0L && !is_generated_package(dest)) {
+      stop(sprintf(
+        paste(
+          "Destination '%s' is not empty and was not generated by pyport,",
+          "so it will not be overwritten. Choose another directory or empty it yourself."
+        ),
+        dest
+      ))
+    }
+    generated <- c("DESCRIPTION", "NAMESPACE", "LICENSE", "R", "man", "src", "tests",
+                   file.path("inst", c("upstream-license", "python")))
+    unlink(file.path(dest, generated), recursive = TRUE)
+  }
+  dir.create(file.path(dest, "R"), recursive = TRUE, showWarnings = FALSE)
+  dir.create(file.path(dest, "man"), recursive = TRUE, showWarnings = FALSE)
+  # Mark ownership first, so a conversion that fails midway can be repeated.
+  write_lf(generated_namespace_header, file.path(dest, "NAMESPACE"))
+}
+
+pyport_state <- new.env(parent = emptyenv())
+
+inform_code_execution <- function() {
+  if (isTRUE(pyport_state$informed)) return(invisible())
+  pyport_state$informed <- TRUE
+  message(
+    "convert() runs the top-level code of the package it converts. ",
+    "Only convert code you trust. (Shown once per session.)"
+  )
+}
+
+# Dotted names of the modules at the paths `rel`. `root` names the package if
+# the source directory is itself one.
+python_module_names <- function(rel, root) {
+  path <- sub("(^|/)__init__$", "", tools::file_path_sans_ext(sub("^src/", "", rel)))
+  if ("__init__.py" %in% rel) path <- ifelse(nzchar(path), paste0(root, "/", path), root)
+  gsub("/", ".", path, fixed = TRUE)
+}
+
+parent_modules <- function(names) {
+  unlist(lapply(strsplit(names, ".", fixed = TRUE), function(parts) {
+    vapply(seq_len(length(parts) - 1L), function(n) paste(parts[seq_len(n)], collapse = "."), character(1))
+  }))
+}
+
+# Apply `fn` to every `ImportFrom` node in `node`, including those in functions.
+map_import_from <- function(node, fn) {
+  if (!is.list(node)) return(node)
+  if (is_py_ast(node, "ImportFrom")) return(fn(node))
+  for (i in seq_along(node)) {
+    if (is.list(node[[i]]) && !identical(names(node)[i], ".ts_node")) node[[i]] <- map_import_from(node[[i]], fn)
+  }
+  node
+}
+
+is_relative_import <- function(node) !is.null(node$level) && node$level >= 1L
+
+# Replace relative imports by absolute ones: `from .b import x` in module `p.a`
+# becomes `from p.b import x`.
+absolute_imports <- function(tree, name, is_package) {
+  parts <- strsplit(name, ".", fixed = TRUE)[[1L]]
+  map_import_from(tree, function(node) {
+    if (!is_relative_import(node)) return(node)
+    up <- node$level - if (is_package) 1L else 0L
+    base <- utils::head(parts, max(0L, length(parts) - up))
+    node$module <- paste(c(base, node$module[nzchar(node$module)]), collapse = ".")
+    node$was_relative <- TRUE
+    node
+  })
+}
+
+# Modules that the package imports from itself but that have no `.py` file: its
+# native extensions.
+native_module_names <- function(trees, names, package_modules) {
+  roots <- unique(sub("[.].*$", "", package_modules))
+  nodes <- unlist(lapply(trees, find_nodes, kinds = "ImportFrom"), recursive = FALSE)
+  found <- lapply(nodes, function(node) {
+    if (!isTRUE(node$was_relative) && !(sub("[.].*$", "", node$module) %in% roots)) return(NULL)
+    if (!(node$module %in% package_modules)) return(node$module)
+    if (!(node$module %in% names)) return(NULL)
+    targets <- vapply(node$names, function(al) al$name, character(1))
+    bound <- analyze_python(trees[[match(node$module, names)]])$scope$locals
+    imports_itself <- find_nodes(trees[[match(node$module, names)]], "ImportFrom")
+    self <- unlist(lapply(imports_itself, function(n) {
+      if (identical(n$module, node$module)) vapply(n$names, function(al) al$name, character(1))
+    }))
+    missing <- setdiff(targets, c("*", setdiff(bound, self)))
+    setdiff(paste0(rep(node$module, length(missing)), rep(".", length(missing)), missing), package_modules)
+  })
+  setdiff(unique(unlist(found)), c("", package_modules))
+}
+
+# Names that `from module import *` binds.
+star_import_names <- function(trees, names, module, seen = character(), dependencies = character()) {
+  if (sub("[.].*$", "", module) %in% names(dependencies)) return(dependency_public_names(dependencies, module))
+  if (!(module %in% names) || module %in% seen) return(character())
+  tree <- trees[[match(module, names)]]
+  explicit <- all_names(tree)
+  if (!is.null(explicit)) return(explicit)
+  below <- lapply(star_imports(tree), star_import_names, trees = trees, names = names, seen = c(seen, module),
+                  dependencies = dependencies)
+  bound <- c(analyze_python(tree)$scope$locals, unlist(below))
+  unique(bound[!startsWith(bound, "_") & bound != "*"])
+}
+
+# Modules that `tree` imports with `from module import *`.
+star_imports <- function(tree) {
+  nodes <- Filter(function(node) identical(node$names[[1L]]$name, "*"), find_nodes(tree, "ImportFrom"))
+  vapply(nodes, function(node) node$module, character(1))
+}
+
+# Module-level names that code changes after loading, with `global x` or, from
+# another module, with `mod.x = value`.
+reassigned_globals <- function(tree) {
+  declared <- function(scope) c(scope$globals, unlist(lapply(scope$children, declared)))
+  imports <- unlist(lapply(find_nodes(tree, c("Import", "ImportFrom")), function(node) {
+    vapply(node$names, function(al) {
+      if (is.null(al$asname)) strsplit(al$name, ".", fixed = TRUE)[[1L]][[1L]] else al$asname
+    }, character(1))
+  }))
+  root_of <- function(node) {
+    while (is_py_ast(node, "Attribute")) node <- node$value
+    if (is_py_ast(node, "Name")) node$id else ""
+  }
+  set_on_module <- lapply(find_nodes(tree, c("Assign", "AugAssign", "AnnAssign")), function(node) {
+    targets <- if (is_py_ast(node, "Assign")) node$targets else list(node$target)
+    unlist(lapply(targets, function(t) if (is_py_ast(t, "Attribute") && root_of(t) %in% imports) t$attr))
+  })
+  unique(c(declared(analyze_python(tree)$scope), unlist(set_on_module)))
+}
+
+find_nodes <- function(node, kinds) {
+  if (!is.list(node)) return(list())
+  below <- unlist(lapply(unclass(node), find_nodes, kinds = kinds), recursive = FALSE, use.names = FALSE)
+  c(if (is_py_ast(node, kinds)) list(node), below)
+}
+
+# Decide which module each export comes from. The package itself comes first,
+# then its modules. Returns the exports as a vector of modules with the object
+# names as names, and a diagnostic for each name that stands for two objects.
+collect_exports <- function(trees, names, modules) {
+  loaded <- match(setdiff(module_order(names), names(modules$failed)), names)
+  exports <- character()
+  clashes <- list()
+  value_of <- function(module, sym) {
+    get0(sym, envir = modules$registered[[module]]$env, inherits = FALSE, ifnotfound = NULL)
+  }
+  for (i in loaded) {
+    env <- modules$registered[[names[[i]]]]$env
+    for (sym in extract_module_exports(trees[[i]], names)) {
+      if (!exists(sym, envir = env, inherits = FALSE) || !is_exportable(sym)) next
+      if (!(sym %in% names(exports))) {
+        exports[[sym]] <- names[[i]]
+      } else if (!identical(value_of(exports[[sym]], sym), value_of(names[[i]], sym))) {
+        clashes[[length(clashes) + 1L]] <- list(name = sym, module = names[[i]])
+      }
+    }
+  }
+  diagnostics <- list()
+  for (clash in clashes) {
+    # Exported modules give access to the objects that could not be exported.
+    as <- sub("^[^.]*[.]", "", clash$module)
+    if (as %in% names(exports) && exports[[as]] != clash$module) as <- clash$module
+    if (is_exportable(as)) exports[[as]] <- clash$module
+    diagnostics[[length(diagnostics) + 1L]] <- list(
+      code = "PYPORT_NAME_COLLISION", level = "warning",
+      message = sprintf(
+        "Modules '%s' and '%s' both define '%s'. The package exports the first; use `%s$%s` for the other.",
+        exports[[clash$name]], clash$module, clash$name, as, clash$name
+      ),
+      lineno = NA_integer_, col_offset = NA_integer_
+    )
+  }
+  list(exports = exports, diagnostics = diagnostics)
+}
+
+check_dependencies <- function(dependencies) {
+  if (length(dependencies) == 0L) return(invisible())
+  if (!is.character(dependencies) || is.null(names(dependencies)) || !all(nzchar(names(dependencies)))) {
+    stop("`dependencies` must be a named character vector, such as c(urllib3 = \"rurllib3\").")
+  }
+  for (package in dependencies) {
+    if (!requireNamespace(package, quietly = TRUE)) {
+      stop(sprintf("The R package '%s' in `dependencies` is not installed.", package))
+    }
+    if (!is.environment(asNamespace(package)$.py_modules)) {
+      stop(sprintf("The R package '%s' in `dependencies` was not generated by pyport.", package))
+    }
+  }
+}
+
+dependency_module_names <- function(dependencies) {
+  unlist(lapply(unname(dependencies), function(package) {
+    names <- ls(asNamespace(package)$.py_modules$registered, all.names = TRUE)
+    c(names, parent_modules(names))
+  }))
+}
+
+dependency_public_names <- function(dependencies, module) {
+  modules <- asNamespace(dependencies[[sub("[.].*$", "", module)]])$.py_modules
+  target <- new.env(parent = emptyenv())
+  pyrt::py_import_star(pyrt::py_import_module(modules, module), target)
+  ls(target, all.names = TRUE)
+}
+
+# The code finds these packages when it runs. `R CMD check` wants to see an
+# import of each package, so import a name that the new package does not have.
+dependency_imports <- function(dependencies, exports) {
+  vapply(sort(unique(unname(dependencies))), function(package) {
+    free <- setdiff(getNamespaceExports(package), c(exports, getNamespaceExports("pyrt")))
+    if (length(free) == 0L) return(sprintf("import(%s)", package))
+    sprintf("importFrom(%s, %s)", package, deparse_r_str(sort(free, method = "radix")[[1L]]))
+  }, character(1), USE.NAMES = FALSE)
+}
+
+# Copies the files of the Python package that are not code to `inst/python`.
+copy_data_files <- function(src_dir, discovered, mod_names, dest) {
+  is_init <- basename(discovered$rel) == "__init__.py"
+  folders <- dirname(discovered$rel[is_init])
+  packages <- gsub(".", "/", mod_names[is_init], fixed = TRUE)
+  top <- !vapply(folders, function(folder) {
+    any(folders != folder & (folders == "." | startsWith(folder, paste0(folders, "/"))))
+  }, logical(1))
+  files <- unlist(Map(function(folder, package) {
+    root <- if (folder == ".") src_dir else file.path(src_dir, folder)
+    rel <- list.files(root, recursive = TRUE)
+    stats::setNames(file.path(root, rel), file.path(package, rel))
+  }, folders[top], packages[top], USE.NAMES = FALSE))
+  rel <- as.character(names(files))
+  is_code <- grepl("[.](py|pyc|pyi|pyx|pxd|c|h|cc|cpp|hpp|rs)$", rel, ignore.case = TRUE) | basename(rel) == "py.typed"
+  is_other <- grepl("(^|/)(tests?|testing|docs?|examples?|benchmarks?|__pycache__)/", rel) |
+    grepl("^(licen[cs]e|copying|notice|authors|pyproject|setup|pkg-info|manifest|readme|changelog)", basename(rel), ignore.case = TRUE)
+  is_program <- grepl("[.](exe|dll|so|dylib|pyd|a|o|lib|com|class|jar)$", rel, ignore.case = TRUE)
+  wanted <- !is_code & !is_other
+  for (i in which(wanted & !is_program)) {
+    target <- file.path(dest, "inst", "python", rel[[i]])
+    dir.create(dirname(target), recursive = TRUE, showWarnings = FALSE)
+    file.copy(files[[i]], target, copy.mode = FALSE)
+  }
+  diagnostics <- lapply(rel[wanted & is_program], function(name) {
+    list(
+      code = "PYPORT_FILE_SKIPPED", level = "warning",
+      message = sprintf("The program '%s' is not in the R package, because CRAN does not accept compiled files.", name),
+      lineno = NA_integer_, col_offset = NA_integer_
+    )
+  })
+  list(copied = rel[wanted & !is_program], diagnostics = diagnostics)
+}
+
+# Packages before their modules, without scripts.
+module_order <- function(names) {
+  names <- names[!grepl("(^|[.])__main__$", names)]
+  names[order(lengths(strsplit(names, ".", fixed = TRUE)), names, method = "radix")]
+}
+
+# Code that registers a module. Its statements run when it is first imported.
+wrap_module <- function(code, name) {
+  lines <- strsplit(code, "\n", fixed = TRUE)[[1L]]
+  lines <- lines[!grepl("^if \\(!exists\\(\"\\.py_mod_env\"", lines)]
+  body <- lines[!grepl("^# Transpiled", lines)]
+  c(
+    lines[grepl("^# Transpiled", lines)],
+    sprintf("pyrt::py_module(.py_modules, %s, {", deparse_r_str(name)),
+    ifelse(nzchar(body), paste0("  ", body), body),
+    "})"
+  )
+}
+
+is_exportable <- function(sym) {
+  !(sym %in% r_reserved_words) && grepl("^[A-Za-z][A-Za-z0-9._]*$", sym)
+}
+
+r_named_vector <- function(x) {
+  items <- sprintf("%s = %s", vapply(names(x), r_ident, character(1)), vapply(x, deparse_r_str, character(1)))
+  sprintf("c(\n    %s\n  )", paste(items, collapse = ",\n    "))
+}
+
 #' Convert a Python package or module into a standalone R package
 #'
 #' Parses a Python package directory (or `.tar.gz` sdist, `.whl` wheel, or
 #' single `.py` file), audits its license via [check_python_license()],
 #' transpiles all Python modules into R code backed by `pyrt`, translates
 #' discovered `pytest`/`unittest` tests into `testthat` tests, and writes a
-#' complete, CRAN-ready R package to `dest`.
+#' complete R package to `dest`.
+#'
+#' @section Security:
+#' `convert()` evaluates the transpiled code of every module in your R session,
+#' with your permissions, to find the exported objects. Top-level statements in
+#' the Python source therefore run during conversion, as they would on
+#' `import`. Only convert code you trust, or convert it in a disposable
+#' environment such as a container. A message says so once per session.
+#'
+#' @section Data files:
+#' Other files in the Python package, such as tables or certificates, go to the
+#' folder `inst/python` of the R package. There `__file__`, `open()`,
+#' `importlib.resources` and `pkgutil.get_data()` find them. Programs and
+#' compiled files (`.exe`, `.dll`, `.so`) are left out, because CRAN does not
+#' accept them.
+#'
+#' @section Modules that cannot be imported:
+#' A Python package may have modules that work only on another system or with
+#' another package installed. If importing such a module fails, the conversion
+#' goes on without its exports, and the diagnostics have an entry with the code
+#' `PYPORT_MODULE_NOT_LOADED` that gives the reason. Importing the module in the
+#' converted package raises the same error. If the package itself cannot be
+#' imported, `convert()` stops.
+#'
+#' @section Licensing:
+#' The license is read from the package metadata (`pyproject.toml`,
+#' `setup.cfg`, `setup.py`, `PKG-INFO` or wheel `METADATA`), trove classifiers,
+#' an `SPDX-License-Identifier` comment in a single `.py` file, and upstream
+#' license files. Conversion stops with a `pyport_license_error` if the license
+#' forbids derivative works, is missing, or is not recognized. Upstream license
+#' and notice files are copied to `inst/upstream-license/`.
 #'
 #' @param source Path to a Python package directory, `.tar.gz` / `.whl` archive,
 #'   or single `.py` file.
 #' @param dest Output directory where the generated R package will be written.
 #' @param pkg_name Optional explicit R package name (defaults to sanitized
 #'   Python package/module name).
-#' @param overwrite Logical; if `TRUE` (the default), overwrites `dest` if it
-#'   already exists.
+#' @param overwrite Logical; if `TRUE` (the default), replaces a package that
+#'   `convert()` generated earlier in `dest`. Its `R`, `man`, `src` and `tests`
+#'   directories are replaced, including your edits there; other files, such as
+#'   `.git`, are kept. A non-empty directory that `pyport` did not generate is
+#'   never overwritten.
+#' @param license Optional license identifier (e.g. `"MIT"`), used only when no
+#'   recognized license is found in `source`. By supplying it you confirm that
+#'   you have permission to convert the code. It cannot override a license that
+#'   the source declares.
+#' @param dependencies Named character vector with the Python packages that
+#'   `source` imports and that you have converted before, for example
+#'   `c(urllib3 = "rurllib3")`. The names are the Python packages. The values are
+#'   the R packages, which have to be installed. The new package imports them.
 #' @returns Invisibly returns a list summarizing the generated R package
 #'   (`pkg_name`, `path`, `exports`, `license`, `modules`, `diagnostics`).
 #' @export
@@ -263,9 +674,11 @@ generate_rd_for_package <- function(r_pkg_name, title, description, exports, env
 #'   "def clamp(x, lo=0, hi=10):",
 #'   "    return max(lo, min(hi, x))"
 #' ), tmp_py)
-#' out_dir <- file.path(tempdir(), "clmapr")
-#' convert(tmp_py, out_dir, pkg_name = "clampr")
-convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
+#' out_dir <- file.path(tempdir(), "clampr")
+#' convert(tmp_py, out_dir, pkg_name = "clampr", license = "MIT")
+convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = NULL,
+                    dependencies = character()) {
+  check_dependencies(dependencies)
   if (!file.exists(source)) {
     stop(sprintf("`source` path does not exist: '%s'", source))
   }
@@ -306,7 +719,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
   }
 
   meta <- read_python_metadata(src_dir, default_name = default_name)
-  lic_info <- check_python_license(meta$license)
+  lic_info <- resolve_python_license(src_dir, meta$license, meta$license_classifiers, license)
   r_pkg <- sanitize_r_pkg_name(if (!is.null(pkg_name)) pkg_name else meta$name)
   r_ver <- sanitize_r_version(meta$version)
 
@@ -316,54 +729,55 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
     stop(sprintf("No Python modules (`.py`) or native extensions found in '%s'.", source))
   }
 
-  if (dir.exists(dest)) {
-    if (!isTRUE(overwrite)) {
-      stop(sprintf("Destination '%s' already exists and `overwrite = FALSE`.", dest))
-    }
-    unlink(dest, recursive = TRUE)
-  }
-  dir.create(file.path(dest, "R"), recursive = TRUE, showWarnings = FALSE)
-  dir.create(file.path(dest, "man"), recursive = TRUE, showWarnings = FALSE)
+  require_license_text(lic_info, src_dir)
+  prepare_dest(dest, source, overwrite)
+  write_license_files(lic_info, src_dir, dest, meta$author)
+  inform_code_execution()
 
   # Transpile all discovered modules and evaluate them in a sandbox environment
   # so we can inspect exported objects and build exact `.Rd` documentation.
   eval_env <- new.env(parent = globalenv())
-  eval_env$.py_mod_env <- eval_env
-  eval_env$`__name__` <- ""
-  eval_env$`__doc__` <- ""
-  eval_env$`__file__` <- ""
+  eval_env$.py_modules <- pyrt::py_modules(eval_env, dependencies)
 
-  all_exports <- character()
-  all_globals <- c(".py_mod_env", ".py_gen_env")
+  native_exports <- character()
+  all_globals <- c(".py_mod_env", ".py_gen_env", ".py_modules")
   all_diags <- list()
   r_files <- "00-pyport-env.R"
   has_dynlib <- FALSE
 
-  for (i in seq_along(discovered$files)) {
-    py_path <- discovered$files[[i]]
+  trees <- lapply(discovered$files, function(py_path) {
+    parse_python(paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+  })
+  mod_names <- python_module_names(discovered$rel, default_name)
+  package_modules <- unique(c(mod_names, parent_modules(mod_names)))
+  has_native <- native_ext$has_c || native_ext$has_rust
+  trees <- Map(function(tree, name, rel) {
+    absolute_imports(tree, name, is_package = basename(rel) == "__init__.py")
+  }, trees, mod_names, discovered$rel)
+  # Functions of native extensions are in the namespace of the package.
+  native_modules <- if (has_native) native_module_names(trees, mod_names, package_modules)
+  package_modules <- unique(c(package_modules, native_modules, dependency_module_names(dependencies)))
+  exported <- unique(unlist(lapply(trees, extract_module_exports, package_modules = mod_names)))
+  reassigned <- unique(unlist(lapply(trees, reassigned_globals)))
+  named_functions <- any(vapply(trees, reads_function_names, logical(1)))
+
+  for (i in seq_along(trees)) {
     rel_i <- discovered$rel[[i]]
-    py_txt <- paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-    tree_i <- parse_python(py_txt)
-
-    # Strip intra-package relative imports (`from .mod import x`) since all
-    # modules in the generated R package share the package namespace!
-    tree_i$body <- Filter(function(st) {
-      !(st$kind == "ImportFrom" && !is.null(st$level) && st$level >= 1L)
-    }, tree_i$body)
-
-    r_code <- transpile_python(tree_i, module_name = rel_i)
+    star_names <- unlist(lapply(star_imports(trees[[i]]), star_import_names, trees = trees, names = mod_names,
+                                dependencies = dependencies))
+    r_code <- transpile_module(trees[[i]], module_name = rel_i, package_names = exported,
+                               imported_names = star_names, package_modules = package_modules,
+                               named_functions = named_functions)
     info_i <- attr(r_code, "analysis")
-    all_diags <- c(all_diags, info_i$diagnostics)
+    all_diags <- c(all_diags, attr(r_code, "diagnostics"))
     m_syn <- regmatches(as.character(r_code), gregexpr("\\.py_[A-Za-z0-9_]+", as.character(r_code)))[[1L]]
-    all_globals <- unique(c(all_globals, collect_all_scope_vars(info_i$scope), m_syn))
-    all_exports <- unique(c(all_exports, extract_module_exports(tree_i)))
+    all_globals <- unique(c(all_globals, collect_all_scope_vars(info_i$scope), comprehension_targets(trees[[i]]), m_syn))
 
     r_fname <- sprintf("%02d-%s.R", i, gsub("[^A-Za-z0-9_]", "_", tools::file_path_sans_ext(rel_i)))
     r_files <- c(r_files, r_fname)
-    write_lf(as.character(r_code), file.path(dest, "R", r_fname))
-
-    exprs <- parse(text = as.character(r_code), keep.source = FALSE)
-    eval(exprs, envir = eval_env)
+    module_code <- wrap_module(as.character(r_code), mod_names[[i]])
+    write_lf(module_code, file.path(dest, "R", r_fname))
+    eval(parse(text = module_code, keep.source = FALSE), envir = eval_env)
   }
 
   # Bridge C extensions if present
@@ -380,7 +794,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
       write_lf(bridged$r_code, file.path(dest, "R", "90-native-bridge.R"))
       r_files <- c(r_files, "90-native-bridge.R")
       eval(parse(text = bridged$r_code, keep.source = FALSE), envir = eval_env)
-      all_exports <- unique(c(all_exports, bridged$functions))
+      native_exports <- c(native_exports, bridged$functions)
     }
   }
 
@@ -399,26 +813,74 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
       write_lf(bridged_rs$r_wrappers, file.path(dest, "R", "91-rust-bridge.R"))
       r_files <- c(r_files, "91-rust-bridge.R")
       eval(parse(text = bridged_rs$r_wrappers, keep.source = FALSE), envir = eval_env)
-      all_exports <- unique(c(all_exports, bridged_rs$functions))
+      native_exports <- c(native_exports, bridged_rs$functions)
     }
   }
 
-  # Keep only exports that actually exist in `eval_env` and are valid identifiers.
-  all_exports <- Filter(function(sym) {
-    exists(sym, envir = eval_env, inherits = FALSE) &&
-      !(sym %in% r_reserved_words) &&
-      grepl("^[A-Za-z][A-Za-z0-9._]*$", sym)
-  }, all_exports)
+  # Load the modules as the installed package does, then pick its exports.
+  for (name in native_modules) pyrt::py_module(eval_env$.py_modules, name, native = TRUE)
+  data_files <- copy_data_files(src_dir, discovered, mod_names, dest)
+  all_diags <- c(all_diags, data_files$diagnostics)
+  # With data files, the modules know the folder of the installed package.
+  has_data <- length(data_files$copied) > 0L
+  pyrt::py_load_modules(eval_env$.py_modules, path = if (has_data) dest else "")
+  failed <- eval_env$.py_modules$failed
+  all_diags <- c(all_diags, lapply(names(failed), function(name) {
+    list(
+      code = "PYPORT_MODULE_NOT_LOADED", level = "warning",
+      message = sprintf("Module '%s' cannot be imported: %s", name, failed[[name]]),
+      lineno = NA_integer_, col_offset = NA_integer_
+    )
+  }))
+  collected <- collect_exports(trees, mod_names, eval_env$.py_modules)
+  all_diags <- c(all_diags, collected$diagnostics)
+  # A Python object replaces a native function of the same name.
+  native_exports <- Filter(function(sym) {
+    exists(sym, envir = eval_env, inherits = FALSE) && is_exportable(sym)
+  }, setdiff(native_exports, names(collected$exports)))
+  all_exports <- unique(c(names(collected$exports), native_exports))
+  is_live <- names(collected$exports) %in% reassigned
+  static_exports <- collected$exports[!is_live]
+  live_exports <- collected$exports[is_live]
+  pyrt::py_load_modules(eval_env$.py_modules, static_exports)
+  pyrt::py_live_exports(eval_env$.py_modules, live_exports, eval_env)
 
-  # Write `R/00-pyport-env.R` initializing `.py_mod_env` and registering
-  # `utils::globalVariables` so `R CMD check` (`codetools`) emits 0 notes.
+  # The modules run when the package is loaded, not when it is installed. An
+  # installed package keeps a copy of all that its top-level code creates, so
+  # it would hold copies of the classes in `pyrt`, and old times and paths.
+  load_call <- function(name, before, exports, after = "") {
+    if (length(exports) == 0L) return(NULL)
+    vector <- gsub("\n", "\n  ", r_named_vector(exports), fixed = TRUE)
+    sprintf("  pyrt::%s(\n    %s,\n    %s%s\n  )", name, before, vector, after)
+  }
+  load_lines <- c(
+    "# Generated by pyport: load the Python modules and define the exports",
+    sprintf("pyrt::py_module(.py_modules, %s, native = TRUE)", vapply(native_modules, deparse_r_str, character(1))),
+    ".onLoad <- function(libname, pkgname) {",
+    if (length(static_exports) == 0L) sprintf("  pyrt::py_load_modules(.py_modules%s)", if (has_data) ", path = file.path(libname, pkgname)" else ""),
+    load_call("py_load_modules", ".py_modules", static_exports,
+              if (has_data) ",\n    path = file.path(libname, pkgname)" else ""),
+    if (length(live_exports) > 0L) {
+      c(
+        "  # Functions of the package reassign these variables. The exports give their",
+        "  # current value.",
+        load_call("py_live_exports", ".py_modules", live_exports, ",\n    parent.env(environment())")
+      )
+    },
+    "}"
+  )
+  r_files <- c(r_files, "99-load.R")
+  write_lf(load_lines, file.path(dest, "R", "99-load.R"))
+
+  # `utils::globalVariables()` keeps `R CMD check` (`codetools`) free of notes.
   gv_quoted <- paste(vapply(unique(all_globals), deparse_r_str, character(1)), collapse = ", ")
   env_lines <- c(
-    "# Generated by pyport: module environment and codetools declarations",
-    ".py_mod_env <- environment()",
-    "`__name__` <- \"\"",
-    "`__doc__` <- \"\"",
-    "`__file__` <- \"\"",
+    "# Generated by pyport: registry of the Python modules and codetools declarations",
+    if (length(dependencies) == 0L) {
+      ".py_modules <- pyrt::py_modules(environment())"
+    } else {
+      sprintf(".py_modules <- pyrt::py_modules(\n  environment(),\n  %s\n)", gsub("\n", "\n  ", r_named_vector(dependencies), fixed = TRUE))
+    },
     sprintf("utils::globalVariables(c(%s))", gv_quoted)
   )
   write_lf(env_lines, file.path(dest, "R", "00-pyport-env.R"))
@@ -440,7 +902,8 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
     "Depends: R (>= 4.3.0)",
     "Imports:",
     "    gmp (>= 0.7-1),",
-    "    pyrt (>= 0.0.0.9000),",
+    "    pyrt (>= 0.2.0),",
+    sprintf("    %s,", sort(unique(dependencies))),
     "    utils",
     "Suggests:",
     "    testthat (>= 3.0.0)",
@@ -449,22 +912,14 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
   )
   write_lf(desc_lines, file.path(dest, "DESCRIPTION"))
 
-  if (isTRUE(lic_info$needs_license_file)) {
-    lic_lines <- c(
-      sprintf("YEAR: %s", format(Sys.Date(), "%Y")),
-      sprintf("COPYRIGHT HOLDER: %s", meta$author),
-      sprintf("ORGANIZATION: %s", meta$author)
-    )
-    write_lf(lic_lines, file.path(dest, "LICENSE"))
-  }
-
   # Write `NAMESPACE`
   ns_lines <- c(
-    "# Generated by pyport: do not edit by hand",
+    generated_namespace_header,
     if (has_dynlib) sprintf("useDynLib(%s, .registration = TRUE)", r_pkg) else NULL,
     "import(pyrt)",
     "importFrom(gmp, as.bigz)",
     "importFrom(utils, globalVariables)",
+    dependency_imports(dependencies, all_exports),
     if (length(all_exports) > 0L) sprintf("export(%s)", all_exports) else NULL
   )
   write_lf(ns_lines, file.path(dest, "NAMESPACE"))
@@ -491,7 +946,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE) {
     pkg_and_mods <- unique(c(meta$name, tools::file_path_sans_ext(basename(discovered$files))))
     for (tf in discovered$test_files) {
       py_test_src <- paste(readLines(tf, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
-      r_test_code <- convert_pytest_code(py_test_src, pkg_name = pkg_and_mods)
+      r_test_code <- convert_pytest_code(py_test_src, pkg_name = pkg_and_mods, package_modules = package_modules)
       out_tname <- paste0(
         "test-",
         gsub("[^A-Za-z0-9_]", "-", sub("^test_", "", tools::file_path_sans_ext(basename(tf)))),
@@ -529,6 +984,14 @@ collect_all_scope_vars <- function(scope) {
   unique(vars)
 }
 
+# Comprehension variables are not in the scopes, but generated code refers to
+# those of generator expressions.
+comprehension_targets <- function(node) {
+  if (!is.list(node)) return(NULL)
+  own <- if (is_py_ast(node, "comprehension")) collect_target_ids(node$target)
+  unique(c(own, unlist(lapply(node, comprehension_targets), use.names = FALSE)))
+}
+
 #' Build a source tarball (`.tar.gz`) and optional platform binary (`.zip` / `.tgz`)
 #'
 #' Runs `R CMD build --no-manual` on a converted R package directory (such as
@@ -553,7 +1016,7 @@ collect_all_scope_vars <- function(scope) {
 #' dir.create(tmp_py)
 #' writeLines("def triple(x):\n    return x * 3", file.path(tmp_py, "mod.py"))
 #' out_r <- tempfile("r_pkg_")
-#' res <- convert(tmp_py, out_r, pkg_name = "triplepkg")
+#' res <- convert(tmp_py, out_r, pkg_name = "triplepkg", license = "MIT")
 #' built <- build_r_package(res$path, dest_dir = tempdir(), binary = FALSE)
 #' file.exists(built$source_pkg)
 #' unlink(c(tmp_py, out_r, built$source_pkg), recursive = TRUE)

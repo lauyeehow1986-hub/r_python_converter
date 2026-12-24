@@ -8,25 +8,34 @@ check_python_license(license_str)
 }
 \arguments{
 \item{license_str}{Character string declaring the upstream Python license
-(e.g. \code{"MIT"}, \code{"BSD-3-Clause"}, \code{"Apache-2.0"}, \code{"GPL-3.0-or-later"},
-\code{"Proprietary"}).}
+(e.g. \code{"MIT"}, \code{"BSD-3-Clause"}, \code{"Apache-2.0"}, \code{"GPL-3.0-or-later"}).}
 }
 \value{
 A named list with elements:
 \itemize{
 \item \code{category}: \code{"permissive"} or \code{"copyleft"},
 \item \code{cran_license}: valid CRAN \code{DESCRIPTION} \verb{License:} string,
-\item \code{needs_license_file}: logical indicating whether a \code{LICENSE} template
-file (\verb{YEAR:} / \verb{COPYRIGHT HOLDER:}) is required by \verb{R CMD check},
+\item \code{needs_license_file}: logical indicating whether a \code{LICENSE} file is
+required by \verb{R CMD check},
 \item \code{spdx}: normalized identifier string.
 }
+
+The error condition has a \code{reason} element, either \code{"refused"} or
+\code{"unknown"}.
 }
 \description{
 Classifies an upstream Python license identifier or declaration into
-\code{"permissive"}, \code{"copyleft"} (GPL/LGPL/AGPL, inherited by the generated R
-package), or \code{"proprietary"} (refused with a \code{pyport_license_error}).
+\code{"permissive"} or \code{"copyleft"} (GPL/LGPL/AGPL, inherited by the generated R
+package). Licenses that forbid derivative works or commercial use, and
+missing or unrecognized licenses, are refused with a \code{pyport_license_error}:
+\code{pyport} never assumes a license that upstream did not grant.
+}
+\details{
+GPL-family versions are kept exactly. \code{"GPL-2.0-only"} maps to \code{GPL-2}, and
+only an explicit "or later" maps to \verb{GPL (>= 2)}.
 }
 \examples{
 check_python_license("MIT")
 check_python_license("GPL-3.0-or-later")
+try(check_python_license("Some Custom License"))
 }

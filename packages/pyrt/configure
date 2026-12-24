@@ -1,0 +1,62 @@
+#!/bin/sh
+# Looks for zlib and for OpenSSL. Without OpenSSL the package installs too, and
+# Python's module `ssl` then says that it is missing.
+
+: "${R_HOME=$(R RHOME)}"
+CC=$("${R_HOME}/bin/R" CMD config CC)
+CFLAGS=$("${R_HOME}/bin/R" CMD config CFLAGS)
+CPPFLAGS=$("${R_HOME}/bin/R" CMD config CPPFLAGS)
+LDFLAGS=$("${R_HOME}/bin/R" CMD config LDFLAGS)
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/pyrt.XXXXXX") || exit 1
+trap 'rm -rf "${work}"' EXIT
+
+cat > "${work}/test.c" <<'CODE'
+#include <openssl/ssl.h>
+#if OPENSSL_VERSION_NUMBER < 0x10101000L || defined(LIBRESSL_VERSION_NUMBER)
+#error "OpenSSL 1.1.1 or newer is needed"
+#endif
+int main(void) { return SSL_CTX_new(TLS_method()) == 0; }
+CODE
+
+# Whether a program builds with the given compiler flags and libraries.
+builds() {
+  ${CC} ${CPPFLAGS} $1 ${CFLAGS} -o "${work}/test" "${work}/test.c" ${LDFLAGS} $2 >/dev/null 2>&1
+}
+
+SSL_CFLAGS=""
+SSL_LIBS=""
+found=no
+
+try() {
+  if [ "${found}" = no ] && builds "$1" "$2"; then
+    SSL_CFLAGS="$1"
+    SSL_LIBS="$2"
+    found=yes
+  fi
+}
+
+# Given by hand: OPENSSL_CFLAGS="-I..." OPENSSL_LIBS="-L... -lssl -lcrypto"
+if [ -n "${OPENSSL_LIBS}" ]; then try "${OPENSSL_CFLAGS}" "${OPENSSL_LIBS}"; fi
+if pkg-config --version >/dev/null 2>&1; then
+  try "$(pkg-config --cflags openssl 2>/dev/null)" "$(pkg-config --libs openssl 2>/dev/null)"
+  try "$(pkg-config --cflags openssl 2>/dev/null)" "$(pkg-config --libs --static openssl 2>/dev/null)"
+fi
+try "" "-lssl -lcrypto"
+# The libraries that CRAN builds macOS packages with, and those of Homebrew.
+for prefix in /opt/R/arm64 /opt/R/x86_64 /usr/local /opt/homebrew/opt/openssl@3 /usr/local/opt/openssl@3; do
+  if [ -d "${prefix}/include/openssl" ]; then
+    try "-I${prefix}/include" "-L${prefix}/lib -lssl -lcrypto -lz"
+  fi
+done
+
+if [ "${found}" = yes ]; then
+  echo "pyrt: using OpenSSL (${SSL_LIBS})"
+  SSL_CFLAGS="-DPYRT_OPENSSL ${SSL_CFLAGS}"
+else
+  echo "pyrt: OpenSSL 1.1.1 or newer was not found, so Python's module 'ssl' will not work."
+  echo "pyrt: To add it, install libssl-dev (Debian, Ubuntu), openssl-devel (Fedora, RHEL)"
+  echo "pyrt: or openssl@3 (Homebrew), and install pyrt again."
+fi
+
+sed -e "s|@SSL_CFLAGS@|${SSL_CFLAGS}|" -e "s|@SSL_LIBS@|${SSL_LIBS}|" src/Makevars.in > src/Makevars

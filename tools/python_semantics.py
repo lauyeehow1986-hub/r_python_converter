@@ -1,0 +1,4927 @@
+"""Small Python programs whose results pyport and pyrt have to reproduce.
+
+Each program defines f(), which returns a string. This script runs them with
+CPython and stores the results that packages/pyport/tests/testthat/
+test-semantics.R compares against. After changing PROGRAMS, run it from the
+repository root:
+
+    python -I tools/python_semantics.py
+
+-I keeps the packages and settings of the user out: they can change `ssl`.
+"""
+
+import json
+import sys
+import types
+from pathlib import Path
+
+PROGRAMS = {
+    'late_closure_loop': '''\
+def f():
+    fs=[]
+    for i in range(3):
+        fs.append(lambda i=i: i)
+    return repr([g() for g in fs])
+''',
+    'mutable_default': '''\
+def g(x, acc=[]):
+    acc.append(x)
+    return acc
+def f():
+    g(1); g(2)
+    return repr(g(3))
+''',
+    'default_eval_at_def': '''\
+n=1
+def g(x=n):
+    return x
+def f():
+    global n
+    n=5
+    return repr(g())
+''',
+    'partial_match_error': '''\
+def g(value=1):
+    return value
+def f():
+    try:
+        return repr(g(val=3))
+    except TypeError:
+        return 'TypeError'
+''',
+    'arg_eval_order': '''\
+log=[]
+def t(x):
+    log.append(x)
+    return x
+def g(a,b):
+    return b+a
+def f():
+    g(t(1),t(2))
+    return repr(log)
+''',
+    'unused_arg_effect': '''\
+log=[]
+def t(x):
+    log.append(x)
+    return x
+def g(a):
+    return 0
+def f():
+    g(t(1))
+    return repr(log)
+''',
+    'lazy_arg_mutation': '''\
+def g(a, xs):
+    xs.append(9)
+    return a
+def f():
+    xs=[1]
+    return repr(g(len(xs), xs))
+''',
+    'int_overflow': '''\
+def f():
+    return repr(2147483647+1) + repr(2**64) + repr(46341*46341)
+''',
+    'big_mul_mod': '''\
+def f():
+    h=1469598103934665603
+    for c in 'hello':
+        h=((h^ord(c))*1099511628211)%(2**64)
+    return repr(h)
+''',
+    'int_str': '''\
+def f():
+    x=2
+    return str(x)+str(4/2)+str(7//2)+str(2.0**3)
+''',
+    'float_repr': '''\
+def f():
+    return repr([0.1+0.2,1e16,1e22,1e-5,123456789.123,1/3])
+''',
+    'dict_order': '''\
+def f():
+    d={'b':1,'a':2}
+    d['c']=3
+    del d['b']
+    d['b']=4
+    return repr(d)
+''',
+    'dict_none': '''\
+def f():
+    d={'a':None}
+    d['b']=None
+    return repr((d, 'b' in d, d.get('b','x'), len(d)))
+''',
+    'list_none': '''\
+def f():
+    a=[None,1,None]
+    a[1]=None
+    a.append(None)
+    return repr((a,len(a)))
+''',
+    'str_methods': '''\
+def f():
+    s=' Hello, World '
+    return repr([s.strip().lower(), s.split(','), s.strip().partition(','), 'a-b-c'.rsplit('-',1), 'x'.zfill(4), 'abc'.center(9,'*'), 'Ab'.swapcase(), 'a b'.title(), s.strip().find('W')])
+''',
+    'str_format': '''\
+def f():
+    return '{:>8.2f}|{:<5}|{:,}|{:08b}|{!r}|{a}'.format(3.14159,'ab',1234567,37,'q',a=1)
+''',
+    'percent_fmt': '''\
+def f():
+    return '%s-%05d-%.3f-%x-%%' % ('a',42,2.5,255)
+''',
+    'fstr': '''\
+def f():
+    x=3.14159; n=10; w=8
+    return f'{x:.2f} {n:>{w}} {n=} {x!r} {n:#x} {x:e}'
+''',
+    'slice_assign': '''\
+def f():
+    a=list(range(10))
+    a[2:5]=[99]
+    a[::3]=[0]*len(a[::3])
+    del a[1:3]
+    return repr(a)
+''',
+    'exc_chain': '''\
+def f():
+    out=[]
+    try:
+        try:
+            int('x')
+        except ValueError as e:
+            raise KeyError('k') from e
+        finally:
+            out.append('fin')
+    except KeyError as e:
+        out.append(type(e.__cause__).__name__)
+        out.append(str(e))
+    return repr(out)
+''',
+    'finally_return': '''\
+def g():
+    for i in range(5):
+        try:
+            if i==2: return i
+        finally:
+            pass
+    return -1
+def f():
+    return repr(g())
+''',
+    'continue_try': '''\
+def f():
+    out=[]
+    for i in range(4):
+        try:
+            if i%2: continue
+            out.append(i)
+        except ValueError:
+            break
+    return repr(out)
+''',
+    'gen_send': '''\
+def g():
+    t=0
+    while True:
+        x=yield t
+        if x is None: return
+        t+=x
+def f():
+    c=g(); next(c)
+    return repr([c.send(1),c.send(5)])
+''',
+    'gen_try_finally': '''\
+def g(out):
+    try:
+        yield 1
+        yield 2
+    finally:
+        out.append('closed')
+def f():
+    out=[]
+    for x in g(out):
+        out.append(x)
+    return repr(out)
+''',
+    'gen_try_except': '''\
+def g():
+    for s in ['1','x','3']:
+        try:
+            v=int(s)
+        except ValueError:
+            yield -1
+        else:
+            yield v
+def f():
+    return repr(list(g()))
+''',
+    'gen_with': '''\
+class C:
+    def __enter__(self): return 7
+    def __exit__(self,*a): return False
+def g():
+    with C() as c:
+        yield c
+def f():
+    return repr(list(g()))
+''',
+    'class_features': '''\
+class A:
+    k=0
+    def __init__(self,x): self.x=x; A.k+=1
+    def __eq__(self,o): return self.x==o.x
+    def __hash__(self): return hash(self.x)
+    def __repr__(self): return f'A({self.x})'
+    def __lt__(self,o): return self.x<o.x
+def f():
+    return repr((sorted([A(3),A(1)]), A(1)==A(1), len({A(1),A(1)}), A.k))
+''',
+    'slots_property': '''\
+class A:
+    def __init__(self): self._v=1
+    @property
+    def v(self): return self._v
+    @v.setter
+    def v(self,x): self._v=x*2
+def f():
+    a=A(); a.v=5
+    return repr(a.v)
+''',
+    'getattr_dyn': '''\
+class A:
+    def __getattr__(self,n): return 'dyn_'+n
+def f():
+    return repr((A().foo, getattr(A(),'bar'), hasattr(3,'zzz')))
+''',
+    'isinstance_builtin': '''\
+def f():
+    return repr([isinstance(1,int),isinstance(True,int),isinstance('a',str),isinstance([],list),isinstance(1.0,(int,float)),type(1).__name__,type('a') is str])
+''',
+    'list_mul_alias': '''\
+def f():
+    a=[[0]*2]*2
+    a[0][0]=1
+    return repr(a)
+''',
+    'aug_alias': '''\
+def f():
+    a=[1]; b=a
+    b+=[2]
+    return repr(a)
+''',
+    'tuple_cmp': '''\
+def f():
+    return repr([(1,2)<(1,3), [1]<[1,0], max([(1,'b'),(1,'a')]), sorted(['b','B','a'])])
+''',
+    'bytes_ops': "def f():\n    b=b'abc'\n    return repr((b[0], b[1:], b+b'd', b.decode(), '\xe9'.encode('utf-8'), b.hex()))",
+    'unicode': "def f():\n    s='h\xe9llo\U0001f600'\n    return repr((len(s), s[-1], s.upper(), ord(s[1]), s[::-1]))",
+    'set_ops': '''\
+def f():
+    a={1,2,3}; b={2,3,4}
+    return repr((sorted(a&b),sorted(a|b),sorted(a^b),sorted(a-b),a<=b))
+''',
+    'walrus_comp': '''\
+def f():
+    return repr([y for x in range(6) if (y:=x*x)>4])
+''',
+    'comp_scope': '''\
+def f():
+    x=10
+    l=[x for x in range(3)]
+    return repr((x,l))
+''',
+    'comp_lambda': '''\
+def f():
+    return repr([g() for g in [lambda: i for i in range(3)]])
+''',
+    'nested_comp': '''\
+def f():
+    m=[[1,2],[3,4]]
+    return repr([[r[i] for r in m] for i in range(2)])
+''',
+    'global_state': '''\
+cnt=0
+def inc():
+    global cnt
+    cnt+=1
+def f():
+    inc(); inc()
+    return repr(cnt)
+''',
+    'nonlocal': '''\
+def f():
+    c=0
+    def inc():
+        nonlocal c
+        c+=1
+        return c
+    inc()
+    return repr(inc())
+''',
+    'starargs': '''\
+def g(a,*b,c=3,**d): return (a,b,c,d)
+def f():
+    return repr(g(1,2,3,c=4,z=5)) + repr(g(*[1,2],**{'q':1}))
+''',
+    'too_many_args': '''\
+def g(a): return a
+def f():
+    try:
+        g(1,2)
+    except TypeError:
+        return 'TypeError'
+    return 'none'
+''',
+    'missing_arg': '''\
+def g(a,b): return a
+def f():
+    try:
+        g(1)
+    except TypeError:
+        return 'TypeError'
+    return 'none'
+''',
+    'unbound_attr': '''\
+def f():
+    try:
+        (1).foo
+    except AttributeError:
+        return 'AttributeError'
+''',
+    'undefined_name': '''\
+def f():
+    try:
+        return zzz_undefined
+    except NameError:
+        return 'NameError'
+''',
+    'r_name_collision': '''\
+def f():
+    c=[1,2]; t=3; T=4; F=5; list_=6
+    return repr((c,t,T,F))
+''',
+    'py_name_is_r_fn': '''\
+def f():
+    try:
+        return repr(mean)
+    except NameError:
+        return 'NameError'
+''',
+    'match': '''\
+def g(x):
+    match x:
+        case {'t':'a','v':v}: return v
+        case [1,*r]: return r
+        case int(): return 'int'
+        case _: return 'other'
+def f():
+    return repr([g({'t':'a','v':2}),g([1,2,3]),g(5),g('s')])
+''',
+    're_named': "import re\ndef f():\n    m=re.match(r'(?P<y>\\d{4})-(?P<m>\\d\\d)','2024-05-01')\n    return repr((m.group('y'),m.groupdict(),m.span(),re.sub(r'(\\w)(\\w)',r'\\2\\1','abcd')))",
+    're_sub_fn': "import re\ndef f():\n    return repr((re.sub(r'\\d+',lambda m:str(int(m.group())*2),'a1b22'),[m.start() for m in re.finditer('a','banana')],re.split(r'(,)','a,b')))",
+    'json': 'import json\ndef f():\n    return json.dumps({\'b\':[1,2.5,None,True],\'a\':\'\xe9"\'},sort_keys=True)+repr(json.loads(\'{"x":[1,2,{"y":null}]}\'))',
+    'json_indent': '''\
+import json
+def f():
+    return json.dumps({'a':[1,2],'b':{}},indent=2)
+''',
+    'collections': '''\
+from collections import Counter,defaultdict,OrderedDict,deque,namedtuple
+def f():
+    P=namedtuple('P','x y')
+    d=defaultdict(list); d['a'].append(1)
+    q=deque([1,2,3],maxlen=3); q.append(4)
+    return repr((Counter('abca').most_common(1),dict(d),list(q),P(1,2),P(1,2)._replace(x=5)))
+''',
+    'itertools': '''\
+import itertools as it
+def f():
+    return repr((list(it.combinations('abc',2)),list(it.accumulate([1,2,3])),[(k,list(g)) for k,g in it.groupby('aabb')],list(it.zip_longest([1],[2,3],fillvalue=0))))
+''',
+    'datetime': '''\
+from datetime import datetime,timedelta
+def f():
+    d=datetime(2024,2,28,23,0)+timedelta(hours=26)
+    return d.isoformat()+d.strftime('%Y/%m/%d %H:%M')+str(d.weekday())+str((d-datetime(2024,1,1)).days)
+''',
+    'dataclass': '''\
+from dataclasses import dataclass,field
+@dataclass(order=True)
+class P:
+    x:int
+    y:list=field(default_factory=list)
+def f():
+    a=P(1);b=P(1);a.y.append(1)
+    return repr((a,b,a==b,P(1)<P(2)))
+''',
+    'enum': '''\
+from enum import Enum
+class C(Enum):
+    R=1
+    G=2
+def f():
+    return repr((C.R.name,C(2).name,[c.value for c in C],C.R is C['R'],C.R))
+''',
+    'functools': '''\
+import functools
+@functools.lru_cache(maxsize=None)
+def fib(n): return n if n<2 else fib(n-1)+fib(n-2)
+def f():
+    return repr((fib(60),functools.reduce(lambda a,b:a*b,[1,2,3,4])))
+''',
+    'random': '''\
+import random
+def f():
+    r=random.Random(42)
+    return repr((r.random(),r.randint(1,100),r.sample(range(50),3),r.gauss(0,1),r.choice('abc')))
+''',
+    'math': '''\
+import math
+def f():
+    return repr((math.factorial(25),math.gcd(12,18),math.comb(50,25),math.isclose(.1+.2,.3),math.floor(-1.5)))
+''',
+    'round_bankers': '''\
+def f():
+    return repr([round(0.5),round(1.5),round(2.675,2),round(1234,-2),round(-2.5)])
+''',
+    'divmod_float': '''\
+def f():
+    return repr((divmod(-7,2),divmod(7.5,-2),-7%3,7%-3,-7.5//2))
+''',
+    'int_methods': "def f():\n    return repr(((255).bit_length(),(1024).to_bytes(2,'big'),int.from_bytes(b'\\x01\\x00','big'),(0.5).is_integer(),bin(10),hex(255)))",
+    'sort_stable_key': '''\
+def f():
+    a=[('b',2),('a',2),('c',1)]
+    a.sort(key=lambda t:t[1],reverse=True)
+    return repr(a)
+''',
+    'string_iter_join': '''\
+def f():
+    return repr((''.join(reversed('abc')),','.join(map(str,[1,2,3])),list(zip('ab',[1,2])),list(enumerate('ab',1)),any([0,1]),all([])))
+''',
+    'chained_cmp_none': '''\
+def f():
+    a=None
+    return repr((a is None, a==None, 1<2<3, not a, a or 5))
+''',
+    'del_var': '''\
+def f():
+    x=1
+    del x
+    try:
+        return repr(x)
+    except NameError:
+        return 'NameError'
+''',
+    'assert_stmt': '''\
+def f():
+    try:
+        assert 1==2,'bad'
+    except AssertionError as e:
+        return str(e)
+''',
+    'custom_exc': '''\
+class E(ValueError):
+    def __init__(self,m,c):
+        super().__init__(m); self.c=c
+def f():
+    try: raise E('m',3)
+    except ValueError as e: return repr((e.c,str(e),e.args))
+''',
+    'ctx_suppress': '''\
+class C:
+    def __enter__(self): return self
+    def __exit__(self,t,v,tb): return t is KeyError
+def f():
+    with C():
+        raise KeyError('x')
+    return 'ok'
+''',
+    'os_path': '''\
+import os
+def f():
+    return repr((os.path.splitext('a/b.txt'),os.path.basename('a/b.txt')))
+''',
+    'io_stringio': '''\
+import io
+def f():
+    b=io.StringIO(); b.write('hi')
+    return b.getvalue()
+''',
+    'numpy_free_matrix': '''\
+def f():
+    n=5
+    m=[[ (i*j)%7 for j in range(n)] for i in range(n)]
+    return repr(sum(m[i][j]*m[j][i] for i in range(n) for j in range(n)))
+''',
+    'try_assign': '''\
+def f():
+    x=1
+    try:
+        x=2
+        y=int('z')
+    except ValueError as e:
+        x=x+10
+        z=str(e)
+    return repr((x,z))
+''',
+    'isinst': '''\
+def f():
+    return repr([isinstance(1,int),isinstance('a',(str,int)),isinstance([],list),isinstance(True,int),type(1) is int,type('a')==str,type(1.0).__name__])
+''',
+    'user_exc': '''\
+class E(Exception):
+    pass
+class G(E):
+    def __init__(self,m,c=3):
+        super().__init__(m)
+        self.c=c
+def f():
+    r=[]
+    try:
+        raise G('m',c=5)
+    except E as e:
+        r.append((str(e),e.c,type(e).__name__,e.args))
+    try:
+        raise ValueError('a',2)
+    except (KeyError,ValueError) as e:
+        r.append(e.args)
+    return repr(r)
+''',
+    'obj_base': '''\
+class A(object):
+    list=5
+    name='n'
+    def g(self): return list((1,2))
+    def h(self): return self.list
+def f():
+    a=A()
+    return repr((a.g(),a.h(),A.name,A.__name__))
+''',
+    'aug_once': '''\
+n=[0]
+def k():
+    n[0]+=1
+    return 'a'
+def f():
+    d={'a':1}
+    d[k()]+=5
+    return repr((d,n))
+''',
+    'flow': '''\
+def g(m,log):
+    for i in range(5):
+        try:
+            if m=='r' and i==2: return ('ret',i)
+            if m=='b' and i==3: break
+            if i==1: continue
+            log.append(i)
+        finally:
+            log.append('f')
+    else:
+        log.append('else')
+    return 'end'
+def f():
+    o=[]
+    for m in 'rbx':
+        l=[]; o.append((g(m,l),l))
+    return repr(o)
+''',
+    'fin_return': '''\
+def g():
+    try:
+        return 1
+    finally:
+        return 2
+def h():
+    while True:
+        try:
+            raise ValueError('x')
+        finally:
+            break
+    return 'swallowed'
+def f(): return repr((g(),h()))
+''',
+    'with_flow': '''\
+class C:
+    def __init__(s,l): s.l=l
+    def __enter__(s): s.l.append('in'); return 7
+    def __exit__(s,t,v,b): s.l.append(None if t is None else t.__name__); return False
+def g(l):
+    for i in range(3):
+        with C(l) as x:
+            if i==0: continue
+            return x+i
+def f():
+    l=[]; r=g(l)
+    try:
+        with C(l): raise KeyError('k')
+    except KeyError as e: r=(r,repr(e))
+    return repr((r,l))
+''',
+    'none_plus': '''\
+def f():
+    r=[]
+    for g in (lambda: None+1, lambda: 'a'+1, lambda: [1]+(2,), lambda: 'a'<1, lambda: 1<None, lambda: -'a', lambda: len(5)):
+        try: r.append(g())
+        except TypeError as e: r.append(str(e))
+    return repr(r)
+''',
+    'gen_flow': '''\
+def g(l):
+    for i in range(4):
+        try:
+            if i==1: continue
+            x=yield i
+            if x=='stop': return 'r'
+        except KeyError as e:
+            l.append('ke')
+            yield 'handled'
+        else:
+            l.append('else')
+        finally:
+            l.append('fin%d'%i)
+def h(l):
+    r=yield from g(l)
+    l.append(r)
+def f():
+    l=[]; a=h(l); o=[next(a)]
+    o.append(a.throw(KeyError('q')))
+    o.append(next(a))
+    try: a.send('stop')
+    except StopIteration: o.append('si')
+    b=g(l); next(b); b.close()
+    return repr((o,l))
+''',
+    'gen_match_with': '''\
+class C:
+    def __enter__(s): return 1
+    def __exit__(s,*a): return a[0] is KeyError
+def g(xs):
+    for x in xs:
+        match x:
+            case [a,*r]: yield (a,r)
+            case {'k':v,**o}: yield (v,o)
+            case int(): yield 'int'
+            case _:
+                with C() as c:
+                    yield c
+                    raise KeyError('z')
+    yield 'end'
+def f(): return repr(list(g([[1,2,3],{'k':1,'j':2},5,'s'])))
+''',
+    'walrus': '''\
+def f():
+    xs=[1,5,3]
+    a=any((m:=x)>4 for x in xs)
+    y=[z:=q for q in xs]
+    if (n:=len(xs))>2: n+=1
+    return repr((a,m,z,n,y))
+''',
+    'shadow_helpers': '''\
+def list(x): return ('mylist',x)
+def c(*a): return a
+def f(length=3):
+    get=1; assign=2
+    r=[i for i in range(length)]
+    return repr((list(1),c(1,*r),[1,2],{'a':1},get,assign))
+''',
+    'callable_inst': '''\
+class M:
+    def __call__(self,x): return x*2
+def ap(c,x): return c(x)
+def f():
+    m=M(); return repr((m(3),ap(m,4),ap(lambda v:v+1,1),{'a':m}['a'](5)))
+''',
+    'mangle': '''\
+class A:
+    def __init__(self): self.__x=1
+    def a(self): return self.__x
+class B(A):
+    def __init__(self):
+        super().__init__(); self.__x=2
+    def b(self): return self.__x
+def f():
+    o=B(); return repr((o.a(),o.b()))
+''',
+    'nested_class': '''\
+class A:
+    X=1
+    class B:
+        Y=2
+    Z=[i for i in range(3)]
+    a,b=1,None
+    if X: q='yes'
+    @property
+    def p(self): return self._p
+    @p.setter
+    def p(self,v): self._p=v+1
+def f():
+    o=A(); o.p=4
+    return repr((A.B.Y,A.Z,A.a,A.b,A.q,o.p,hasattr(A,'X')))
+''',
+    'decor': '''\
+def d(k):
+    def w(fn):
+        def i(*a,**kw): return (k,fn(*a,**kw))
+        return i
+    return w
+@d('x')
+@d('y')
+def g(a,b=2,*c,z=1,**k): return (a,b,c,z,k)
+def f(): return repr((g(1),g(1,3,4,z=5,q=6)))
+''',
+    'unicode_esc': "def f(): return 'caf\\u00e9 \\U0001f600 \\x1b[0m'.replace('\\x1b','E')",
+    'star_import': '''\
+from math import *
+def f(): return repr((floor(2.5),sqrt(16.0)))
+''',
+    'in_sets': '''\
+def f():
+    a={1,2}; b=a; b|={3}
+    d={'a':1}; e=d; e|={'b':2}
+    t=(1,); u=t; u+=(2,)
+    s=[1]; q=s; q*=2
+    return repr((a,d,t,u,s))
+''',
+    'methods_unbound': "def f(): return repr((list(map(str.upper,['a','b'])),dict.fromkeys('ab',0),int.from_bytes(b'\\x01\\x00','big'),sorted(['B','a','C'],key=str.lower),max([3,1],default=None),max([],default=None)))",
+    'bare_raise': '''\
+def f():
+    try:
+        try: raise ValueError('a')
+        except ValueError:
+            try: int('q')
+            except ValueError: pass
+            raise
+    except ValueError as e: return repr(e)
+''',
+    'kwdefault_eval': '''\
+x=1
+def g(a=x,*,b=[]):
+    b.append(a); return b
+x=2
+def f(): g(); return repr(g())
+''',
+    'while_gen': '''\
+def f():
+    def g():
+        i=0
+        while True:
+            i+=1
+            if i%2: continue
+            if i>6: break
+            for j in range(3):
+                if j==1: break
+            yield i,j
+    return repr(list(g()))
+''',
+    'fn_loop_deep': '''\
+def f():
+    t=0
+    for i in range(300):
+        try:
+            if i%3==0: raise KeyError(i)
+            if i%3==1: continue
+            t+=i
+        except KeyError as e: t+=1
+    return str(t)
+''',
+    'big_ops': '''\
+def f():
+    a=4807526976
+    b=2971215073
+    d={a:1,b:2}
+    return repr((a+b,a-b,a*b,a//b,a%b,a**2,-a,abs(-a),a&b,a|b,a^b,a>>3,a<<3,a<b,a==b,max(a,b),sum([a,b]),d[a],{a,b,a}=={a,b},str(a),float(a),a/b,divmod(a,b),bool(a),[a,b].index(b),sorted([a,b])))
+''',
+    'nt_more': '''\
+from collections import namedtuple
+P=namedtuple('P','x y',defaults=[3])
+def f():
+    p=P(1)
+    x,y=p
+    return repr((p,p.y,p._replace(x=5),p._asdict(),P._make([7,8]),p==(1,3),P._fields,x+y,p[0]))
+''',
+    'dc_more': '''\
+from dataclasses import dataclass,field,asdict,replace
+@dataclass
+class A:
+    x:int
+    y:list=field(default_factory=list)
+@dataclass(order=True)
+class B(A):
+    z:int=0
+    def __post_init__(self): self.w=self.x+self.z
+@dataclass(frozen=True)
+class C:
+    a:int=1
+def f():
+    b=B(1); b.y.append(2); c=B(1)
+    out=[b,c,b==c,asdict(b),b.w,replace(b,x=9),c<b,hash(C())==hash(C())]
+    try: C().a=3
+    except AttributeError as e: out.append((type(e).__name__,str(e)))
+    try: A()
+    except TypeError as e: out.append(str(e))
+    return repr(out)
+''',
+    'enum_more': '''\
+from enum import Enum,IntEnum,auto
+class Col(Enum):
+    RED=1
+    GREEN=auto()
+    CRIMSON=1
+    def low(self): return self.name.lower()
+class L(IntEnum):
+    A=1
+    B=2
+def f():
+    out=[Col.RED,Col(2),Col['RED'],Col.CRIMSON is Col.RED,[c.name for c in Col],len(Col),Col.GREEN.low(),Col.RED==1,L.A<L.B,L.A+1,L.B==2,{Col.RED:1}[Col(1)],Col.RED in Col,isinstance(L.A,L)]
+    try: Col(9)
+    except ValueError as e: out.append(str(e))
+    return repr(out)+str(Col.RED)
+''',
+    're_more': "import re\ndef f():\n    out=[re.split(r'(,)\\s*','a, b,c'),re.split(',','a,b,c',maxsplit=1),re.sub(r'(?P<w>\\w+)',r'<\\g<w>>','ab cd',count=1),re.findall(r'(\\w)(\\d)?','a1b'),re.sub('x*','-','abxd'),[m.span() for m in re.finditer('a*','baac')],re.compile('^b',re.M).findall('a\\nb'),re.subn('a','b','aaa'),re.escape('a.b-c'),bool(re.match('b','ab')),re.compile('b').match('ab',1).span()]\n    m=re.match(r'(a)(b)?(?P<n>c)','ac')\n    out+=[m.groups(),m.groups('z'),m.groupdict(),m.span(2),m['n'],m[0],m.lastgroup]\n    try: re.compile('(')\n    except re.error: out.append('err')\n    return repr(out)",
+    'ctx_gen': '''\
+from contextlib import contextmanager,suppress
+log=[]
+@contextmanager
+def cm(x):
+    log.append('in')
+    try:
+        yield x
+    except KeyError:
+        log.append('caught')
+    finally:
+        log.append('out')
+def f():
+    with cm(3) as v: log.append(v)
+    with cm(4): raise KeyError('k')
+    try:
+        with cm(5): raise ValueError('v')
+    except ValueError as e: log.append(str(e))
+    with suppress(ZeroDivisionError): 1/0
+    return repr(log)
+''',
+    'dt_more': '''\
+from datetime import datetime,date,timedelta
+def f():
+    d=datetime(2024,2,29,13,5,9)
+    return repr((d.strftime('%Y-%m-%d %I:%M %p %a %B %j %%'),datetime.strptime('2023-01-31 23:59','%Y-%m-%d %H:%M').isoformat(),f'{d:%d/%m/%y}',(d+timedelta(days=1)).strftime('%A'),date(2024,1,1).strftime('%b %d')))
+''',
+    'osp_more': '''\
+import os
+def f():
+    p=os.path
+    return repr((p.basename('a/b.txt'),p.dirname('a/b.txt'),p.splitext('a/b.tar.gz'),p.splitext('.bashrc'),p.split('/a/b')))
+''',
+    'counter_more': '''\
+from collections import Counter,OrderedDict,defaultdict,deque
+def f():
+    c=Counter('abca'); c.update('ab'); c.subtract(['a'])
+    d=deque([1,2,3],maxlen=3); d.append(4)
+    return repr((c,c.most_common(1),sorted(c.elements()),c['zz'],list(d)))
+''',
+    'lru_kw': '''\
+from functools import lru_cache,partial
+n=[]
+@lru_cache(None)
+def g(a,b=1):
+    n.append(a); return a*b
+def h(a,b,c=0): return (a,b,c)
+def f():
+    r=[g(1,b=2),g(1,b=3),g(1,b=2),len(n),partial(h,1,c=5)(2),partial(h,1,c=5)(2,c=6)]
+    try: g([1])
+    except TypeError as e: r.append(str(e))
+    return repr(r)
+''',
+    'coll_ops': '''\
+from collections import Counter,defaultdict,deque
+def f():
+    a=Counter(a=3,b=1); b=Counter(a=1,b=2)
+    d=defaultdict(int); d['x']+=1
+    return repr((a+b,a-b,Counter(),d,deque([1,2]),deque([1],maxlen=2),a==Counter({'a':3,'b':1})))
+''',
+    'inst_key': '''\
+class A: pass
+def f():
+    a=A(); b=A(); d={a:1,b:2}
+    return repr((d[a],d[b],len({a,b,a})))
+''',
+    'none_kw': '''\
+def g(a,b=None,*args,c=None,**kw): return (a,b,args,c,sorted(kw.items()))
+def f():
+    return repr((g(1),g(None,None),g(1,2,None,c=None,z=None),[None,1].count(None),{'a':None}.get('a',3)))
+''',
+    'typing_hints': '''\
+from typing import Any, Dict, Generic, List, Optional, TypeVar, Union, cast
+import typing as t
+T = TypeVar('T')
+Alias = Dict[str, List[int]]
+class Stack(Generic[T]):
+    def __init__(self) -> None:
+        self.items: List[T] = []
+    def push(self, x: T) -> 'Stack[T]':
+        self.items.append(x)
+        return self
+def g(x: Optional[int] = None) -> Union[int, None]:
+    return cast(int, x)
+def f():
+    s = Stack[int]()
+    return repr((s.push(3).items, g(2), g(), t.TYPE_CHECKING))
+''',
+    'abc_abstract': '''\
+from abc import ABC, abstractmethod
+class A(ABC):
+    @abstractmethod
+    def g(self): ...
+    @property
+    @abstractmethod
+    def h(self): ...
+class B(A):
+    def g(self):
+        return 2
+class C(B):
+    h = 5
+def f():
+    out = []
+    for k in (A, B):
+        try:
+            k()
+        except TypeError as e:
+            out.append(str(e))
+    c = C()
+    return repr((out, c.g(), c.h, isinstance(c, A)))
+''',
+    'abc_collections': '''\
+from collections.abc import Iterable, Mapping, Sequence, Callable, Hashable
+from numbers import Number, Integral
+class It:
+    def __iter__(self):
+        return iter([1])
+class Eq:
+    def __eq__(self, other):
+        return True
+def f():
+    vals = [1, 1.5, 'a', [1], (1,), {1: 2}, {1}, None, len, It(), Eq()]
+    kinds = [Iterable, Mapping, Sequence, Callable, Hashable, Number, Integral]
+    return repr([[isinstance(v, k) for k in kinds] for v in vals])
+''',
+    'simple_namespace': '''\
+from types import SimpleNamespace
+def f():
+    n = SimpleNamespace(a=1, b='x')
+    n.c = [1]
+    return repr((n, n.a, n == SimpleNamespace(a=1, b='x', c=[1]), n == 3))
+''',
+    'namedtuple_class': '''\
+from collections import namedtuple
+from typing import NamedTuple
+class P(NamedTuple):
+    x: int
+    y: int = 2
+    def total(self):
+        return self.x + self.y
+    @property
+    def neg(self):
+        return -self.x
+    @classmethod
+    def make(cls, v):
+        return cls(v, v)
+class Q(namedtuple('Q', 'a b')):
+    __slots__ = ()
+    def s(self):
+        return self.a * self.b
+def f():
+    p = P(1)
+    a, b = p
+    return repr((p, a, b, p.total(), p.neg, P.make(5), isinstance(p, P), isinstance(p, tuple), isinstance(p, Q), type(p) is P, type(p).__name__, Q(3, 4).s(), Q(3, 4)._replace(a=9).s(), p == (1, 2), P._fields))
+''',
+    'dataclass_eq_other': '''\
+from dataclasses import dataclass
+@dataclass
+class A:
+    x: int
+def f():
+    return repr((A(1) == A(1), A(1) == A(2), A(1) == 1, A(1) != None))
+''',
+    'typed_dict': '''\
+from typing import TypedDict
+class D(TypedDict, total=False):
+    a: int
+    b: str
+def f():
+    d = D(a=1)
+    d['b'] = 'x'
+    return repr(d)
+''',
+    'import_fallback': '''\
+try:
+    import surely_missing_module
+except ImportError:
+    surely_missing_module = None
+try:
+    from surely_missing_module2 import jit
+except ImportError:
+    def jit(fn):
+        return fn
+@jit
+def g():
+    return 4
+def f():
+    return repr((surely_missing_module is None, g()))
+''',
+    'big_int_sum': '''\
+def f():
+    a = 2**40
+    b = 2**41 + 1
+    return repr((a + b, a - b, a * b, a + 1.5, sum([a, b]), a < b, -a // 3, -a % 7))
+''',
+    'global_counter': '''\
+count = 0
+def bump():
+    global count
+    count += 1
+    return count
+def f():
+    bump()
+    bump()
+    return repr(count)
+''',
+    'dataclass_kw_only': '''\
+from dataclasses import dataclass, field, fields, KW_ONLY, replace
+@dataclass
+class A:
+    x: int
+    _: KW_ONLY
+    y: int = 5
+    z: int
+@dataclass(kw_only=True)
+class B:
+    p: int = 1
+    q: int
+@dataclass
+class C(B):
+    r: int
+    s: int = field(default=3, kw_only=True)
+def attempt(fn):
+    try:
+        return repr(fn())
+    except TypeError as e:
+        return str(e)
+def f():
+    out = [attempt(lambda: A(1, z=2)), attempt(lambda: A(1)), attempt(lambda: B(q=4)),
+           attempt(lambda: B()), attempt(lambda: C(7, q=8)), attempt(lambda: C(q=8)),
+           attempt(lambda: replace(C(7, q=8), s=9))]
+    return '; '.join(out) + repr([(g.name, g.kw_only) for g in fields(C)])
+''',
+    'enum_flag': '''\
+from enum import Flag, IntFlag, auto
+class Perm(Flag):
+    R = auto()
+    W = auto()
+    X = auto()
+    RW = R | W
+class Bits(IntFlag):
+    A = 1
+    B = 2
+    C = 8
+def attempt(fn):
+    try:
+        return fn()
+    except (ValueError, TypeError) as e:
+        return type(e).__name__
+def f():
+    rx = Perm.R | Perm.X
+    return repr([rx, str(rx), rx.value, rx.name, Perm.R in rx, Perm.W in rx, list(rx), len(rx), bool(rx & Perm.W),
+                 rx & Perm.W, str(Perm(0)), ~rx, rx ^ Perm.R, Perm(3), Perm.RW, list(Perm), len(Perm), rx == Perm(5),
+                 rx is Perm(5), attempt(lambda: Perm(8)), attempt(lambda: Perm.R | 1), [p.name for p in Perm if p in rx],
+                 Bits.A | Bits.C, Bits.A | 2, Bits.A + 1, str(Bits.A), Bits(16), Bits.A | 4, ~Bits.A, Bits.B == 2,
+                 isinstance(Bits.A, int), Bits(0), {Perm.R: 1}[Perm.R], Perm['W']])
+''',
+    'enum_mixins': '''\
+from enum import Enum, IntEnum, StrEnum, auto
+import json
+class S(str, Enum):
+    RED = 'red'
+    BLUE = 'blue'
+class T(StrEnum):
+    ONE = auto()
+    TWO = 'zwei'
+class N(IntEnum):
+    LOW = 1
+    HIGH = 5
+class P(Enum):
+    EARTH = (3, 4)
+    MARS = (1, 2)
+    def __init__(self, mass, radius):
+        self.mass = mass
+        self.radius = radius
+class V(Enum):
+    A = 'x'
+    def __new__(cls, code):
+        obj = object.__new__(cls)
+        obj._value_ = code * 2
+        obj.code = code
+        return obj
+def f():
+    return repr([S.RED, S.RED == 'red', str(S.RED), S.RED.upper(), 'a' + S.RED, isinstance(S.RED, str), S('blue'),
+                 {'red': 1}[S.RED], T.ONE, str(T.TWO), f'{T.ONE}', T.TWO + '!', N.LOW, isinstance(N.LOW, int),
+                 N.LOW < N.HIGH, N.HIGH + 1, str(N.LOW), f'{N.HIGH}', [10, 20][N.LOW], json.dumps([S.RED, N.HIGH]),
+                 P.EARTH.mass, P.MARS.value, V.A.value, V.A.code, ', '.join(S), sorted(N, reverse=True)])
+''',
+    'subclass_list': '''\
+import copy
+class Stack(list):
+    def push(self, x):
+        self.append(x)
+        return self
+    def append(self, x):
+        super().append(x * 10)
+    def __getitem__(self, i):
+        got = super().__getitem__(i)
+        return got if isinstance(i, slice) else got + 1
+class Plain(list):
+    pass
+class Named(list):
+    def __init__(self, name, items=()):
+        super().__init__(items)
+        self.name = name
+def f():
+    s = Stack([1, 2])
+    s.push(3).push(4)
+    alias = s
+    alias.extend([5])
+    n = Named('n', (1, 2, 3))
+    c = copy.copy(n)
+    c.append(9)
+    d = copy.deepcopy(Plain([[1]]))
+    p = Plain('ab')
+    p += ['c']
+    p[0] = 'z'
+    del p[1]
+    return repr([s, len(s), s[0], s[1:3], [x for x in s], 30 in s, isinstance(s, list), type(s).__name__,
+                 s == [1, 2, 30, 40, 5], s + [6], type(s + [6]).__name__, n.name, n, c, c.name, sum(n), sorted(n, reverse=True),
+                 d, p, type(p).__name__, bool(Plain()), issubclass(Stack, list), max(n), n * 2, [0] + n, s.index(30),
+                 Plain([1, 2]) < Plain([1, 3]), list(reversed(n)), n.count(1), n.pop(), len(n), list.__len__(n)])
+''',
+    'subclass_dict': '''\
+import json
+class Attr(dict):
+    __getattr__ = dict.__getitem__
+    __setattr__ = dict.__setitem__
+class Default(dict):
+    def __missing__(self, key):
+        self[key] = value = key * 2
+        return value
+class Lower(dict):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+        self.update(dict(*args, **kwargs))
+    def __setitem__(self, k, v):
+        super().__setitem__(k.lower(), v)
+    def __getitem__(self, k):
+        return super().__getitem__(k.lower())
+    def __contains__(self, k):
+        return super().__contains__(k.lower())
+    def update(self, other):
+        for k, v in other.items():
+            self[k] = v
+def f():
+    a = Attr(x=1)
+    a.y = 2
+    d = Default()
+    d['ab']
+    low = Lower({'A': 1}, B=2)
+    low['C'] = 3
+    try:
+        low['zz']
+    except KeyError as e:
+        err = repr(e)
+    return repr([a, a.x, a['y'], d, d.get('q'), low, low['a'], 'B' in low, 'x' in low, err, len(low), list(low),
+                 list(low.items()), isinstance(low, dict), json.dumps(low), {**low}, dict(low), low == {'a': 1, 'b': 2, 'c': 3},
+                 low.pop('a'), low, type(low.copy()).__name__, {k: v for k, v in low.items()}, Attr.fromkeys('ab', 0),
+                 type(Attr.fromkeys('ab')).__name__, a | {'z': 0}])
+''',
+    'subclass_scalars': '''\
+class Metres(float):
+    def __new__(cls, value, unit='m'):
+        obj = super().__new__(cls, value)
+        obj.unit = unit
+        return obj
+    def __repr__(self):
+        return f'{float(self)}{self.unit}'
+    def __add__(self, other):
+        return Metres(float(self) + float(other), self.unit)
+class Id(int):
+    pass
+class Path(str):
+    def __truediv__(self, other):
+        return Path(self + '/' + other)
+    def shout(self):
+        return self.upper() + '!'
+class Pair(tuple):
+    def __new__(cls, a, b):
+        return super().__new__(cls, (a, b))
+    @property
+    def first(self):
+        return self[0]
+class Tags(set):
+    pass
+class Frozen(frozenset):
+    pass
+class Raw(bytes):
+    pass
+def f():
+    m = Metres(2.5, 'km')
+    i = Id(7)
+    p = Path('a') / 'b'
+    q = Pair(1, 2)
+    t = Tags([1, 2])
+    t.add(3)
+    return repr([m, m + 1, m * 2, m > 2, i, i + 1, type(i + 1).__name__, i == 7, {7: 'x'}[i], f'{i:03d}', str(i), i // 2,
+                 -i, 10 % i, [0] * Id(2), 'abcdefghi'[i], list(range(Id(3))), i.bit_length(), hash(i) == hash(7), p, type(p).__name__,
+                 p.shout(), len(p), p[0], 'a/' in p, p == 'a/b', p + 'c', f'{p:>5}', '%s' % p, ','.join([p, p]), p.split('/'),
+                 q, q.first, len(q), q == (1, 2), {q: 1}[(1, 2)], isinstance(q, tuple), [*q], t, 3 in t, t | {4}, len(t),
+                 Frozen([1]), {Frozen([1]): 2}[frozenset([1])], Raw(b'ab'), Raw(b'ab') + b'c', isinstance(m, float), int(i),
+                 abs(Id(-3)), round(Metres(2.567), 1), divmod(i, 2), bool(Id(0)), i & 3, 2 ** i, sorted([Id(3), Id(1)])])
+''',
+    'subclass_collections': '''\
+from collections import OrderedDict, defaultdict, Counter, deque
+class Log(deque):
+    def last(self):
+        return self[-1]
+class Groups(defaultdict):
+    pass
+class Tally(Counter):
+    def top(self):
+        return self.most_common(1)[0][0]
+class LRU(OrderedDict):
+    def __init__(self, size):
+        super().__init__()
+        self.size = size
+    def put(self, k, v):
+        self[k] = v
+        self.move_to_end(k)
+        if len(self) > self.size:
+            self.popitem(last=False)
+def f():
+    log = Log([1, 2, 3], maxlen=2)
+    log.append(4)
+    g = Groups(list)
+    g['a'].append(1)
+    t = Tally('abca')
+    lru = LRU(2)
+    for k in 'abac':
+        lru.put(k, k)
+    o = OrderedDict(a=1, b=2)
+    return repr([log, log.last(), log.maxlen, g, g['zz'], len(g), t, t.top(), t['none'], lru, o, isinstance(o, OrderedDict),
+                 isinstance(o, dict), isinstance({}, OrderedDict), isinstance(log, deque), isinstance(deque(), list),
+                 isinstance(g, defaultdict), isinstance(Counter(), Counter), o == OrderedDict(b=2, a=1), o == {'b': 2, 'a': 1},
+                 type(o).__name__, type(deque()).__name__, deque([1]) == [1], deque([1]) == deque([1])])
+''',
+    'metaclass_registry': '''\
+class Registry(type):
+    classes = {}
+    def __new__(mcs, name, bases, namespace, **kwargs):
+        namespace['tag'] = kwargs.get('tag', name.lower())
+        cls = super().__new__(mcs, name, bases, namespace)
+        if bases:
+            mcs.classes[name] = cls
+        return cls
+    def __init__(cls, name, bases, namespace, **kwargs):
+        super().__init__(name, bases, namespace)
+        cls.initialised = True
+    def __len__(cls):
+        return len(cls.classes)
+    def __iter__(cls):
+        return iter(sorted(cls.classes))
+    def __contains__(cls, name):
+        return name in cls.classes
+    def __getitem__(cls, name):
+        return cls.classes[name]
+    def __repr__(cls):
+        return f'<{cls.__name__}>'
+    def __eq__(cls, other):
+        return cls is other
+    def __hash__(cls):
+        return id(cls)
+    @property
+    def shout(cls):
+        return cls.__name__.upper()
+    def describe(cls):
+        return cls.tag + '?'
+class Base(metaclass=Registry):
+    pass
+class One(Base):
+    def go(self):
+        return self.tag
+class Two(Base, tag='second'):
+    pass
+def f():
+    try:
+        One().describe()
+    except AttributeError as e:
+        err = str(e)
+    return repr([len(Base), list(Base), 'One' in Base, Base['Two'].tag, Base['One']().go(), One, str(Two), Base.shout,
+                 One.describe(), One.initialised, type(One).__name__, isinstance(One, Registry), isinstance(One, type),
+                 One == One, One == Two, err, type(One()) is One, {One: 1}[One]])
+''',
+    'metaclass_singleton': '''\
+from abc import ABCMeta, abstractmethod
+class Singleton(type):
+    _instances = {}
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super().__call__(*args, **kwargs)
+        return cls._instances[cls]
+class Config(metaclass=Singleton):
+    def __init__(self, value=0):
+        self.value = value
+class Other(Config):
+    pass
+class Meta(ABCMeta):
+    def __new__(mcs, name, bases, ns):
+        return super().__new__(mcs, name, bases, {k: v for k, v in ns.items() if k != 'drop'})
+class Shape(metaclass=Meta):
+    drop = 1
+    keep = 2
+    @abstractmethod
+    def area(self): ...
+class Sq(Shape):
+    def area(self):
+        return 4
+class Checker(type):
+    def __instancecheck__(cls, obj):
+        return hasattr(obj, 'quack')
+class Duck(metaclass=Checker):
+    pass
+class Mallard:
+    quack = 1
+def upper_attrs(name, bases, ns):
+    return type(name, bases, {(k if k.startswith('__') else k.upper()): v for k, v in ns.items()})
+class Up(metaclass=upper_attrs):
+    size = 3
+def f():
+    a, b = Config(1), Config(2)
+    try:
+        Shape()
+    except TypeError as e:
+        err = str(e)
+    Dyn = type('Dyn', (Config,), {'extra': 5})
+    try:
+        class Clash(metaclass=type('M1', (type,), {}), ): pass
+        class Clash2(Clash, Config): pass
+    except TypeError as e:
+        clash = str(e)
+    return repr([a is b, b.value, Other(5) is a, Other().value, err, hasattr(Shape, 'drop'), Shape.keep, Sq().area(),
+                 isinstance(Mallard(), Duck), isinstance(3, Duck), Up.SIZE, hasattr(Up, 'size'), Dyn(9).value, Dyn.extra,
+                 type(Dyn).__name__, clash])
+''',
+    'namedtuple_dunders': '''\
+from collections import namedtuple
+from typing import NamedTuple
+class Vec(NamedTuple):
+    x: int
+    y: int = 0
+    def __add__(self, other):
+        return Vec(self.x + other.x, self.y + other.y)
+    def __str__(self):
+        return f'<{self.x},{self.y}>'
+    def norm(self):
+        return self.x + self.y
+class Pt(namedtuple('Pt', 'a b')):
+    __slots__ = ()
+    def __new__(cls, a, b=2):
+        return super().__new__(cls, a * 10, b)
+    def __bool__(self):
+        return self.a > 10
+def f():
+    v = Vec(1) + Vec(2, 3)
+    p = Pt(1)
+    x, y = v
+    return repr([v, str(v), v.norm(), v == (3, 3), x, y, len(v), v[0], v._replace(x=9), v._asdict(), Vec._fields,
+                 isinstance(v, tuple), isinstance(v, Vec), p, bool(p), bool(Pt(2)), p.b, {v: 1}[(3, 3)], Vec._make([4, 5])])
+''',
+    'kw_abbreviation': '''\
+def g(alpha, beta=2, *rest, gamma=3, **kw):
+    return (alpha, beta, rest, gamma, sorted(kw.items()))
+class K:
+    def __init__(self, name=None, **options):
+        self.got = (name, options)
+def f():
+    return repr([g(1, al=5), g(1, 7, 8, be=5, gam=6), g(alpha=1, al=2, b=3), g(1, a=4, gamma=9), K(na=1).got, K('x', n=2).got])
+''',
+    'copy_instances': '''\
+import copy
+class Node:
+    def __init__(self, v):
+        self.v = v
+        self.kids = []
+class Hook:
+    def __copy__(self):
+        return 'copied'
+    def __deepcopy__(self, memo):
+        return 'deep'
+def f():
+    a = Node([1])
+    a.kids.append(a)
+    b = copy.copy(a)
+    c = copy.deepcopy(a)
+    a.v.append(2)
+    b.w = 1
+    return repr([b.v, c.v, c.kids[0] is c, b.kids is a.kids, hasattr(a, 'w'), copy.copy(Hook()), copy.deepcopy([Hook()])])
+''',
+    'dunder_access': '''\
+class Eq:
+    def __init__(self, v):
+        self.v = v
+    def __hash__(self):
+        return hash(self.v)
+class Sub(Eq):
+    def __eq__(self, other):
+        return True
+def f():
+    try:
+        hash(Sub(1))
+    except TypeError as e:
+        err = str(e)
+    return repr([hasattr([], '__iter__'), hasattr(3, '__iter__'), 'a'.__len__(), (5).__add__(3), [1, 2].__contains__(2),
+                 dict.__getitem__({'a': 1}, 'a'), hasattr(f, '__call__'), hasattr('a', '__iter__'), err, list.__mro__[0].__name__,
+                 str.__eq__('a', 'a'), hasattr({}, 'keys'), callable(int)])
+''',
+    'class_misc': '''\
+class Base:
+    registry = []
+    def __class_getitem__(cls, item):
+        return (cls.__name__, item)
+class A(Base): pass
+class B(Base): pass
+def f():
+    A.label = 'lab'
+    return repr([[c.__name__ for c in Base.__subclasses__()], A['q'], A.__class__.__name__, A.label, A().label,
+                 A.__mro__[1].__name__, [b.__name__ for b in B.__bases__]])
+''',
+    'percent_format': r'''\
+def f():
+    out = ['%(a)s-%(b)05.1f|%%' % {'a': 1, 'b': 2.25}, '%-6s|%6s|%.2s' % ('ab', 'cd', 'xyz'), '%+d % d %05d %x %#X %o' % (3, 4, -42, 255, 255, 8),
+           '%*d|%-*d|' % (5, 42, 4, 7), '%.3e %g %G' % (12345.678, 1e-7, 1e20), '%r %s %c%c' % ('q', None, 'z', 65), '%s' % [1, 2],
+           '%s' % ((1, 2),), '%d' % 3.99, '%i' % True, '%.3d' % 7, 'x' % {}, '%d' % 10**20, '%5.1f%%' % 99.55, '%.0f' % 2.5]
+    for fmt, arg in [('%d', 'a'), ('%s %s', (1,)), ('%s', (1, 2)), ('%(a)s', 5), ('abc', 5), ('%x', 1.5), ('%f', 'a'), ('%(k)s', {})]:
+        try:
+            out.append(fmt % arg)
+        except (TypeError, KeyError) as e:
+            out.append((type(e).__name__, str(e)))
+    return repr(out)
+''',
+    'comment_between_strings': r'''\
+TEXT = ('one '  # first
+        # second
+        'two '
+        f'{1 + 2}')
+def f():
+    return TEXT
+''',
+    'object_sentinel': r'''\
+MISSING = object()
+OTHER = object()
+def get(d, k, default=MISSING):
+    v = d.get(k, default)
+    if v is MISSING:
+        return 'missing'
+    return v
+def f():
+    d = {MISSING: 1, OTHER: 2}
+    return repr([get({}, 'a'), get({'a': None}, 'a'), MISSING == OTHER, MISSING != OTHER, MISSING == MISSING, len(d), d[OTHER], type(MISSING).__name__, bool(MISSING)])
+''',
+    'abc_mapping_mixins': r'''\
+from collections.abc import Mapping, MutableMapping, Sized, Iterable
+class Lower(MutableMapping):
+    def __init__(self, *args, **kwargs):
+        self._d = {}
+        self.update(*args, **kwargs)
+    def __getitem__(self, k): return self._d[k.lower()]
+    def __setitem__(self, k, v): self._d[k.lower()] = v
+    def __delitem__(self, k): del self._d[k.lower()]
+    def __iter__(self): return iter(self._d)
+    def __len__(self): return len(self._d)
+class Partial(Mapping):
+    def __len__(self): return 0
+def f():
+    m = Lower({'A': 1}, B=2)
+    m.update([('C', 3)])
+    out = ['a' in m, 'zz' in m, m.get('zz'), m.get('zz', 9), list(m.keys()), list(m.values()), list(m.items()),
+           m == {'a': 1, 'b': 2, 'c': 3}, m != {'a': 1}, m.setdefault('D', 4), m.setdefault('A', 7), m.pop('d'), m.pop('q', None), m.popitem(), len(m),
+           isinstance(m, Mapping), isinstance(m, Sized), isinstance(m, Iterable), issubclass(Lower, Mapping), dict(m), dict(**m), bool(m)]
+    m.clear()
+    out.append(len(m)); out.append(bool(m))
+    for g in (lambda: m['x'], lambda: m.pop('x'), lambda: m.popitem(), lambda: Partial()):
+        try:
+            g()
+        except (KeyError, TypeError) as e:
+            out.append(type(e).__name__)
+    return repr(out)
+''',
+    'abc_sequence_mixins': r'''\
+from collections.abc import Sequence, MutableSequence
+class Ro(Sequence):
+    def __init__(self, *xs): self.xs = xs
+    def __getitem__(self, i): return self.xs[i]
+    def __len__(self): return len(self.xs)
+class Rw(MutableSequence):
+    def __init__(self, xs): self.xs = list(xs)
+    def __getitem__(self, i): return self.xs[i]
+    def __setitem__(self, i, v): self.xs[i] = v
+    def __delitem__(self, i): del self.xs[i]
+    def __len__(self): return len(self.xs)
+    def insert(self, i, v): self.xs.insert(i, v)
+def f():
+    r = Ro(3, 1, 3, 2)
+    out = [list(r), 3 in r, 9 in r, r.index(3), r.index(3, 1), r.count(3), list(reversed(r)), sorted(r), isinstance(r, Sequence), isinstance(r, MutableSequence)]
+    w = Rw([1, 2, 3])
+    w.append(4); w.extend([5, 6]); w += [7]; w.reverse(); w.remove(5)
+    out += [w.xs, w.pop(), w.pop(0), w.xs]
+    try:
+        r.index(99)
+    except ValueError:
+        out.append('ValueError')
+    w.clear()
+    out.append(w.xs)
+    return repr(out)
+''',
+    'abc_set_mixins': r'''\
+from collections.abc import Set, MutableSet
+class S(MutableSet):
+    def __init__(self, it=()): self.xs = []; [self.add(x) for x in it]
+    def __contains__(self, x): return x in self.xs
+    def __iter__(self): return iter(self.xs)
+    def __len__(self): return len(self.xs)
+    def add(self, x):
+        if x not in self.xs: self.xs.append(x)
+    def discard(self, x):
+        if x in self.xs: self.xs.remove(x)
+def f():
+    a, b = S([1, 2, 3]), S([3, 4])
+    out = [sorted(a & b), sorted(a | b), sorted(a - b), sorted(a ^ b), type(a & b).__name__, a == S([3, 2, 1]), a == {1, 2, 3}, a != b, S([1]) < a, S([1]) <= a, a > b, a >= S([2]),
+           a.isdisjoint(b), a.isdisjoint([9]), isinstance(a, Set)]
+    a |= b; out.append(sorted(a)); a -= S([1]); out.append(sorted(a)); a &= S([2, 3]); out.append(sorted(a)); a ^= S([3, 8]); out.append(sorted(a))
+    a.remove(2)
+    try:
+        a.remove(2)
+    except KeyError as e:
+        out.append(repr(e))
+    out.append(a.pop()); out.append(len(a))
+    return repr(out)
+''',
+    'user_collections': r'''\
+from collections import UserDict, UserList, ChainMap
+class D(UserDict):
+    def __setitem__(self, k, v): super().__setitem__(str(k), v)
+    def __missing__(self, k): return 'no ' + str(k)
+class L(UserList):
+    def total(self): return sum(self.data)
+def f():
+    d = D({1: 'a'}, b=2)
+    d[3] = 4
+    c = d.copy()
+    out = [d, d.data, d['1'], d['zz'], d.get('zz'), 'b' in d, len(d), sorted(d), type(c).__name__, c == d]
+    del d['b']
+    out.append(list(d.items()))
+    x = L([3, 1, 2])
+    x.append(5); x.sort()
+    out += [x, x.total(), x[1:3], type(x[1:3]).__name__, (x + [9]), x * 2, x == [1, 2, 3, 5], x < L([2]), len(x), list(reversed(x)), x.index(3), x.pop(), x.count(1)]
+    cm = ChainMap({'a': 1}, {'a': 2, 'b': 3})
+    kid = cm.new_child({'c': 4})
+    kid['b'] = 10
+    out += [cm['a'], cm['b'], list(cm), len(cm), cm.get('q', 0), cm.maps[1], cm.parents['a'], dict(kid), kid.maps[0], 'b' in cm, cm, bool(ChainMap())]
+    for g in (lambda: cm['zz'], lambda: cm.pop('b')):
+        try:
+            g()
+        except KeyError as e:
+            out.append(str(e))
+    return repr(out)
+''',
+    'types_and_cached': r'''\
+import types
+from functools import cached_property
+class A:
+    calls = 0
+    @cached_property
+    def v(self):
+        A.calls += 1
+        return A.calls * 10
+class G:
+    __class_getitem__ = classmethod(types.GenericAlias)
+def f():
+    p = types.MappingProxyType({'a': 1, 'b': 2})
+    out = [p, p['a'], 'b' in p, len(p), list(p), p.get('z', 0), dict(p), p == {'a': 1, 'b': 2}, sorted(p.items())]
+    try:
+        p['c'] = 1
+    except TypeError as e:
+        out.append(str(e))
+    a, b = A(), A()
+    out += [a.v, a.v, b.v, a.v, A.calls, 'v' in a.__dict__]
+    out += [isinstance(None, types.NoneType), isinstance(f, types.FunctionType), isinstance(len, types.NoneType), isinstance((x for x in ()), types.GeneratorType)]
+    g = G[int]
+    out += [g.__origin__ is G, g.__args__, isinstance(g(), G), isinstance(b'a', (bytes, bytearray)), isinstance(3, bytearray)]
+    return repr(out)
+''',
+    'bytes_io': r'''\
+import io
+def f():
+    b = io.BytesIO(b'ab\ncd\nef')
+    out = [b.read(1), b.readline(), b.tell(), b.read(), b.read(), b.seek(0), list(b), b.seek(-2, 2), b.write(b'XYZ'), b.getvalue(), b.seek(12), b.write(b'!'), b.getvalue(), b.truncate(3), b.getvalue(), b.closed]
+    with io.BytesIO() as w:
+        w.writelines([b'1', b'2'])
+        out.append(w.getvalue())
+    out.append(w.closed)
+    for g in (lambda: w.read(), lambda: b.write('s')):
+        try:
+            g()
+        except (ValueError, TypeError) as e:
+            out.append(str(e))
+    return repr(out)
+''',
+    'logging_basic': r'''\
+import io, logging
+def f():
+    s = io.StringIO()
+    log = logging.getLogger('app.db')
+    top = logging.getLogger('app')
+    h = logging.StreamHandler(s)
+    h.setFormatter(logging.Formatter('%(levelname)-8s|%(name)s|%(message)s'))
+    top.addHandler(h); top.addHandler(logging.NullHandler())
+    log.warning('w %s', 1); log.info('hidden')
+    top.setLevel(logging.INFO)
+    log.info('%s-%d', 'x', 5); log.debug('no'); log.error('e %(k)s', {'k': 'v'}); log.log(logging.CRITICAL, 'c'); log.warning('100%')
+    out = [log.getEffectiveLevel(), log.isEnabledFor(10), log.parent is top, logging.getLogger('app.db') is log, top.getChild('db') is log, logging.getLevelName(30), log.name, log.hasHandlers()]
+    h.setLevel('ERROR'); log.warning('skipped'); log.propagate = False; log.addHandler(logging.NullHandler()); log.error('skipped')
+    log.disabled = True
+    class Keep(logging.Handler):
+        def __init__(self):
+            super().__init__()
+            self.seen = []
+        def emit(self, record): self.seen.append((record.levelno, record.getMessage(), record.args))
+    k = Keep(); top.addHandler(k); top.error('x %s %s', 1, 2); top.removeHandler(k); top.error('gone')
+    return repr(out) + s.getvalue() + repr(k.seen)
+''',
+    'locks_and_codecs': r'''\
+import threading, base64, binascii, textwrap, os, sys, time
+def f():
+    l, r = threading.Lock(), threading.RLock()
+    out = [l.acquire(), l.locked(), l.acquire(False), l.release(), l.locked()]
+    with l:
+        out.append(l.locked())
+    with r:
+        with r:
+            out.append('nested')
+    try:
+        l.release()
+    except RuntimeError as e:
+        out.append(str(e))
+    out += [base64.b64encode(x) for x in (b'', b'a', b'ab', b'abc', bytes(range(250, 256)))]
+    out += [base64.b64decode('YWI='), base64.b64decode(b'YW\nJj'), base64.urlsafe_b64encode(b'\xfb\xff\xfe'), base64.urlsafe_b64decode('-__-'), base64.b16encode(b'\x01\xab'), base64.b16decode('01AB')]
+    out += [binascii.hexlify(b'\x00\xff'), binascii.unhexlify('00fF'), binascii.b2a_base64(b'hi'), binascii.a2b_base64('aGk=')]
+    for g in (lambda: base64.b64decode('YWI'), lambda: base64.b64decode('YWJjZ'), lambda: binascii.unhexlify('abc'), lambda: binascii.unhexlify('zz')):
+        try:
+            g()
+        except binascii.Error as e:
+            out.append((str(e), isinstance(e, ValueError)))
+    out += [textwrap.dedent('  a\n    b\n\n  c\n'), textwrap.dedent('\ta\n  b'), textwrap.dedent('   \n x'), textwrap.indent('a\n\n b\n', '> '), textwrap.indent('a\n\nb', '+', lambda s: True)]
+    return repr(out)
+''',
+    'os_environ': r'''\
+import os, sys
+def f():
+    os.environ['PYPORT_TEST_A'] = 'x'
+    out = [os.environ['PYPORT_TEST_A'], os.environ.get('PYPORT_TEST_B'), os.environ.get('PYPORT_TEST_B', 'd'), 'PYPORT_TEST_A' in os.environ, os.getenv('PYPORT_TEST_A'), 'PYPORT_TEST_A' in list(os.environ)]
+    del os.environ['PYPORT_TEST_A']
+    out += [os.environ.pop('PYPORT_TEST_A', None), 'PYPORT_TEST_A' in os.environ]
+    for g in (lambda: os.environ['PYPORT_TEST_B'], lambda: os.environ.__setitem__('PYPORT_TEST_B', 1), lambda: os.fspath(3), lambda: os.remove('no-such-file-here/x')):
+        try:
+            g()
+        except (KeyError, TypeError, FileNotFoundError) as e:
+            out.append(type(e).__name__)
+    class P:
+        def __fspath__(self): return 'a/b'
+    out += [os.fspath(P()), os.fspath('q'), isinstance(P(), os.PathLike), isinstance('s', os.PathLike), os.fsencode('ab'), os.fsdecode(b'ab')]
+    out += [sys.version_info >= (3, 8), sys.version_info.major, sys.version_info[:1], sys.maxunicode, sys.float_info.max, sys.float_info.epsilon, sys.exc_info()]
+    try:
+        raise ValueError('v')
+    except ValueError as e:
+        out += [sys.exc_info()[0].__name__, sys.exc_info()[1] is e]
+    return repr(out)
+''',
+    'unpack_mapping': r'''\
+from collections import UserDict
+import io, operator
+def g(a, *rest, k=0, **kw):
+    return (a, rest, k, kw)
+def f():
+    d = UserDict(a=1, k=2, z=3)
+    out = [g(**d), g(5, 6, **{'k': 7}), g(**{'a': None}, **{'q': None}), operator.add.__name__, operator.floordiv.__name__]
+    for bad in (lambda: g(1, **{1: 2}), lambda: g(1, **5), lambda: object(1)):
+        try:
+            bad()
+        except TypeError:
+            out.append('TypeError')
+    out.append([line for line in io.StringIO('a\nb')])
+    return repr(out)
+''',
+    'str_format_fields': r'''\
+class P:
+    x = 5
+    def __format__(self, spec): return 'P<' + spec + '>'
+def f():
+    out = ['{}'.format('x'), '{}{}{}'.format('a', 'b', ''), '{0}{1}{0}'.format(1, 2), '{:>3}|{!r}|{!s:>4}'.format(1, 'a', 'b'), '{{}}{}'.format(1), '{a}{b[0]}{c.x}{d[k]}'.format(a=1, b=[7], c=P(), d={'k': 'v'}),
+           '{:{w}.{p}f}|{:{}}'.format(3.14159, 'ab', 5, w=8, p=2), '{:%}{:,}'.format(0.5, 1234567), '{}'.format(P()), '{:abc}'.format(P()), '{0:}'.format(3), '{}'.format(None), 'plain'.format()]
+    for t, a in [('{', ()), ('}', ()), ('{}', ()), ('{a}', ()), ('{}{0}', (1, 2)), ('{0}{}', (1, 2)), ('{!z}', (1,)), ('{0', (1,))]:
+        try:
+            out.append(t.format(*a))
+        except (ValueError, IndexError, KeyError) as e:
+            out.append((type(e).__name__, str(e)))
+    return repr(out)
+''',
+    'r_syntax_names': r'''\
+from itertools import repeat, count
+def quote(x): return x
+def eval(x): return x
+def local(x): return x
+def apply(function, x, next=None):
+    out = []
+    for i in range(4):
+        if i % 2:
+            continue
+        out.append(function(x) if next is None else next(i))
+    h = lambda y, function=function: function(y)
+    return out, h('ab'), [function(q) for q in ('a', 'bc')]
+def deco(function):
+    def wrapper(*args, **kwargs):
+        return function(*args, **kwargs)
+    return wrapper
+@deco
+def add(a, b=2): return a + b
+def gen(function):
+    for next in range(3):
+        yield function(next)
+def capture(**kw): return kw
+def rebinding():
+    function = len
+    function = [function('abc')]
+    def inner():
+        nonlocal function
+        function = function + [1]
+    inner()
+    return function
+def f():
+    return repr([apply(len, 'xyz'), apply(function=len, x='x', next=str), add(1), add(1, b=5), list(gen(str)), capture(function=1, next=2), rebinding(), list(repeat(1, 3)), quote(2), eval(3)])
+''',
+    'bytes_methods': r'''\
+def f():
+    out = [ord(b'a'), b'abcb'.translate(None, b'b'), b'ab'.translate(bytes(range(1, 256)) + b'\0'), b' ' <= b'a' <= b'~', b'a' in b'abc', 97 in b'abc', b' a  b '.split(), b''.split(), b'a,b,c'.split(b',', 1),
+           b' a '.strip(), b'xxaxx'.lstrip(b'x'), b'xxaxx'.rstrip(b'x'), b'   '.strip(), b'aXbX'.replace(b'X', b'--'), b'aXbX'.replace(b'X', b'', 1), b'ab'.isalpha(), b'a1'.isalpha(), b'12'.isdigit(), b''.isdigit(), b' \n'.isspace(), b'a1'.isalnum(),
+           b'abc'.index(b'c'), b'abc'.startswith((b'x', b'ab')), b'abc'.endswith(b'bc')]
+    try:
+        b'abc'.index(b'z')
+    except ValueError as e:
+        out.append(str(e))
+    return repr(out)
+''',
+    'iterators_math_dir': r'''\
+import re, math, gettext
+class Base:
+    base = 1
+class A(Base):
+    def __init__(self): self.own = 2
+    def get(self): return 3
+class D:
+    def __dir__(self): return ['b', 'a']
+def f():
+    it = iter([1, 2])
+    step = it.__next__
+    out = [step(), step.__self__ is it, it.__iter__() is it, step()]
+    try:
+        step()
+    except StopIteration:
+        out.append('stop')
+    out += [re.sub('([&~|])', r'\\\1', 'b'), re.compile('([&~|])').sub(r'\\\1', 'b&c'), re.sub('x*', '-', 'ab'), re.findall('z', 'ab')]
+    out += [math.fsum([0.1] * 10), math.fsum([1e100, 1.0, -1e100]), math.fsum([]), math.fsum([1e16, 1.0, 1e-16]), math.erf(0.0), round(math.erf(0.5), 12), round(math.erfc(2.0), 12), round(math.erf(-1), 12)]
+    out += [gettext.gettext('hi'), gettext.ngettext('one', 'many', 1), gettext.ngettext('one', 'many', 2)]
+    out += [[n for n in dir(A()) if not n.startswith('_')], [n for n in dir(A) if not n.startswith('_')], dir(D()), 'pi' in dir(math), type(1).__module__, type([]).__module__]
+    return repr(out)
+''',
+    'none_fields_and_disjoint': r'''\
+from collections import namedtuple
+from typing import NamedTuple
+R = namedtuple('R', ['req', 'parent'])
+class S(NamedTuple):
+    a: int
+    b: object = None
+def f():
+    r = R(1, None)
+    out = [r.parent, r.req, getattr(r, 'parent', 5), getattr(r, 'zz', 5), S(1).b, S(1), r._replace(parent=2).parent, r._asdict(), (lambda **k: k)(**r._asdict())]
+    try:
+        r.zz
+    except AttributeError as e:
+        out.append(str(e))
+    out += [{1, 2}.isdisjoint([3]), {1, 2}.isdisjoint({2}), frozenset('ab').isdisjoint('b'), frozenset().isdisjoint(())]
+    return repr(out)
+''',
+    'escaped_backslash_at_line_end': r'''\
+def f():
+    return repr(['''+"'''"+r'''a \\
+b\
+ c\\\
+d\\\\
+e'''+"'''"+r'''])
+''',
+    'timedelta_arithmetic': r'''\
+from datetime import timedelta as T
+def f():
+    a = T(days=1, hours=2, microseconds=3)
+    out = [a, str(a), str(T(days=-1, seconds=5)), str(T(2)), T(), str(T()), -a, abs(-a), a * 2, 3 * a, a * 0.5, a / 2, a / T(hours=1), a // T(hours=1), a // 7, a % T(hours=1), divmod(a, T(hours=5)), T(1) * 1.1, T(microseconds=5) / 2, T(microseconds=3) / 2,
+           a.total_seconds(), T(days=100000, microseconds=1).total_seconds(), T(0.1), T(hours=1.5), T(milliseconds=1.0015), T(weeks=1, minutes=-1), bool(T()), bool(a), a == T(days=1, seconds=7200, microseconds=3), a > T(1), a <= T(1), a != 5, a == 5,
+           hash(T(1)) == hash(T(hours=24)), {T(1): 'x'}[T(hours=24)], a.days, a.seconds, a.microseconds, sum([T(1), T(2)], T()), sorted([T(2), T(1)]), max(T(2), T(1)), T.max, T.min, T.resolution, f'{a}', T(1) + T(1) - T(2)]
+    for g in (lambda: T(1) / 0, lambda: T(1) // T(0), lambda: T(1) + 1, lambda: T('a'), lambda: T(1) < 5):
+        try:
+            out.append(g())
+        except (ZeroDivisionError, TypeError) as e:
+            out.append(type(e).__name__)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'datetime_values': r'''\
+import datetime
+from datetime import date, datetime as DT, time, timedelta as T
+class My(DT):
+    def next(self): return self + T(1)
+def f():
+    d = DT(2024, 2, 28, 23, 59, 59, 999999)
+    out = [d, str(d), d + T(microseconds=1), T(1) + d, d - T(400), d - DT(2023, 2, 28), DT(2024, 1, 1, 0, 0, 0, 1) == DT(2024, 1, 1), DT(2024, 1, 1, 0, 0, 0, 1) > DT(2024, 1, 1), DT(2024, 1, 1), DT(2024, 1, 1, 1, 2, 3), d.date(), d.time(), d.replace(year=2023, microsecond=0),
+           date(2024, 2, 29), date(2024, 2, 29) + T(1), T(1) + date(2024, 2, 29), date(2024, 2, 29) - T(31), date(2024, 3, 1) - date(2023, 3, 1), date(2024, 2, 29).isocalendar(), date(2021, 1, 1).isocalendar()[1], date(2024, 2, 29).ctime(), d.ctime(), date(2024, 1, 1) == DT(2024, 1, 1), DT(2024, 1, 1) == DT(2024, 1, 1),
+           date.fromisoformat('2024-02-29'), date.fromisoformat('20240229'), DT.fromisoformat('2024-02-29'), DT.fromisoformat('2024-02-29 12:30'), DT.fromisoformat('20240229T123001'), DT.fromisoformat('2024-02-29T12:30:01.5'), time.fromisoformat('04:05:06.000007'),
+           d.isoformat(' ', 'minutes'), d.isoformat(timespec='milliseconds'), time(1, 2).isoformat(), time(1), time(1, 2, 3), time(1, 2, 3, 4), str(time(1, 2, 3, 4)), time(1) < time(2), DT.combine(date(2024, 1, 2), time(3, 4)), DT.strptime('Mon 1 Jan 2024', '%a %d %b %Y'),
+           d.strftime('%c|%x|%X|%G-W%V-%u|%C'), date.min, date.max, DT.max, time.max, date.resolution, My(2024, 1, 1).next(), type(My(2024, 1, 1).next()).__name__, date.fromordinal(1), date.max.toordinal(), {date(2024, 1, 1): 1}[date(2024, 1, 1)], len({DT(2024, 1, 1), DT(2024, 1, 1)}), datetime.MINYEAR,
+           isinstance(d, date), sorted([date(2024, 1, 2), date(2024, 1, 1)]), f'{d:%H:%M}', f'{time(5):%H}', DT.now() >= DT.now() - T(1), date.today() == DT.now().date(), abs(DT.fromtimestamp(DT(2024, 7, 1, 12).timestamp()) - DT(2024, 7, 1, 12))]
+    for g in (lambda: date(0, 1, 1), lambda: date(2024, 13, 1), lambda: date(2024, 4, 31), lambda: DT(2024, 1, 1, 25), lambda: time(1, 60), lambda: time(1, 1, 60), lambda: time(1, 1, 1, 1000000), lambda: date.fromisoformat('x'), lambda: DT.fromisoformat('2024-01-01T'), lambda: time.fromisoformat('x'), lambda: date(9999, 12, 31) + T(1), lambda: date.fromordinal(0),
+              lambda: DT.strptime('2024-02-30', '%Y-%m-%d'), lambda: DT.strptime('a b', '%Y'), lambda: DT.strptime('2024x', '%Y'), lambda: d.isoformat(timespec='z')):
+        try:
+            out.append(g())
+        except (ValueError, OverflowError) as e:
+            out.append((type(e).__name__, str(e)))
+    for g in (lambda: date(2024, 1, 1) + 1, lambda: date(2024, 1, 1) - d, lambda: d < date(2024, 1, 1), lambda: date(2024, 1, 1) < 5, lambda: d - 5):
+        try:
+            out.append(g())
+        except TypeError as e:
+            out.append('TypeError')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'datetime_timezones': r'''\
+from datetime import datetime as DT, time, timezone, timedelta as T, tzinfo, UTC
+class Fixed(tzinfo):
+    def utcoffset(self, dt): return T(hours=2)
+    def dst(self, dt): return T(hours=1)
+    def tzname(self, dt): return 'FX'
+def f():
+    sg = timezone(T(hours=8))
+    named = timezone(T(hours=-3, minutes=-30), 'NST')
+    a = DT(2024, 1, 1, 0, 30, tzinfo=timezone.utc)
+    out = [timezone.utc, str(timezone.utc), sg, str(sg), named, str(named), timezone.utc == timezone(T(0)), sg == timezone(T(hours=8), 'x'), UTC is timezone.utc, a, str(a), a.astimezone(sg), a.astimezone(named).isoformat(), a.astimezone(Fixed()).isoformat(), a.astimezone(sg) == a, a.astimezone(sg) - a, hash(a.astimezone(sg)) == hash(a),
+           a.timestamp(), DT.fromtimestamp(0, timezone.utc), DT.fromtimestamp(1.25, sg), a.utcoffset(), a.tzname(), a.dst(), DT(2024, 1, 1).utcoffset(), DT(2024, 1, 1).tzinfo, a.replace(tzinfo=None), a.timetz(), a.time(), a.strftime('%z %Z'), a.astimezone(named).strftime('%z|%Z'), DT(2024, 1, 1).strftime('[%z%Z]'),
+           DT.fromisoformat('1979-05-27T07:32:00Z'), DT.fromisoformat('1979-05-27T07:32:00-07:00'), DT.fromisoformat('1979-05-27T07:32:00.123456+0530'), DT.strptime('2024-01-01 +0800', '%Y-%m-%d %z'), DT(2024, 1, 1) == a, a < DT(2024, 1, 1, 9, tzinfo=sg), DT.now(timezone.utc) - DT.now().astimezone() < T(seconds=60), DT.now(timezone.utc).tzinfo, abs(DT.now(UTC).timestamp() - DT.now().timestamp()) < 60,
+           time(5, tzinfo=timezone.utc), time(5, tzinfo=timezone.utc) == time(13, tzinfo=sg), time(5, tzinfo=sg).isoformat(), DT.combine(a, time(1), sg), a + T(hours=1)]
+    for g in (lambda: DT(2024, 1, 1) < a, lambda: DT(2024, 1, 1) - a, lambda: timezone(5), lambda: timezone(T(1)), lambda: DT(2024, 1, 1, tzinfo=5), lambda: time(1) < time(1, tzinfo=UTC), lambda: tzinfo().utcoffset(None)):
+        try:
+            out.append(g())
+        except (ValueError, TypeError, NotImplementedError) as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'ntpath_and_posixpath': r'''\
+import ntpath, posixpath
+def f():
+    paths = ['', '.', 'a', 'a/b', '/a/b', '//a/b', '///a//b/', 'a/../b', '../a', '/..', '/../a', 'a/./b/', 'C:', 'C:a', 'C:/a', 'C:\\a\\..\\b', 'c:\\', '\\a', '\\\\srv\\share\\x\\..\\y', '\\\\srv\\share', '\\\\srv', '\\\\?\\UNC\\s\\h\\p', 'a\\b.txt', 'a/b.tar.gz', '.rc', '..rc', 'a.b/c', 'a/..b.c', 'a.', '/', '//', 'a//b//', 'é/ü.x']
+    out = []
+    for m in (ntpath, posixpath):
+        for p in paths:
+            out.append((p, m.split(p), m.basename(p), m.dirname(p), m.splitext(p), m.splitdrive(p), m.splitroot(p), m.isabs(p), m.normpath(p), m.normcase(p)))
+        for a in ('', 'a', 'a/', '/a', 'C:', 'C:a', 'C:\\a', 'c:/a', '\\\\s\\h', 'D:\\'):
+            for b in ('', 'b', '/b', '\\b', 'C:b', 'c:b', 'D:/b', '\\\\t\\i\\b'):
+                out.append((a, b, m.join(a, b), m.join(a, b, 'z')))
+        out += [m.join('a'), m.sep, m.altsep, m.pathsep, m.relpath('a/b/c', 'a/d'), m.relpath('a', 'a'), m.relpath('a', 'a/b/c'), m.relpath('../x'), m.commonprefix(['/usr/lib', '/usr/local']), m.commonprefix([]), m.commonprefix(['a', 'b'])]
+        for g in (lambda: m.relpath(''), lambda: m.join('a', 1), lambda: m.basename(None)):
+            try:
+                g()
+            except (ValueError, TypeError) as e:
+                out.append(type(e).__name__)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'os_path_platform': '''\
+import os, ntpath, posixpath
+def f():
+    p = os.path
+    out = [p is (ntpath if os.name == 'nt' else posixpath), os.sep == p.sep, os.sep.join(['a', 'b']) == p.join('a', 'b'), p.isabs(os.getcwd()), p.abspath('q') == p.join(os.getcwd(), 'q'), p.abspath(p.abspath('q')) == p.abspath('q'), p.expanduser('a~'), p.expanduser('~') != '~', p.expanduser('~/x') == p.expanduser('~') + '/x', p.exists('no-such-file'), p.isdir(os.getcwd())]
+    if os.name == 'nt':
+        out.append(p.expanduser('~') == os.environ['USERPROFILE'])
+    else:
+        out.append(p.expanduser('~') == os.environ['HOME'].rstrip('/'))
+    return repr(out)
+''',
+    'struct_module': r'''\
+import struct
+def f():
+    out = [struct.pack('>bBhHiIqQ', -1, 255, -2, 65535, -3, 4294967295, -4, 18446744073709551615), struct.pack('<bhiq', -1, -2, -3, 2**62 + 1), struct.pack('<IQ', 1, 2**63), struct.pack('>fd', 1.5, -0.1), struct.pack('=3s2x?c', b'ab', 1, b'z'), struct.pack('5p', b'abcdefg'), struct.pack('>2h', 1, 2), struct.pack('>i', True), struct.pack('>f', 3), struct.pack('>'),
+           struct.unpack('>bBhHiIqQ', b'\xff\xff\xff\xfe\xff\xff\xff\xff\xff\xfd\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xfc\xff\xff\xff\xff\xff\xff\xff\xff'), struct.unpack('<q', b'\x01\x00\x00\x00\x00\x00\x00\x40'), struct.unpack('>fd', struct.pack('>fd', 1.1, 1.1)), struct.unpack('5p', b'\x03abcd'), struct.unpack('3s?c', b'abc\x01z'), struct.unpack('>d', b'\x7f\xf0\0\0\0\0\0\0'),
+           struct.calcsize('bi'), struct.calcsize('ib0i'), struct.calcsize('=bi'), struct.calcsize('>i 2h'), struct.calcsize('P') == struct.calcsize('n'), struct.unpack_from('>H', b'abcd', 1), struct.unpack_from('>H', b'abcd', -2), list(struct.iter_unpack('>H', b'abcd'))]
+    s = struct.Struct('>Hb')
+    out += [s.size, s.format, s.pack(1, 2), s.unpack(b'\x00\x01\x02'), s.unpack_from(b'\x00\x00\x01\x02', offset=1)]
+    for g in (lambda: struct.pack('b', 200), lambda: struct.pack('>B', -1), lambda: struct.pack('>q', 2**70), lambda: struct.pack('>Q', -1), lambda: struct.pack('I', 2**32), lambda: struct.pack('>i', 'a'), lambda: struct.pack('>i', 1.5), lambda: struct.pack('>f', 'a'), lambda: struct.pack('>f', 1e300), lambda: struct.pack('4s', 'ab'), lambda: struct.pack('c', b'ab'), lambda: struct.pack('z', 1), lambda: struct.pack('3', 1), lambda: struct.pack('ii', 1),
+              lambda: struct.unpack('i', b'ab'), lambda: struct.unpack_from('i', b'abcde', 3), lambda: struct.unpack_from('i', b'abcde', -9), lambda: struct.unpack_from('i', b'abcde', -2), lambda: struct.calcsize('>nn'), lambda: list(struct.iter_unpack('>H', b'abc')), lambda: struct.calcsize('2 h'), lambda: list(struct.iter_unpack('>', b'abc'))):
+        try:
+            out.append(g())
+        except (struct.error, OverflowError) as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'isinstance_decimal': '''\
+from decimal import Decimal
+from fractions import Fraction
+def f():
+    return repr([isinstance(x, (Decimal, Fraction)) for x in (1, 1.5, 'a', None, [1])] + [isinstance(1, (int, Decimal)), isinstance(1.5, Decimal)])
+''',
+    'bytearray_basic': r'''
+def f():
+    b = bytearray(b'abc')
+    alias = b
+    b.append(100); b.extend(b'ef'); b.extend([0, 255]); b.insert(0, 1); b.insert(-1, 2)
+    b += b'xy'
+    out = [b, alias is b, len(b), b[0], b[-1], b[1:4], b[::-2], b.pop(), b.pop(0), b.copy() is b, b.copy() == b]
+    b[0] = 65; b[1:3] = b'ZZZZ'; b[-2:] = []; out.append(bytes(b))
+    b[::2] = bytes(len(b[::2])); out.append(bytes(b))
+    del b[0]; del b[1:3]; out.append(bytes(b))
+    b.reverse(); b.remove(0); out.append(bytes(b))
+    b *= 2; out.append(bytes(b)); b.clear(); out += [bytes(b), bool(b), bool(bytearray(1))]
+    out += [bytearray(), bytearray(3), bytearray('h\u00e9', 'utf-8'), bytearray([1, 2]), bytearray(range(3)), bytearray(bytearray(b'q')), bytearray(b"it's"), str(bytearray(b'a"\n'))]
+    out += [list(bytearray(b'ab')), 97 in bytearray(b'ab'), b'ab' in bytearray(b'xab'), bytearray(b'ab') in b'xab', [x + 1 for x in bytearray(b'ab')], bytes(bytearray(b'ab')), tuple(reversed(bytearray(b'ab'))), sorted(bytearray(b'ba')), sum(bytearray(b'ab'))]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_compare': r'''
+def f():
+    a = bytearray(b'ab')
+    out = [a == b'ab', b'ab' == a, a == bytearray(b'ab'), a != b'ab', a == 'ab', a == [97, 98], a < b'b', b'a' < a, a >= bytearray(b'ab'), a is bytearray(b'ab')]
+    out += [a + b'c', b'c' + a, a + a, a * 2, 2 * a, b'ab' * 2, type(a), type(a) is bytearray, type(b'c' + a), type(a + b'c'), isinstance(a, bytearray), isinstance(a, bytes), isinstance(b'', bytearray), isinstance(a, (bytes, bytearray)), bytearray.__name__, issubclass(bytearray, bytes)]
+    out += [int.from_bytes(a, 'big'), b''.join([a, b'c']), type(b''.join([a])), bytearray(b',').join([b'a', a]), a.join([]), max(a), str(a, 'ascii'), str(b'\xc3\xa9', 'utf-8')]
+    out += [bytearray.fromhex('0aFF'), bytes.fromhex('0a ff'), type(bytearray.fromhex('')), bytearray.maketrans(b'a', b'b') == bytes.maketrans(b'a', b'b'), a.translate(bytes.maketrans(b'a', b'z')), b'abc'.translate(None, a)]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_errors': r'''
+def f():
+    b = bytearray(b'abc')
+    def set_item(k, v):
+        b[k] = v
+    def add(x):
+        c = b + x
+    out = []
+    for g in (lambda: b.append(256), lambda: b.append(-1), lambda: b.append('a'), lambda: b.append(1.5), lambda: b.extend('ab'), lambda: b.extend([300]), lambda: b.extend(5), lambda: b.pop(9), lambda: bytearray().pop(), lambda: b.remove(1), lambda: b[9], lambda: b['a'], lambda: set_item(9, 1), lambda: set_item(0, 256), lambda: set_item(0, 'a'), lambda: set_item(slice(0, 2), 'ab'), lambda: set_item(slice(0, 3, 2), b'a'),
+              lambda: hash(b), lambda: {b}.pop() if False else hash(b), lambda: add('a'), lambda: add([1]), lambda: b < 'a', lambda: bytearray('a'), lambda: bytearray(-1), lambda: bytearray([256]), lambda: bytearray(1.5), lambda: bytearray(['a']), lambda: b.index(b'z'), lambda: b.nothing, lambda: b.find('a'), lambda: b.startswith('a'), lambda: b.split(b''), lambda: bytes([256]), lambda: bytes(-1), lambda: bytes(1.5), lambda: b'a'.index(b'z'), lambda: b.join(['a']), lambda: b'a'[5], lambda: bytes([1, 'a']),
+              lambda: 'a' in b, lambda: 300 in b, lambda: b.count('a')):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    out.append(b)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytes_all_methods': r'''
+def f():
+    out = []
+    for t in (bytes, bytearray):
+        s = t(b'  Hello, World-hello\t')
+        out += [s.strip(), s.lstrip(), s.rstrip(), s.strip(b' \tH'), s.upper(), s.lower(), s.swapcase(), s.title(), s.strip().capitalize(), s.find(b'l'), s.find(b'l', 5), s.find(b'l', 5, 7), s.rfind(b'l'), s.rfind(b'z'), s.find(108), s.index(b'o'), s.rindex(b'o'), s.count(b'l'), s.count(b'l', 6), s.count(b''), s.count(108)]
+        out += [s.split(), s.split(None, 1), s.split(b','), s.split(b'l', 2), s.rsplit(b'l', 1), s.rsplit(), s.partition(b','), s.rpartition(b'l'), s.partition(b'zz'), s.rpartition(b'zz'), t(b'a\nb\r\nc\rd\x0be').splitlines(), t(b'a\nb').splitlines(True), s.replace(b'l', b'LL'), s.replace(b'l', b'', 1), t(b'ab').replace(b'', b'-')]
+        w = t(b'ab')
+        out += [w.center(5), w.ljust(4, b'.'), w.rjust(4), t(b'-7').zfill(5), t(b'a\tb').expandtabs(4), w.removeprefix(b'a'), w.removesuffix(b'b'), w.removesuffix(b'x'), w.startswith(b'a'), w.startswith((b'x', b'ab')), w.startswith(b'b', 1), w.endswith(b'b'), w.endswith(b'a', 0, 1), w.isalpha(), w.isalnum(), w.isdigit(), w.islower(), w.isupper(), w.isspace(), w.isascii(), t(b'\x80').isascii(), t(b'\xe9').isalpha(), t(b'\xe9').upper(), t(b'Ab Cd').istitle(), t(b' \x0b\x0c').isspace(), t(b'\x1c').isspace(), w.hex(), t(b'abcde').hex('-'), t(b'abcde').hex(':', 2), t(b'\xc3\xa9').decode(), t(b'\x00a\xff').split(b'a'), t(b'\xa0a\x85').strip(), t(b'\x00\x00').rstrip(b'\x00')] if t is bytes else [w.center(5), w.ljust(4, b'.'), t(b'\x00a\xff').split(b'a'), w.hex(), t(b'abc').decode('ascii')]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_modules': r'''
+import base64, binascii, copy, io, json, struct
+from collections.abc import MutableSequence, Sequence, Hashable, Iterable
+def f():
+    b = bytearray(b'\x01\x02\x03\x04')
+    out = [struct.unpack('>I', b), struct.unpack_from('>H', b, 1), struct.pack('2s', bytearray(b'zz')), base64.b64encode(b), binascii.hexlify(b), json.loads(bytearray(b'[1]')), io.BytesIO(b).read(2)]
+    struct.pack_into('>H', b, 1, 0xfffe); out.append(bytes(b))
+    s = io.BytesIO(); s.write(b); out.append(s.getvalue())
+    c = bytearray(3); r = io.BytesIO(b'xyzw'); out += [r.readinto(c), c, r.readinto(c), c, r.readinto(c)]
+    d = {'k': b}; e = copy.deepcopy(d); g = copy.copy(b); b.append(9); out += [len(e['k']), len(g), len(d['k'])]
+    out += [isinstance(b, MutableSequence), isinstance(b, Sequence), isinstance(b, Hashable), isinstance(b, Iterable), isinstance(b'', MutableSequence)]
+    for h in (lambda: struct.pack_into('>H', b, 9, 1), lambda: struct.pack_into('>H', b'abc', 0, 1), lambda: json.dumps(b)):
+        try:
+            out.append(h())
+        except (struct.error, TypeError) as x:
+            out.append((type(x).__name__, str(x)))
+    match b:
+        case bytearray(): out.append('matched')
+    first, *rest = bytearray(b'abc'); out += [first, rest]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_subclass': r'''
+class Buf(bytearray):
+    def add_twice(self, x):
+        self.append(x); self.append(x)
+        return self
+def f():
+    b = Buf(b'a')
+    b.add_twice(98)
+    b[0] = 99; b += b'z'
+    return repr([bytes(b), len(b), b == b'cbbz', isinstance(b, bytearray), isinstance(b, Buf), b[1], b[1:], list(b), b.find(b'z'), b.upper(), type(b).__name__, b'' + b, 99 in b])
+''',
+    'memoryview_basic': r'''
+def f():
+    b = bytearray(b'abcdef')
+    m = memoryview(b)
+    out = [len(m), m.itemsize, m.nbytes, m.format, m.readonly, memoryview(b'a').readonly, m[0], m[-1], bytes(m[1:3]), m[1:4].tobytes(), m.tolist(), m == b'abcdef', b'ab' == m[:2], m[::2].tobytes(), m.hex(), m.obj is b, list(m[:2]), isinstance(m, memoryview), isinstance(b, memoryview), type(m).__name__]
+    m[0] = 90; m[1:3] = b'YY'; out.append(bytes(b))
+    m[2:][1] = 33; out.append(bytes(b))
+    c = bytearray(); c.extend(m[:2]); c += m[2:3]; out += [c, b''.join([m[:1], b'-']), bytearray(m[4:]), int.from_bytes(m[:2], 'big'), 90 in m]
+    with memoryview(b'xy') as v:
+        out.append(v.tobytes())
+    def put(k, x, t=m):
+        t[k] = x
+    for g in (lambda: put(0, 1, memoryview(b'a')), lambda: put(slice(0, 2), b'a'), lambda: m[10], lambda: memoryview('a'), lambda: put(0, 300), lambda: memoryview(5)):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_text': r'''
+import os
+def f():
+    out = []
+    with open('t.txt', 'w', encoding='utf-8') as fh:
+        out += [fh.write('one\ntwo\u00e9\n'), fh.writable(), fh.readable(), fh.mode, fh.name, fh.closed]
+        fh.writelines(['x\n', 'y'])
+        print('p', 1, file=fh)
+    out.append(fh.closed)
+    with open('t.txt', 'rb') as fh:
+        out.append(fh.read().replace(os.linesep.encode(), b'\n'))
+    with open('t.txt', encoding='utf-8') as fh:
+        out += [fh.read(), fh.read(), fh.seek(0), fh.readline(), fh.read(2), fh.read(3), fh.readline(), list(fh), fh.readline()]
+    with open('t.txt', encoding='utf-8') as fh:
+        out.append([line.rstrip('\n') for line in fh])
+    with open('t.txt', encoding='utf-8') as fh:
+        out += [next(fh), fh.readlines(), fh.readlines()]
+    with open('t.txt', 'a', encoding='utf-8') as fh:
+        fh.write('end'); out.append(fh.tell() == os.path.getsize('t.txt') or fh.flush())
+    with open('t.txt', 'r', encoding='utf-8') as fh:
+        first = fh.readline(); p = fh.tell(); second = fh.readline(); fh.seek(p); out += [second == fh.readline(), fh.readline(3), fh.read()]
+    open('t.txt', 'w').write('unclosed')
+    out.append(open('t.txt').read())
+    with open('t.txt', 'x' if not os.path.exists('t.txt') else 'w+', encoding='utf-8') as fh:
+        fh.write('abc\ndef\n'); fh.seek(0); out += [fh.read(), fh.seek(0), fh.write('X'), fh.seek(0), fh.readline(), fh.seek(0, 2) > 0, fh.write('q')]
+    out.append(open('t.txt', encoding='utf-8').read())
+    os.remove('t.txt')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_newlines': r'''
+import os
+def f():
+    out = []
+    with open('n.txt', 'wb') as fh:
+        fh.write(b'a\r\nb\rc\nd\r\n\r\ne')
+    for nl in (None, '', '\n', '\r', '\r\n'):
+        with open('n.txt', newline=nl) as fh:
+            out.append(fh.readlines())
+        with open('n.txt', newline=nl) as fh:
+            out.append([fh.read(2), fh.read(1), fh.read()])
+        with open('m.txt', 'w', newline=nl) as fh:
+            fh.write('a\nb\r\nc\r')
+        with open('m.txt', 'rb') as fh:
+            data = fh.read()
+            out.append(data if nl is not None else data == 'a\nb\r\nc\r'.replace('\n', os.linesep).encode())
+    os.remove('n.txt'); os.remove('m.txt')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_binary': r'''
+import os
+def f():
+    out = []
+    with open('b.bin', 'wb') as fh:
+        out += [fh.write(b'0123456789'), fh.tell(), fh.seek(2), fh.write(bytearray(b'XY')), fh.tell(), fh.seek(0, 2), fh.write(b'\n\x00\xff'), fh.mode, fh.name]
+    with open('b.bin', 'rb') as fh:
+        out += [fh.read(3), fh.tell(), fh.read(0), fh.read(), fh.read(), fh.seek(-3, 2), fh.read(), fh.seek(1), fh.seek(2, 1), fh.read(1), fh.seek(0), fh.readline(), fh.readline(), fh.readable(), fh.writable(), fh.seekable()]
+        fh.seek(0); c = bytearray(4); out += [fh.readinto(c), c, fh.peek(1)[:1], fh.read(1), fh.read1(2)]
+        fh.seek(100); out += [fh.read(), fh.tell()]
+    with open('b.bin', 'r+b') as fh:
+        out += [fh.read(2), fh.write(b'--'), fh.read(2), fh.seek(0), fh.read(), fh.truncate(5), fh.seek(0), fh.read(), fh.seek(7), fh.write(b'Z')]
+    out.append(open('b.bin', 'rb').read())
+    with open('b.bin', 'ab+') as fh:
+        out += [fh.tell(), fh.seek(0), fh.read(3), fh.write(b'end'), fh.flush(), fh.seek(0, 2), fh.seek(0), fh.read()]
+    with open('b.bin', 'ab') as fh:
+        fh.write(b'1'); fh.flush(); out.append(os.path.getsize('b.bin')); fh.write(b'2')
+    with open('b.bin', 'rb') as fh:
+        out.append(list(fh)); out.append(fh.readlines())
+    with open('b.bin', 'wb') as fh:
+        fh.writelines([b'a\n', b'b\n', b'c'])
+    with open('b.bin', 'rb') as fh:
+        out += [[x for x in fh]]; fh.seek(0); out += [fh.readlines(1), next(fh), fh.readline(5)]
+    os.remove('b.bin')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_errors': r'''
+import io, os
+def f():
+    out = []
+    with open('e.txt', 'w') as fh:
+        fh.write('abc')
+    with open('e.bin', 'wb') as fh:
+        fh.write(b'\xff\xfeabc')
+    done = open('e.txt'); done.close(); done.close()
+    r = open('e.txt'); w = open('e2.txt', 'w'); rb = open('e.txt', 'rb'); wb = open('e3.txt', 'wb')
+    for g in (lambda: open('missing.txt'), lambda: open('no-dir/x', 'w'), lambda: open('e.txt', 'x'), lambda: open('e.txt', 'q'), lambda: open('e.txt', 'rw'), lambda: open('e.txt', ''), lambda: open('e.txt', 'b'), lambda: open('e.txt', 'rbt'), lambda: open('e.txt', 'rr'), lambda: open('e.txt', 'rb', encoding='utf-8'), lambda: open('e.txt', 'rb', errors='strict'), lambda: open('e.txt', 'rb', newline=''), lambda: open('e.txt', newline='x'), lambda: open('e.txt', encoding='nope'), lambda: open([1]), lambda: open('e.txt', 5), lambda: open('e.txt', buffering=0),
+              lambda: done.read(), lambda: done.readline(), lambda: list(done), lambda: done.__enter__(), lambda: r.write('a'), lambda: w.read(), lambda: rb.write(b'a'), lambda: wb.read(), lambda: w.write(b'a'), lambda: w.write(None), lambda: wb.write('a'), lambda: r.seek(1, 1), lambda: r.seek(-1), lambda: rb.seek(-1), lambda: r.nothing):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e), isinstance(e, OSError), isinstance(e, ValueError)))
+    try:
+        open('missing.txt')
+    except OSError as e:
+        out.append([type(e) is FileNotFoundError, e.errno, e.strerror, e.filename, e.args])
+    try:
+        w.read()
+    except io.UnsupportedOperation:
+        out.append('unsupported')
+    try:
+        os.remove('missing.txt')
+    except FileNotFoundError as e:
+        out.append(e.errno)
+    for mode in ('strict', 'replace', 'ignore'):
+        try:
+            with open('e.bin', encoding='utf-8', errors=mode) as fh:
+                out.append(fh.read())
+        except UnicodeDecodeError as e:
+            out.append(type(e).__name__)
+    with open('e.bin', encoding='latin-1') as fh:
+        out.append(fh.read())
+    for x in (r, w, rb, wb):
+        x.close()
+    out.append([x.closed for x in (r, w, rb, wb)])
+    for p in ('e.txt', 'e.bin', 'e2.txt', 'e3.txt'):
+        os.remove(p)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_misc': r'''
+import io, json, os
+class P:
+    def __fspath__(self):
+        return 'j.json'
+def g(path):
+    with open(path) as fh:
+        return fh.readline()
+def f():
+    out = [open is io.open, callable(open)]
+    with open(P(), 'w', encoding='utf-8') as fh:
+        json.dump({'a': [1, 2]}, fh)
+        out += [isinstance(fh, io.TextIOWrapper), isinstance(fh, io.IOBase), isinstance(fh, io.TextIOBase), fh.encoding, type(fh).__name__]
+    with open('j.json', 'rb') as fh:
+        out += [json.load(fh), isinstance(fh, io.BufferedReader), isinstance(fh, io.TextIOBase), isinstance(fh, io.BufferedIOBase), type(fh).__name__, repr(fh)]
+    out += [g('j.json'), g(b'j.json'), isinstance(io.StringIO(), io.TextIOBase), isinstance(io.BytesIO(), io.IOBase), isinstance('a', io.IOBase)]
+    with open('j.json', 'w', encoding='utf-8-sig') as fh:
+        fh.write('\u00e9\n'); fh.write('b')
+    with open('j.json', encoding='utf-8-sig') as fh:
+        out.append(fh.read())
+    with open('j.json', encoding='utf-8') as fh:
+        out.append(fh.read(1))
+    with open('j.json', 'w', encoding='utf-16-le', newline='') as fh:
+        fh.write('a\nb\u20ac')
+    with open('j.json', 'rb') as fh:
+        out.append(fh.read())
+    with open('j.json', encoding='utf-16-le') as fh:
+        out += [fh.readline(), fh.tell(), fh.read()]
+    try:
+        with open('j.json') as fh:
+            raise KeyError('k')
+    except KeyError:
+        out.append(fh.closed)
+    fh = open('j.json', 'w'); fh.write('zz'); fh.flush(); out.append(os.path.getsize('j.json')); fh.close()
+    fh = io.open('j.json', 'a+'); fh.write('yy'); fh.seek(0); out.append(fh.read()); fh.close()
+    try:
+        with open('j.json') as fh:
+            for line in fh:
+                fh.tell()
+    except OSError as e:
+        out.append(str(e))
+    os.remove('j.json')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'io_classes': r'''
+import io, os
+class Upper(io.StringIO):
+    def write(self, s):
+        return super().write(s.upper())
+class Rot(io.RawIOBase):
+    def __init__(self, data):
+        self.data = data
+    def readable(self):
+        return True
+    def readinto(self, b):
+        n = min(len(b), len(self.data))
+        b[:n] = self.data[:n]
+        self.data = self.data[n:]
+        return n
+def f():
+    out = []
+    u = Upper('start'); out += [u.write('abc'), u.getvalue(), type(u).__name__, isinstance(u, io.StringIO), isinstance(u, io.TextIOBase)]
+    r = Rot(b'ab\ncd'); out += [r.read(1), r.readline(), r.read(), r.read(), r.closed, r.writable()]
+    r.close(); out.append(r.closed)
+    b = io.BytesIO(b'one\ntwo\nthree'); c = bytearray(5)
+    out += [b.readinto(c), c, b.read1(2), b.readline(), b.tell(), b.seek(-2, 2), b.read(), b.seek(0), b.readlines(5), next(b), b.getbuffer()[0], list(b), b.closed]
+    b.seek(20); out += [b.read(), b.write(b'!'), b.getvalue(), b.truncate(4), b.getvalue(), b.tell()]
+    with io.BytesIO() as b2:
+        b2.writelines([b'x', bytearray(b'y')]); out.append(b2.getvalue())
+    t = io.TextIOWrapper(io.BytesIO(b'a\r\nb\xc3\xa9\n'), encoding='utf-8')
+    out += [t.readline(), t.read(1), t.read(), t.encoding, type(t.buffer).__name__]
+    inner = io.BytesIO(); w = io.TextIOWrapper(inner, encoding='latin-1', newline='\r\n')
+    w.write('\u00e9\nz'); w.flush(); out += [inner.getvalue(), w.detach() is inner]
+    s = io.StringIO('a\nb\r\nc'); out += [s.readline(), s.readline(), s.read(1), s.tell(), s.seek(0), s.readlines(), s.readline()]
+    s = io.StringIO('a\r\nb\rc', newline=None); out += [s.getvalue(), s.write('Q\r\n'), s.getvalue()]
+    s = io.StringIO('a\r\nb\rc', newline=''); out += [s.readlines(), s.getvalue()]
+    s = io.StringIO(); s.write('abc'); s.seek(1); s.write('X'); out += [s.getvalue(), s.truncate(1), s.getvalue(), s.readable(), s.isatty()]
+    s.close()
+    for g in (lambda: s.read(), lambda: s.write('a'), lambda: io.StringIO(5), lambda: io.StringIO().write(b'a'), lambda: io.BytesIO('a'), lambda: io.BytesIO().write('a'), lambda: io.BytesIO().seek(-1), lambda: io.StringIO().seek(-1), lambda: io.StringIO().seek(1, 1), lambda: io.BytesIO().fileno(), lambda: io.StringIO().nothing, lambda: io.IOBase().read, lambda: io.RawIOBase().write(b'a'), lambda: r.readline(), lambda: b2.read(), lambda: b2.getvalue(), lambda: w.read()):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    out += [issubclass(io.UnsupportedOperation, OSError), issubclass(io.BytesIO, io.BufferedIOBase), io.DEFAULT_BUFFER_SIZE > 0, io.StringIO.__name__]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'input_builtin': r'''
+import io, sys
+def f():
+    out = []
+    old = sys.stdin
+    sys.stdin = io.StringIO('first\n second \n\nlast')
+    try:
+        out += [input(), input(), input(), input()]
+        try:
+            input()
+        except EOFError as e:
+            out.append(str(e))
+        sys.stdin = io.StringIO('x\ny\nz')
+        out += [sys.stdin.readline(), [line for line in sys.stdin]]
+    finally:
+        sys.stdin = old
+    out.append(callable(input))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'fraction_basic': r'''
+from fractions import Fraction as F
+import math, numbers, operator, copy
+def f():
+    a = F(3, 4); b = F('-5/6'); out = []
+    out += [a, b, str(a), str(F(6, 3)), F(), F(5), F(True), F('1.25'), F(' 7e-2 '), F('+3'), F('1_000/3'), F('.5'), F('2.'), F(0.1), F(1.5), F(F(2, 4), F(3)), F(6, -4), F(numerator=2, denominator=6)]
+    for op in (operator.add, operator.sub, operator.mul, operator.truediv, operator.floordiv, operator.mod, divmod):
+        out += [op(a, b), op(a, 2), op(2, a), op(a, 0.5), op(0.5, a)]
+    out += [a ** 2, a ** -2, b ** 3, b ** -1, a ** 0, a ** 0.5, 2 ** a, 2 ** F(3), a ** F(2), a ** F(1, 2), F(4, 9) ** F(1, 2), 2.0 ** a]
+    out += [-a, +a, abs(b), int(b), float(a), bool(F(0)), bool(a), math.floor(b), math.ceil(b), math.trunc(b), round(b), round(F(5, 2)), round(F(7, 2)), round(F(1234, 1000), 2), round(F(1250), -2), complex(a)]
+    out += [a == 0.75, a == F(3, 4), a == 1, F(2) == 2, 2 == F(2), a != b, a < 1, a > b, a <= 0.75, 1 > a, 0.5 < a, a == 'x', a < float('inf'), sorted([a, b, 0, 0.1])]
+    out += [a.numerator, b.denominator, a.as_integer_ratio(), a.is_integer(), F(4, 2).is_integer(), F('3.1415926535897932').limit_denominator(1000), F(math.pi).limit_denominator(10), F.from_float(0.25), a.conjugate(), a.real, a.imag]
+    out += [hash(F(2)) == hash(2), hash(F(1, 2)) == hash(0.5), {F(1, 2): 'h'}[0.5], len({F(1), 1, 1.0}), hash(F(1, 3)), hash(F(-1, 3))]
+    out += [isinstance(a, numbers.Rational), isinstance(a, numbers.Number), isinstance(a, numbers.Integral), copy.copy(a) == a, copy.deepcopy(a) == a]
+    out += [sum([F(1, 10)] * 10), sum([0.5, F(1, 2)]), min(a, b), max(a, b, 2), F(2 ** 80, 3 ** 40), F(10 ** 30, 7) + 1, math.fsum([a, b]), F(1, 3) + 1j, math.sqrt(F(1, 4)), math.prod([a, b])]
+    c = a; c += 1; out += [c, a]
+    class G(F):
+        pass
+    out += [G(1, 2) + 1, type(G(1, 2)).__name__, repr(G(1, 2)), '%s' % a, '%.3f' % a, f'{a!s:>6}|']
+    return '\n'.join(repr(x) for x in out)
+''',
+    'fraction_format': r'''
+from fractions import Fraction as F
+def f():
+    out = []
+    for x in (F(1, 3), F(-22, 7), F(0), F(1, 2), F(5, 2), F(123456789, 1000), F(1, 1000000), F(10)):
+        for spec in ('', '.2f', '.0f', '+.3f', '08.2f', ',.1f', '.3e', '.2E', '.3g', 'g', '.1%', '>12', '<10|'[:3], '^9.1f', '#.0f', 'f', 'e', '_.2f', '*^12.2f', ' .1f', 'z.0f', '+', '#', ',', '=+12.3f'):
+            out.append(format(x, spec))
+    return '\n'.join(out)
+''',
+    'fraction_errors': r'''
+from fractions import Fraction as F
+import math
+def f():
+    out = []
+    a = F(3, 4)
+    for g in (lambda: F(1, 0), lambda: F('a'), lambda: F('1/0'), lambda: F('1/2/3'), lambda: F(''), lambda: F(1.5, 2), lambda: F('1', 2), lambda: F(float('nan')), lambda: F(float('inf')), lambda: a / 0, lambda: a // F(0), lambda: a % 0, lambda: a + 'x', lambda: a < 'x', lambda: F(0) ** -1, lambda: a.limit_denominator(0), lambda: a.nothing, lambda: F.from_float('a'), lambda: format(a, 'd'), lambda: a < 1j, lambda: 1 / F(0)):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    try:
+        a.numerator = 5
+    except AttributeError as e:
+        out.append('read-only')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'repr_nonprintable': r'''
+def f():
+    return '\n'.join(repr(x) for x in ['\x01\x1f\x7f\x85\xa0\xad', '\u200b\u2028\ufeff', '\ue000\U000e0001\U00100000', '\u00e9\u4e2d\U0001f600', '\x1b[0m', ['\x07'], (0.5).as_integer_ratio(), (3).as_integer_ratio(), hash(0.5), hash(-2.75), hash(1e300)])
+''',
+    'float_exact': r'''
+import math
+def f():
+    out = [int(1e23), int(1e300), int(-1.7976931348623157e308), math.floor(1e25), math.ceil(-3e40), round(1e23), 1e23 // 1, divmod(1e23, 7), hash(1e200), 10**23 == 1e23, {10**22: 'x'}.get(1e22), 2**100 == 2.0**100]
+    out += [1 % 0.1, 5.3 % 0.1, -1 % 0.1, 1 // 0.1, divmod(-7.5, 2), divmod(7.5, -2.0), 1e300 % 7, 5.0 % float('inf'), -5.0 % float('inf'), -5.0 // float('inf'), -0.0 % 3, 6.0 % -3, 0.3 // 0.1, divmod(1e-320, 3e-323), 5e-324, 2.5e-320, -1e-323]
+    out += [2**53 + 1 == 2.0**53, 2**53 + 1 > 2.0**53, 2.0**53 < 2**53 + 1, 10**400 > 1e308, 10**400 < float('inf'), -10**400 < 0.5, sorted([2**53 + 1, 2.0**53, 2**53 - 1])]
+    for x in (1e23, 1.5e300, 0.1, 1/3, 5e-324, 123456.789, 2.0**70, 0.5):
+        out += [f'{x:.0f}'[:60], f'{x:.25f}'[-40:], '%.30e' % x, f'{x:.20g}', f'{x:,.1f}'[:50], '%.22f' % x if x < 1 else '']
+    return '\n'.join(repr(x) for x in out)
+''',
+    'float_text': r'''
+import ast
+import json
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = [93.617089 == 93617089 / 1000000, 86521690927e15.as_integer_ratio(), 3941878152387e-9.as_integer_ratio(), 0.9236205677220981.as_integer_ratio(), 1e28.as_integer_ratio(), 1e-300, 1.7976931348623157e308, 2.2250738585072014e-308, 5e-324, 1e999]
+    texts = ['93.617089', '86521690927e15', '0.9236205677220981', '1e300', '-1.7976931348623157e308', '5e-324', '9007199254740993', '1_0.5_0', ' 1.5 ', '.5', '5.', '1e5', 'nan', '-inf', '1__0', '_1', '1_', '1_.5', '0x10', '1L', '1d5', '1e', '.', '', 'NA', '1 2']
+    out += [attempt(lambda: float(t)) for t in texts]
+    out += [json.loads('[93.617089, 1e300, 0.9236205677220981]'), ast.literal_eval('[93.617089, 1e300]'), round(93.6170890001, 6), complex('1e300+93.617089j'), complex('5e-324j'), complex('2')]
+    out += [attempt(lambda: complex(t)) for t in ('j', '-j', '1+j', '(1-2.5e-3j)', ' 1e+5j ', '3-1e-7j', '2+', '1+-2j', '', '1 + 2j')]
+    out += [float(2**54 + 3), float(-2**54 - 3), 2**54 + 3 + 0.0, (2**54 + 3) * 1.0, (2**54 + 3) / 1, 1e300 * 93.617089]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'shlex_module': r'''
+import io
+import shlex
+
+class Upper(shlex.shlex):
+    def get_token(self):
+        token = super().get_token()
+        return token.upper() if token else token
+
+def attempt(call):
+    try:
+        return call()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+
+def f():
+    out = []
+    for s in ['a b  c', "a 'b c' d", 'a "b \\" c" d', "x\\ y z", "'' a", 'a#b #c', "it''s", 'k="v w" ; q', 'a "b', 'a\\', 'caf\u00e9 x', '"a\\n$b"', 'a\nb\tc', '', '--opt=1 a/b.c']:
+        out.append(attempt(lambda: shlex.split(s)))
+        out.append(attempt(lambda: shlex.split(s, comments=True)))
+        out.append(attempt(lambda: shlex.split(s, posix=False)))
+        out.append(attempt(lambda: list(shlex.shlex(s))))
+        out.append(attempt(lambda: list(shlex.shlex(s, posix=True))))
+        out.append(attempt(lambda: list(shlex.shlex(s, punctuation_chars=True))))
+    out.append(attempt(lambda: shlex.split(None)))
+    out += [shlex.quote(s) for s in ['', 'a', 'a b', "it's", 'a/b-c_d.e@f%+=:,', '\u00e9', '$x']]
+    out.append(shlex.join(['a b', "c'd", 'e']))
+    lexer = shlex.shlex(io.StringIO('NAME="Ubuntu"\n# note\nID=ubuntu\nV="22.04 LTS"\n'), posix=True)
+    lexer.whitespace_split = True
+    out += [lexer.posix, lexer.eof, lexer.whitespace, lexer.quotes, lexer.commenters, lexer.punctuation_chars, len(lexer.wordchars)]
+    out += [list(lexer), lexer.lineno, lexer.get_token(), lexer.token, lexer.state]
+    lexer = shlex.shlex('a && b||c >out (d;e) f~g', punctuation_chars=True)
+    out += [list(lexer), '~' in lexer.wordchars, lexer.punctuation_chars, lexer.eof]
+    lexer = shlex.shlex('one two', infile='in.txt')
+    first = lexer.get_token()
+    lexer.push_token(first)
+    lexer.push_token('zero')
+    out += [list(lexer), lexer.error_leader(), lexer.error_leader('g', 7), lexer.infile]
+    lexer = shlex.shlex('b c')
+    lexer.push_source('a', 'sub')
+    out += [lexer.infile, list(lexer), lexer.infile]
+    lexer = shlex.shlex('a|b,c', punctuation_chars='|')
+    lexer.whitespace += ','
+    lexer.whitespace_split = True
+    out += [list(lexer), list(Upper('ab cd')), next(iter(shlex.shlex('q r')))]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'random_seed_types': r'''
+import random
+def f():
+    out = []
+    for seed in [b'ab', bytearray(b'ab'), 1.5, -2.25, 2.0, 1e300, True, 'x', -7]:
+        random.seed(seed)
+        out.append(random.random())
+    try:
+        random.seed([1])
+    except TypeError as e:
+        out.append(str(e).replace('\\n', ' '))
+    return repr(out)
+''',
+    'colorize_module': r'''
+import os
+from _colorize import can_colorize, decolor, get_theme, get_colors, ANSIColors
+def f():
+    out = []
+    saved = {k: os.environ.pop(k, None) for k in ('NO_COLOR', 'FORCE_COLOR', 'PYTHON_COLORS', 'TERM')}
+    try:
+        os.environ['FORCE_COLOR'] = '1'
+        out.append(can_colorize())
+        os.environ['NO_COLOR'] = '1'
+        out.append(can_colorize())
+        os.environ['PYTHON_COLORS'] = '0'
+        out.append(can_colorize())
+        theme = get_theme(force_color=True).argparse
+        plain = get_theme(force_no_color=True).argparse
+        text = theme.usage + 'usage: ' + theme.prog + 'x' + theme.reset
+        out += [text, decolor(text), plain.usage, plain.reset, get_theme().argparse.heading]
+        out += [theme.long_option, theme['label'], sorted(theme), len(theme)]
+        out += [get_colors(colorize=True).RED, get_colors().RED, ANSIColors.BOLD_CYAN]
+    finally:
+        for k in ('NO_COLOR', 'PYTHON_COLORS', 'FORCE_COLOR'):
+            os.environ.pop(k, None)
+        for k, v in saved.items():
+            if v is not None:
+                os.environ[k] = v
+    return repr(out)
+''',
+    'instance_dict_live': '''\
+import copy
+class A:
+    k = 9
+    def __init__(self, **kw):
+        self.zeta = 1
+        self.alpha = 2
+        self.__dict__.update(kw)
+    @property
+    def p(self):
+        return 'prop'
+class E(Exception):
+    pass
+def f():
+    a = A(mid=3, beta=4)
+    d = a.__dict__
+    out = [vars(a), list(d), a.mid]
+    a.new = 5
+    out += [d['new'], len(d), 'new' in d, 'k' in d, d.get('k'), d is not None]
+    d['via'] = 6
+    out += [a.via, d.pop('zeta'), hasattr(a, 'zeta'), d.setdefault('alpha', 0), d.setdefault('omega', 7), a.omega]
+    del a.alpha
+    del d['mid']
+    out += [dict(d), sorted(d.items()), d == {'beta': 4, 'new': 5, 'via': 6, 'omega': 7}, repr(d)]
+    d['p'] = 1
+    out += [a.p, d['p'], d.popitem(), list(d.values())]
+    a.beta = 8
+    out.append(list(d.items()))
+    a.alpha = 'again'
+    out.append(vars(a))
+    snapshot = d.copy()
+    a.extra = 1
+    out += ['extra' in snapshot, {**d}]
+    b = copy.copy(a)
+    b.extra = 2
+    out += [a.extra, list(vars(b))]
+    a.__dict__ = {'q': 1, 'b': 2}
+    out += [a.q, vars(a), hasattr(a, 'extra')]
+    vars(a).clear()
+    out += [vars(a), hasattr(a, 'q')]
+    try:
+        vars(a)['nope']
+    except KeyError as e:
+        out.append(repr(e))
+    e = E(1, 2)
+    out.append(vars(e))
+    e.tag = 1
+    out.append(vars(e))
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'textwrap_all': '''\
+import textwrap
+def attempt(g):
+    try:
+        return g()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    t = "Hello there -- you goof-ball, use the -b option! It's a (well-known) 'fact',  that\\tlong words like supercalifragilisticexpialidocious break."
+    out = []
+    for w in (1, 5, 12, 20, 40, 200):
+        out.append(attempt(lambda: textwrap.wrap(t, w)))
+        out.append(textwrap.fill(t, w, initial_indent='* ' if w > 5 else '', subsequent_indent='  ' if w > 5 else ''))
+    out.append(textwrap.wrap(t, 20, break_long_words=False))
+    out.append(textwrap.wrap(t, 20, break_on_hyphens=False))
+    out.append(textwrap.wrap(t, 20, drop_whitespace=False))
+    out.append(textwrap.wrap('a\\nb  c\\n\\nd. E f.  G', 6, replace_whitespace=False))
+    out.append(textwrap.wrap('End one. Start two! Really?  Yes "ok." Go', 60, fix_sentence_endings=True))
+    out.append(textwrap.wrap(t, 20, max_lines=2))
+    out.append(textwrap.wrap(t, 14, max_lines=1, placeholder='...'))
+    out.append(attempt(lambda: textwrap.wrap(t, 3, max_lines=1)))
+    out.append(attempt(lambda: textwrap.wrap(t, 0)))
+    out += [textwrap.wrap('', 5), textwrap.wrap('   ', 5), textwrap.fill('', 5)]
+    out += [textwrap.shorten('Hello  world!', width=12), textwrap.shorten('Hello  world!', width=11)]
+    out.append(textwrap.shorten('Hello world', width=10, placeholder='...'))
+    w = textwrap.TextWrapper(width=10, tabsize=4)
+    out += [w.wrap('a\\tb c d e f g'), w.width, w.tabsize]
+    w.width = 5
+    out += [w.fill('a\\tb c d e f g'), textwrap.wrap('caf\\u00e9 na\\u00efve co-op\\u2014x y', 5)]
+    out += [textwrap.indent('a\\n\\n b\\n', '> '), textwrap.dedent('  a\\n    b\\n')]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'unicodedata_module': '''\
+import unicodedata as u
+def attempt(g):
+    try:
+        return g()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = [u.unidata_version]
+    chars = 'aZ5 \\u00e9\\u0301\\u05d0\\u0661\\u00bd\\u2167\\u4e2d\\uac01\\u3042\\uff21(\\u20ac\\u200d\\U0001f600\\u0378\\U00020001\\U00017001\\ufb01\\u0f43\\u212b'
+    for c in chars:
+        out.append([u.name(c, None), u.category(c), u.bidirectional(c), u.combining(c), u.mirrored(c),
+                    u.east_asian_width(c), u.decomposition(c), u.numeric(c, None), u.decimal(c, None), u.digit(c, None)])
+    out += [attempt(lambda: u.name('\\n')), u.name('\\n', ''), attempt(lambda: u.numeric('a')),
+            attempt(lambda: u.decimal('a')), attempt(lambda: u.digit('a')), attempt(lambda: u.category('ab'))]
+    out += [u.lookup('GREEK SMALL LETTER ALPHA'), u.lookup('greek small letter beta'), attempt(lambda: u.lookup('NO SUCH')),
+            u.lookup('CJK UNIFIED IDEOGRAPH-4E2D'), u.lookup('HANGUL SYLLABLE GAG')]
+    texts = ['', 'plain', 'e\\u0301', '\\u00e9', '\\u212b', '\\ufb01x', '\\u1e9b\\u0323', 'q\\u0307\\u0323', '\\uac01', '\\u1100\\u1161\\u11a8',
+             '\\u0f43', '\\u2126 \\u00bd', '\\u0958', 'a\\u0315\\u0300\\u05ae\\u0300b', '\\u0344', '\\uff76\\uff9e', '\\ufdfa']
+    for form in ('NFC', 'NFD', 'NFKC', 'NFKD'):
+        out.append([ascii(u.normalize(form, t)) for t in texts])
+        out.append([u.is_normalized(form, t) for t in texts])
+    out.append(attempt(lambda: u.normalize('NFX', 'a')))
+    return '\\n'.join(ascii(x) for x in out)
+''',
+    'codecs_classes': '''\
+import codecs, io
+def attempt(g):
+    try:
+        return g()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+class Up(codecs.Codec):
+    def encode(self, data, errors='strict'):
+        return data.upper().encode('ascii'), len(data)
+    def decode(self, data, errors='strict'):
+        return bytes(data).decode('ascii').lower(), len(data)
+class UpInc(codecs.BufferedIncrementalEncoder):
+    def _buffer_encode(self, data, errors, final):
+        n = len(data) if final else len(data) - len(data) % 3
+        return data[:n].upper().encode('ascii'), n
+class UpDec(codecs.BufferedIncrementalDecoder):
+    def _buffer_decode(self, data, errors, final):
+        n = len(data) if final else len(data) - len(data) % 2
+        return data[:n].decode('ascii').lower(), n
+class UpWriter(Up, codecs.StreamWriter):
+    pass
+class UpReader(Up, codecs.StreamReader):
+    pass
+seen = []
+def search(name):
+    seen.append(name)
+    if name != 'up_case':
+        return None
+    return codecs.CodecInfo(name='upcase', encode=Up().encode, decode=Up().decode, incrementalencoder=UpInc,
+                            incrementaldecoder=UpDec, streamwriter=UpWriter, streamreader=UpReader)
+codecs.register(search)
+def f():
+    out = ['aBc'.encode('up-case'), b'ABC'.decode('Up_Case'), codecs.encode('x', 'up_case'), codecs.decode(b'X', 'up_case'), seen[:1]]
+    info = codecs.lookup('up-case')
+    out += [info.name, len(info), info[0]('q'), isinstance(info, tuple), info.streamreader is UpReader]
+    out.append(attempt(lambda: 'a'.encode('nope_at_all')))
+    e = info.incrementalencoder()
+    out += [e.encode('abcd'), e.getstate(), e.encode('e'), e.encode('', True), e.getstate(), e.errors]
+    d = codecs.getincrementaldecoder('up_case')('ignore')
+    out += [d.decode(b'ABC'), d.getstate(), d.decode(b'', final=True), d.errors]
+    d.decode(b'X'); d.reset(); out.append(d.getstate())
+    raw = io.BytesIO()
+    w = info.streamwriter(raw)
+    w.write('one\\ntwo\\n'); w.writelines(['th', 'ree'])
+    out.append(raw.getvalue())
+    raw.seek(0)
+    r = info.streamreader(raw)
+    out += [r.readline(), r.read(2), r.read(), r.read()]
+    raw.seek(0)
+    out += [list(info.streamreader(raw)), info.streamreader(io.BytesIO(b'A\\nB')).readlines()]
+    out += [attempt(lambda: codecs.Codec().encode('a')), attempt(lambda: codecs.lookup('nope'))]
+    u8 = codecs.lookup('UTF8')
+    out += [u8.name, codecs.lookup('latin1').name, codecs.lookup('ascii').name, u8.encode('\\u00e9'), u8.decode(b'\\xc3\\xa9')]
+    d = codecs.getincrementaldecoder('utf-8')('replace')
+    out += [d.decode(b'a\\xe2\\x82'), d.getstate(), d.decode(b'\\xac!'), d.decode(b'\\xe2', True)]
+    d = codecs.getincrementaldecoder('utf-8')()
+    out.append(attempt(lambda: d.decode(b'\\xff')))
+    out += [codecs.getencoder('ascii')('ab'), codecs.getdecoder('utf-8')(b'ab'), codecs.getreader('utf-8')(io.BytesIO(b'\\xc3\\xa9\\nz')).readline()]
+    w = codecs.getwriter('utf-8')(raw); raw.truncate(0); raw.seek(0); w.write('\\u20ac'); out.append(raw.getvalue())
+    out += [codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE, codecs.encode('a\\u00e9'), codecs.decode(b'a')]
+    words = ['', 'abc', 'b\\u00fccher', '\\u4e2d\\u6587', 'a-\\u00fc-b', '\\U0001f600x', '\\u00fc\\u00fc\\u00e4']
+    enc = [x.encode('punycode') for x in words]
+    out += [enc, [x.decode('punycode') == y for x, y in zip(enc, words)]]
+    out += [attempt(lambda: b'bcher-kv'.decode('punycode')), attempt(lambda: b'a-!!'.decode('punycode')), attempt(lambda: b'\\xff-a'.decode('punycode'))]
+    codecs.unregister(search)
+    out.append(attempt(lambda: 'a'.encode('up_case')))
+    return '\\n'.join(ascii(x) for x in out)
+''',
+    'array_module': '''\
+from array import array
+import bisect, copy
+def attempt(g):
+    try:
+        return g()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    a = array('I', (3, 1, 4, 1, 5))
+    out = [a, a.typecode, a.itemsize, len(a), a[0], a[-1], a[1:3], list(a), 4 in a, a.index(4), a.count(1)]
+    a.append(9); a.extend([2, 6]); a.extend(array('I', [7])); a.insert(1, 8); a.remove(1)
+    out += [a, a.pop(), a.pop(0), a, a.tolist(), bisect.bisect_right(array('I', [1, 3, 5, 4000000000]), 3)]
+    a.reverse(); a[0] = 10; del a[1]; a[1:2] = array('I', [20, 21])
+    out += [a, a + array('I', [1]), a * 2, a == array('I', a), a == a.tolist(), a < array('I', [11])]
+    b = copy.copy(a); b += array('I', [5]); out += [len(a), len(b), array('d'), array('d', [1, 2.5]), array('f', [0.1])[0]]
+    out += [array('h', [1, -2]).tobytes(), array('H', b'\\x01\\x00\\x02\\x00'), array('q', [2**40, -1]), array('Q', [2**64 - 1])]
+    c = array('i'); c.frombytes(b'\\x01\\x00\\x00\\x00\\xff\\xff\\xff\\xff'); c.fromlist([7]); out.append(c)
+    for g in (lambda: array('b', [300]), lambda: array('B', [-1]), lambda: array('h', [1.5]), lambda: array('I', [-1]),
+              lambda: array('Q', [-1]), lambda: array('q', [2**70]), lambda: array('z'), lambda: a[99], lambda: array('i').pop(),
+              lambda: a.remove(12345), lambda: a.index(12345), lambda: array('d', ['x']), lambda: a.extend(array('d')),
+              lambda: a + [1], lambda: array('H', b'abc'), lambda: a.append('q')):
+        out.append(attempt(g))
+    out += [isinstance(a, array), bool(array('i')), sorted(a), max(a), [x * 2 for x in a], type(a).__name__]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'keyword_and_literal_eval': '''\
+import keyword, ast
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__
+def f():
+    out = [keyword.iskeyword('class'), keyword.iskeyword('match'), keyword.issoftkeyword('match'), keyword.iskeyword('True'), len(keyword.kwlist), keyword.softkwlist]
+    good = ["1", " 12_000 ", "0xFF", "0o17", "0b101", "-3", "+4", "1.5e3", ".5", "5.", "1_0.0_1", "'a'", '"b\\\\n"', "r'\\\\n'", "b'x\\\\x00\\\\xff'", "'a' 'b'",
+            "[1, 2, [3]]", "(1,)", "()", "(1)", "1, 2", "{}", "{'a': 1, 'b': (2, None)}", "{1, 2}", "set()", "True", "None", "'\\\\u00e9\\\\N{BULLET}\\\\x41\\\\101'",
+            "\\'\\'\\'tri\\nple\\'\\'\\'", "[1,\\n 2, # note\\n 3]", "'\\\\\\nx'", "123456789012345678901234567890", "u'x'", "[]", "[1,]", "{'a': [1.0, -2]}", "'\\\\q'"]
+    bad = ["", "a", "1 +", "[1", "1 2", "f(1)", "'abc", "__import__('os')", "{1: }", "[,]", "1 + 1", "not True", "{1, 2: 3}", "01", "b'é'", "f'x'", "a.b", "1__0", ")", "'a' b'b'", "...x", "--", "\\t"]
+    for s in good + bad:
+        out.append(s + ' -> ' + attempt(lambda: ast.literal_eval(s)))
+    return '\\n'.join(str(x) for x in out)
+''',
+    'urllib_parse': '''\
+import urllib.parse as up
+from urllib.parse import urlparse, urlsplit, quote
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = []
+    urls = ['https://user:pw@Example.com:8080/a/b;p=1?q=1&r=2#frag', '//host/path', 'mailto:a@b.c', '/just/path?x', '', 'http://[::1]:80/x',
+            'file:///etc/x', 'HTTP://X', 'a:b:c', 'http://h?q#f', 'http://h:99999/', 'http://h:ab/', 'svn+ssh://git@h/r', ' http://h/a\\tb', '1http://x', 'http://h;x/y;z', 'http://a@b@c/', 'path;param']
+    for u in urls:
+        s = urlsplit(u); p = urlparse(u)
+        out += [repr(s), repr(p), s.geturl(), p.geturl(), repr((s.username, s.password, s.hostname, attempt(lambda: s.port)))]
+    out.append(attempt(lambda: urlsplit('http://[::1/x')))
+    for b, r in [('http://a/b/c/d;p?q', x) for x in ('g', './g', 'g/', '/g', '//g', '?y', 'g?y', '#s', 'g#s', ';x', '', '.', '..', '../g', '../../g', '../../../g', 'g:h', 'http://x/y', './../g', 'g/../h', '/./g')] + [('', 'x'), ('x', ''), ('mailto:a', 'b'), ('http://h', 'x')]:
+        out.append(r + ' = ' + up.urljoin(b, r))
+    out += [quote('a b/é~?'), quote('a/b', safe=''), up.quote_plus('a b+c/'), up.unquote('a%20b%C3%A9+%zz%4'), up.unquote_plus('a+b%2B'), up.quote(b'\\x00\\xff'),
+            up.unquote_to_bytes('%41b%ff'), up.urlencode({'a': 1, 'b': 'x y', 'c': [1, 2]}), up.urlencode([('k', ['a', 'b']), ('z', 'é')], doseq=True),
+            up.parse_qs('a=1&a=2&b=&c=x%20y+z'), up.parse_qsl('a=1&b=&c', keep_blank_values=True), up.urldefrag('http://x/y#z'), up.urldefrag('http://x/y').url,
+            up.unquote('%FF'), up.quote_from_bytes(b'a b'), up.quote('é', encoding='latin-1')]
+    s = urlsplit('http://h/p?q#f'); t = s._replace(scheme='https', netloc='z', query='')
+    out += [t, t.geturl(), s[1], tuple(s), s == ('http', 'h', '/p', 'q', 'f'), up.urlunsplit(('http', 'h', 'p', '', 'f')), up.urlunparse(['', '', '/p', 'x', 'y', '']), isinstance(s, tuple), s.fragment, urlsplit('x/y', scheme='http'), urlsplit('http://h/p#f', allow_fragments=False)]
+    out += [attempt(lambda: up.parse_qsl('a', strict_parsing=True)), up.urlunsplit(('', '', '//x', '', ''))]
+    return '\\n'.join(x if isinstance(x, str) else repr(x) for x in out)
+''',
+    'pathlib_pure': '''\
+import pathlib
+from pathlib import PurePosixPath as P, PureWindowsPath as W, PurePath
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = []
+    for c in (P, W):
+        for s in ('a/b.tar.gz', '/a/../b/', '', '.', '//x/y', '///x', 'c:/a\\\\b', 'c:a', '\\\\\\\\srv\\\\share\\\\d', '/', 'a//b/./c', '.hidden', 'a.', 'C:', 'b.TXT', '..'):
+            p = c(s)
+            out.append((s, str(p), repr(p), p.parts, p.drive, p.root, p.anchor, p.name, p.stem, p.suffix, p.suffixes, str(p.parent), [str(x) for x in p.parents], p.is_absolute(), p.as_posix()))
+    p = P('/usr/lib/x.py')
+    out += [p / 'y', 'z' / P('q'), p.with_suffix('.txt'), p.with_name('n'), p.with_stem('s'), p.relative_to('/usr'), p.is_relative_to('/etc'), p.joinpath('a', 'b'), p.match('*.py'), p.match('lib/*'), p == P('/usr/lib/x.py'), P('a') < P('b'), hash(p) == hash(P('/usr//lib/x.py')), W('A/b') == W('a/B'), P('A') == P('a'), P('a') == W('a')]
+    out += [W('c:/a') / '/b', W('c:/a') / 'd:/x', W('c:/a') / 'd:x', W('c:/a') / 'c:x', P('a', 'b', '/c'), P('a', P('b')), p.parents[1], len(p.parents), bytes(P('a/b')), p.relative_to('/usr/lib/a', walk_up=True), W('C:/A/b').relative_to('c:/a'), P('/a b').as_uri(), W('c:/a b').as_uri()]
+    out += [attempt(lambda: p.relative_to('/etc')), attempt(lambda: P('').with_name('x')), attempt(lambda: p.with_name('a/b')), attempt(lambda: p.with_suffix('txt')), attempt(lambda: P(1)), attempt(lambda: P('a').as_uri()), attempt(lambda: P('a') < W('b')), attempt(lambda: P('a') + 'b')]
+    out += [isinstance(p, PurePath), sorted([P('b'), P('a/c'), P('a')]), {P('x'): 1}[P('./x')], P('a/b/c.py').full_match('a/**/*.py'), W('X.PY').match('*.py'), P('a').with_segments('q', 'r')]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'email_messages': '''\
+import email.message, email.parser, email.policy, email.header, email.errors
+from email.header import decode_header, make_header, Header
+from email.message import EmailMessage, Message
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+class Wide(email.policy.EmailPolicy):
+    utf8 = True
+    mangle_from_ = False
+    max_line_length = 0
+    def header_store_parse(self, name, value):
+        return (name, value.replace('\\n', '\\n' + ' ' * (len(name) + 2)))
+class Doc(EmailMessage):
+    def __init__(self):
+        super().__init__(policy=Wide())
+    def as_bytes(self, unixfrom=False, policy=None):
+        return self.as_string(unixfrom, policy=policy).encode('utf-8')
+def f():
+    out = []
+    text = 'Name: x\\nVersion: 1\\nClassifier: A\\nclassifier: B\\nSummary: caf\\u00e9\\nLong: one\\n  two\\n\\tthree \\n\\nBody\\n\\nFrom here\\n'
+    m = email.parser.Parser(policy=email.policy.compat32).parsestr(text)
+    out += [m.keys(), m.items(), m.values(), m['NAME'], m['none'], m.get('none', 3), m.get_all('Classifier'), m.get_all('q'), m.get_payload(), 'name' in m, len(m), m.is_multipart(), m.get_content_type(), m.defects, list(m), m.get_payload(decode=True)]
+    raw = 'Name: x\\nSummary: caf\\u00e9 b\\nAuthor: z\\n\\nB\\u00f6dy\\n'.encode('utf-8') + b'\\xff'
+    b = email.parser.BytesParser(policy=email.policy.compat32).parsebytes(raw)
+    s = b['summary']
+    out += [type(s).__name__, isinstance(s, Header), str(s), decode_header(s), b['name'], b.get_payload(decode=True), b.get_payload(), b.get_all('author')]
+    out.append(str(make_header([(x, 'utf8') for x, _ in decode_header(s)])))
+    out.append(str(make_header([(b'caf\\xc3\\xa9', 'latin1'), (b'q', None), (b'\\xc3\\xa9', 'utf8'), (b'z', 'utf8')])))
+    out += [decode_header('plain'), decode_header('=?utf-8?q?a_=C3=A9?= b =?iso-8859-1?B?6Q==?='), decode_header('=?utf-8?q?a?= =?utf-8?q?b?='), str(Header('abc')), Header('abc') == 'abc', attempt(lambda: decode_header('=?utf-8?b?a?='))]
+    for t in ('', '\\n', 'no header', 'A: 1', 'A: 1\\nbad line\\nB: 2\\n', ' lead\\nA: 1\\n\\n', ':x\\nA: 1\\n', 'A:\\n\\n\\nq', 'A: 1\\r\\nB: 2\\r\\n\\r\\nx\\r\\ny', 'From me now\\nA: 1\\n\\nz', 'A : 1\\n\\nz'):
+        m = email.message_from_string(t)
+        out.append((m.items(), m.get_payload(), [type(d).__name__ for d in m.defects], m.get_unixfrom(), m.as_string()))
+    d = Doc()
+    d['Name'] = 'x'
+    d['Keywords'] = 'a,b'
+    d['License'] = 'l1\\nl2 \\u00e9\\nl3'
+    d['Empty'] = ''
+    d['Empty'] = 'w ' * 60
+    d.set_payload('Hello\\r\\n\\u00e9\\n\\nend')
+    out += [d.as_string(), str(d), bytes(d), d.as_bytes(), d['license'], d.keys(), d.get_payload(), d.policy.utf8, d.policy.linesep]
+    d['X'] = 'a\\n\\nb'
+    d['Y'] = 'fine'
+    bad = Doc()
+    bad['Name'] = 'a\\rb'
+    out += [attempt(lambda: d.as_string()), attempt(lambda: bad.as_string())]
+    for v in ('foo', '', 'text/plain', 'text/plain;', 'text/plain; charset=utf-8', 'TEXT/Plain; Charset="UTF-8"', 'text/markdown; charset=UTF-8; variant=GFM', 'text/plain; a="b;c d"', 'text/plain; charset=UTF-8 ; x=y', 'Invalid type', 'text', 'text/x-rst', 'text/plain; charset= UTF-8'):
+        e = EmailMessage()
+        e['content-type'] = v
+        h = e['content-type']
+        out.append((v, str(h), e.get_content_type(), e.get_content_maintype(), h.content_type, dict(h.params), h.params.get('charset', '?'), h.name, h.max_count, e.as_string()))
+    e = EmailMessage()
+    e['Subject'] = 'a  b'
+    e['X-Foo'] = ' lead'
+    e['MIME-Version'] = '1.0'
+    e['Content-Transfer-Encoding'] = '8Bit'
+    out += [e.items(), e.as_string(), e['subject'].name, e['Content-Transfer-Encoding'].cte, isinstance(e['subject'], str)]
+    def again():
+        e['Subject'] = 'c'
+    def newline():
+        e['Z'] = 'a\\nb'
+    def badname():
+        e['a b'] = 'c'
+    out += [attempt(again), attempt(newline), attempt(badname)]
+    e.replace_header('subject', 'new')
+    del e['x-foo']
+    out += [e.keys(), str(e['subject']), attempt(lambda: e.replace_header('q', '1'))]
+    m = Message()
+    m['A'] = 'x'
+    m['Content-Type'] = 'text/plain; charset="utf-8"; b=c'
+    m['Content-Transfer-Encoding'] = 'base64'
+    m.set_payload('aGVs\\nbG8=\\n')
+    m.add_header('Content-Disposition', 'attachment', filename='f x.txt', some_flag=None)
+    out += [m.as_string(), m.get_payload(decode=True), m.get_params(), m.get_param('CHARSET'), m.get_param('no', 'd'), m.get_content_charset(), m['content-disposition'], m.get_content_disposition(), m.get_filename()]
+    q = Message()
+    q['Content-Transfer-Encoding'] = 'quoted-printable'
+    q.set_payload('a=20b=\\nc=3D\\n')
+    out += [q.get_payload(decode=True), q.as_bytes(), Message().get_payload(), Message().as_string(), Message().policy is email.policy.compat32]
+    p = email.policy.default.clone(linesep='\\r\\n', max_line_length=99)
+    out += [p.linesep, p.max_line_length, p.utf8, email.policy.default.max_line_length, email.policy.strict.raise_on_defect, email.policy.compat32, isinstance(p, email.policy.Policy), (email.policy.compat32 + email.policy.strict).raise_on_defect]
+    def assign():
+        p.linesep = 'x'
+    out += [attempt(assign), attempt(lambda: p.clone(foo=1)), attempt(lambda: email.policy.EmailPolicy(foo=1)), issubclass(email.errors.HeaderParseError, email.errors.MessageError)]
+    out.append(attempt(lambda: email.message_from_string('bad', policy=email.policy.strict)))
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'exception_groups': '''\
+from builtins import ExceptionGroup as EG
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+class Mine(ExceptionGroup):
+    def derive(self, excs):
+        return Mine(self.message, excs)
+class Bad(ValueError):
+    pass
+def f():
+    out = []
+    e = ExceptionGroup('m', [ValueError('a'), TypeError(1), Bad('b')])
+    out += [str(e), e, e.args, e.exceptions, e.message, type(e).__name__, isinstance(e, Exception), isinstance(e, BaseExceptionGroup), EG is ExceptionGroup, issubclass(ExceptionGroup, ValueError)]
+    out += [e.subgroup(ValueError), e.split(ValueError), e.subgroup(KeyError), e.split((KeyError, TypeError)), e.subgroup(lambda x: isinstance(x, TypeError)), e.split(OSError)]
+    n = ExceptionGroup('x', (e, KeyError('k')))
+    out += [n, str(n), n.split(TypeError), n.subgroup(KeyError), n.subgroup(ExceptionGroup) is n]
+    for a in [('m', []), ('m', [1]), ('m',), (1, [ValueError()]), ('m', 3), ('m', [KeyboardInterrupt()])]:
+        out.append(attempt(lambda: ExceptionGroup(*a)))
+    out += [BaseExceptionGroup('m', [ValueError()]), BaseExceptionGroup('m', [KeyboardInterrupt()])]
+    m = Mine('q', [ValueError(1), KeyError(2)])
+    out += [type(m).__name__, type(m.subgroup(KeyError)).__name__, m.exceptions]
+    try:
+        raise ExceptionGroup('two errors', [ValueError('v'), KeyError('k')])
+    except ExceptionGroup as g:
+        out.append([type(x).__name__ for x in g.exceptions])
+    try:
+        raise Mine('q', [ValueError(1)]) from ValueError('c')
+    except EG as g:
+        out += [str(g), g.__cause__]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'compile_expression': '''\
+def ok(s):
+    try:
+        compile(s, '', 'eval')
+        return True
+    except SyntaxError:
+        return False
+def f():
+    return repr([ok(s) for s in ('False', 'False or False', 'False False', '( False and False ) or False', 'False or', 'or', '', '( False', 'False )', 'not a', 'a not', 'a not b', 'a and not b', '()', 'a and ()', 'not', '( )  )', 'a or or b', '((a) or b)')])
+''',
+    'format_map_and_factories': '''\
+import dataclasses
+@dataclasses.dataclass
+class P:
+    x: int
+    y: object = None
+class D(dict):
+    def __missing__(self, key):
+        return '<' + key + '>'
+def upper(pairs):
+    return {k.upper(): v for k, v in pairs if v is not None}
+def f():
+    out = ['{a}-{b!r:>5}'.format_map({'a': 1, 'b': 'x'}), '{a} {zz}'.format_map(D(a=1)), '{{}}'.format_map({})]
+    for s, m in [('{q}', {}), ('{}', {}), ('{0}', {})]:
+        try:
+            out.append(s.format_map(m))
+        except Exception as e:
+            out.append(type(e).__name__ + str(e))
+    p = P(1, [P(2), {'k': P(3, (P(4),))}])
+    out += [dataclasses.asdict(p), dataclasses.asdict(p, dict_factory=upper), dataclasses.astuple(p), dataclasses.astuple(p, tuple_factory=list), dataclasses.asdict(p, dict_factory=list)]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'decimal_arithmetic': '''\
+from decimal import *
+def attempt(g):
+    try:
+        return str(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = []
+    texts = ['0', '-0', '1', '-1.50', '0.1', '3', '7E+5', '1E-7', '123456789.123456789', '-2.5', '1E+30', '9999999999999999999999999999', '0.000', 'Infinity', '-Infinity', 'NaN']
+    values = [Decimal(t) for t in texts]
+    ops = [lambda a, b: a + b, lambda a, b: a - b, lambda a, b: a * b, lambda a, b: a / b, lambda a, b: a // b, lambda a, b: a % b, lambda a, b: a.compare(b), lambda a, b: a < b, lambda a, b: a == b, lambda a, b: a.max(b), lambda a, b: a.min(b)]
+    for a in values:
+        for b in values[1:12:2] + values[13:]:
+            out.append(' '.join(attempt(lambda: op(a, b)) for op in ops))
+    for a in values:
+        out.append(' | '.join(attempt(g) for g in [lambda: -a, lambda: +a, lambda: abs(a), lambda: a.sqrt(), lambda: a.normalize(), lambda: a ** 2, lambda: a ** 3, lambda: a ** -1, lambda: a ** 0, lambda: int(a), lambda: round(a), lambda: round(a, 2), lambda: a.as_tuple(), lambda: a.as_integer_ratio(), lambda: a.to_integral_value(), lambda: a.next_plus(), lambda: a.next_minus(), lambda: a.adjusted(), lambda: a.to_eng_string(), lambda: float(a), lambda: bool(a), lambda: a.is_signed()]))
+    out += [attempt(lambda: divmod(Decimal(-7), 2)), attempt(lambda: 1 + Decimal('1.5')), attempt(lambda: 2 ** Decimal(5)), attempt(lambda: Decimal(1) + 1.5), attempt(lambda: 10 // Decimal(3)), attempt(lambda: 7 / Decimal(2)), attempt(lambda: 10 % Decimal(4)), attempt(lambda: 1 - Decimal('.5')), str(sum([Decimal('0.1')] * 3)), str(Decimal(7) ** 50), str(Decimal('1.1') ** 40), str(Decimal(3) ** -5)]
+    return '\\n'.join(out)
+''',
+    'decimal_values': '''\
+import math
+import numbers
+import decimal
+from decimal import Decimal
+from fractions import Fraction
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def f():
+    out = []
+    for x in [' 1.20 ', '1_000.5', '+.5', '5.', 'inf', '-INFINITY', 'nan12', 'sNaN', '1e5', '12E-3', '0E+3', '', 'abc', '1.2.3', '--1', 5, True, -10**30, 0.1, -0.0, 1e22, 2.5, float('inf'), (1, (1, 2, 3), -2), (0, (0,), 0), None, [1], Decimal('1.10')]:
+        out.append(attempt(lambda: Decimal(x)))
+    out.append(repr(Decimal()))
+    out += [str(Decimal(s)) for s in ('0.000001', '0.0000001', '1E+3', '12345E-2', '0E-8', '-0.0', '123E+10')]
+    d = Decimal('1234.5678')
+    for spec in ['', '.2f', '10.1f', '<10.1f', '+.3e', ',.2f', '010.1f', '%', '.1%', 'g', '.3g', '.6g', 'E', '*^20', '_.1f', '.0f', 'f', ' .1f', '=+12.2f', 'z.1f', 'q']:
+        out.append(spec + ' ' + attempt(lambda: format(d, spec)))
+    out += [format(Decimal('0.00001234'), s) for s in ('', 'f', 'e', 'g', '.2f', '.2g')]
+    out += [format(Decimal('-0.001'), 'z.1f'), format(Decimal('-0.001'), '.1f'), format(Decimal('NaN'), '8'), format(Decimal('-inf'), '10'), format(Decimal('1E+5'), 'f'), format(Decimal('0'), '.3e'), '{:.1f}'.format(Decimal('0.25')), f"{Decimal('0.35'):.1f}"]
+    for q in [('2.675', '0.01'), ('2.5', '1'), ('-2.5', '1'), ('3.14159', '0.001'), ('12345', '1E+2'), ('1', '1E-30'), ('inf', '1'), ('inf', 'inf')]:
+        out.append(attempt(lambda: Decimal(q[0]).quantize(Decimal(q[1]))))
+    for mode in [decimal.ROUND_UP, decimal.ROUND_DOWN, decimal.ROUND_CEILING, decimal.ROUND_FLOOR, decimal.ROUND_HALF_UP, decimal.ROUND_HALF_DOWN, decimal.ROUND_HALF_EVEN, decimal.ROUND_05UP]:
+        out.append(mode + ' ' + ' '.join(str(Decimal(v).quantize(Decimal('1'), rounding=mode)) for v in ('2.5', '-2.5', '1.1', '-1.1', '1.9', '5.01', '3.5')))
+    out += [Decimal('2.50') == 2.5, Decimal('0.1') == 0.1, Decimal('0.1') < 0.1, Decimal(2) == 2, Decimal('0.5') == Fraction(1, 2), Decimal(3) > Fraction(5, 2), 3 < Decimal(4), Decimal('nan') == Decimal('nan'), Decimal('nan') != 1]
+    out += [{Decimal('2.0'): 'a'}[2], {2.5: 'b'}[Decimal('2.5')], len({Decimal(1), 1, Decimal('1.00')}), hash(Decimal('2.0')) == hash(2), hash(Decimal('0.5')) == hash(0.5), hash(Decimal('1.1')), hash(Decimal('-1E+20'))]
+    out += [isinstance(Decimal(1), numbers.Number), isinstance(Decimal(1), numbers.Real), math.floor(Decimal('-1.5')), math.ceil(Decimal('1.2')), math.trunc(Decimal('-1.9')), math.sqrt(Decimal(4)), Fraction(Decimal('0.125')), Fraction.from_decimal(Decimal('1.5')), float(Decimal('0.1')), int(Decimal('1E3')), Decimal.from_float(0.5), complex(Decimal(2))]
+    out += [sorted([Decimal('2'), Decimal('-1'), 0, Decimal('1.5')]), max(Decimal(1), Decimal(3)), Decimal('1.10').as_tuple(), Decimal('1.10').as_tuple().exponent, Decimal('-inf').as_tuple()]
+    e = Decimal('-1.20')
+    out += [e.copy_abs(), e.copy_negate(), e.copy_sign(Decimal(1)), e.is_zero(), e.is_nan(), e.is_infinite(), e.is_finite(), e.is_normal(), e.same_quantum(Decimal('5.55')), e.scaleb(3), e.fma(2, 3), e.logb(), e.compare_total(Decimal('-1.2')), e.number_class(), e.canonical(), e.remainder_near(Decimal('0.7')), e.to_integral(rounding=decimal.ROUND_UP), e.real, e.imag, e.conjugate()]
+    out += [attempt(lambda: Decimal(1) < 'a'), attempt(lambda: Decimal(1) < Decimal('nan')), attempt(lambda: Decimal(1) + 'a'), attempt(lambda: hash(Decimal('snan'))), attempt(lambda: int(Decimal('inf'))), attempt(lambda: int(Decimal('nan')))]
+    class Money(Decimal):
+        def cents(self):
+            return int(self * 100)
+    m = Money('1.25')
+    out += [m.cents(), type(m).__name__, type(m + 1).__name__, repr(m), m == Decimal('1.25')]
+    return '\\n'.join(x if isinstance(x, str) else repr(x) for x in out)
+''',
+    'decimal_contexts': '''\
+import decimal
+from decimal import *
+def attempt(g):
+    try:
+        return repr(g())
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e) + ' ' + str([c.__name__ for c in type(e).__mro__])
+def f():
+    out = []
+    c = getcontext()
+    c.clear_flags()
+    out += [c, c.prec, c.rounding, DefaultContext, BasicContext, ExtendedContext]
+    with localcontext() as ctx:
+        ctx.prec = 5
+        out += [Decimal(1) / 3, Decimal('123456789') + 0, +Decimal('1.234567'), Decimal(2).sqrt(), ctx.flags[Inexact], ctx.flags[DivisionByZero], getcontext().prec]
+        ctx.clear_flags()
+        out += [ctx.flags[Inexact], repr(ctx)]
+        ctx.rounding = ROUND_UP
+        out.append(Decimal(1) / 3)
+        ctx.traps[Inexact] = True
+        out.append(attempt(lambda: Decimal(1) / 3))
+        ctx.traps[DivisionByZero] = False
+        out.append(Decimal(-1) / 0)
+        ctx.traps[InvalidOperation] = False
+        out += [Decimal(0) / 0, Decimal('x'), Decimal(-1).sqrt(), Decimal('nan') < 1]
+    out += [getcontext().prec, Decimal(1) / 3]
+    with localcontext(prec=3) as ctx:
+        out.append(Decimal(2) / 3)
+    with localcontext(Context(prec=4, rounding=ROUND_DOWN)) as ctx:
+        out.append(Decimal(2) / 3)
+    k = Context(prec=6, rounding=ROUND_HALF_UP)
+    out += [k.create_decimal('1.23456789'), k.divide(Decimal(1), Decimal(7)), k.sqrt(Decimal(2)), k.add(1, 2), k.quantize(Decimal('1.25'), Decimal('.1')), Decimal(2).sqrt(k), k.power(Decimal(2), 100), k.Etiny(), k.Etop(), k.multiply(3, 4), k.subtract(3, 4), k.remainder(7, 4), k.divide_int(7, 4), k.plus(Decimal('1.2345678')), k.to_sci_string(Decimal('1E+3')), k.copy().prec]
+    small = Context(prec=3, Emin=-5, Emax=5, traps=[])
+    out += [small.create_decimal('123456789'), small.create_decimal('1E-9'), small.create_decimal('1.234E-6'), small.multiply(Decimal('9.99E5'), 10), small]
+    for g in [lambda: Decimal(1) / 0, lambda: Decimal(0) / 0, lambda: Decimal('x'), lambda: Decimal(1) // 0, lambda: Decimal(1) % 0, lambda: Decimal('1E+40') // 3, lambda: Decimal('1E+999999') * 10, lambda: Decimal(-1).sqrt(), lambda: Decimal('inf') - Decimal('inf')]:
+        out.append(attempt(g))
+    out += [attempt(lambda: setattr(c, 'prec', 0)), attempt(lambda: setattr(c, 'rounding', 'x')), attempt(lambda: Context(prec='a'))]
+    try:
+        Decimal(1) / Decimal(0)
+    except ZeroDivisionError as e:
+        out.append(isinstance(e, DivisionByZero))
+    try:
+        Decimal('zz')
+    except ArithmeticError as e:
+        out.append(type(e) is decimal.InvalidOperation)
+    old = getcontext()
+    setcontext(Context(prec=2))
+    out.append(Decimal(10) / 3)
+    setcontext(old)
+    out.append(Decimal(10) / 3)
+    return '\\n'.join(x if isinstance(x, str) else repr(x) for x in out)
+''',
+    'function_attributes': '''\
+def g(x):
+    "doc g"
+    return x + 1
+g.calls = 0
+g.__doc__ = 'new doc'
+def deco(fn, name):
+    fn.__name__ = name
+    fn.marked = True
+    return fn
+h = deco(g, 'renamed')
+def f():
+    def k(a, b=2):
+        return a * b
+    k.__name__ = 'kk'
+    k.__qualname__ = 'Q.kk'
+    k.tags = ['x']
+    k.tags.append('y')
+    k.count = 1
+    k.count += 4
+    out = [g.calls, g.__doc__, h.__name__, h.marked, h(1), k.__name__, k.__qualname__, k.tags, k.count, k(3)]
+    out += [hasattr(k, 'nope'), getattr(k, 'tags')[0], k.__doc__]
+    try:
+        k.nope
+    except AttributeError as e:
+        out.append(str(e))
+    return repr(out)
+''',
+    'descriptor_subclasses': '''\
+class myprop(property):
+    kind = 'p'
+    def __get__(self, obj, owner=None):
+        if obj is None:
+            return self
+        return ('got', super().__get__(obj, owner))
+class plainprop(property):
+    """doc"""
+class mystatic(staticmethod):
+    flag = True
+    def __init__(self, fn):
+        fn.seen = 1
+        super().__init__(fn)
+class myclassm(classmethod):
+    pass
+class A:
+    def __init__(self):
+        self._v = 1
+    @myprop
+    def v(self):
+        return self._v
+    @plainprop
+    def w(self):
+        return self._v * 10
+    @w.setter
+    def w(self, x):
+        self._v = x
+    @mystatic
+    def s(a, b=2):
+        return a + b
+    @myclassm
+    def c(cls, x):
+        return (cls.__name__, x)
+class B(A):
+    pass
+def f():
+    a = A()
+    out = [a.v, a.w, a.s(1), A.s(1, 5), a.c(3), B.c(4), B().c(5), type(A.v).__name__, A.v.kind, isinstance(A.w, property)]
+    a.w = 7
+    out += [a.v, a.w, A.w.fget(a), isinstance(A.__dict__['s'], staticmethod), A.__dict__['s'].flag]
+    try:
+        a.v = 3
+    except AttributeError as e:
+        out.append(type(e).__name__)
+    out += [isinstance(property(), property), isinstance(3, property), issubclass(myprop, property)]
+    p = property(lambda self: 5)
+    out += [type(p).__name__, p.fset, p.fget(None)]
+    return repr(out)
+''',
+    'abc_deprecated_decorators': '''\
+from abc import ABC, abstractmethod, abstractproperty, abstractclassmethod, abstractstaticmethod, get_cache_token, update_abstractmethods, ABCMeta
+class A(ABC):
+    @abstractproperty
+    def p(self): ...
+    @abstractclassmethod
+    def c(cls): ...
+    @abstractstaticmethod
+    def s(): ...
+    @abstractmethod
+    def m(self): ...
+class B(A):
+    p = 1
+    @classmethod
+    def c(cls):
+        return 'c'
+    @staticmethod
+    def s():
+        return 's'
+    def m(self):
+        return 'm'
+def f():
+    out = [sorted(A.__abstractmethods__), sorted(B.__abstractmethods__), B().c(), B().s(), B().m(), B().p]
+    try:
+        A()
+    except TypeError as e:
+        out.append(str(e))
+    out.append(isinstance(get_cache_token(), int))
+    class C(metaclass=ABCMeta):
+        pass
+    C.register(int)
+    out += [isinstance(3, C), issubclass(bool, C), isinstance('x', C), update_abstractmethods(B) is B]
+    return repr(out)
+''',
+    'global_enum': '''\
+__name__ = 'm'
+import enum
+from enum import IntEnum, Enum, IntFlag, global_enum
+@global_enum
+class Month(IntEnum):
+    JAN = 1
+    FEB = 2
+@global_enum
+class Kind(Enum):
+    ONE = 'a'
+    TWO = 'b'
+    @property
+    def low(self):
+        return self.value * 2
+@enum.global_enum
+class Bits(IntFlag):
+    R = 4
+    W = 2
+def g():
+    return JAN + FEB
+def f():
+    out = [repr(JAN), str(JAN), FEB, Month.JAN is JAN, g(), Month(2), list(Month), f'{FEB}', JAN < FEB]
+    out += [repr(ONE), str(TWO), ONE.low, Kind['TWO'], repr(R), repr(R | W), str(R), repr(Bits(0))]
+    return repr(out)
+''',
+    'types_module': '''\
+import types
+from types import FunctionType, MethodType, BuiltinFunctionType, NoneType, ModuleType, CodeType, TracebackType, UnionType
+import collections
+class A:
+    def m(self): return self.x
+    x = 3
+def fn(): return 1
+def gen(): yield 1
+def f():
+    out = [isinstance(fn, FunctionType), isinstance(len, FunctionType), isinstance(len, BuiltinFunctionType), type(fn) is FunctionType, type(len) is BuiltinFunctionType]
+    out += [isinstance(A().m, MethodType), isinstance(A.m, MethodType), isinstance(A().m, FunctionType), isinstance(collections, ModuleType), type(None) is NoneType, isinstance(gen(), types.GeneratorType)]
+    a = A()
+    b = A(); b.x = 9
+    bound = MethodType(A.m, b)
+    out += [bound(), bound.__self__ is b, a.m.__self__ is a, a.m.__func__ is A.m, a.m.__name__]
+    out += [types.BuiltinFunctionType is types.BuiltinMethodType, types.LambdaType is FunctionType]
+    m = ModuleType('mm', 'doc')
+    m.z = 4
+    out += [m.__name__, m.z, m.__doc__]
+    K = types.new_class('K', (A,), {}, lambda ns: ns.update(y=5))
+    out += [K.__name__, K().y, K().x, K.__mro__[1] is A]
+    K2 = types.new_class('K2')
+    out += [K2.__name__, types.resolve_bases((A,)) == (A,)]
+    out += [isinstance(int | str, UnionType), type(NotImplemented) is types.NotImplementedType, type(...) is types.EllipsisType]
+    ns = types.SimpleNamespace(a=1); ns.b = 2
+    out.append(repr(ns))
+    return repr(out)
+''',
+    'user_string': '''\
+from collections import UserString
+class Up(UserString):
+    def shout(self):
+        return self.upper() + '!'
+def f():
+    s = UserString('Hello world')
+    out = [s, str(s), len(s), s[0], s[1:4], s + '!', 'x' + s, s * 2, s == 'Hello world', s == UserString('Hello world'), s < 'a', 'wor' in s, UserString('lo') in s]
+    out += [s.upper(), s.split(), s.find('o'), s.replace('o', '0'), s.startswith('He'), s.encode(), s.join(['a', 'b']), s.count('l'), s.center(15, '*')]
+    out += [type(s.upper()).__name__, type(s.split()[0]).__name__, hash(s) == hash('Hello world'), Up('ab').shout(), repr(Up('q').shout()), isinstance(Up('q').shout(), Up)]
+    out += [UserString(12), int(UserString('42')), float(UserString('1.5')), UserString('%s-%d') % ('a', 3), s.data, s.isalpha(), s.partition(' '), s.title(), s.format(1), s.rjust(13)]
+    out += [[c for c in UserString('ab')], {s: 1}['Hello world'], s.casefold(), s.islower(), s.swapcase(), s.index('w'), s.rfind('o'), s.strip('Hd')]
+    return repr(out)
+''',
+    'csv_module': '''\
+import csv, io
+from csv import reader, writer, DictReader, DictWriter, Sniffer, QUOTE_ALL, QUOTE_NONNUMERIC, QUOTE_NONE
+def attempt(g):
+    try:
+        return g()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+def w(rows, **kw):
+    s = io.StringIO()
+    k = csv.writer(s, **kw)
+    k.writerows(rows)
+    return s.getvalue()
+class semi(csv.excel):
+    delimiter = ';'
+def f():
+    rd = lambda text, **kw: list(reader(io.StringIO(text, newline=''), **kw))
+    out = [rd('a,b,c\\r\\n1,"x, y",3\\r\\n'), rd('a,"q ""z"" w",\\n\\n,,\\n'), rd('a;b\\n', delimiter=';'), rd("a|'b|c'|d", delimiter='|', quotechar="'")]
+    out += [rd('"multi\\nline",2\\n3,4'), rd('a, b,  "c"', skipinitialspace=True), rd('1,"2",3.5', quoting=QUOTE_NONNUMERIC), rd('a\\\\,b,c', escapechar='\\\\'), rd('"a",b"c,d', quoting=QUOTE_NONE)]
+    out += [list(reader(['x,y', 'z,"w'])), list(reader(['a,"b"c,d'])), attempt(lambda: list(reader(['a,"b"c,d'], strict=True))), attempt(lambda: list(reader(['"abc'], strict=True))), attempt(lambda: list(reader([b'a'])))]
+    r = reader(['a,"b', 'c",d', 'e'])
+    out += [next(r), r.line_num, next(r), r.line_num, r.dialect.delimiter]
+    out += [w([['a', 1, 2.5, None, True], ['x,y', 'q"r', 'l\\nm', '']]), w([[1, 'a', 2.0]], quoting=QUOTE_ALL), w([[1, 'a', None]], quoting=QUOTE_NONNUMERIC), w([['a,b', 'c']], quoting=QUOTE_NONE, escapechar='\\\\')]
+    out += [w([['a', 'b c']], delimiter=' ', lineterminator='\\n'), w([['a"b']], doublequote=False, escapechar='\\\\'), w([['']]), w([[]]), w([['a']], dialect='excel-tab'), w([['a', 'b']], dialect=semi), w([['a', 1]], dialect='unix')]
+    out += [w([['x', None, 1]], quoting=csv.QUOTE_STRINGS), w([['x', None, 1]], quoting=csv.QUOTE_NOTNULL)]
+    out += [attempt(lambda: w([['a,b']], quoting=QUOTE_NONE)), attempt(lambda: w([1])), attempt(lambda: reader([''], delimiter='ab')), attempt(lambda: reader([''], quoting=9)), attempt(lambda: reader([''], dialect='nope')), attempt(lambda: reader([''], bad=1))]
+    d = list(DictReader(io.StringIO('a,b\\n1,2\\n3\\n4,5,6\\n')))
+    out += [d, list(DictReader(['1,2'], fieldnames=['x', 'y']))]
+    s = io.StringIO()
+    dw = DictWriter(s, ['a', 'b'], restval='-', extrasaction='ignore')
+    dw.writeheader(); dw.writerow({'a': 1, 'b': 2}); dw.writerow({'a': 3, 'z': 1})
+    out += [s.getvalue(), attempt(lambda: DictWriter(s, ['a']).writerow({'q': 1}))]
+    csv.register_dialect('pipes', delimiter='|', quoting=QUOTE_ALL)
+    out += [w([['a', 'b']], dialect='pipes'), sorted(csv.list_dialects()), csv.get_dialect('pipes').delimiter, csv.get_dialect('excel').lineterminator]
+    csv.unregister_dialect('pipes')
+    out += [sorted(csv.list_dialects()), attempt(lambda: csv.unregister_dialect('pipes')), csv.field_size_limit(), csv.field_size_limit(5), attempt(lambda: list(reader(['abcdefghi'])))]
+    csv.field_size_limit(131072)
+    dl = Sniffer().sniff('a;b;c\\n1;2;3\\n4;5;6\\n')
+    out += [dl.delimiter, dl.quotechar, Sniffer().has_header('name,age\\nbob,3\\namy,5\\n')]
+    return '\\n'.join(map(repr, out))
+''',
+    'dict_views': '''
+from collections import OrderedDict
+from collections.abc import KeysView, ItemsView, ValuesView, MappingView, Set, Mapping, Collection, Iterable
+class M(Mapping):
+    def __init__(self, d): self.d = d
+    def __getitem__(self, k): return self.d[k]
+    def __iter__(self): return iter(self.d)
+    def __len__(self): return len(self.d)
+    def __repr__(self): return 'M()'
+def e(f):
+    try: return f()
+    except Exception as x: return f'{type(x).__name__}: {x}'
+def f():
+    d = {'a': 1, 'b': 2}
+    k, v, i = d.keys(), d.values(), d.items()
+    out = [repr(k), repr(v), repr(i), type(k).__name__, type(i).__name__, type(v).__name__]
+    d['c'] = 3
+    out += [list(k), len(v), 'c' in k, ('c', 3) in i, ('c', 4) in i, 3 in v, list(reversed(k))]
+    out += [sorted(k - ['a']), sorted(k & {'a', 'z'}), sorted(k | ['z']), sorted(k ^ {'a', 'z'}), sorted({'a', 'q'} - k)]
+    out += [sorted(i - {('a', 1)}), k == {'a', 'b', 'c'}, k == ['a', 'b', 'c'], k == {'a': 0, 'b': 0, 'c': 0}.keys(), k <= {'a', 'b', 'c', 'd'}, k > {'a'}, k.isdisjoint(['x'])]
+    out += [v == d.values(), isinstance(k, list), isinstance(k, KeysView), isinstance(k, Set), isinstance(v, Set), isinstance(v, ValuesView), isinstance(i, ItemsView), isinstance(k, MappingView)]
+    out += [e(lambda: k[0]), e(lambda: k.append(1)), e(lambda: v - [1]), bool({}.keys()), repr(OrderedDict(a=1).keys()), isinstance(k, Collection), isinstance(v, Iterable)]
+    m = M({'x': 1, 'y': 2})
+    out += [repr(m.keys()), sorted(m.keys() & {'x'}), list(m.items()), list(m.values()), ('x', 1) in m.items(), isinstance(m.keys(), KeysView), type(m.items()).__name__, m.keys() == {'x', 'y'}, len(m.values()), repr(KeysView(m))]
+    a, *b = d.items()
+    out += [a, b, max(d.values()), sum(d.values()), dict(d.items()), tuple(d.keys()), set(d.keys()) == {'a', 'b', 'c'}]
+    return '\\n'.join(map(str, out))
+''',
+    're_bytes': '''
+import re
+def e(f):
+    try: return f()
+    except Exception as x: return f'{type(x).__name__}: {x}'
+def f():
+    p = re.compile(rb'(?P<k>\\w+)=(\\d*)?')
+    m = p.search(b'\\xff a=12;b=', 1)
+    out = [m.group(), m.group('k', 2), m.groups(), m.groupdict(), m.span(2), m.string, p.pattern, p.groups, p.groupindex, m.expand(rb'\\2-\\g<k>')]
+    out += [p.findall(b'a=1 b=2'), p.sub(rb'\\2', b'a=1 b=2'), p.sub(lambda m: m.group(1).upper(), b'a=1 b=2'), p.subn(b'', b'a=1')]
+    out += [re.split(rb'\\s*,\\s*', b'a , b,c'), [x.start() for x in re.finditer(b'a', b'banana')], re.match(b'x', b'y')]
+    out += [re.findall(rb'[\\x00-\\x1f]', b'a\\x00b\\x1f\\n'), re.findall(b'[^\\x00-\\x7f]', b'\\x00\\x80\\xffa'), re.sub(rb'\\x00', b'0', b'a\\x00'), re.findall(rb'\\w', b'\\xe9a')]
+    out += [re.escape(b'a.b*\\x00'), re.escape('a.b'), re.compile(b'(a)|b').match(b'b').groups(), re.fullmatch(b'a+', bytearray(b'aa')).end(), re.search(b'A', b'a', re.I).group()]
+    out += [e(lambda: re.match(b'a', 'a')), e(lambda: re.match('a', b'a')), e(lambda: re.compile(5))]
+    q = re.compile('a.')
+    out += [q.findall('abacad', 2), [m.span() for m in q.finditer('abacad', 1, 5)], isinstance(q, re.Pattern), isinstance(q.match('ab'), re.Match), type(q).__name__, re.compile('b*').findall('abc', 1)]
+    return '\\n'.join(map(repr, out))
+''',
+    'weakref_module': '''import weakref, gc
+class A:
+    def __init__(self, n):
+        self.n = n
+    def hi(self):
+        return "hi %d" % self.n
+def f():
+    out = []
+    a = A(1)
+    r = weakref.ref(a)
+    out.append(str(r() is a) + " " + str(weakref.ref(a) is r) + " " + str(weakref.getweakrefcount(a)))
+    out.append(str(r == weakref.ref(a)) + " " + str(hash(r) == hash(a)) + " " + type(r).__name__)
+    out.append(str(isinstance(r, weakref.ref)) + " " + str(r.__callback__))
+    seen = []
+    b = A(2)
+    rb = weakref.ref(b, lambda x: seen.append(x is rb))
+    del b
+    gc.collect()
+    out.append(str(rb()) + " " + str(seen) + " " + str(rb == r) + " " + str(rb == rb))
+    for bad in (1, "s", [1], {}, (1,), None):
+        try:
+            weakref.ref(bad)
+        except TypeError as e:
+            out.append(str(e))
+    d = weakref.WeakValueDictionary()
+    d["a"] = a
+    c = A(3)
+    d["c"] = c
+    out.append(str(sorted(d.keys())) + " " + str(len(d)) + " " + str(d["c"].n))
+    del c
+    gc.collect()
+    out.append(str(sorted(d.keys())) + " " + str("c" in d) + " " + str(d.get("c", 5)))
+    k = weakref.WeakKeyDictionary()
+    k[a] = 10
+    c = A(4)
+    k[c] = 11
+    out.append(str(len(k)) + " " + str(k[a]) + " " + str(c in k))
+    del c
+    gc.collect()
+    out.append(str(len(k)) + " " + str([x.n for x in k]))
+    s = weakref.WeakSet([a])
+    c = A(5)
+    s.add(c)
+    out.append(str(len(s)) + " " + str(a in s))
+    del c
+    gc.collect()
+    out.append(str(len(s)))
+    m = weakref.WeakMethod(a.hi)
+    r = weakref.ref(a.hi)
+    gc.collect()
+    out.append(m()() + " " + str(r()))
+    fin = weakref.finalize(a, out.append, "finalized")
+    out.append(str(fin.alive))
+    fin()
+    out.append(str(fin.alive))
+    w = weakref.ref(A)
+    out.append(str(w() is A))
+    return "\\n".join(out)
+''',
+    'hashlib_module': '''import hashlib, hmac, zlib
+def f():
+    out = []
+    for name in ("md5", "sha1", "sha224", "sha256", "sha384", "sha512"):
+        for n in (0, 1, 55, 56, 63, 64, 111, 112, 119, 120, 127, 128, 200):
+            h = hashlib.new(name, b"a" * n)
+            out.append(name + " " + str(n) + " " + h.hexdigest())
+        h = getattr(hashlib, name)()
+        h.update(b"ab")
+        g = h.copy()
+        g.update(bytearray(b"c"))
+        out.append(h.hexdigest() + " " + g.digest().hex() + " " + g.name + " " + str(g.digest_size) + " " + str(g.block_size))
+    out.append(hashlib.md5(b"x", usedforsecurity=False).hexdigest())
+    try:
+        hashlib.md5("x")
+    except TypeError as e:
+        out.append(str(e))
+    try:
+        hashlib.new("nope")
+    except ValueError as e:
+        out.append(str(e))
+    out.append(hmac.new(b"key", b"msg", "sha256").hexdigest())
+    out.append(hmac.new(b"key" * 50, b"msg", hashlib.md5).hexdigest())
+    out.append(str(hmac.compare_digest(b"ab", b"ab")) + str(hmac.compare_digest("ab", "ac")))
+    out.append(str("sha1" in hashlib.algorithms_available))
+    return "\\n".join(out)
+''',
+    'zlib_module': '''import zlib, binascii, gzip, io
+def f():
+    out = []
+    data = b"hello hello hello hello " * 50
+    out.append(str(zlib.crc32(data)) + " " + str(zlib.adler32(data)) + " " + str(zlib.crc32(b"lo", zlib.crc32(b"hel"))) + " " + str(binascii.crc32(b"abc")))
+    z = zlib.compress(data)
+    out.append(str(zlib.decompress(z) == data) + " " + str(len(z) < len(data)))
+    out.append(str(zlib.decompress(zlib.compress(data, 9, -15), -15) == data))
+    out.append(str(zlib.decompress(zlib.compress(b"", 0))))
+    c = zlib.compressobj(6, zlib.DEFLATED, 31)
+    g = c.compress(data[:100]) + c.flush(zlib.Z_SYNC_FLUSH) + c.compress(data[100:]) + c.flush()
+    out.append(str(gzip.decompress(g) == data))
+    d = zlib.decompressobj(47)
+    got = d.decompress(g[:20])
+    got += d.decompress(g[20:] + b"extra")
+    out.append(str(got == data) + " " + str(d.unused_data) + " " + str(d.eof))
+    d = zlib.decompressobj()
+    one = d.decompress(z, 10)
+    out.append(str(one) + " " + str(len(d.unconsumed_tail) > 0) + " " + str(d.eof))
+    rest = d.decompress(d.unconsumed_tail) + d.flush()
+    out.append(str(one + rest == data))
+    for bad in (b"not zlib data", z[:10], b""):
+        try:
+            zlib.decompress(bad)
+        except zlib.error as e:
+            out.append(str(e))
+    try:
+        zlib.decompress("text")
+    except TypeError as e:
+        out.append(str(e))
+    c = zlib.compressobj(zdict=b"hello")
+    z = c.compress(b"hello hello") + c.flush()
+    out.append(str(zlib.decompressobj(zdict=b"hello").decompress(z)))
+    b = io.BytesIO()
+    with gzip.GzipFile(fileobj=b, mode="wb", mtime=0) as w:
+        w.write(b"line 1\\nline 2\\n")
+    b.seek(0)
+    with gzip.GzipFile(fileobj=b) as r:
+        out.append(str(r.readline()) + str(r.read()))
+    out.append(str(gzip.decompress(gzip.compress(data) + gzip.compress(b"more"))[-6:]))
+    try:
+        gzip.decompress(b"nonsense")
+    except gzip.BadGzipFile as e:
+        out.append(str(e))
+    return "\\n".join(out)
+''',
+    'copy_reduce': '''import copy, copyreg
+from collections import OrderedDict, defaultdict, deque
+class P:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+class S:
+    def __init__(self, a):
+        self.a = a
+    def __getstate__(self):
+        return {"a": self.a + 1}
+    def __setstate__(self, state):
+        self.b = state["a"]
+class R:
+    def __init__(self, a):
+        self.a = a
+    def __reduce__(self):
+        return (R, (self.a * 2,))
+class L(list):
+    pass
+class T:
+    def __init__(self, a, b=0):
+        self.a = a
+        self.b = b
+    def __replace__(self, **changes):
+        return T(changes.get("a", self.a), changes.get("b", self.b))
+def f():
+    out = []
+    p = P(1, [2])
+    r = p.__reduce_ex__(4)
+    out.append(str(r[0] is copyreg.__newobj__) + " " + str(r[1] == (P,)) + " " + str(r[2]) + " " + str(r[3:]))
+    out.append(str(p.__getstate__()) + " " + str(object().__getstate__()))
+    q = copy.copy(p)
+    d = copy.deepcopy(p)
+    out.append(str(q.y is p.y) + " " + str(d.y is p.y) + " " + str(d.y))
+    s = copy.copy(S(1))
+    out.append(str(s.b) + " " + str(hasattr(s, "a")))
+    out.append(str(copy.copy(R(2)).a) + " " + str(copy.deepcopy(R(3)).a))
+    l = L([1, [2]])
+    l.tag = "t"
+    m = copy.deepcopy(l)
+    out.append(str(m) + " " + type(m).__name__ + " " + m.tag + " " + str(m[1] is l[1]))
+    out.append(str(copy.copy(OrderedDict(a=1))) + str(copy.deepcopy(defaultdict(list, {"a": [1]}))) + str(copy.copy(deque([1, 2], 3))))
+    t = copy.replace(T(1, 2), b=5)
+    out.append(str((t.a, t.b)))
+    try:
+        copy.replace(p, x=1)
+    except TypeError as e:
+        out.append(str(e))
+    out.append(str(copy.Error is copy.error) + " " + str(issubclass(copy.Error, Exception)))
+    a = [1]
+    a.append(a)
+    b = copy.deepcopy(a)
+    out.append(str(b[1] is b) + " " + str(b))
+    memo = {}
+    x = [1, 2]
+    y = copy.deepcopy(x, memo)
+    out.append(str(memo[id(x)] is y))
+    return "\\n".join(out)
+''',
+    'simple_enum': '''import enum
+from enum import IntEnum, StrEnum, _simple_enum
+@_simple_enum(IntEnum)
+class Status:
+    def __new__(cls, value, phrase, description=""):
+        obj = int.__new__(cls, value)
+        obj._value_ = value
+        obj.phrase = phrase
+        obj.description = description
+        return obj
+    @property
+    def ok(self):
+        return 200 <= self <= 299
+    OK = 200, "OK", "fine"
+    MISSING = 404, "Not Found"
+@_simple_enum(StrEnum)
+class Method:
+    def __new__(cls, value, description):
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.description = description
+        return obj
+    def __repr__(self):
+        return "<%s.%s>" % (self.__class__.__name__, self._name_)
+    GET = "GET", "Retrieve"
+    PUT = "PUT", "Replace"
+def f():
+    out = [repr(Status.OK), str(Status.OK), Status(404).phrase, str(Status.OK.ok), Status["OK"].description]
+    out.append(str([s.name for s in Status]) + str(Status.OK == 200) + str(len(Status)))
+    out += [repr(Method.GET), str(Method.PUT), Method.PUT.description, str(Method.GET == "GET")]
+    try:
+        Status(999)
+    except ValueError as e:
+        out.append(str(e))
+    return "\\n".join(out)
+''',
+    'c_functions_in_classes': '''import bisect, math, operator, select, struct, time
+def g(*args):
+    return len(args)
+class A:
+    size = len
+    down = math.floor
+    times = operator.mul
+    wait = select.select
+    find = bisect.bisect_left
+    pack = struct.pack
+    clock = time.monotonic
+    method = g
+class B(A):
+    def size2(self, x):
+        return self.size(x) + super().size(x)
+def f():
+    a = A()
+    out = [a.size([1, 2]), a.down(2.5), a.times(3, 4), a.find([1, 2, 3], 2), a.pack("B", 7), a.clock() > 0]
+    out += [a.method(1), A.method(1), A.size("abc"), B().size2("abc"), a.size is len, a.down is math.floor]
+    a.own = g
+    out.append(a.own(1))
+    A.late = operator.neg
+    out.append(a.late(5))
+    try:
+        a.wait([], [], [], -1)
+    except ValueError as e:
+        out.append(str(e))
+    return repr(out)
+''',
+    'builtin_function_names': '''import operator, math
+def f():
+    out = [len.__name__, divmod.__name__, operator.add.__name__, math.floor.__name__, print.__name__, repr.__name__]
+    out.append(isinstance.__qualname__)
+    out.append(str(object.__ne__(1, 1)) + str(object.__eq__(object, object)))
+    return "\\n".join(out)
+''',
+    "recursive_repr": '''
+from collections import OrderedDict, deque, defaultdict
+def f():
+    out = []
+    a = [1]
+    a.append(a)
+    out.append(str(a))
+    d = {"k": a}
+    d["self"] = d
+    out.append(repr(d))
+    t = ([],)
+    t[0].append(t)
+    out.append(repr(t))
+    q = deque([1])
+    q.append(q)
+    out.append(repr(q))
+    o = OrderedDict(a=1)
+    o["o"] = o
+    out.append(repr(o))
+    dd = defaultdict(int)
+    dd["x"] = dd
+    out.append(repr(dd))
+    b = [2]
+    out.append(repr([b, b]))
+    return "\\n".join(out)
+''',
+    "os_error_kinds": '''
+import errno, os
+def f():
+    out = []
+    for name in ["ENOENT", "EACCES", "EPERM", "EEXIST", "ENOTDIR", "EISDIR", "EPIPE", "ECONNREFUSED", "ECONNRESET",
+                 "ECONNABORTED", "EAGAIN", "EINPROGRESS", "ESRCH", "ECHILD", "EINTR", "ETIMEDOUT", "EINVAL"]:
+        e = OSError(getattr(errno, name), "text")
+        out.append(name + " " + type(e).__name__ + " " + errno.errorcode[e.errno].replace("WSA", "") + " " + str(isinstance(e, ConnectionError)))
+    e = OSError(errno.ENOENT, "gone", "a.txt")
+    out.append(str(type(e)) + " " + str(e.filename) + " " + e.strerror + " " + str(e) + " " + repr(e))
+    out.append(repr(OSError("only text")) + str(OSError("only text").errno))
+    out.append(repr(ConnectionError(errno.ECONNRESET, "x")).replace(str(errno.ECONNRESET), "N"))
+    out.append(str(IOError is OSError) + str(EnvironmentError is OSError) + str(os.error is OSError))
+    out.append(str([c.__name__ for c in ConnectionResetError.__mro__]))
+    out.append(str([issubclass(c, Warning) for c in (ResourceWarning, ImportWarning, BytesWarning, UnicodeWarning, EncodingWarning)]))
+    try:
+        raise BrokenPipeError(errno.EPIPE, "pipe")
+    except ConnectionError as err:
+        out.append(type(err).__name__ + str(err.errno == errno.EPIPE))
+    class Mine(OSError):
+        pass
+    out.append(type(Mine(errno.ENOENT, "x")).__name__)
+    return "\\n".join(out)
+''',
+    "file_descriptors": '''
+import os, tempfile, shutil, stat, errno
+def f():
+    out = []
+    base = tempfile.mkdtemp(prefix="pre", suffix="suf")
+    out.append(str(os.path.basename(base).startswith("pre")) + str(base.endswith("suf")) + str(os.path.isdir(base)))
+    p = os.path.join(base, "a.bin")
+    fd = os.open(p, os.O_CREAT | os.O_RDWR | getattr(os, "O_BINARY", 0), 0o600)
+    out.append(str(type(fd)) + str(fd > 2))
+    out.append(str(os.write(fd, b"hello world")))
+    out.append(str(os.lseek(fd, 0, os.SEEK_SET)) + str(os.read(fd, 5)) + str(os.read(fd, 100)) + str(os.read(fd, 1)))
+    out.append(str(os.fstat(fd).st_size))
+    os.close(fd)
+    for action in (lambda: os.close(fd), lambda: os.read(fd, 1)):
+        try:
+            action()
+        except OSError as e:
+            out.append(type(e).__name__ + str(e.errno == errno.EBADF) + str(e))
+    try:
+        os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError as e:
+        out.append(e.strerror + str(e.filename == p))
+    try:
+        os.open(os.path.join(base, "none"), os.O_RDONLY)
+    except FileNotFoundError as e:
+        out.append(e.strerror)
+    fd = os.open(p, os.O_WRONLY | os.O_TRUNC)
+    with os.fdopen(fd, "wb") as g:
+        g.write(b"xyz")
+        out.append(str(g.fileno() == fd))
+    with open(p, "rb") as g:
+        out.append(str(g.read()) + str(os.fstat(g.fileno()).st_size))
+    fd = os.open(p, os.O_RDONLY)
+    with open(fd, "r", closefd=False) as g:
+        out.append(g.read())
+    os.close(fd)
+    def opener(path, flags):
+        out.append("opener " + str(os.path.basename(path)))
+        return os.open(path, flags)
+    with open(p, "r", opener=opener) as g:
+        out.append(g.read())
+    st = os.stat(p)
+    out.append(str(st.st_size) + str(stat.S_ISREG(st.st_mode)) + str(st.st_size == st[6]) + str(int(st.st_mtime) == st[8]) + str(len(st)))
+    out.append(str(stat.S_ISDIR(os.stat(base).st_mode)) + str(os.path.samefile(p, p)) + str(os.path.samefile(p, base)))
+    os.utime(p, (1000000000, 1000000000))
+    out.append(str(os.stat(p).st_mtime) + str(os.path.getmtime(p)) + str(os.stat(p).st_mtime_ns))
+    os.rename(p, p + "2")
+    out.append(str(os.listdir(base)))
+    with open(p, "w") as g:
+        g.write("new")
+    os.replace(p, p + "2")
+    out.append(str(os.listdir(base)) + open(p + "2").read())
+    os.mkdir(os.path.join(base, "sub"))
+    os.makedirs(os.path.join(base, "x", "y"))
+    open(os.path.join(base, "x", "y", "f"), "w").close()
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        out.append(os.path.relpath(root, base).replace(os.sep, "/") + str(dirs) + str(sorted(files)))
+    for root, dirs, files in os.walk(base, topdown=False):
+        out.append(os.path.basename(root) if root != base else ".")
+    with os.scandir(base) as it:
+        out.append(str(sorted((e.name, e.is_file(), e.is_dir(), e.is_symlink(), e.path == os.path.join(base, e.name)) for e in it)))
+    here = os.getcwd()
+    os.chdir(base)
+    out.append(str(os.path.exists("sub")) + str(os.path.lexists("nope")) + str(os.path.islink("sub")))
+    os.chdir(here)
+    shutil.copyfile(p + "2", p)
+    shutil.copy(p, os.path.join(base, "sub"))
+    shutil.copytree(os.path.join(base, "x"), os.path.join(base, "z"))
+    shutil.move(p, os.path.join(base, "moved"))
+    out.append(str(sorted(os.listdir(base))) + str(os.listdir(os.path.join(base, "sub"))) + str(os.listdir(os.path.join(base, "z", "y"))))
+    try:
+        shutil.rmtree(os.path.join(base, "missing"))
+    except FileNotFoundError as e:
+        out.append("missing")
+    shutil.rmtree(base)
+    out.append(str(os.path.exists(base)))
+    out.append(str(len(os.urandom(8))) + str(type(os.urandom(2))))
+    return "\\n".join(out)
+''',
+    "temporary_files": '''
+import os, tempfile, io
+def f():
+    out = []
+    out.append(str(os.path.isdir(tempfile.gettempdir())))
+    fd, name = tempfile.mkstemp(suffix=".txt", prefix="ab", text=True)
+    os.write(fd, b"data")
+    os.close(fd)
+    out.append(str(os.path.basename(name)[:2]) + name[-4:] + open(name).read())
+    os.unlink(name)
+    with tempfile.NamedTemporaryFile("w+", suffix=".x") as t:
+        t.write("line one\\nline two\\n")
+        t.flush()
+        t.seek(0)
+        out.append(str(t.readlines()) + str(os.path.exists(t.name)) + str(t.closed))
+        n = t.name
+    out.append(str(os.path.exists(n)) + str(t.closed))
+    t = tempfile.NamedTemporaryFile(delete=False)
+    t.write(b"keep")
+    t.close()
+    out.append(str(os.path.exists(t.name)) + str(open(t.name, "rb").read()))
+    os.remove(t.name)
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "a"), "w").close()
+        out.append(str(os.listdir(d)))
+    out.append(str(os.path.exists(d)))
+    with tempfile.TemporaryFile() as t:
+        t.write(b"abc")
+        t.seek(1)
+        out.append(str(t.read()))
+    with tempfile.SpooledTemporaryFile(max_size=10) as s:
+        s.write(b"12345")
+        out.append(str(s._rolled))
+        s.write(b"1234567890")
+        s.seek(3)
+        out.append(str(s._rolled) + str(s.read()))
+    return "\\n".join(out)
+''',
+    "time_structures": '''
+import time, calendar
+def f():
+    out = []
+    t = time.gmtime(1000000000)
+    out.append(repr(t))
+    out.append(str(t[0:3]) + str(t.tm_year) + str(len(t)) + str(t.tm_zone) + str(t.tm_gmtoff) + str(tuple(t)))
+    out.append(time.strftime("%Y-%m-%d %H:%M:%S %a %A %b %B %j %y %p %I %%", t))
+    out.append(time.asctime(t) + "|" + time.asctime((2024, 2, 9, 1, 2, 3, 4, 40, 0)))
+    p = time.strptime("30 Nov 00 12:45:10", "%d %b %y %H:%M:%S")
+    out.append(repr(p))
+    out.append(str(calendar.timegm(p)) + str(calendar.timegm(t)))
+    out.append(str(time.mktime(time.localtime(1234567890))))
+    out.append(str(time.localtime(0)[:1] in ((1970,), (1969,))) + str(time.ctime(0) == time.asctime(time.localtime(0))))
+    for bad in [("x", "%Y"), ("2020 1", "%Y")]:
+        try:
+            time.strptime(*bad)
+        except ValueError as e:
+            out.append(str(e))
+    out.append(str(isinstance(t, tuple)) + str(isinstance(t, time.struct_time)) + str(t == tuple(t)) + str(t > (2000,)))
+    out.append(str(time.struct_time((1, 2, 3, 4, 5, 6, 7, 8, 9)).tm_isdst))
+    try:
+        time.struct_time((1, 2))
+    except TypeError as e:
+        out.append(str(e))
+    out.append(str(len(time.tzname)) + str(type(time.timezone).__name__) + str(time.gmtime(0).tm_yday))
+    return "\\n".join(out)
+''',
+    "locale_module": '''
+import locale
+def f():
+    out = [locale.setlocale(locale.LC_TIME, "C"), locale.setlocale(locale.LC_TIME)]
+    out.append(str(locale.setlocale(locale.LC_ALL, "C")))
+    conv = locale.localeconv()
+    out.append(conv["decimal_point"] + "|" + conv["thousands_sep"])
+    out.append(str(locale.atof("1.5")) + locale.str(2.5) + str(locale.atoi("12")) + locale.format_string("%d", 12345, grouping=True))
+    out.append(str(sorted(["b", "a", "C"], key=locale.strxfrm)) + str(locale.strcoll("a", "b")))
+    try:
+        locale.setlocale(locale.LC_TIME, "no_SUCH.locale")
+    except locale.Error as e:
+        out.append(str(e))
+    return "\\n".join(out)
+''',
+    "base64_all": '''
+import base64
+def f():
+    out = []
+    data = bytes(range(0, 256, 7))
+    for enc, dec in [(base64.b64encode, base64.b64decode), (base64.b32encode, base64.b32decode), (base64.b16encode, base64.b16decode),
+                     (base64.b85encode, base64.b85decode), (base64.a85encode, base64.a85decode), (base64.b32hexencode, base64.b32hexdecode),
+                     (base64.urlsafe_b64encode, base64.urlsafe_b64decode), (base64.encodebytes, base64.decodebytes), (base64.z85encode, base64.z85decode)]:
+        d = data[:36]
+        text = enc(d)
+        out.append(str(text) + str(dec(text) == d))
+    out.append(str(base64.b64decode("YWJj!!", validate=False)))
+    for bad in [lambda: base64.b64decode("YWJ"), lambda: base64.b32decode("1"), lambda: base64.b16decode("ab"), lambda: base64.encodebytes("x"), lambda: base64.b85decode("~~~~~")]:
+        try:
+            out.append(str(bad()))
+        except Exception as e:
+            out.append(type(e).__name__ + ": " + str(e))
+    return "\\n".join(out)
+''',
+    "gzip_files": '''
+import gzip, io, os, tempfile
+def f():
+    out = []
+    raw = b"some text\\nmore text\\n" * 50
+    packed = gzip.compress(raw, mtime=0)
+    out.append(str(gzip.decompress(packed) == raw) + str(packed[:4]))
+    with gzip.GzipFile(fileobj=io.BytesIO(packed)) as g:
+        out.append(str(g.readline()) + str(g.read(4)) + str(g.tell()) + str(len(g.read())))
+    buf = io.BytesIO()
+    with gzip.GzipFile(filename="n", mode="wb", fileobj=buf, mtime=1) as g:
+        g.write(raw)
+    out.append(str(gzip.decompress(buf.getvalue()) == raw))
+    d = tempfile.mkdtemp()
+    p = os.path.join(d, "a.gz")
+    with gzip.open(p, "wt", encoding="utf-8") as g:
+        g.write("h\\u00e9llo\\nworld\\n")
+    with gzip.open(p, "rt", encoding="utf-8") as g:
+        out.append(str(list(g)))
+    for bad in [b"xx", packed[:-3], b""]:
+        try:
+            out.append(str(gzip.decompress(bad)))
+        except Exception as e:
+            out.append(type(e).__name__ + ": " + str(e))
+    os.remove(p)
+    os.rmdir(d)
+    return "\\n".join(out)
+''',
+    "callable_attributes": '''
+import weakref
+class Add:
+    def __init__(self, n): self.n = n
+    def __call__(self, x): return x + self.n
+class Holder:
+    shared = Add(100)
+    def __init__(self): self.f = Add(1)
+    def go(self): return self.f(1) + self.shared(1)
+    @property
+    def bad(self): return self.missing
+class Fallback:
+    def __getattr__(self, name): raise AttributeError(name)
+holder = Holder()
+@holder.f.__class__
+def decorated(): pass
+def f():
+    h = Holder()
+    out = [h.f(2), h.go(), Holder.shared(3), {"a": Add(5)}["a"](4), [Add(6)][0](5), h.f(*[1]), type(decorated).__name__]
+    out += [getattr(h, "bad", "default"), hasattr(h, "bad"), getattr(Fallback(), "x", None), hasattr(Fallback(), "x")]
+    try:
+        h.f.n(1)
+    except TypeError as e:
+        out.append(str(e))
+    return str(out)
+''',
+    "path_functions": '''
+import ntpath, posixpath, os
+def e(f):
+    try: return f()
+    except Exception as x: return type(x).__name__ + ": " + str(x)
+def f():
+    os.environ["PYRT_ONE"] = "first"
+    os.environ.pop("PYRT_NONE", None)
+    out = []
+    for m in (ntpath, posixpath):
+        out += [m.expandvars(s) for s in ["", "no", "$PYRT_ONE/x", "${PYRT_ONE}y", "$PYRT_NONE a ${PYRT_NONE}", "$PYRT_ONE$PYRT_ONE", "a$", "${x", "$$PYRT_ONE", "%PYRT_ONE%-%PYRT_NONE%-%%", "100%", "$-x"]]
+        out += [e(lambda: m.commonpath([])), m.commonpath(["/a/b/c", "/a/b/d"]), m.commonpath(["a/b", "a/b/c", "a"]), m.commonpath(["/a/./b", "/a//b/c"]), m.commonpath(["x", "y"])]
+        out += [e(lambda: m.commonpath(["/a", "b"])), m.defpath, m.commonprefix(["abc", "abd"])]
+    out += [ntpath.commonpath(["C:/Foo/Bar", "c:\\\\\\\\foo\\\\\\\\baz"]), e(lambda: ntpath.commonpath(["C:/a", "D:/a"])), e(lambda: ntpath.commonpath(["C:/a", "C:a"]))]
+    out += [ntpath.splitdrive("C:/x"), ntpath.isreserved("nul.txt"), ntpath.isreserved("a.txt"), ntpath.isabs("C:/a")]
+    out += [os.path.ismount("/"), os.path.ismount("nowhere"), os.path.isjunction("nowhere"), os.path.lexists("nowhere"), os.path.samestat(os.stat("."), os.stat(".")), os.path.getctime(".") > 0, os.path.getatime(".") > 0]
+    return "\\n".join(map(str, out))
+''',
+    "enum_members_mapping": '''
+import enum
+class C(enum.IntEnum):
+    A = 1
+    B = 2
+    ALIAS = 1
+def f():
+    m = C.__members__
+    out = [list(m.items()), type(m).__name__, len(m), m["ALIAS"], C._member_names_, C._value2member_map_[2]]
+    g = {}
+    g.update(C.__members__)
+    out.append(g)
+    try:
+        m["X"] = 1
+    except TypeError as e:
+        out.append(str(e))
+    return "\\n".join(map(str, out))
+''',
+    "namedtuple_type_attributes": '''
+from collections import namedtuple
+P = namedtuple("P", "x y")
+P.__doc__ = "A point."
+P.origin = (0, 0)
+def f():
+    p = P(1, 2)
+    return "\\n".join(map(str, [P.__doc__, P.origin, p.origin, p, P._fields]))
+''',
+    "function_module": '''
+import functools
+class A:
+    def m(self): return 1
+def g(): return 1
+def f():
+    @functools.wraps(A().m)
+    def h(): return 2
+    @functools.wraps(len)
+    def k(x): return x
+    return "\\n".join(map(str, [g.__module__ == A.__module__, A().m.__module__ == g.__module__, len.__module__,
+        h.__name__, h.__module__ == g.__module__, k.__name__, k(3), h()]))
+''',
+    'warnings_filters': '''\
+import warnings
+def names(log):
+    return [(w.category.__name__, str(w.message)) for w in log]
+def f():
+    out = []
+    class Mine(UserWarning): pass
+    with warnings.catch_warnings(record=True) as log:
+        warnings.simplefilter("always")
+        warnings.warn("plain")
+        warnings.warn("old", DeprecationWarning, stacklevel=2)
+        warnings.warn(Mine("own"))
+        out.append(names(log))
+        warnings.filterwarnings("ignore", message="pl.in", category=UserWarning)
+        warnings.warn("PLAIN one")
+        warnings.warn("another")
+        out.append(names(log)[3:])
+        warnings.simplefilter("ignore", UserWarning)
+        warnings.warn("hidden", Mine)
+        warnings.warn("rt", RuntimeWarning)
+        out.append(names(log)[4:])
+        warnings.simplefilter("error", RuntimeWarning, append=False)
+        try:
+            warnings.warn("boom", RuntimeWarning)
+        except RuntimeWarning as e:
+            out.append(["raised", str(e)])
+        warnings.resetwarnings()
+        warnings.simplefilter("always")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            warnings.warn("inner")
+        warnings.warn("outer")
+        out.append(names(log)[5:])
+    for bad in [lambda: warnings.warn("x", int), lambda: warnings.simplefilter("nope"),
+                lambda: warnings.warn("x", "y")]:
+        try:
+            bad()
+        except (TypeError, ValueError) as e:
+            out.append(type(e).__name__)
+    with warnings.catch_warnings(record=True) as log:
+        warnings.simplefilter("always")
+        warnings._deprecated("thing", remove=(3, 99))
+        out.append(names(log))
+    return "\\\\n".join(map(repr, out))
+''',
+    'functools_singledispatch': '''\
+import functools
+from collections.abc import Sequence, Mapping
+def f():
+    out = []
+    @functools.singledispatch
+    def show(x, *rest):
+        "Shows."
+        return "object " + repr(x) + repr(rest)
+    @show.register(int)
+    def _(x): return "int " + str(x)
+    @show.register(Sequence)
+    def seq(x): return "seq " + str(len(x))
+    show.register(type(None), lambda x: "none")
+    class A: pass
+    class B(A): pass
+    @show.register(A)
+    def _(x): return "A " + type(x).__name__
+    out += [show(1), show(True), show([1, 2]), show("abc"), show(None), show(1.5, 2), show(B()), show({})]
+    out += [show.__name__, show.__doc__, show.dispatch(B) is show.dispatch(A), show.dispatch(tuple) is seq,
+            len(show.registry), int in show.registry]
+    class C:
+        @functools.singledispatchmethod
+        def neg(self, arg): return "any"
+        @neg.register(int)
+        def _(self, arg): return -arg
+        @neg.register(bool)
+        def _(self, arg): return not arg
+    out += [C().neg(5), C().neg(True), C().neg("x")]
+    try:
+        show()
+    except TypeError as e:
+        out.append(str(e))
+    try:
+        show.register(5, len)
+    except TypeError as e:
+        out.append(str(e))
+    return "\\\\n".join(map(str, out))
+''',
+    'dynamic_import': '''\
+import importlib
+import sys
+def f():
+    out = [__import__("math").floor(2.5), importlib.import_module("os.path").basename("a/b"),
+           __import__("os.path").__name__, __import__("urllib.parse", None, None, ["parse"]).quote("a b")]
+    for name in ["no_such_module", "no_such.sub"]:
+        for load in [__import__, importlib.import_module]:
+            try:
+                load(name)
+            except ImportError as e:
+                out.append((type(e).__name__, str(e)))
+    load = staticmethod(__import__)
+    out.append(load.__func__("json").dumps([1]))
+    import textwrap
+    out.append("textwrap" in sys.modules)
+    out.append(sys.modules["textwrap"] is textwrap)
+    try:
+        __import__("")
+    except ValueError as e:
+        out.append(str(e))
+    return "\\\\n".join(map(str, out))
+''',
+    'traceback_text': '''\
+import io, sys, traceback
+class Odd(Exception): pass
+def f():
+    out = []
+    try:
+        raise ValueError("bad value")
+    except ValueError as e:
+        out += traceback.format_exception_only(e)
+        out += traceback.format_exception_only(type(e), e)
+        lines = traceback.format_exc().splitlines()
+        out += [lines[0], lines[-1]]
+        to = io.StringIO()
+        traceback.print_exc(file=to)
+        out.append(to.getvalue().splitlines()[-1])
+    try:
+        try:
+            {}["k"]
+        except KeyError as e:
+            raise Odd() from e
+    except Odd:
+        text = traceback.format_exc()
+        out += [text.splitlines()[-1].endswith("Odd"), "direct cause" in text, "KeyError: 'k'" in text]
+    try:
+        try:
+            {}["k"]
+        except KeyError as e:
+            raise TypeError("t")
+    except TypeError:
+        out.append("During handling of the above exception, another exception occurred:" in traceback.format_exc())
+        out.append("During" in traceback.format_exc(chain=False))
+    out += traceback.format_exception_only(OSError(2, "No"))
+    e = ValueError("x")
+    e.add_note("a note")
+    out += traceback.format_exception_only(e)
+    return "".join(x if isinstance(x, str) else repr(x) for x in out)
+''',
+    'urlparse_split_functions': '''\
+import urllib.parse as p
+def f():
+    out = [p.unwrap("<URL:http://a/b>"), p._splittype("http://h/x"), p._splittype("nope"), p._splithost("//h:80/p?q"),
+        p._splithost("//h?x"), p._splithost("/p"), p._splituser("u:p@h"), p._splituser("h"), p._splitpasswd("u:p"),
+        p._splitport("h:80"), p._splitport("h:"), p._splitport("h"), p._splitnport("h:x"), p._splitquery("/p?a?b"),
+        p._splittag("/p#t"), p._splitattr("/p;a=1;b"), p._splitvalue("a=1"), p._splitvalue("a"), p._to_bytes("abc")]
+    try:
+        p._to_bytes("\\u00e9")
+    except UnicodeError as e:
+        out.append(type(e).__name__)
+    return "\\\\n".join(map(repr, out))
+''',
+    'email_utils': '''\
+import email.utils as u
+def f():
+    out = [u.parsedate_tz("Sun, 06 Nov 1994 08:49:37 GMT"), u.parsedate("Sunday, 06-Nov-94 08:49:37 GMT"),
+        u.parsedate_tz("nonsense"), u.parsedate_tz("Thu, 1 Dec 2022 10:00:00 +0530"),
+        u.mktime_tz(u.parsedate_tz("Thu, 1 Dec 2022 10:00:00 +0530")), u.formatdate(0), u.formatdate(1e9, usegmt=True),
+        u.parseaddr("Ann B <ann@example.com>"), u.formataddr(("Ann, B", "ann@example.com")),
+        u.getaddresses(["a@example.com, B <b@example.com>"]), u.encode_rfc2231("a b", "utf-8"), u.quote('a"b'),
+        u.unquote('"x"'), u.parsedate_to_datetime("Sun, 06 Nov 1994 08:49:37 +0000"),
+        u.formataddr(("J\\u00fcrgen", "j@example.com"))]
+    return "\\\\n".join(map(repr, out))
+''',
+    'chr_zero_in_sets': '''\
+def f():
+    control = frozenset(chr(i) for i in range(32)) | frozenset(chr(127))
+    allowed = control - frozenset("\\\\t")
+    return repr([len(control), len(allowed), "a" in allowed, "\\\\x01" in allowed, "\\\\t" in allowed, "a" == chr(0)])
+''',
+    'codecs_open': '''\
+def f():
+    import codecs, os, tempfile
+    out = []
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "a.txt")
+        with codecs.open(path, "w", encoding="utf-8") as h:
+            h.write("caf\\u00e9\\n")
+            h.write("b\\r\\n")
+        with open(path, "rb") as h:
+            out.append(h.read())
+        with codecs.open(path, "r", encoding="utf-8") as h:
+            out.append(h.read())
+        with codecs.open(path, "r", encoding="utf-8") as h:
+            out.append(list(h))
+        with codecs.open(path, "rb") as h:
+            out.append(h.read(3))
+    return repr(out)
+''',
+    'socket_loopback': '''\
+def f():
+    import socket, select, io
+    out = []
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    out.append((srv.family, srv.type, srv.proto, srv.gettimeout(), srv.getblocking()))
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 0)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+    host, port = srv.getsockname()
+    out.append((host, port > 0))
+    c = socket.create_connection((host, port), timeout=5)
+    out.append((c.gettimeout(), c.getpeername() == (host, port)))
+    s, addr = srv.accept()
+    out.append((addr == c.getsockname(), s.fileno() > 0, type(s) is socket.socket))
+    out.append([len(x) for x in select.select([s], [s], [], 0)])
+    out.append(c.send(b"hello"))
+    c.sendall(bytearray(b" world\\nsecond\\n"))
+    r, w, x = select.select([s, srv], [], [], 5)
+    out.append((r == [s], w, x))
+    out.append((s.recv(2), s.recv(3, socket.MSG_PEEK), s.recv(3)))
+    fh = s.makefile("rb")
+    out.append((fh.readline(), fh.readline()))
+    buf = bytearray(4)
+    c.sendall(b"abc")
+    out.append((s.recv_into(buf), bytes(buf)))
+    s.settimeout(0.05)
+    try:
+        s.recv(1)
+    except socket.timeout as e:
+        out.append((type(e).__name__, str(e), e.errno))
+    s.setblocking(False)
+    out.append((s.gettimeout(), s.getblocking()))
+    try:
+        s.recv(1)
+    except BlockingIOError as e:
+        out.append(type(e).__name__)
+    s.setblocking(True)
+    with s.makefile("w", encoding="utf-8", newline="\\n") as tw:
+        tw.write("caf\\u00e9\\n")
+    with c.makefile("r", encoding="utf-8") as tr:
+        s.shutdown(socket.SHUT_WR)
+        out.append(tr.read())
+    out.append(c.recv(10))
+    fh.close()
+    s.close()
+    out.append((s.fileno(), "closed" in repr(s)))
+    try:
+        s.recv(1)
+    except OSError as e:
+        out.append(type(e).__name__)
+    c.close()
+    srv.close()
+    return repr(out)
+''',
+    'socket_functions': '''\
+def f():
+    import socket
+    out = []
+    out.append((socket.inet_aton("127.0.0.1"), socket.inet_ntoa(b"\\x01\\x02\\x03\\x04")))
+    out.append((socket.inet_pton(socket.AF_INET6, "::1"), socket.inet_ntop(socket.AF_INET, b"\\x7f\\0\\0\\1")))
+    out.append((socket.htons(1), socket.ntohl(1), socket.htonl(0x01020304)))
+    out.append(socket.gethostbyname("127.0.0.1"))
+    out.append(socket.getaddrinfo("127.0.0.1", 80, socket.AF_INET, socket.SOCK_STREAM, 6))
+    out.append((repr(socket.AF_INET), str(socket.SOCK_STREAM.name), isinstance(socket.AF_INET, int)))
+    out.append((socket.gaierror.__mro__[1].__name__, socket.timeout is TimeoutError, socket.error is OSError))
+    out.append(socket.getdefaulttimeout())
+    socket.setdefaulttimeout(3)
+    with socket.socket() as s:
+        out.append((s.gettimeout(), socket.getdefaulttimeout()))
+    socket.setdefaulttimeout(None)
+    for bad in ("300.1.1.1", "x"):
+        try:
+            socket.inet_aton(bad)
+        except OSError as e:
+            out.append(str(e))
+    try:
+        socket.getaddrinfo("name.invalid", 80)
+    except socket.gaierror as e:
+        out.append(type(e).__name__)
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=10)
+    except ConnectionRefusedError as e:
+        out.append(type(e).__name__)
+    try:
+        socket.socket().settimeout(-1)
+    except ValueError as e:
+        out.append(str(e))
+    try:
+        socket.socket().connect("x")
+    except TypeError as e:
+        out.append("TypeError")
+    a, b = socket.socketpair()
+    a.sendall(b"pair")
+    out.append(b.recv(9))
+    a.close(); b.close()
+    return repr(out)
+''',
+    'http_client_loopback': '''\
+def f():
+    import http.client, socket, json
+    srv = socket.create_server(("127.0.0.1", 0))
+    port = srv.getsockname()[1]
+    out = []
+    def reply(conn, data, more=b""):
+        s, _ = srv.accept()
+        got = s.recv(65536)
+        s.sendall(data)
+        s.close()
+        return got.replace(str(port).encode(), b"PORT")
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    c.request("GET", "/a?b=1", headers={"X-Test": "yes"})
+    out.append(reply(c, b"HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 5\\r\\nX-A: 1\\r\\nX-A: 2\\r\\n\\r\\nhello"))
+    r = c.getresponse()
+    out.append((r.status, r.reason, r.version, r.getheader("x-a"), r.getheaders(), r.read(2), r.read(), r.isclosed()))
+    c.close()
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    c.request("POST", "/p", body=json.dumps({"a": 1}), headers={"Content-Type": "application/json"})
+    out.append(reply(c, b"HTTP/1.1 404 Not Found\\r\\nTransfer-Encoding: chunked\\r\\n\\r\\n3\\r\\nabc\\r\\n4\\r\\ndefg\\r\\n0\\r\\n\\r\\n"))
+    r = c.getresponse()
+    out.append((r.status, r.reason, r.chunked, r.read()))
+    c.close()
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    c.request("GET", "/")
+    reply(c, b"HTTP/1.1 200 OK\\r\\nContent-Length: 10\\r\\n\\r\\nabc")
+    try:
+        c.getresponse().read()
+    except http.client.IncompleteRead as e:
+        out.append((str(e), e.partial, e.expected))
+    c.close()
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    c.request("GET", "/")
+    reply(c, b"nonsense\\r\\n\\r\\n")
+    try:
+        c.getresponse()
+    except http.client.BadStatusLine as e:
+        out.append((type(e).__name__, str(e)))
+    c.close()
+    srv.close()
+    return repr(out)
+''',
+    'urllib_request_loopback': '''\
+def f():
+    import http.client, http.cookiejar, socket, urllib.request, urllib.error
+    srv = socket.create_server(("127.0.0.1", 0))
+    port = srv.getsockname()[1]
+    replies = []
+    sent = []
+    class Conn(http.client.HTTPConnection):
+        # One thread plays both parts: the reply waits in the socket.
+        def connect(self):
+            super().connect()
+            self.peer, _ = srv.accept()
+            self.peer.sendall(replies.pop(0))
+            self.peer.shutdown(socket.SHUT_WR)
+        def close(self):
+            super().close()
+    class Handler(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(Conn, req)
+    jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), Handler, urllib.request.HTTPCookieProcessor(jar))
+    base = "http://127.0.0.1:%d" % port
+    out = []
+    replies.append(b"HTTP/1.1 200 OK\\r\\nSet-Cookie: k=v; Path=/\\r\\nContent-Length: 3\\r\\n\\r\\nabc")
+    with opener.open(base + "/x", timeout=5) as r:
+        out.append((r.status, r.read(), r.headers["content-length"], r.geturl() == base + "/x"))
+    out.append([(c.name, c.value, c.path) for c in jar])
+    replies.append(b"HTTP/1.1 302 Found\\r\\nLocation: /y\\r\\nContent-Length: 0\\r\\n\\r\\n")
+    replies.append(b"HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\nyy")
+    with opener.open(base + "/x", timeout=5) as r:
+        out.append((r.read(), r.url == base + "/y"))
+    replies.append(b"HTTP/1.1 500 Oops\\r\\nContent-Length: 4\\r\\n\\r\\nfail")
+    try:
+        opener.open(base + "/z", timeout=5)
+    except urllib.error.HTTPError as e:
+        out.append((e.code, e.reason, e.read(), str(e)))
+    srv.close()
+    try:
+        opener.open("nothing://x")
+    except urllib.error.URLError as e:
+        out.append(str(e))
+    return repr(out)
+''',
+    'ssl_contexts': '''\
+def f():
+    import ssl
+    out = []
+    c = ssl.create_default_context()
+    out.append((c.verify_mode, c.check_hostname, c.protocol))
+    try:
+        c.verify_mode = ssl.CERT_NONE
+    except ValueError as e:
+        out.append(str(e))
+    c.check_hostname = False
+    c.verify_mode = ssl.CERT_NONE
+    out.append((repr(c.verify_mode), c.verify_mode == 0))
+    d = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    out.append((d.verify_mode.name, d.check_hostname, d.cert_store_stats()))
+    d.minimum_version = ssl.TLSVersion.TLSv1_2
+    out.append(d.minimum_version.name)
+    d.set_alpn_protocols(["http/1.1"])
+    out.append([issubclass(ssl.SSLError, OSError), issubclass(ssl.SSLCertVerificationError, ValueError), ssl.CertificateError is ssl.SSLCertVerificationError])
+    out.append((ssl.HAS_SNI, ssl.HAS_ALPN, ssl.HAS_TLSv1_3))
+    pem = ssl.DER_cert_to_PEM_cert(b"abc" * 20)
+    out.append((pem, ssl.PEM_cert_to_DER_cert(pem) == b"abc" * 20))
+    out.append((ssl.Purpose.SERVER_AUTH.shortname, ssl.Purpose.SERVER_AUTH.oid))
+    try:
+        d.load_verify_locations("no-such-file.pem")
+    except FileNotFoundError as e:
+        out.append(type(e).__name__)
+    try:
+        d.load_verify_locations()
+    except TypeError as e:
+        out.append(str(e))
+    import socket
+    s = socket.socket()
+    try:
+        d.wrap_socket(s)
+    except ValueError as e:
+        out.append(str(e))
+    s.close()
+    return repr(out)
+''',
+    'ssl_memory_handshake': '''\
+# Throwaway keys and certificates, made for this test only.
+CA = """-----BEGIN CERTIFICATE-----
+MIIBizCCATGgAwIBAgIUDP/rYR4d2Z/pPsIaJ4u6QQUQbPkwCgYIKoZIzj0EAwIw
+EjEQMA4GA1UEAwwHVGVzdCBjYTAgFw0yNjEyMjQxMzUwNDNaGA8yMTI2MTEzMDEz
+NTA0M1owEjEQMA4GA1UEAwwHVGVzdCBjYTBZMBMGByqGSM49AgEGCCqGSM49AwEH
+A0IABL45DJ5uPylRIbYKtJ/rpYswo8UUvmayYRTAi+xp3xyDcqS2pfvheFqMWYr5
+KGcdZnd2rssrhD0etJU4XzT/kVejYzBhMB0GA1UdDgQWBBS9IxpB4D08La8PgRBg
+ilUWGtf2aDAfBgNVHSMEGDAWgBS9IxpB4D08La8PgRBgilUWGtf2aDAPBgNVHRMB
+Af8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNIADBFAiBNRJPP
+qtqGi50j5C9xqTKXujOBZoo3P71hNtFKO8nCCQIhAO13TFb7Ss3BGlx8/33hcMXB
+k0Ww74kQnLBnTbVEybZF
+-----END CERTIFICATE-----
+"""
+OTHER = """-----BEGIN CERTIFICATE-----
+MIIBkjCCATegAwIBAgIUfN9mnQ3vkuEDKfxlVxomsAOuPacwCgYIKoZIzj0EAwIw
+FTETMBEGA1UEAwwKVGVzdCBvdGhlcjAgFw0yNjEyMjQxMzUwNDNaGA8yMTI2MTEz
+MDEzNTA0M1owFTETMBEGA1UEAwwKVGVzdCBvdGhlcjBZMBMGByqGSM49AgEGCCqG
+SM49AwEHA0IABC35yzZRvw6KgNvdDdJ8Pmm+1rAmbIe+1sa4XaaKsR+YnCKnd6V0
+Y89G7sVs6uQlJYUIy5t1OhRlq+WO01gsCbKjYzBhMB0GA1UdDgQWBBT6X+oGjIZy
+EBjTb+9lgDXsBR8DpzAfBgNVHSMEGDAWgBT6X+oGjIZyEBjTb+9lgDXsBR8DpzAP
+BgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNJADBG
+AiEApDc5ZXQtzoPz11axuB+DRqzBi03eSLJgCBXvcpDe2KQCIQD+1SFkxiURE7zV
+7V6yavulk85i8W1QBVnpLxXCMP4t5g==
+-----END CERTIFICATE-----
+"""
+CERT = """-----BEGIN CERTIFICATE-----
+MIIB6TCCAY6gAwIBAgIUCRSJBe8lKMFsBiMKtN1FNOeUvMAwCgYIKoZIzj0EAwIw
+EjEQMA4GA1UEAwwHVGVzdCBjYTAgFw0yNjEyMjQxMzUwNDRaGA8yMTI2MTEzMDEz
+NTA0NFowMDELMAkGA1UEBhMCU0cxDTALBgNVBAoMBFRlc3QxEjAQBgNVBAMMCWxv
+Y2FsaG9zdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABF9383lqy0j0WQU55AEq
+wEM5Wtxl9KG4Kg5NQXflUSydBUWeHVTSafmr25xaMquzpSKzjkeoYTVYuFOVdp9a
+f4WjgaEwgZ4wKQYDVR0RBCIwIIIJbG9jYWxob3N0gg0qLmV4YW1wbGUub3JnhwR/
+AAABMAwGA1UdEwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMBMGA1UdJQQMMAoGCCsG
+AQUFBwMBMB0GA1UdDgQWBBT+BKOJJp7P6r0O66pu877Me6Jz0DAfBgNVHSMEGDAW
+gBS9IxpB4D08La8PgRBgilUWGtf2aDAKBggqhkjOPQQDAgNJADBGAiEAj2PJIl6M
+tiWbSkbivEmzsHavgG3YYJyqCPGEVgt4phICIQDrJMlv72DizG2j6ff4Hvf5FcOu
+sgtJWL9ZZ918xUJm6g==
+-----END CERTIFICATE-----
+"""
+KEY = "-----BEGIN " + "PRIVATE KEY-----\\n" + """MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg6O7RwB9hX8UdwFPQ
++08QnWoQoPlfT/xPLT2N7huR+T+hRANCAARfd/N5astI9FkFOeQBKsBDOVrcZfSh
+uCoOTUF35VEsnQVFnh1U0mn5q9ucWjKrs6Uis45HqGE1WLhTlXafWn+F
+""" + "-----END " + "PRIVATE KEY-----\\n"
+
+def pair(client, server, host):
+    import ssl
+    a, b = ssl.MemoryBIO(), ssl.MemoryBIO()
+    return client.wrap_bio(a, b, server_hostname=host), server.wrap_bio(b, a, server_side=True)
+
+def shake(c, s):
+    import ssl
+    todo = [c, s]
+    for _ in range(10):
+        for one in list(todo):
+            try:
+                one.do_handshake()
+                todo.remove(one)
+            except ssl.SSLWantReadError:
+                pass
+        if not todo:
+            return True
+    return False
+
+def f():
+    import os, ssl, tempfile
+    out = []
+    fd, path = tempfile.mkstemp()
+    os.write(fd, (CERT + KEY).encode())
+    os.close(fd)
+    server = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+    server.load_cert_chain(path)
+    os.unlink(path)
+    server.set_alpn_protocols(["h2", "http/1.1"])
+    client = ssl.create_default_context(cadata=CA)
+    client.set_alpn_protocols(["http/1.1"])
+    out.append((client.cert_store_stats(), len(client.get_ca_certs()), client.get_ca_certs()[0]["subject"]))
+    for host in ["localhost", "a.example.org", "127.0.0.1", "a.b.example.org", "example.com", "10.0.0.1"]:
+        c, s = pair(client, server, host)
+        try:
+            out.append((host, shake(c, s), c.version(), c.cipher()[2], c.selected_alpn_protocol(), s.selected_alpn_protocol()))
+        except ssl.SSLCertVerificationError as e:
+            out.append((host, e.reason, e.library, e.verify_code, e.verify_message, e.args[0], str(e).split(" (_ssl")[0]))
+    c, s = pair(client, server, "localhost")
+    try:
+        c.getpeercert()
+    except ValueError as e:
+        out.append(str(e))
+    try:
+        c.read()
+    except ssl.SSLWantReadError as e:
+        out.append((e.errno, str(e).split(" (_ssl")[0]))
+    out.append((c.version(), c.cipher(), shake(c, s)))
+    cert = c.getpeercert()
+    out.append(sorted(cert))
+    out.append((cert["subject"], cert["issuer"], cert["subjectAltName"], cert["version"], cert["notBefore"], cert["notAfter"], cert["serialNumber"]))
+    out.append((ssl.DER_cert_to_PEM_cert(c.getpeercert(True)) == CERT, len(c.get_verified_chain()), len(c.get_unverified_chain()), s.getpeercert()))
+    data = bytes(range(256)) * 300
+    sent, got = 0, b""
+    while len(got) < len(data):
+        if sent < len(data):
+            sent += c.write(data[sent:])
+        try:
+            while True:
+                got += s.read(5000)
+        except ssl.SSLWantReadError:
+            pass
+    out.append((sent, got == data))
+    buf = bytearray(4)
+    s.write(b"abcdef")
+    out.append((c.read(4, buf), bytes(buf), c.pending(), c.read(10)))
+    for one in (c, s, c):
+        try:
+            out.append(one.unwrap())
+        except ssl.SSLWantReadError:
+            out.append("want read")
+    # A server that nobody vouches for.
+    strict = ssl.create_default_context(cadata=OTHER)
+    c, s = pair(strict, server, "localhost")
+    try:
+        shake(c, s)
+    except ssl.SSLError as e:
+        out.append((type(e).__name__, e.verify_code, isinstance(e, ValueError), str(e).split(" (_ssl")[0]))
+    try:
+        s.do_handshake()
+    except ssl.SSLError as e:
+        out.append((e.reason, str(e).split(" (_ssl")[0]))
+    # The certificate is checked, and the name is not.
+    strict = ssl.create_default_context(cadata=CA)
+    strict.check_hostname = False
+    c, s = pair(strict, server, "example.com")
+    out.append(shake(c, s))
+    strict = ssl.create_default_context(cadata=OTHER)
+    strict.check_hostname = False
+    c, s = pair(strict, server, "localhost")
+    try:
+        shake(c, s)
+    except ssl.SSLCertVerificationError as e:
+        out.append(e.verify_code)
+    # Nothing is checked.
+    lax = ssl._create_unverified_context()
+    c, s = pair(lax, server, "example.com")
+    out.append((shake(c, s), c.getpeercert(), len(c.getpeercert(True)) > 100))
+    lax.maximum_version = ssl.TLSVersion.TLSv1_2
+    c, s = pair(lax, server, None)
+    out.append((shake(c, s), c.version(), s.version()))
+    # The connection ends in the middle.
+    a, b = ssl.MemoryBIO(), ssl.MemoryBIO()
+    c = client.wrap_bio(a, b, server_hostname="localhost")
+    a.write_eof()
+    try:
+        c.do_handshake()
+    except ssl.SSLError as e:
+        out.append((type(e).__name__, e.errno))
+    a = ssl.MemoryBIO()
+    b = ssl.MemoryBIO()
+    a.write(b"HTTP/1.1 400 Bad Request\\r\\n\\r\\n")
+    try:
+        client.wrap_bio(a, b, server_hostname="localhost").do_handshake()
+    except ssl.SSLError as e:
+        # The words depend on the version of OpenSSL.
+        out.append((type(e).__name__, e.errno, e.library))
+    out.append((a.write(b"xyz"), a.eof, a.write_eof(), a.eof))
+    try:
+        client.load_verify_locations(cadata="nothing")
+    except ssl.SSLError as e:
+        out.append(str(e).split(" (_ssl")[0])
+    for bad in [lambda: ssl.SSLContext(99), lambda: client.wrap_bio(a, b, server_side=True),
+                lambda: client.set_ciphers("nope"), lambda: ssl.SSLObject(), lambda: "a..b".encode("idna")]:
+        try:
+            bad()
+            out.append("no error")
+        except (ssl.SSLError, ValueError, TypeError) as e:
+            out.append((type(e).__name__, str(e).split(" (_ssl")[0] if not isinstance(e, UnicodeError) else ""))
+    return "\\n".join(repr(x) for x in out)
+''',
+    'int_of_bytes': '''\
+def f():
+    out = [int(b"12"), int(b"ff", 16), int(bytearray(b" 7 "))]
+    for x in [b"x", b""]:
+        try:
+            int(x)
+        except ValueError as e:
+            out.append(str(e))
+    return repr(out)
+''',
+    'class_body_methods_under_if': '''\
+class A:
+    def __init__(self):
+        self.v = 1
+
+    @property
+    def p(self):
+        return self.v
+
+    @p.setter
+    def p(self, v):
+        self.v = v
+
+    def m(self, x=1):
+        return "A" + str(x)
+
+    @classmethod
+    def c(cls):
+        return cls.__name__
+
+class B(A):
+    if hasattr(A, "p"):
+        @property
+        def p(self):
+            return super().p + 10
+
+        @p.setter
+        def p(self, v):
+            super(B, B).p.__set__(self, v * 2)
+
+        def m(self, x=2):
+            return "B" + super().m(x)
+
+        @classmethod
+        def c(cls):
+            return super().c() + "!"
+    else:
+        def m(self):
+            return "never"
+    try:
+        def q(self):
+            return super().m()
+    except NameError:
+        pass
+
+class E(OSError):
+    pass
+
+class F(E, ValueError):
+    def __str__(self):
+        return "F:" + str(self.strerror)
+
+def f():
+    b = B()
+    out = [b.p, b.m(), b.m(5), b.q(), B.c()]
+    b.p = 4
+    out.append((b.p, b.v))
+    e = F(3, "text")
+    out.append((e.errno, e.strerror, e.args, str(e), e.filename))
+    e = E(2, "text", "name")
+    out.append((e.errno, str(e), e.filename))
+    e.strerror = "new"
+    e.errno = 7
+    out.append((e.errno, e.strerror, str(e)))
+    e = E("one")
+    out.append((e.errno, e.strerror, str(e)))
+    return repr(out)
+''',
+    'module_names_of_builtins': '''\
+ConnectionError = ConnectionError
+str = str
+if len([1]) == 2:
+    len = None
+    sorted = None
+def abs(x):
+    return ('mine', x)
+class A:
+    str = 'inner'
+    def m(self, str=None):
+        return (str, len([1]), [str for str in 'ab'])
+    k = str
+def g(x, max=None):
+    def h():
+        return max
+    return str(x) + repr(len([1, 2])) + repr(h())
+def f():
+    out = [ConnectionError.__name__, g(3), str(5), abs(-1), sorted([2, 1]), A().m(4), A.k]
+    out.append([str(x) for x in range(2)])
+    out.append(isinstance('a', str))
+    out.append((lambda str: str)(3))
+    return repr(out)
+''',
+    'exit_stack': '''\
+from contextlib import ExitStack
+class C:
+    def __init__(self, n, log, swallow=False):
+        self.n, self.log, self.swallow = n, log, swallow
+    def __enter__(self):
+        self.log.append(('in', self.n))
+        return self.n
+    def __exit__(self, t, e, tb):
+        self.log.append(('out', self.n, t and t.__name__))
+        return self.swallow
+def f():
+    log = []
+    with ExitStack() as s:
+        log.append(s.enter_context(C(1, log)))
+        s.callback(log.append, 'cb')
+        s.push(C(2, log))
+        s.push(lambda t, e, tb: log.append(('fn', t)))
+    with ExitStack() as s:
+        s.enter_context(C(3, log, True))
+        s.enter_context(C(4, log))
+        raise ValueError('x')
+    with ExitStack() as s:
+        s.enter_context(C(5, log))
+        kept = s.pop_all()
+    log.append('left')
+    kept.close()
+    try:
+        with ExitStack() as s:
+            s.enter_context(C(6, log))
+            raise KeyError('k')
+    except KeyError as e:
+        log.append(repr(e))
+    try:
+        ExitStack().enter_context(3)
+    except TypeError as e:
+        log.append(str(e))
+    def bad():
+        raise OSError('late')
+    try:
+        with ExitStack() as s:
+            s.enter_context(C(7, log))
+            s.callback(bad)
+            raise KeyError('first')
+    except OSError as e:
+        log.append((str(e), repr(e.__context__)))
+    return repr(log)
+''',
+    'selectors_module': '''\
+import selectors
+import socket
+def f():
+    out = []
+    a, b = socket.socketpair()
+    with selectors.DefaultSelector() as sel:
+        key = sel.register(a, selectors.EVENT_READ, 'data')
+        out.append((key.fileobj is a, key.events, key.data, sel.select(0)))
+        b.sendall(b'hi')
+        out.append([(k.data, ev) for k, ev in sel.select(5)])
+        sel.modify(a, selectors.EVENT_READ | selectors.EVENT_WRITE, 'both')
+        out.append([(k.data, ev) for k, ev in sel.select(5)])
+        try:
+            sel.register(a, selectors.EVENT_READ)
+        except KeyError as e:
+            out.append('already registered' in str(e))
+        try:
+            sel.register(b, 0)
+        except ValueError as e:
+            out.append(str(e))
+        out.append(len(sel.get_map()))
+        sel.unregister(a)
+        out.append(len(sel.get_map()))
+    a.close()
+    b.close()
+    return repr(out)
+''',
+    'private_names': '''\
+def f():
+    out = [type(5).__qualname__, int.__qualname__, type(5).__module__, type("").__qualname__, type(None).__qualname__, type([]).__qualname__]
+    class A:
+        def set(self, __c: str, *__a, __k=3, **__kw) -> str:
+            __z = __c + "!"
+            g = lambda __q: __q + __c
+            def __h(__r):
+                return __r * 2
+            return __c, __z, __a, __k, sorted(__kw), g("q"), [__i for __i in __c], __h("w")
+        def __hid(self):
+            return 1
+        def names(self):
+            return self.__hid.__name__, self._A__hid()
+    out.append(A().set("ab", 1, 2, _A__k=5, u=1))
+    out.append(A().set(_A__c="ab"))
+    out.append(A().names())
+    return repr(out)
+''',
+    'active_exception': '''\
+import sys
+import contextlib
+for name in ('one', 'two'):
+    locals()[name] = name * 2
+def f():
+    log = [one, two, sys.exception()]
+    class C:
+        def __enter__(self):
+            return self
+        def __exit__(self, *exc):
+            log.append(('exit', repr(sys.exception()), sys.exception() is exc[1]))
+            return True
+    with C():
+        raise ValueError(1)
+    with C():
+        pass
+    try:
+        try:
+            raise KeyError(2)
+        finally:
+            log.append(('finally', repr(sys.exception())))
+            try:
+                raise OSError(3)
+            except OSError as e:
+                log.append((repr(e.__context__), repr(sys.exception())))
+            log.append(repr(sys.exception()))
+    except KeyError as e:
+        log.append(repr(e.__context__))
+    log.append(sys.exception())
+    return repr(log)
+''',
+    'protocols': '''\
+from typing import Protocol, runtime_checkable, Any, TypeVar, Generic, Iterable
+T = TypeVar("T", covariant=True)
+@runtime_checkable
+class HasItems(Protocol[T]):
+    def items(self) -> Iterable[T]: ...
+@runtime_checkable
+class Sized2(Protocol):
+    name: str
+    def __len__(self) -> int: ...
+@runtime_checkable
+class Both(HasItems[T], Sized2, Protocol): ...
+class Plain(Protocol):
+    def run(self): ...
+class Impl(Plain):
+    def run(self): return "ran"
+class HasName:
+    name = "n"
+    def __len__(self): return 0
+class Late:
+    def __init__(self): self.items = lambda: 1
+class NoneItems:
+    items = None
+class Dyn:
+    def __getattr__(self, n): return lambda: n
+def f():
+    out = [isinstance(x, HasItems) for x in ({}, [], "a", 5, Late(), NoneItems(), None, HasName(), Dyn())]
+    out += [isinstance(x, Sized2) for x in ({}, HasName(), 3)]
+    out += [isinstance(x, Both) for x in ({}, HasName())]
+    out += [issubclass(dict, HasItems), issubclass(list, HasItems), issubclass(Late, HasItems), Impl().run()]
+    for fn in (lambda: isinstance({}, Plain), lambda: Plain(), lambda: issubclass(HasName, Sized2), lambda: HasItems()):
+        try:
+            out.append(fn())
+        except TypeError as e:
+            out.append(str(e))
+    out += [isinstance({}, (HasItems, int)), isinstance(5, (HasItems, int))]
+    try:
+        runtime_checkable(HasName)
+    except TypeError as e:
+        out.append(str(e).split(',')[0])
+    return repr(out)
+''',
+    'json_errors': '''\
+import json
+class E1(ValueError):
+    pass
+class Bad(json.JSONDecodeError, E1):
+    def __init__(self, *args, **kw):
+        json.JSONDecodeError.__init__(self, *args)
+        E1.__init__(self, *self.args)
+class Proxy:
+    @property
+    def __class__(self):
+        return dict
+def f():
+    out = []
+    try:
+        json.loads('{"a": 1,\\n x}')
+    except json.JSONDecodeError as e:
+        out.append((e.msg, e.doc, e.pos, e.lineno, e.colno, str(e), e.args, repr(e), type(e).__name__, isinstance(e, ValueError)))
+        b = Bad(e.msg, e.doc, e.pos)
+        out.append((str(b), b.msg, b.pos, b.args, b.__traceback__ is None, repr(b)))
+    try:
+        raise E1(3)
+    except E1 as e:
+        out.append((hasattr(e, '__traceback__'), e.with_traceback(None) is e, e.args))
+    d = json.JSONDecodeError("m", "a\\nbcd", 3)
+    out.append((str(d), d.lineno, d.colno, d.args))
+    e = OSError(1, "x"); out.append(e.__traceback__)
+    p = Proxy()
+    out.append((isinstance(p, dict), isinstance(p, Proxy), isinstance(p, list), p.__class__ is dict, type(p) is Proxy))
+    for s in ('', '[1,', '{"a"', '"abc', '[1 2]', 'nul', '{1:2}', '1 2', '"\\\\x"', '[1,]', '{"a":1,}', '"a\\nb"', 'nullx', '{"a":1 "b"}', '[NaN]', '-', '{"a": 1, "a": 2}'):
+        try:
+            out.append(json.loads(s))
+        except ValueError as e:
+            out.append(str(e))
+    text = '{"a": 1.50, "b": [2, -Infinity], "a": {"c": 3e1}}'
+    out.append(json.loads(text, object_pairs_hook=lambda pairs: [tuple(p) for p in pairs]))
+    out.append(json.loads(text, parse_float=str, parse_int=lambda t: t + '!', parse_constant=lambda t: t))
+    out.append(json.loads('"a\\tb"', strict=False))
+    return repr(out)
+''',
+    'code_pages': '''\
+import io
+import os.path
+import sys
+def f():
+    out = []
+    every = bytes(range(1, 256))
+    out.append(every.decode("cp437"))
+    out.append(every.decode("CP437").encode("ibm437") == every)
+    out.append(bytes(b for b in every if b not in (0x81, 0x8d, 0x8f, 0x90, 0x9d)).decode("windows-1252"))
+    out.append("\\u20ac \\u201cq\\u201d \\u00e9".encode("cp1252"))
+    for name, errors in (("cp1252", "strict"), ("cp1252", "replace"), ("cp1252", "ignore"), ("cp1252", "backslashreplace"), ("cp437", "xmlcharrefreplace"), ("cp437", "strict")):
+        try:
+            out.append("a\\u0100\\u0101b\\u20ac".encode(name, errors))
+        except UnicodeEncodeError as e:
+            out.append(str(e))
+        try:
+            out.append(b"a\\x81\\x82".decode(name, errors))
+        except (UnicodeDecodeError, TypeError) as e:
+            out.append(str(e))
+    out.append(io.TextIOWrapper(io.BytesIO(b"\\x82\\n\\x80"), encoding="cp437").read())
+    out.append(sys.modules["os.path"] is os.path)
+    return repr(out)
+''',
+    'tar_files': '''\
+import tarfile, os, tempfile, shutil, gzip
+def f():
+    out = []
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, "ar", "x"))
+    with open(os.path.join(d, "ar", "x", "1.txt"), "wb") as fp:
+        fp.write(b"one")
+    for mode in ("w", "w:gz"):
+        p = os.path.join(d, "t" + mode[2:])
+        with tarfile.open(p, mode) as t:
+            t.add(os.path.join(d, "ar"), arcname="q")
+        with open(p, "rb") as fp:
+            raw = fp.read()
+        raw = gzip.decompress(raw) if mode != "w" else raw
+        out.append((len(raw), raw[:3], raw[257:262]))
+        with tarfile.open(p, "r" + mode[1:]) as t:
+            out.append(t.getnames())
+            out.append(t.extractfile("q/x/1.txt").read())
+            t.extractall(os.path.join(d, "o"), filter="data")
+        with tarfile.open(p) as t:
+            out.append(sorted(m.name for m in t))
+    shutil.rmtree(d)
+    return repr(out)
+''',
+    'nul_patterns': '''\
+import difflib
+import http.client
+import os
+import re
+def f():
+    out = []
+    out.append([re.sub("[\\x00-\\x20\\x7f]", "_", "a b\\tc\\x7f"), re.compile("[^\\0-\\x7f]").findall("a\\u00e9b"), re.search(r"\\0", "abc")])
+    out.append([repr(os.path.ALLOW_MISSING), bool(os.path.ALLOW_MISSING)])
+    d = os.path.realpath(os.curdir)
+    out.append(os.path.realpath(os.path.join(d, "no", "..", "nope", "a"), strict=os.path.ALLOW_MISSING) == os.path.join(d, "nope", "a"))
+    try:
+        http.client.HTTPConnection("x.org").putrequest("GET", "/a b")
+    except http.client.InvalidURL as e:
+        out.append(str(e))
+    h = difflib.HtmlDiff(wrapcolumn=12)
+    out.append(h.make_table(["one two\\n", "three\\n", "four five six seven\\n"], ["one twp\\n", "three\\n", "four  five six\\n", "x\\n"], context=True, numlines=1))
+    return repr(out)
+''',
+    'copy_parts': '''\
+from copy import copy, deepcopy
+from collections import defaultdict, deque, OrderedDict, Counter, namedtuple
+from datetime import date, timedelta, datetime, timezone
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import PurePosixPath
+from enum import IntEnum
+import csv
+P = namedtuple('P', 'x y')
+class S(set):
+    pass
+class L(list):
+    pass
+class D(dict):
+    pass
+class E(Exception):
+    pass
+class St(str):
+    pass
+def items():
+    s = S([1]); s.k = [2]
+    l = L([1, [2]]); l.k = 1
+    d = D(a=[1]); d.k = 1
+    t = St('q'); t.k = 5
+    e = E('m', 2); e.k = 1
+    dd = defaultdict(list); dd['a'].append(1)
+    return [s, l, d, t, e, dd, {3}, frozenset([1]), bytearray(b'ab'), range(1, 9, 2), slice(1, 2), 3+4j, deque([1, [2]], 5), OrderedDict(b=1, a=[2]),
+        Counter('aab'), P(1, [2]), date(2024, 1, 2), timedelta(1, 2), datetime(2024, 1, 2, tzinfo=timezone.utc), Decimal('1.50'), Fraction(1, 3), PurePosixPath('a/b')]
+def show(x):
+    return (type(x).__name__, repr(x), getattr(x, 'k', None))
+class M(IntEnum):
+    A = 2
+def built(x):
+    parts = x.__reduce_ex__(4)
+    make, args, state, items, pairs = (tuple(parts) + (None, None, None))[:5]
+    y = make(*args)
+    if state:
+        y.__setstate__(state) if hasattr(y, '__setstate__') else vars(y).update(state)
+    for item in items or ():
+        y.append(item)
+    for key, value in pairs or ():
+        y[key] = value
+    return y
+def f():
+    out = []
+    for x in items():
+        for how in (copy, deepcopy, built):
+            if how is built and isinstance(x, (range, date, timedelta, Decimal, Fraction, Counter, complex)):
+                continue
+            y = how(x)
+            out.append(show(y) if show(y) == show(x) and type(y) is type(x) else ('differs', how.__name__, show(y)))
+    s = 'a,b'
+    out.append([s.count(chr(0)), s.find(chr(0)), s.rfind(chr(0)), chr(0) in s, date(2024, M.A, M.A).isoformat()])
+    return repr(out)
+''',
+    'slices': '''\
+import sys
+def h():
+    a = slice(1, 2)
+    d = {3: 1}
+    class K:
+        def __getitem__(self, k):
+            return k
+    return [a, str(a), f'{a}', a == slice(1, 2), a == slice(1, 3), slice(None), slice(1, 2) != slice(1, 2, 1), K()[1:2], K()[::2, 1], type(a).__name__, slice(5).indices(3), slice(None, None, -2**80).indices(5), slice('a', 'b')]
+def f():
+    x = [1, 2, 3]
+    out = []
+    for g in (lambda: x[:2**40], lambda: 'abc'[1:sys.maxsize], lambda: x[-2**70:2], lambda: x['a':], lambda: 'abc'[1.5:], lambda: (1, 2)[:'b'], lambda: b'abc'[None:'x']):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append(type(e).__name__ + str(e))
+    return repr([h(), out])
+''',
+    'recursion_900': '''\
+def depth(n):
+    if n == 0:
+        return 0
+    return 1 + depth(n - 1)
+def f():
+    return repr(depth(900))
+''',
+}
+
+OUTPUT = Path(__file__).parent.parent / "packages/pyport/tests/testthat/fixtures/python-semantics.json"
+
+
+def run(code):
+    module = types.ModuleType("m")
+    sys.modules["m"] = module  # `enum.global_enum` looks the module up.
+    exec(code, module.__dict__)
+    return module.f()
+
+
+if __name__ == "__main__":
+    results = {name: {"code": code, "expected": run(code)} for name, code in PROGRAMS.items()}
+    OUTPUT.write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8", newline="\n")

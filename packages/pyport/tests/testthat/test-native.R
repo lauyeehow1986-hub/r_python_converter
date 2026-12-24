@@ -42,7 +42,7 @@ test_that("Phase 6 C extension bridge compiles and runs without libpython", {
   dest_pkg <- tempfile("r_fastc_")
   on.exit(unlink(dest_pkg, recursive = TRUE), add = TRUE)
 
-  res <- convert(tmp_src, dest_pkg, pkg_name = "fastc")
+  res <- convert(tmp_src, dest_pkg, pkg_name = "fastc", license = "MIT")
   expect_true(all(c("py_double", "c_scale", "c_fib") %in% res$exports))
   expect_true(file.exists(file.path(dest_pkg, "src", "pyport_cpython_shim.h")))
   expect_true(file.exists(file.path(dest_pkg, "src", "native_ext.c")))
@@ -171,7 +171,7 @@ def sum_to(n):
   writeLines("def add1(x):\n    return x + 1", file.path(tmp_py, "add1.py"))
   out_r <- tempfile("r_bpkg_")
   on.exit(unlink(out_r, recursive = TRUE), add = TRUE)
-  res <- convert(tmp_py, out_r, pkg_name = "add1pkg")
+  res <- convert(tmp_py, out_r, pkg_name = "add1pkg", license = "MIT")
   built <- build_r_package(res$path, dest_dir = tempdir(), binary = FALSE)
   on.exit(unlink(built$source_pkg), add = TRUE)
   expect_true(file.exists(built$source_pkg))

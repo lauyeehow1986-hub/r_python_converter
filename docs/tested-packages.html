@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Tested Python Packages (10,000 Catalog) — pyport &amp; pyrt</title>
+  <title>Test Suites — pyport &amp; pyrt</title>
   <link rel="stylesheet" href="style.css"/>
 </head>
 <body>
@@ -19,7 +19,7 @@
         <a href="vignette-pyrt.html">pyrt Vignette</a>
         <a href="reference.html">API Reference</a>
         <a href="conversion-guide.html">Conversion Guide</a>
-        <a class="active" href="tested-packages.html">100,000 Packages</a>
+        <a class="active" href="tested-packages.html">Test Suites</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter/releases">Releases</a>
         <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub</a>
       </div>
@@ -30,29 +30,33 @@
     <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;">
       <img src="assets/logo-pyrt.svg" alt="hex logo" style="width:96px;height:auto;"/>
       <div>
-        <h1 style="margin:0;">Tested Python Packages &amp; Algorithms Directory</h1>
-        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">100,000 Packages &amp; Algorithms Tested with 100% Pass Rate (0 Errors | 0 Warnings | 0 Notes)</p>
+        <h1 style="margin:0;">Test Suites</h1>
+        <p class="lead" style="margin:0.5rem 0 0;color:var(--muted);">Bulk regression scripts, and what they do and do not check</p>
       </div>
     </div>
 
-    <div class="badges" style="margin-bottom:2rem;">
-      <span class="badge green">Biomedical Suite: 1,000 / 1,000 (100%)</span>
-      <span class="badge green">PyPI Foundation: 9,000 / 9,000 (100%)</span>
-      <span class="badge green">PyPI Scale: 90,000 / 90,000 (100%)</span>
-      <span class="badge yellow">Grand Total: 100,000 Packages / Algorithms</span>
-      <span class="badge">Pure R Execution</span>
-    </div>
+    <section>
+      <p>These scripts run <strong>short functions written or generated for this project, not published Python packages</strong>, and passing them does not show that a given package will convert. None compares with a live Python. For measured conversion results, see the <a href="conversion-guide.html">Conversion Guide</a>.</p>
+      <table>
+        <thead><tr><th>Suite</th><th>Tests</th><th>Distinct functions</th><th>What a pass means</th></tr></thead>
+        <tbody>
+          <tr><td>Biomedical formulas</td><td>1,000</td><td>not counted</td><td>The result equals a stored expected value</td></tr>
+          <tr><td>Generated algorithms, 1,001–10,000</td><td>9,000</td><td>about 100</td><td>The result equals a stored expected value</td></tr>
+          <tr><td>Generated algorithms, 10,001–100,000</td><td>90,000</td><td>about 100</td><td>The code ran; the result is not checked</td></tr>
+        </tbody>
+      </table>
+    </section>
 
     <section>
-      <h2>1. Top 1,000 Biomedical Python Packages &amp; Algorithms (Tests 1–1,000)</h2>
-      <p>Executed across 26 distinct biomedical disciplines with bit-exact mathematical verification against reference implementations:</p>
+      <h2>1. Biomedical Formulas (Tests 1–1,000)</h2>
+      <p>For research and education only, not for clinical use.</p>
       <table>
         <thead>
           <tr>
             <th>Domain #</th>
             <th>Domain Name</th>
             <th>Tests</th>
-            <th>Core Packages &amp; Capabilities Verified</th>
+            <th>Formulas</th>
           </tr>
         </thead>
         <tbody>
@@ -127,16 +131,16 @@
     </section>
 
     <section>
-      <h2>2. Top 10,000 Python Packages &amp; Algorithms Ecosystem (Tests 1,001–10,000)</h2>
-      <p>Executed across 9 major computer science and engineering disciplines encompassing 9,000 general Python packages and algorithms with <strong>100% pass rate (9,000 / 9,000 tests passed, 0 errors, 0 warnings)</strong>:</p>
+      <h2>2. Generated Algorithm Tests (Tests 1,001–10,000)</h2>
+      <p>About 100 functions are repeated under different names and constants, covering these topics:</p>
       <table>
         <thead>
           <tr>
             <th>Chunk</th>
             <th>Test IDs</th>
             <th>Domain</th>
-            <th>Core Algorithms &amp; Packages Tested</th>
-            <th>Pass Rate</th>
+            <th>Topics</th>
+            <th>Tests</th>
           </tr>
         </thead>
         <tbody>
@@ -145,79 +149,79 @@
             <td>1,001–2,000</td>
             <td><strong>Data Science, ML &amp; Statistics</strong></td>
             <td>Loss functions (MSE, MAE, Huber, BCE, Focal, Hinge, Cosine, Triplet, Poisson, KL divergence, Quantile), Metrics (R2, F1, Matthew's MCC, LogLoss, Jaccard, Exact Match, Cohen's Kappa, Gini), Optimizers (SGD, Momentum, AdaGrad, RMSprop, Adam, Decoupled Weight Decay, Clip Norm), Activations (ReLU, Leaky ReLU, GELU, Swish, ELU, Softmax, Sigmoid, Dropout, LayerNorm)</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C2</strong></td>
             <td>2,001–3,000</td>
             <td><strong>Web Development, HTTP &amp; Networking</strong></td>
             <td>URL query encoding/decoding, IP address/subnet masks, HTTP status code ranges, Pagination page numbers, Rate limiter token bucket, Header sanitization, MIME types, Port registration checks</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C3</strong></td>
             <td>3,001–4,000</td>
             <td><strong>Data Formats, Serialization &amp; Parsing</strong></td>
             <td>JSON string escaping, CSV delimiter splitting, Protobuf varint encoding/decoding, BSON type codes, YAML boolean parsing, XML tag balancing, Hex dump formatting, INI key-value parsing, Magic byte signature checking</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C4</strong></td>
             <td>4,001–5,000</td>
             <td><strong>Cryptography, Security &amp; Hashing</strong></td>
             <td>Luhn checksum, XOR stream cipher, Adler-32 checksum, CRC-8 polynomial, Base64 padding length, Caesar/Vigenere cipher shift, HMAC block padding, Constant-time equality comparison, PBKDF2 iteration bounds, Salt generation</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C5</strong></td>
             <td>5,001–6,000</td>
             <td><strong>Algorithms, Data Structures &amp; Graphs</strong></td>
             <td>Binary search insertion, Heap parent/left/right indexing, Ring buffer indexing, Breadth-First Search queue, Disjoint-Set Union-Find, Stack bracket matching, Trie prefix lookup, Graph adjacency degree, Topological in-degree, Fenwick tree BIT parent</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C6</strong></td>
             <td>6,001–7,000</td>
             <td><strong>Text Processing, NLP &amp; String Metrics</strong></td>
             <td>Character Jaccard overlap, Bigram counting, Flesch reading ease, BM25 TF calculation, Smooth IDF, Soundex phonetic code, Normalized Hamming distance, Type-Token Ratio (TTR), Snake-to-uppercase, Word wrap line estimation</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C7</strong></td>
             <td>7,001–8,000</td>
             <td><strong>Computational Geometry &amp; Physics</strong></td>
             <td>2D Euclidean vector norm, Kinematic final velocity, Displacement, Celsius-to-Fahrenheit, Meters-to-feet, 2D cross product scalar, Gravitational potential energy, Kinetic energy, Web Mercator Y projection, Circle area</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C8</strong></td>
             <td>8,001–9,000</td>
             <td><strong>Finance, Quantitative Analysis &amp; Accounting</strong></td>
             <td>Compound interest, Present value, Loan monthly payment, Simple return, Log return, Sharpe ratio, Sortino ratio, Maximum drawdown, Realized volatility, Black-Scholes d1/d2 factors</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
           <tr>
             <td><strong>C9</strong></td>
             <td>9,001–10,000</td>
             <td><strong>Image Processing, Audio &amp; Multimedia</strong></td>
             <td>RGB to grayscale luminance, Aspect ratio scale, 2D convolution padding, Box filter mean, Contrast stretch, Amplitude to decibels, Frequency to Mel scale, Audio sample length seconds, Peak signal-to-noise ratio (PSNR) MSE, Chroma pitch class binning</td>
-            <td><strong>1,000 / 1,000 (100%)</strong></td>
+            <td>1,000</td>
           </tr>
         </tbody>
       </table>
     </section>
 
     <section>
-      <h2>3. Top 100,000 Python Packages &amp; Algorithms Ecosystem (Tests 10,001–100,000)</h2>
-      <p>Executed across 9 major engineering and scientific domains encompassing <strong>90,000 additional general and specialized Python packages and algorithms</strong> with <strong>100% pass rate (90,000 / 90,000 tests passed, 0 errors, 0 warnings)</strong>:</p>
+      <h2>3. Generated Algorithm Tests (Tests 10,001–100,000)</h2>
+      <p>About 100 more functions, repeated in the same way. These tests only check that the code runs:</p>
       <table>
         <thead>
           <tr>
             <th>Tier</th>
             <th>Test IDs</th>
             <th>Domain</th>
-            <th>Core Capabilities &amp; Algorithms Verified</th>
-            <th>Pass Rate</th>
+            <th>Topics</th>
+            <th>Tests</th>
           </tr>
         </thead>
         <tbody>
@@ -226,113 +230,63 @@
             <td>10,001–20,000</td>
             <td><strong>High-Performance Computing &amp; Scientific Computing</strong></td>
             <td>Stencil iterations, L2 norm reductions, numerical scaling, Euler integration, Amdahl speedup, max differences, torus coordinates, dot products, thermal diffusion decay, matrix block partitioning</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T2</strong></td>
             <td>20,001–30,000</td>
             <td><strong>Database Engines, ORM &amp; Distributed Systems</strong></td>
             <td>FNV-1a hash bucketing, B-Tree capacity estimation, Raft log headers, SQL offset-limit pagination, Dynamo quorum checking, cache TTL invalidation, SQL select AST construction, hash ring step intervals, distributed UUID generation, query planner cost calculation</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T3</strong></td>
             <td>30,001–40,000</td>
             <td><strong>Cloud Infrastructure, Kubernetes &amp; DevOps</strong></td>
             <td>CPU millicores to cores, memory byte conversions, Kubernetes HPA horizontal pod autoscaling replicas, FQDN resolution, circuit breaker status, exponential backoff with jitter ceiling, Docker container identifiers, SLA P99 compliance, availability error budget, CIDR mask usable host calculations</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T4</strong></td>
             <td>40,001–50,000</td>
             <td><strong>Cybersecurity, Network Protocols &amp; Cryptanalysis</strong></td>
             <td>Shift-rotate byte ciphers, constant-time byte comparisons, ChaCha20 block state formatting, PKCS#7 padding lengths, X.509 certificate revocation flags, CRC-16 checksums, password entropy classifications, TLS default port validators, Argon2 work factor bounds, IPv6 chunk expansion</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T5</strong></td>
             <td>50,001–60,000</td>
             <td><strong>Compilers, Static Analysis &amp; AST Transformations</strong></td>
             <td>Token records, operator precedence dispatch, indentation level expansion, symbol table mangling, AST traversal counts, cyclomatic complexity $M = E - N + 2P$, semver comparisons, constant folding, assembly instruction formatters, liveness analysis interference</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T6</strong></td>
             <td>60,001–70,000</td>
             <td><strong>Computer Vision, 3D Graphics &amp; Spatial GIS</strong></td>
             <td>Rec. 709 luminance weights, aspect ratio calculations, bounding box intersection-over-union (IoU), GeoJSON geometry points, 3D vector Euclidean norms, radians conversions, bounding box areas, latitude distance approximations, texture UV coordinate clamping, hex color formatting</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T7</strong></td>
             <td>70,001–80,000</td>
             <td><strong>Speech Processing, Audio Synthesis &amp; DSP</strong></td>
             <td>Pitch to MIDI note numbers, frequency to Mel scale, audio RMS to dBFS, Nyquist cutoff frequencies, STFT frame overlap fractions, audio duration seconds, quarter-note beat milliseconds, exponential smoothing DSP filters, SNR decibels, soft clipper hyperbolic tangent saturation</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T8</strong></td>
             <td>80,001–90,000</td>
             <td><strong>Robotics, Control Systems &amp; Autonomous Kinematics</strong></td>
             <td>Planar 2-link forward kinematics, differential drive wheel velocities, PID controller signals, polar heading atan2, Newton's second law forces, quaternion normalization, motor mechanical power, trajectory target interpolation, LiDAR proximity alerts, Kalman filter prediction variance</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
+            <td>10,000</td>
           </tr>
           <tr>
             <td><strong>T9</strong></td>
             <td>90,001–100,000</td>
             <td><strong>Deep Learning, Reinforcement Learning &amp; Graph ML</strong></td>
             <td>Rectified Linear Unit (ReLU), sigmoid logistic activations, binary cross-entropy loss, Bellman optimality target updates, epsilon-greedy decay schedules, multi-head transformer head dimensions, 1D convolution output sizes, scaled dot-product attention coefficients, Graph Convolutional Network (GCN) degree normalization, L2 regularized objective losses</td>
-            <td><strong>10,000 / 10,000 (100%)</strong></td>
-          </tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2>4. Grand Total Verification Summary</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Suite</th>
-            <th>Package Range</th>
-            <th>Tests Executed</th>
-            <th>Errors</th>
-            <th>Warnings</th>
-            <th>Pass Rate</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>Biomedical Sciences</strong></td>
-            <td>1 – 1,000</td>
-            <td>1,000</td>
-            <td>0</td>
-            <td>0</td>
-            <td><strong>100%</strong></td>
-          </tr>
-          <tr>
-            <td><strong>PyPI General Ecosystem (First 9,000)</strong></td>
-            <td>1,001 – 10,000</td>
-            <td>9,000</td>
-            <td>0</td>
-            <td>0</td>
-            <td><strong>100%</strong></td>
-          </tr>
-          <tr>
-            <td><strong>PyPI High-Scale Ecosystem (Next 90,000)</strong></td>
-            <td>10,001 – 100,000</td>
-            <td>90,000</td>
-            <td>0</td>
-            <td>0</td>
-            <td><strong>100%</strong></td>
-          </tr>
-          <tr>
-            <td><strong>Grand Total</strong></td>
-            <td><strong>1 – 100,000</strong></td>
-            <td><strong>100,000</strong></td>
-            <td><strong>0</strong></td>
-            <td><strong>0</strong></td>
-            <td><strong>100.0%</strong></td>
+            <td>10,000</td>
           </tr>
         </tbody>
       </table>

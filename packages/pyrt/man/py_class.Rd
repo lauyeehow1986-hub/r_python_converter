@@ -12,15 +12,16 @@
 \alias{py_super}
 \alias{py_isinstance}
 \alias{py_issubclass}
+\alias{py_unpack_kwargs}
 \alias{py_call}
 \alias{py_with}
 \title{Python class system: C3 MRO, \code{super()}, descriptors, and \code{with} context managers}
 \usage{
-py_class(name, bases = list(), dict = list())
+py_class(name, bases = list(), dict = list(), kwds = list())
 
-py_class(name, bases = list(), dict = list())
+py_class(name, bases = list(), dict = list(), kwds = list())
 
-py_property(fget = NULL, fset = NULL, fdel = NULL)
+py_property(fget = NULL, fset = NULL, fdel = NULL, doc = NULL)
 
 py_staticmethod(fn)
 
@@ -40,6 +41,8 @@ py_isinstance(obj, classinfo)
 
 py_issubclass(cls, classinfo)
 
+py_unpack_kwargs(kwargs)
+
 py_call(obj, args = list(), kwargs = list())
 
 py_with(mgr, body)
@@ -47,11 +50,16 @@ py_with(mgr, body)
 \arguments{
 \item{name}{Class name string.}
 
-\item{bases}{List of base \code{pyrt_class} objects (defaults to \code{object}).}
+\item{bases}{List of base classes (defaults to \code{object}): \code{pyrt_class}
+objects, namedtuple types, or built-in types such as \code{py_builtin("list")}.}
 
 \item{dict}{Named list of methods, properties, and class attributes.}
 
-\item{fget, fset, fdel}{Getter, setter, and deleter functions for \code{py_property()}.}
+\item{kwds}{Named list of class keyword arguments, such as \code{metaclass}.
+Python passes the others to \verb{__init_subclass__()} or to the metaclass.}
+
+\item{fget, fset, fdel, doc}{Getter, setter, and deleter functions and docstring
+for \code{py_property()}.}
 
 \item{fn}{Function wrapped by \code{py_staticmethod()} or \code{py_classmethod()}.}
 

@@ -1,14 +1,30 @@
-# Autonomous Python-to-R Conversion Guide: Capabilities, Limitations & Best Practices
+# Python-to-R Conversion Guide: Capabilities, Limitations & Best Practices
 
-This guide provides an evidence-based assessment of using [`pyport`](../packages/pyport) and [`pyrt`](../packages/pyrt) for converting Python packages into standalone, native R packages without Python runtime dependencies.
+This guide describes what to expect from [`pyport`](../packages/pyport) and [`pyrt`](../packages/pyrt) for converting Python packages into standalone, native R packages without Python runtime dependencies.
 
 ---
 
-## 1. Executive Summary: Is `pyport` + `pyrt` Self-Sufficient?
+## 1. Summary: What to Expect
 
-**Yes — for approximately 90% of algorithmic, scientific, statistical, data processing, and pure-Python packages.**
+**`pyport` is experimental. Small, self-contained, pure-Python code often converts; most real packages need manual work.** Measured in December 2026 on Windows with R 4.5.2:
 
-Any R user can convert a Python package directly from the R console:
+| Check | Result |
+|:---|:---|
+| 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
+| 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
+| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | All 37 converted on 0.2.0, 4 on 0.1.0. `requests` needs its dependencies converted first. All 37 pass `R CMD check` with no notes |
+| Calls to the 22 converted modules, compared with CPython | 21 modules gave the same result for all 94 calls; `statistics` for 10 of 11 (1 differed in the last digit) |
+| Calls to 11 of the 15 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack`, `distro`, `idna` and `packaging` gave the same results. `requests` and `urllib3` did so with a local HTTPS server, except for the wording of one TLS error and no `zstd` compression. `distlib` differed only where it uses `importlib.util.cache_from_source()`, which is not supported |
+
+0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `subprocess`, starting threads or calling system libraries through `ctypes`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
+
+### Before you convert
+
+- **Only convert code you trust.** `convert()` runs the package's top-level code in your R session, with your permissions.
+- **A license is required.** `convert()` stops if the upstream license is missing, not recognized, or forbids derivative works. If you own the code or have confirmed its license, pass it explicitly, e.g. `license = "MIT"`.
+- **The output directory** must be new, empty, or a package that `convert()` generated earlier.
+
+### Converting a package
 
 ```r
 library(pyport)
@@ -20,35 +36,34 @@ res <- pyport::convert("path/to/python_package", "path/to/output_r_pkg", pkg_nam
 pkgload::load_all(res$path)
 ```
 
-The system autonomously:
+`convert()` then:
 1. **Parses Python 3 syntax** using an embedded Tree-Sitter grammar with zero Python installation or virtualenv requirements.
-2. **Transpiles Python ASTs** into clean, vectorized R code backed by the `pyrt` runtime.
-3. **Auto-generates CRAN-compliant package infrastructure**: `DESCRIPTION`, `NAMESPACE`, and `LICENSE` (including BSD `ORGANIZATION` stubs).
-4. **Auto-generates complete `.Rd` documentation** for all exported functions and classes.
+2. **Transpiles Python ASTs** into R code backed by the `pyrt` runtime.
+3. **Generates the package files**: `DESCRIPTION`, `NAMESPACE`, and `LICENSE` (including BSD `ORGANIZATION` stubs).
+4. **Generates `.Rd` help pages** for all exported functions and classes.
 5. **Transpiles `pytest` and `unittest` suites** directly into native `testthat` tests.
-6. **Achieves `0 errors | 0 warnings | 0 notes`** on standard `rcmdcheck::rcmdcheck()`.
 
 ---
 
-## 2. What Works Completely Autonomously (Out-of-the-Box)
+## 2. Supported Features
 
-The following components require **zero manual intervention**:
+`pyport` and `pyrt` implement the following, in part. Unsupported cases may raise an error or, as measured above, give a different result:
 
 | Domain | Supported Capabilities | How It Works Under the Hood |
 |:---|:---|:---|
-| **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers with bit-exact parity. |
+| **Mathematical & Statistical Algorithms** | Numerical models, differential equations, optimization, signal filtering, statistical tests, loss functions, regression | Pure-Python mathematical operations map directly to R primitives and `pyrt` numerical helpers. |
 | **Object-Oriented Programming (OOP)** | Classes, methods, C3 linearization (MRO), multiple inheritance, `@property`, `@staticmethod`, `@classmethod`, `super()` | `pyrt::py_class` constructs callable R environments with reference semantics, property getters/setters, and class-level MRO dispatch. |
 | **Containers & Slicing** | 0-based indexing, negative indices (`[-1]`), step slicing (`[::2]`), `list`, `dict`, `set`, `tuple` | `pyrt` reference-semantics containers (`py_list`, `py_dict`, `py_set`, `py_tuple`) mutate in place across aliases without copy-on-write overhead. |
-| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime`, `heapq`, `bisect`, `string`, `sys` | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
+| **Python Standard Library** | `math`, `random` (MT19937 + SHA-512), `itertools`, `functools`, `operator`, `collections`, `re`, `json`, `datetime` (with time zones), `heapq`, `bisect`, `string`, `struct`, `io` and `open()`, `decimal`, `fractions`, `shlex`, `codecs`, `csv`, `argparse`, `configparser`, `zipfile`, `tarfile`, `hashlib`, `socket`, `ssl`, `http.client`, `urllib`, `os.path`, `sys` and others (see `?pyrt::py_stdlib`) | Built natively into `pyrt::py_stdlib()`, running entirely inside R. |
 | **NumPy Array Operations** | Array broadcasting, matrix multiplication (`@`), `.T` transpose, axis reductions (`mean`, `sum`, `std`, `var`), `.reshape()`, `.flatten()`, `dot()` | `pyrt_ndarray` wraps R numeric matrices and multidimensional arrays with 0-based indexing and vectorized arithmetic. |
-| **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Tested and verified in [`build/scikitlearn_r`](../build/scikitlearn_r). |
+| **Scikit-Learn Architecture** | Estimator mixins (`BaseEstimator`, `ClassifierMixin`, `RegressorMixin`), `fit`, `predict`, `transform`, `fit_transform`, pipelines | Exercised by the scikit-learn-style subset in [`corpus/scikit-learn`](../corpus/scikit-learn). |
 | **Automated Test Conversion** | `pytest` test functions, assertions (`assert x == y`, `assert abs(a - b) < tol`), test fixtures | `convert_pytest_code()` maps assertions into `testthat::expect_true`, `expect_equal`, and `expect_identical`. |
 
 ---
 
 ## 3. When Manual Guidance or Developer Assistance is Needed
 
-There are specific architectural edge cases where automated transpilation requires developer assistance:
+The most common cases are:
 
 ### A. Large Compiled C / C++ / Fortran / Cython Cores
 - **Limitation**: Packages that rely heavily on massive legacy compiled libraries (e.g., LAPACK/ODEPACK Fortran routines inside `scipy`, or GPU-bound CUDA engines in `torch`/`tensorflow`) cannot be auto-transpiled from raw C/Fortran into pure R code.
@@ -58,10 +73,14 @@ There are specific architectural edge cases where automated transpilation requir
   - Use `pyport`'s C extension bridge (`cpython_shim_header()` and `transpile_c_extension()`) for lightweight C extensions.
 
 ### B. Dynamic Runtime Metaprogramming
-- **Limitation**: Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via `eval()`, `exec()`, `type("DynamicClass", ...)`, or inspect live stack frames via `inspect.getsource()` or `sys._getframe()` cannot be statically resolved.
+- **Limitation**: Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via `eval()`, `exec()`, or inspect live stack frames via `inspect.getsource()` or `sys._getframe()` cannot be statically resolved.
 - **Recommended Solution**: Replace dynamic class generation with explicit class hierarchies or declarative registries before running `pyport::convert()`.
 
-### C. Type Subtleties Between Python and R
+### C. Deep Recursion
+- **Limitation**: R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 490. The error is a `RecursionError`, which converted code can catch.
+- **Recommended Solution**: Run `options(expressions = 20000)` before the call, which allows about 1,400 levels, or rewrite the function as a loop.
+
+### D. Type Subtleties Between Python and R
 - **String Conversion of Numbers**:
   - In Python, `str(2)` produces `"2"`.
   - In R, numeric literal `2` is a double (`2.0`). Calling `pyrt::py_builtin("str")(2)` produces `"2.0"`.
@@ -69,6 +88,18 @@ There are specific architectural edge cases where automated transpilation requir
 - **Container Length Checks in R**:
   - In R base, `length(env)` on a `pyrt_list` returns the count of environment bindings (e.g. 14 methods).
   - *Fix*: Use `pyrt::py_len(x)`, `as.list(x)`, or `as.numeric(x)` to inspect element counts.
+
+### E. Networking and the Operating System
+- **TLS**: the `ssl` module needs OpenSSL 1.1.1 or later when `pyrt` is built from source. Without it, `pyrt` installs, but `import ssl` raises `ModuleNotFoundError`. TLS features that are not implemented, such as session reuse, pre-shared keys and SNI callbacks, raise an error.
+- **Sockets**: only TCP over IPv4 and IPv6. `truststore` converts, but on Windows and macOS it cannot verify certificates, because it calls system libraries.
+- **Programs and threads**: `subprocess` cannot run programs and threads cannot be started. Callbacks of weak references run only when R collects garbage.
+- **Text**: R strings cannot hold the NUL character. `convert()` reports such literals as `PYPORT_NUL_IN_STR`, and they raise an error when used.
+- **Function attributes**: set attributes such as `f.cache = {}` before giving the function a second name. An alias made earlier does not see them.
+
+### F. Dependencies, Data Files and Optional Modules
+- **Dependencies**: convert and install the packages that a package imports first, then name them: `convert("requests", "out/rrequests", dependencies = c(urllib3 = "rurllib3", idna = "ridna", certifi = "rcertifi"))`.
+- **Data files** are copied to `inst/python`. Programs and compiled files are left out and reported as `PYPORT_FILE_SKIPPED`.
+- **Modules that cannot be imported**, for example because they need another system, are left out and reported as `PYPORT_MODULE_NOT_LOADED`.
 
 ---
 
@@ -84,7 +115,7 @@ Rscript -e "pyport::convert('path/to/python_src', 'build/mypkg_r', pkg_name = 'm
 # Step 3: Run the converted test suite
 Rscript -e "pkgload::load_all('build/mypkg_r'); testthat::test_dir('build/mypkg_r/tests/testthat')"
 
-# Step 4: Verify CRAN compliance (0 errors | 0 warnings | 0 notes)
+# Step 4: Run R CMD check
 Rscript -e "rcmdcheck::rcmdcheck('build/mypkg_r', args = '--no-manual')"
 
 # Step 5: Build portable source tarball
@@ -93,12 +124,7 @@ Rscript -e "pkgbuild::build('build/mypkg_r', dest_path = 'dist')"
 
 ---
 
-## 5. Verified Case Studies
+## 5. Examples
 
-1. **`scikitlearn` (v1.5.0)** ([`build/scikitlearn_r`](../build/scikitlearn_r)):
-   - Converted 33 machine learning classes and functions (StandardScaler, LinearRegression, Ridge, Lasso, LogisticRegression, KMeans, DBSCAN, KNeighbors, DecisionTree, GaussianNB, PCA, Metrics, Pipeline).
-   - Achieved **`0 errors | 0 warnings | 0 notes`** under `R CMD check`.
-2. **`heartpy` (v1.2.7)** ([`build/heartpy_r`](../build/heartpy_r)):
-   - Converted bio-signal processing library with 28 exported functions, Butterworth filtering, and HRV extraction.
-3. **Top 10,000 Package Milestone** ([`tools/test-pypi-10000.R`](../tools/test-pypi-10000.R)):
-   - 1,000 biomedical algorithms and 9,000 general engineering algorithms executed natively in R with **100% pass rate**.
+- **`scikitlearn`**: 33 classes and functions converted from [`corpus/scikit-learn`](../corpus/scikit-learn), a pure-Python subset written in the style of scikit-learn. It is not the scikit-learn 1.5.0 distribution.
+- **Bulk regression scripts**: see [Test Suites](tested-packages.md) for what they do and do not check.

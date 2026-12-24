@@ -7,7 +7,7 @@
 #' scope information (parameters, local assignments, `global` and `nonlocal`
 #' declarations, generator status for functions containing `yield` /
 #' `yield from`, imported modules) together with structured diagnostics for
-#' dynamic Python constructs (`eval()`, `exec()`, custom `metaclass=`, `async`).
+#' dynamic Python constructs (`eval()`, `exec()`, `async`).
 #'
 #' @param tree A `py_ast_node` (typically a `"Module"` node from [parse_python()]).
 #' @returns An S3 list of class `"pyport_analysis"` with elements:
@@ -132,11 +132,6 @@ analyze_python <- function(tree) {
         assigned <<- c(assigned, n$name)
         walk(n$bases)
         for (kw in n$keywords) {
-          if (identical(kw$arg, "metaclass")) {
-            add_diag("PYPORT_METACLASS", "warning",
-                     sprintf("Class '%s' specifies a custom metaclass; lowered to standard py_class.", n$name),
-                     kw)
-          }
           walk(kw$value)
         }
         walk(n$decorator_list)
@@ -336,4 +331,3 @@ analyze_escape <- function(fn_node) {
     non_escaping = setdiff(container_locals, escaping)
   )
 }
-

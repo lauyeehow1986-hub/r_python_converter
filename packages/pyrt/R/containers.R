@@ -10,22 +10,50 @@
 # same bucket in `py_dict` and `py_set` (just as `hash(1) == hash(1.0) ==
 # hash(True)` in Python), while unhashable mutable containers raise `TypeError`.
 hash_key <- function(k) {
+  if (inherits(k, "pyrt_frozenset")) {
+    return(paste0("fset:(", paste(sort(k$.hashes, method = "radix"), collapse = ","), ")"))
+  }
   if (inherits(k, "pyrt_list") || inherits(k, "pyrt_dict") || inherits(k, "pyrt_set")) {
-    py_raise("TypeError", paste0("unhashable type: '", class(k)[[1L]], "'"))
+    py_raise("TypeError", paste0("unhashable type: '", type_label(k), "'"))
   }
   if (inherits(k, "pyrt_instance")) {
-    hfn <- py_getattr_default(k, "__hash__", NULL)
-    if (is.null(hfn)) py_raise("TypeError", paste0("unhashable type: '", k$`__class__`$name, "'"))
-    return(paste0("inst:", as.character(hfn())))
+    mro <- cls_field(k$`__class__`, "mro")
+    hash_hit <- find_in_mro(mro, "__hash__")
+    if (hash_hit$found && is.function(hash_hit$attr)) {
+      # The hash of a value that derives from a built-in type.
+      if (isTRUE(.subset2(hash_hit$owner, "builtin")) && has_data(k)) return(hash_key(data_of(k)))
+      own_key <- get0("hash_key", envir = hash_hit$owner, inherits = FALSE)
+      if (!is.null(own_key)) return(own_key(k))
+      # `hash(int)` is the int itself, so an instance can share a bucket with it.
+      return(hash_key(hash_hit$attr(k)))
+    }
+    if (hash_hit$found || find_in_mro(mro, "__eq__")$found) {
+      py_raise("TypeError", paste0("unhashable type: '", type_label(k), "'"))
+    }
+    return(paste0("inst:", .subset2(k, ".id")))
   }
+  if (inherits(k, "pyrt_class")) {
+    own_hash <- metaclass_method(k, "__hash__")
+    if (!is.null(own_hash)) return(hash_key(own_hash()))
+    id <- if (!isTRUE(cls_field(k, "builtin"))) get0(".id", envir = unwrap_cls(k), inherits = FALSE)
+    return(paste0("class:", if (is.null(id)) cls_field(k, "name") else id))
+  }
+  if (!is.null(type_name <- builtin_type_name(k))) return(paste0("type:", type_name))
+  if (inherits(k, "pyrt_buffer")) {
+    if (is_bytearray(k)) py_raise("TypeError", "unhashable type: 'bytearray'")
+    if (!.subset2(k, ".readonly")) py_raise("ValueError", "cannot hash writable memoryview object")
+    k <- bytes_of(k)
+  }
+  if (is_bytes(k)) return(paste0("bytes:", paste(k, collapse = "")))
   if (is.null(k)) return("none:")
+  if (is_unsupported(k)) return(paste0("unsupported:", unsupported_label(k)))
   if (is_num_scalar(k)) {
     if (is.double(k) && is.nan(k)) return("nan:")
     if ((is_int_like(k) || is.logical(k))) {
       return(paste0("num:", as.character(as_bigz_exact(k))))
     }
-    if (is.finite(k) && k == trunc(k) && abs(k) < 1e16) {
-      return(paste0("num:", sprintf("%.0f", k)))
+    if (is.finite(k) && k == trunc(k)) {
+      return(paste0("num:", as.character(gmp::as.bigz(k))))
     }
     return(paste0("num:", format(k, digits = 17, trim = TRUE)))
   }
@@ -67,14 +95,20 @@ py_len <- function(x) {
     fn <- py_getattr_default(x, "__len__", NULL)
     if (!is.null(fn)) return(as.integer(fn()))
   }
-  if (inherits(x, "pyrt_list") || inherits(x, "pyrt_dict") || inherits(x, "pyrt_set")) {
+  if (inherits(x, c("pyrt_list", "pyrt_dict", "pyrt_set", "pyrt_dict_view"))) {
     return(x$len())
   }
   if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
     return(length(x$items))
   }
+  if (inherits(x, "pyrt_buffer")) return(buffer_length(x))
+  if (!is.null(method <- metaclass_method(x, "__len__"))) return(as.integer(method()))
+  if (!is.null(members <- enum_members(x))) return(length(canonical_members(members)))
+  if (is.null(x) || is_num_scalar(x) || is.function(x)) {
+    py_raise("TypeError", sprintf("object of type '%s' has no len()", type_label(x)))
+  }
   if (is.character(x) && length(x) == 1L) {
-    return(nchar(x, type = "chars"))
+    return(nchar(enc2utf8(x), type = "chars"))
   }
   length(x)
 }
@@ -88,16 +122,53 @@ coerce_items <- function(x) {
   if (inherits(x, "pyrt_Series")) return(as.list(x$.vals))
   if (inherits(x, "pyrt_list")) return(x$as_r_list())
   if (inherits(x, "pyrt_tuple")) return(x$items)
-  if (inherits(x, "pyrt_set")) return(x$as_r_list())
-  if (inherits(x, "pyrt_dict")) return(x$keys()$as_r_list())
-  if (inherits(x, "pyrt_iterator") || inherits(x, "pyrt_generator") || inherits(x, "pyrt_instance")) {
+  if (inherits(x, c("pyrt_set", "pyrt_dict_view"))) return(x$as_r_list())
+  if (inherits(x, "pyrt_dict")) return(x$.keys)
+  if (inherits(x, "pyrt_iterator") || inherits(x, "pyrt_generator") ||
+      inherits(x, "pyrt_instance") || inherits(x, "pyrt_class")) {
     return(py_collect(x))
   }
-  if (is.character(x) && length(x) == 1L) {
-    if (!nzchar(x)) return(list())
-    return(as.list(strsplit(x, "", fixed = TRUE)[[1L]]))
-  }
+  if (is.character(x) && length(x) == 1L) return(as.list(str_chars(x)))
+  if (inherits(x, "pyrt_range")) return(x$items)
+  if (is_bytes(x) || inherits(x, "pyrt_buffer")) return(as.list(as.integer(bytes_of(x))))
   as.list(x)
+}
+
+# Order `keys` as Python's `list.sort()` does: stable, using only `<`.
+stable_order <- function(keys, reverse = FALSE) {
+  is_plain <- function(test) all(vapply(keys, test, logical(1)))
+  if (is_plain(function(k) is.integer(k) && length(k) == 1L && !is.na(k)) ||
+      is_plain(function(k) is.double(k) && length(k) == 1L && !is.na(k))) {
+    vals <- unlist(keys)
+    return(order(if (reverse) -as.double(vals) else vals, method = "radix"))
+  }
+  if (is_plain(function(k) is.character(k) && length(k) == 1L)) {
+    ranks <- match(unlist(keys), sort(unique(enc2utf8(unlist(keys))), method = "radix"))
+    return(order(if (reverse) -ranks else ranks, method = "radix"))
+  }
+  before <- if (reverse) function(a, b) py_lt(keys[[b]], keys[[a]]) else function(a, b) py_lt(keys[[a]], keys[[b]])
+  merge_sort <- function(idx) {
+    n <- length(idx)
+    if (n <= 1L) return(idx)
+    half <- n %/% 2L
+    left <- merge_sort(idx[seq_len(half)])
+    right <- merge_sort(idx[seq.int(half + 1L, n)])
+    out <- integer(n)
+    i <- 1L
+    j <- 1L
+    for (pos in seq_len(n)) {
+      take_right <- i > length(left) || (j <= length(right) && before(right[[j]], left[[i]]))
+      if (take_right) {
+        out[[pos]] <- right[[j]]
+        j <- j + 1L
+      } else {
+        out[[pos]] <- left[[i]]
+        i <- i + 1L
+      }
+    }
+    out
+  }
+  merge_sort(seq_along(keys))
 }
 
 # ---- py_tuple (immutable) ---------------------------------------------------
@@ -233,22 +304,8 @@ py_list <- function(x = NULL) {
   self$sort <- function(key = NULL, reverse = FALSE) {
     n <- length(self$.items)
     if (n <= 1L) return(invisible(NULL))
-    keys <- if (is.null(key)) self$.items else lapply(self$.items, key)
-    # Stable insertion sort using Python's `<` (`py_lt`).
-    ord <- seq_len(n)
-    for (i in 2:n) {
-      cur_idx <- ord[[i]]
-      cur_key <- keys[[cur_idx]]
-      j <- i - 1L
-      while (j >= 1L) {
-        cmp <- if (isTRUE(reverse)) py_lt( keys[[ord[[j]]]], cur_key ) else py_lt( cur_key, keys[[ord[[j]]]] )
-        if (!cmp) break
-        ord[[j + 1L]] <- ord[[j]]
-        j <- j - 1L
-      }
-      ord[[j + 1L]] <- cur_idx
-    }
-    self$.items <- self$.items[ord]
+    keys <- if (is.null(key)) self$.items else lapply(self$.items, function(el) py_call(key, list(el)))
+    self$.items <- self$.items[stable_order(keys, py_bool(reverse))]
     invisible(NULL)
   }
 
@@ -317,7 +374,7 @@ py_dict <- function(x = NULL, ...) {
 
   self$getitem <- function(key) {
     loc <- find_pos(key)
-    if (loc$idx == 0L) py_raise("KeyError", py_repr(key))
+    if (loc$idx == 0L) py_raise("KeyError", key)
     self$.vals[[loc$idx]]
   }
 
@@ -332,7 +389,7 @@ py_dict <- function(x = NULL, ...) {
 
   self$delitem <- function(key) {
     loc <- find_pos(key)
-    if (loc$idx == 0L) py_raise("KeyError", py_repr(key))
+    if (loc$idx == 0L) py_raise("KeyError", key)
     i <- loc$idx
     self$.hashes <- self$.hashes[-i]
     self$.keys <- self$.keys[-i]
@@ -343,7 +400,7 @@ py_dict <- function(x = NULL, ...) {
   self$pop <- function(key, default = missing_sentinel) {
     loc <- find_pos(key)
     if (loc$idx == 0L) {
-      if (inherits(default, "pyrt_missing")) py_raise("KeyError", py_repr(key))
+      if (inherits(default, "pyrt_missing")) py_raise("KeyError", key)
       return(default)
     }
     val <- self$.vals[[loc$idx]]
@@ -384,18 +441,10 @@ py_dict <- function(x = NULL, ...) {
     out
   }
 
-  self$keys <- function() py_list(self$.keys)
-  self$values <- function() py_list(self$.vals)
-  self$items <- function() {
-    n <- length(self$.keys)
-    pairs <- vector("list", n)
-    for (i in seq_len(n)) {
-      pairs[[i]] <- py_tuple(list(self$.keys[[i]], self$.vals[[i]]))
-    }
-    py_list(pairs)
-  }
+  add_dict_views(self)
 
   self$update <- function(other = NULL, ...) {
+    other <- as_mapping(other)
     if (!is.null(other)) {
       if (inherits(other, "pyrt_dict")) {
         for (i in seq_along(other$.keys)) {
@@ -421,6 +470,7 @@ py_dict <- function(x = NULL, ...) {
   }
 
   self$equals <- function(other) {
+    other <- data_of(other)
     if (!inherits(other, "pyrt_dict")) return(FALSE)
     if (length(self$.keys) != length(other$.keys)) return(FALSE)
     for (i in seq_along(self$.keys)) {
@@ -498,7 +548,7 @@ py_set <- function(x = NULL) {
   }
   self$remove <- function(v) {
     loc <- find_pos(v)
-    if (loc$idx == 0L) py_raise("KeyError", py_repr(v))
+    if (loc$idx == 0L) py_raise("KeyError", v)
     i <- loc$idx
     self$.hashes <- self$.hashes[-i]
     self$.items <- self$.items[-i]
@@ -560,6 +610,7 @@ py_set <- function(x = NULL) {
     other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
     other_s$issubset(self)
   }
+  self$isdisjoint <- function(other) length(self$intersection(other)$.items) == 0L
   self$equals <- function(other) {
     if (!inherits(other, "pyrt_set")) return(FALSE)
     length(self$.items) == length(other$.items) && self$issubset(other)
@@ -574,9 +625,25 @@ py_set <- function(x = NULL) {
 
 #' @export
 format.pyrt_set <- function(x, ...) {
-  if (length(x$.items) == 0L) return("set()")
+  frozen <- inherits(x, "pyrt_frozenset")
+  if (length(x$.items) == 0L) return(if (frozen) "frozenset()" else "set()")
   strs <- vapply(x$.items, py_repr, character(1))
-  paste0("{", paste(strs, collapse = ", "), "}")
+  body <- paste0("{", paste(strs, collapse = ", "), "}")
+  if (frozen) paste0("frozenset(", body, ")") else body
+}
+
+py_frozenset <- function(x = NULL) {
+  self <- py_set(x)
+  rm(list = c("add", "discard", "remove", "pop", "clear", "update"), envir = self)
+  for (op in c("union", "intersection", "difference", "symmetric_difference")) {
+    self[[op]] <- local({
+      mutable_op <- op
+      function(...) py_frozenset(py_set(x$.items)[[mutable_op]](...))
+    }, envir = list2env(list(op = op, x = self), parent = environment(py_frozenset)))
+  }
+  self$copy <- function() self
+  class(self) <- c("pyrt_frozenset", class(self))
+  self
 }
 
 #' @export

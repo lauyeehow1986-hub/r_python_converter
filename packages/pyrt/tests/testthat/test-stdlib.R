@@ -162,3 +162,64 @@ test_that("re, json, bisect, heapq, and datetime modules work", {
   expect_identical(py_str(d2), "2024-03-01")
   expect_identical(py_getattr(py_sub(d2, d1), "days"), 2L)
 })
+
+test_that("a placeholder for an unsupported name refuses to be used", {
+  fork <- py_import_from(py_stdlib("os"), "fork", lazy = TRUE)
+  message <- "pyrt does not support 'os.fork'"
+  expect_error(py_call(fork), message, fixed = TRUE)
+  expect_error(py_bool(fork), message, fixed = TRUE)
+  expect_error(py_eq(fork, 1L), message, fixed = TRUE)
+  expect_error(py_import_from(py_stdlib("os"), "fork"), class = "ImportError")
+})
+
+test_that("bytearray is a mutable sequence of bytes", {
+  bytearray <- py_builtin("bytearray")
+  expect_false(py_isinstance(as.raw(1L), bytearray))
+  buffer <- bytearray(charToRaw("abc"))
+  same <- buffer
+  py_setitem(buffer, 0L, 122L)
+  py_getattr(buffer, "extend")(charToRaw("d"))
+  expect_true(py_eq(same, charToRaw("zbcd")))
+  expect_identical(py_repr(same), "bytearray(b'zbcd')")
+  expect_error(py_setitem(buffer, 0L, 256L), "byte must be in range(0, 256)", fixed = TRUE)
+})
+
+test_that("open() reads and writes text and bytes", {
+  open <- py_builtin("open")
+  path <- tempfile()
+  on.exit(unlink(path))
+  out <- open(path, "w", newline = "")
+  expect_identical(py_getattr(out, "write")("caf\u00e9\nsecond\n"), 12L)
+  py_getattr(out, "close")()
+  expect_identical(file.size(path), 13)
+
+  lines <- py_collect(open(path, encoding = "utf-8"))
+  expect_identical(lines, list("caf\u00e9\n", "second\n"))
+  binary <- open(path, "rb")
+  expect_identical(py_getattr(binary, "read")(5L), charToRaw("caf\u00e9"))
+  py_getattr(binary, "close")()
+  expect_error(py_getattr(binary, "read")(), "read of closed file", class = "ValueError")
+  expect_error(open(path, "q"), "invalid mode: 'q'", class = "ValueError")
+  expect_error(open(file.path(path, "none")), class = "OSError")
+})
+
+test_that("fractions are exact", {
+  Fraction <- py_stdlib("fractions")$Fraction
+  third <- Fraction(1L, 3L)
+  expect_identical(py_repr(py_add(third, Fraction("1/6"))), "Fraction(1, 2)")
+  expect_identical(py_str(Fraction(0.75)), "3/4")
+  expect_true(py_eq(py_mul(third, 3L), 1L))
+  expect_error(Fraction(1L, 0L), "Fraction(1, 0)", fixed = TRUE, class = "ZeroDivisionError")
+})
+
+test_that("the terminal size comes from the environment or the fallback", {
+  old <- Sys.getenv(c("COLUMNS", "LINES"), unset = NA)
+  on.exit({
+    Sys.unsetenv(names(old)[is.na(old)])
+    if (!all(is.na(old))) do.call(Sys.setenv, as.list(old[!is.na(old)]))
+  })
+  Sys.unsetenv(c("COLUMNS", "LINES"))
+  expect_identical(py_stdlib("shutil")$get_terminal_size()$columns, 80L)
+  Sys.setenv(COLUMNS = "100")
+  expect_identical(py_stdlib("shutil")$get_terminal_size()$columns, 100L)
+})
