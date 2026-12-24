@@ -192,7 +192,9 @@ convert_pytest_code <- function(source, pkg_name = NULL, package_modules = chara
     if (st$kind == "ImportFrom" && !is.null(pkg_name) && !is.null(st$module)) {
       norm <- function(x) tolower(gsub("[-_.]", "", x))
       mod_top <- strsplit(st$module, ".", fixed = TRUE)[[1L]][[1L]]
-      if (norm(mod_top) %in% norm(pkg_name)) next
+      module <- package_module_like(st$module, package_modules)
+      if (is.null(module) && norm(mod_top) %in% norm(pkg_name)) next
+      if (!is.null(module)) st$module <- module
     }
 
     if (st$kind == "FunctionDef" && grepl("^test_", st$name)) {
@@ -219,11 +221,14 @@ convert_pytest_code <- function(source, pkg_name = NULL, package_modules = chara
   }, character(1))
 
   code <- c(header_r[nzchar(header_r)], test_blocks)
-  # Modules of the package are looked up in the package, not in the test file.
-  in_test <- "pyrt::py_package_module(.py_mod_env"
-  uses_package <- any(grepl(in_test, code, fixed = TRUE))
-  code <- gsub(in_test, "pyrt::py_package_module(.py_pkg_env", code, fixed = TRUE)
   if (any(grepl(".py_mod_env", code, fixed = TRUE))) code <- c(".py_mod_env <- environment()", code)
-  if (uses_package) code <- c(".py_pkg_env <- .py_mod_env", code)
   paste(code, collapse = "\n\n")
+}
+
+# The module of the package that a test means by `name`. Tests can leave out the
+# package, as in `from utils import f` for `pkg.utils`.
+package_module_like <- function(name, package_modules) {
+  if (name %in% package_modules) return(name)
+  below <- package_modules[endsWith(package_modules, paste0(".", name))]
+  if (length(below) == 1L) below else NULL
 }

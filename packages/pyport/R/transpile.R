@@ -159,12 +159,12 @@ qualify_base_calls <- function(code, shadowed) {
   paste(lines, collapse = "\n")
 }
 
-# Worker behind `transpile_python()`. `package_names` are names that other
-# modules of the same package bind: all of them share one R namespace. Of these,
-# `imported_names` are the ones that this module imports.
+# Worker behind `transpile_python()`. `package_modules` are the modules of the
+# same package. `package_names` are the objects that the package exports: R finds
+# those outside the module. `imported_names` are names that this module binds in
+# ways that its code does not show, such as `from .utils import *`.
 transpile_module <- function(source, module_name = NULL, package_names = character(),
-                             imported_names = character(), package_modules = character(),
-                             defined_names = character(), reassigned_names = character()) {
+                             imported_names = character(), package_modules = character()) {
   tree <- if (is_py_ast(source)) {
     source
   } else if (is.character(source)) {
@@ -176,7 +176,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   diagnostics <- analysis$diagnostics
   any_object_names <- data_names(tree)
 
-  module_names <- unique(c(bound_names(analysis$scope), package_names))
+  module_names <- unique(c(bound_names(analysis$scope), package_names, imported_names))
   shadowed <- module_names[vapply(module_names, exists, logical(1), envir = baseenv(),
                                   mode = "function", inherits = FALSE)]
   plain_ident <- r_ident
@@ -192,7 +192,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     )
   }
   report_unknown_name <- function(id) {
-    if (has_star_import || id %in% package_names || startsWith(id, "__")) return()
+    if (has_star_import || startsWith(id, "__")) return()
     report_once("PYPORT_UNKNOWN_NAME", sprintf(
       "Name '%s' is neither defined in this module nor a supported built-in.", id
     ))
@@ -338,21 +338,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     )
   }
 
-  # Module-level names that functions reassign. The namespace of an installed
-  # package is locked, so they live in `.py_mod_env` instead.
-  is_reassigned <- function(id, ctx) {
-    if (!(id %in% reassigned_names)) return(FALSE)
-    if (ctx$scope$kind != "module" && id %in% ctx$globals) return(TRUE)
-    is_current <- TRUE
-    while (!is.null(ctx) && ctx$scope$kind != "module") {
-      if ((is_current || ctx$scope$kind != "class") && id %in% ctx$scope$locals) return(FALSE)
-      if (id %in% ctx$globals) return(TRUE)
-      ctx <- ctx$parent
-      is_current <- FALSE
-    }
-    TRUE
-  }
-
   emit_name_load <- function(id, ctx) {
     id <- mangle(id, ctx)
     if (id %in% ctx$comp_vars) return(r_ident(id))
@@ -368,7 +353,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     if (ctx$scope$kind != "module" && id %in% ctx$globals) {
       return(sprintf("pyrt::py_global(%s, .py_mod_env)", deparse_r_str(id)))
     }
-    if (is_reassigned(id, ctx)) return(sprintf("pyrt::py_global(%s, .py_mod_env)", deparse_r_str(id)))
     if (ctx$scope$kind == "class" && id %in% ctx$scope$locals) {
       field <- sprintf("%s[[%s]]", ctx$class_dict, deparse_r_str(id))
       if (!(id %in% c(ctx$outer_known, pyrt::py_builtin_names()))) return(field)
@@ -855,7 +839,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       }
       return(sprintf("%s <- %s", r_ident(id), rhs_code))
     }
-    if ((ctx$scope$kind != "module" && id %in% ctx$globals) || is_reassigned(id, ctx)) {
+    if (ctx$scope$kind != "module" && id %in% ctx$globals) {
       return(sprintf("assign(%s, %s, envir = .py_mod_env)", deparse_r_str(id), rhs_code))
     }
     if (ctx$scope$kind != "module" && id %in% ctx$nonlocals) {
@@ -1281,7 +1265,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   emit_name_delete <- function(id, ctx) {
     if (ctx$scope$kind == "class") return(sprintf("%s[%s] <- NULL", ctx$class_dict, deparse_r_str(id)))
     if (id %in% ctx$nonlocals) stop(sprintf("Unsupported: `del` of the nonlocal name '%s'.", id))
-    env <- if ((ctx$scope$kind != "module" && id %in% ctx$globals) || is_reassigned(id, ctx)) {
+    env <- if (ctx$scope$kind != "module" && id %in% ctx$globals) {
       ".py_mod_env"
     } else if (isTRUE(ctx$in_cps)) {
       ".py_gen_env"
@@ -1399,7 +1383,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         is_py_ast(node$target, "Name") &&
         !(node$target$id %in% ctx$globals) &&
         !(node$target$id %in% ctx$nonlocals) &&
-        !is_reassigned(node$target$id, ctx) &&
         is_py_ast(node$iter, "Call") &&
         is_py_ast(node$iter$func, "Name") &&
         identical(node$iter$func$id, "range") &&
@@ -1829,8 +1812,8 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       mod_name <- al$name
       bind_name <- if (!is.null(al$asname)) al$asname else strsplit(mod_name, ".", fixed = TRUE)[[1L]][[1L]]
       if (mod_name %in% package_modules) {
-        bound <- if (is.null(al$asname)) bind_name else mod_name
-        lines <- c(lines, emit_name_store(bind_name, package_module_expr(bound), ctx))
+        module <- package_module_expr(mod_name, top = is.null(al$asname))
+        lines <- c(lines, emit_name_store(bind_name, module, ctx))
         next
       }
       # `import a.b` binds `a`; `import a.b as c` binds `a.b`.
@@ -1844,7 +1827,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   emit_import_from <- function(node, ctx) {
     mod_name <- if (is.null(node$module)) "" else node$module
     if (identical(mod_name, "__future__")) return("invisible(NULL)")
-    if (mod_name %in% package_modules) return(emit_package_import(mod_name, node$names, ctx))
+    if (mod_name %in% c("", package_modules)) return(emit_package_import(mod_name, node$names, ctx))
     mod_expr <- resolve_module_expr(mod_name)
     lines <- character()
     for (al in node$names) {
@@ -1857,7 +1840,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
             lines <- c(lines, emit_name_store(nm, rhs, ctx))
           }
         }
-        # Modules of the same package share one namespace: nothing to import.
         next
       }
       bind_name <- if (!is.null(al$asname)) al$asname else al$name
@@ -1867,34 +1849,27 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     paste(lines, collapse = "\n")
   }
 
-  # The modules of a package share one R namespace, so at module level a name
-  # imported from one of them under its own name is already there.
   emit_package_import <- function(mod_name, names, ctx) {
-    lines <- "invisible(NULL)"
+    lines <- character()
     for (al in names) {
       if (identical(al$name, "*")) {
-        has_star_import <<- TRUE
+        lines <- c(lines, sprintf("pyrt::py_import_star(%s, .py_mod_env)", package_module_expr(mod_name)))
         next
       }
-      bind_name <- if (is.null(al$asname)) al$name else al$asname
-      submodule <- if (nzchar(mod_name)) paste0(mod_name, ".", al$name) else al$name
-      is_submodule <- submodule %in% package_modules && !(al$name %in% defined_names)
-      if (!is_submodule && identical(bind_name, al$name) && ctx$scope$kind == "module") next
-      rhs <- if (is_submodule) {
-        package_module_expr(submodule)
-      } else {
+      rhs <- if (nzchar(mod_name)) {
         sprintf("pyrt::py_import_from(%s, %s)", package_module_expr(mod_name), deparse_r_str(al$name))
+      } else {
+        package_module_expr(al$name)
       }
-      lines <- c(lines, emit_name_store(bind_name, rhs, ctx))
+      lines <- c(lines, emit_name_store(if (is.null(al$asname)) al$name else al$asname, rhs, ctx))
     }
     paste(lines, collapse = "\n")
   }
 
-  package_module_expr <- function(mod_name) {
-    below <- package_modules[startsWith(package_modules, paste0(mod_name, "."))]
+  package_module_expr <- function(mod_name, top = FALSE) {
     sprintf(
-      "pyrt::py_package_module(.py_mod_env, %s%s)", deparse_r_str(mod_name),
-      if (length(below) == 0L) "" else sprintf(", c(%s)", paste(vapply(below, deparse_r_str, ""), collapse = ", "))
+      "pyrt::py_import_module(.py_modules, %s%s)", deparse_r_str(mod_name),
+      if (top && grepl(".", mod_name, fixed = TRUE)) ", top = TRUE" else ""
     )
   }
 
@@ -1908,7 +1883,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     }
     if (!any(c(mod_name, top_mod) %in% package_modules)) report_unsupported_import(mod_name)
     # Inside `try`, the import has to fail for the fallback to run.
-    sprintf("get0(%s, envir = .py_mod_env, inherits = TRUE, ifnotfound = pyrt::py_stdlib(%s%s))",
+    sprintf("get0(%s, envir = .py_mod_env, inherits = FALSE, ifnotfound = pyrt::py_stdlib(%s%s))",
             deparse_r_str(mod_name), deparse_r_str(mod_name), if (in_guarded_import) ", strict = TRUE" else "")
   }
 

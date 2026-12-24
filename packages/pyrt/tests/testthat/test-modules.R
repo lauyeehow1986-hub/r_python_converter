@@ -9,21 +9,87 @@ test_that("unsupported modules and names raise errors that say so", {
   expect_equal(py_import_from(py_stdlib("math"), "pi"), pi)
 })
 
-test_that("package modules look names up in the shared environment", {
-  pkg <- new.env(parent = globalenv())
-  pkg$answer <- 42L
-  state <- new.env(parent = pkg)
-  state$count <- 0L
-  mod <- py_package_module(state, "pkg", "pkg.utils")
-  expect_identical(py_getattr(mod, "answer"), 42L)
-  expect_identical(mod$count, 0L)
-  expect_identical(py_getattr(py_getattr(mod, "utils"), "__name__"), "pkg.utils")
-  expect_error(py_getattr(mod, "nope"), "module 'pkg' has no attribute 'nope'", class = "AttributeError")
+local_modules <- function() {
+  ns <- new.env(parent = globalenv())
+  ns$modules <- py_modules(ns)
+  ns
+}
 
-  py_setattr(mod, "count", 3L)
-  expect_identical(state$count, 3L)
-  lockEnvironment(pkg, bindings = TRUE)
-  expect_error(py_setattr(mod, "answer", 1L), class = "NotImplementedError")
+test_that("modules run once, when they are first imported", {
+  ns <- local_modules()
+  runs <- 0L
+  ns$ns_runs <- function() runs <<- runs + 1L
+  py_module(ns$modules, "pkg", {
+    ns_runs()
+    answer <- 42L
+  })
+  py_module(ns$modules, "pkg.utils", answer <- 1L)
+  expect_identical(runs, 0L)
+  pkg <- py_import_module(ns$modules, "pkg.utils", top = TRUE)
+  py_import_module(ns$modules, "pkg")
+  expect_identical(runs, 1L)
+  expect_identical(py_getattr(pkg, "answer"), 42L)
+  expect_identical(pkg$utils$answer, 1L)
+  expect_identical(py_getattr(pkg$utils, "__name__"), "pkg.utils")
+  expect_error(pkg$nope, "module 'pkg' has no attribute 'nope'", class = "AttributeError")
+  expect_error(py_import_module(ns$modules, "pkg.nope"), "No module named 'pkg.nope'", class = "ModuleNotFoundError")
+})
+
+test_that("a module that fails to load can be imported again", {
+  ns <- local_modules()
+  ns$fail <- TRUE
+  py_module(ns$modules, "m", {
+    if (fail) stop("not yet")
+    x <- 1L
+  })
+  expect_error(py_import_module(ns$modules, "m"), "not yet")
+  ns$fail <- FALSE
+  expect_identical(py_import_module(ns$modules, "m")$x, 1L)
+})
+
+test_that("live exports follow the module", {
+  ns <- local_modules()
+  py_module(ns$modules, "pkg", {
+    count <- 0L
+    other <- 5L
+  })
+  py_load_modules(ns$modules, c(other = "pkg"))
+  py_live_exports(ns$modules, c(count = "pkg"), ns)
+  lockEnvironment(ns, bindings = TRUE)
+  py_setattr(py_import_module(ns$modules, "pkg"), "count", 3L)
+  expect_identical(ns$count, 3L)
+  expect_identical(ns$other, 5L)
+  expect_error(ns$count <- 1L, "Cannot assign|locked")
+})
+
+test_that("star imports respect `__all__`", {
+  ns <- local_modules()
+  py_module(ns$modules, "a", {
+    x <- 1L
+    .y <- 2L
+    `_z` <- 3L
+  })
+  py_module(ns$modules, "b", {
+    `__all__` <- pyrt::py_list(list("_z"))
+    x <- 1L
+    `_z` <- 3L
+  })
+  into <- new.env()
+  py_import_star(py_import_module(ns$modules, "a"), into)
+  expect_identical(ls(into, all.names = TRUE), "x")
+  into <- new.env()
+  py_import_star(py_import_module(ns$modules, "b"), into)
+  expect_identical(ls(into, all.names = TRUE), "_z")
+})
+
+test_that("compiled modules cannot be changed", {
+  ns <- local_modules()
+  ns$fast <- function() 1L
+  py_module(ns$modules, "pkg._c", native = TRUE)
+  lockEnvironment(ns, bindings = TRUE)
+  mod <- py_import_module(ns$modules, "pkg._c")
+  expect_identical(mod$fast(), 1L)
+  expect_error(py_setattr(mod, "fast", 1L), class = "NotImplementedError")
 })
 
 test_that("warnings carry their Python category and can be ignored", {

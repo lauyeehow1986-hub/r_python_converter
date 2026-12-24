@@ -21,6 +21,7 @@ load_converted <- function(result) {
   for (file in scan(text = collate, what = "", quote = "'", quiet = TRUE)) {
     sys.source(file.path(result$dir, "R", file), envir = ns)
   }
+  if (exists(".onLoad", envir = ns, inherits = FALSE)) ns$.onLoad()
   lockEnvironment(ns, bindings = TRUE)
   ns
 }
@@ -55,8 +56,8 @@ test_that("modules of a package can import each other", {
 
 test_that("functions can reassign global variables in an installed package", {
   result <- convert_files(list("mypkg/__init__.py" = paste(
-    "_cache = None", "limit = 3",
-    "def cached():", "    global _cache", "    if _cache is None:", "        _cache = 0",
+    "_cache = None", "limit = 3", "calls = 0",
+    "def cached():", "    global _cache, calls", "    calls += 1", "    if _cache is None:", "        _cache = 0",
     "    _cache += limit", "    return _cache",
     "def peek():", "    return _cache",
     "def local():", "    _cache = 'local'", "    return _cache",
@@ -67,15 +68,55 @@ test_that("functions can reassign global variables in an installed package", {
   expect_equal(ns$cached(), 6L)
   expect_identical(ns$local(), "local")
   expect_equal(ns$peek(), 6L)
+  # The export gives the current value, not the one at load time.
+  expect_true("calls" %in% result$exports)
+  expect_equal(ns$calls, 2L)
 })
 
-test_that("name clashes between modules and unsupported imports are reported", {
+test_that("modules can define the same name", {
   result <- convert_files(list(
-    "mypkg/__init__.py" = "import socket\nfrom .a import run_a",
-    "mypkg/a.py" = "def _helper():\n    return 'a'\ndef run_a():\n    return _helper()",
-    "mypkg/b.py" = "def _helper():\n    return 'b'"
+    "mypkg/__init__.py" = "from .a import run_a\nfrom .b import run_b",
+    "mypkg/a.py" = "LIMIT = 1\ndef _helper():\n    return 'a'\ndef run_a():\n    return _helper()",
+    "mypkg/b.py" = "LIMIT = 2\ndef _helper():\n    return 'b'\ndef run_b():\n    return _helper()"
   ))
-  expect_setequal(result$codes, c("PYPORT_NAME_COLLISION", "PYPORT_UNSUPPORTED_IMPORT"))
+  ns <- load_converted(result)
+  expect_identical(c(ns$run_a(), ns$run_b()), c("a", "b"))
+  # Only `LIMIT` is public, so only that clash affects users.
+  expect_identical(result$codes, "PYPORT_NAME_COLLISION")
+  expect_match(result$diagnostics[[1L]]$message, "use `b$LIMIT`", fixed = TRUE)
+  expect_equal(ns$LIMIT, 1L)
+  expect_equal(ns$b$LIMIT, 2L)
+})
+
+test_that("modules that import each other load as in Python", {
+  result <- convert_files(list(
+    "mypkg/__init__.py" = "VERSION = '1.0'\nfrom .core import *\nfrom . import core",
+    "mypkg/core.py" = paste(
+      "from . import VERSION", "from . import helpers", "__all__ = ['describe', '_hidden']",
+      "def describe():", "    return helpers.prefix() + VERSION", "def _hidden():", "    return 1",
+      "def extra():", "    return 2", sep = "\n"
+    ),
+    "mypkg/helpers.py" = "from . import core\ndef prefix():\n    return 'v' + str(core.extra())",
+    "mypkg/__main__.py" = "raise SystemExit(1)"
+  ))
+  ns <- load_converted(result)
+  expect_identical(ns$describe(), "v21.0")
+  expect_length(result$codes, 0L)
+})
+
+test_that("a name of another module needs an import", {
+  result <- convert_files(list(
+    "mypkg/__init__.py" = "from .a import f",
+    "mypkg/a.py" = "def f():\n    return only_in_b()",
+    "mypkg/b.py" = "def only_in_b():\n    return 1"
+  ))
+  expect_identical(result$codes, "PYPORT_UNKNOWN_NAME")
+  expect_error(load_converted(result)$f(), "name 'only_in_b' is not defined", class = "NameError")
+})
+
+test_that("unsupported imports are reported", {
+  result <- convert_files(list("mypkg/__init__.py" = "import socket\nimport time"))
+  expect_identical(result$codes, rep("PYPORT_UNSUPPORTED_IMPORT", 2L))
 })
 
 test_that("only unsupported metaclasses are reported", {
@@ -91,10 +132,9 @@ test_that("tests of a package can use its modules as objects", {
     "import mypkg.utils as ut\ndef test_double():\n    n = 2\n    assert ut.double(n) == 4",
     pkg_name = "mypkg", package_modules = c("mypkg", "mypkg.utils")
   )
-  shared <- new.env(parent = globalenv())
-  shared$double <- function(x) 2L * x
   env <- new.env(parent = globalenv())
-  env$.py_mod_env <- shared
+  env$.py_modules <- pyrt::py_modules(env)
+  pyrt::py_module(env$.py_modules, "mypkg.utils", double <- function(x) 2L * x)
   env$test_that <- function(desc, code) force(code)
   expect_no_error(eval(parse(text = code), env))
 })

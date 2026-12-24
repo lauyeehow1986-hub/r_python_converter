@@ -59,7 +59,6 @@ test_that("Acceptance corpus packages convert and pass their test suites", {
       # Pure-Python and NumPy/SciPy corpus packages: load R files into an isolated
       # test environment and execute the converted testthat suite!
       pkg_env <- new.env(parent = asNamespace("pyrt"))
-      pkg_env$.py_mod_env <- pkg_env
       r_files <- sort(list.files(file.path(res$path, "R"), pattern = "\\.R$", full.names = TRUE))
       for (rf in r_files) {
         sys.source(rf, envir = pkg_env)

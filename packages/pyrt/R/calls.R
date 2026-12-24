@@ -118,59 +118,10 @@ module_env_with <- function(name, env) {
   while (!identical(env, emptyenv()) && !identical(env, baseenv()) &&
          !identical(env, globalenv()) && !identical(env, .BaseNamespaceEnv)) {
     if (exists(name, envir = env, inherits = FALSE)) return(env)
+    # Behind a module is the namespace of the package, which exports objects of
+    # other modules. Python does not see those without an import.
+    if (isTRUE(attr(env, "py_module", exact = TRUE))) return(NULL)
     env <- parent.env(env)
   }
   NULL
-}
-
-#' A module of the converted package
-#'
-#' All modules of a converted package share one R namespace. Generated code uses
-#' this function where Python code needs a module as a value, as in
-#' `from . import utils; utils.f()`.
-#'
-#' @param env Environment that holds the names of every module.
-#' @param name Full name of the module, such as `"pkg.utils"`.
-#' @param submodules Full names of the modules below it.
-#' @returns A module object, whose attributes are looked up in `env`.
-#' @examples
-#' shared <- new.env()
-#' shared$answer <- 42L
-#' py_getattr(py_package_module(shared, "pkg.utils"), "answer")
-#' @export
-py_package_module <- function(env, name, submodules = character()) {
-  mod <- make_mod_env(`__name__` = name, .target = env, .submodules = submodules)
-  class(mod) <- c("pyrt_package_module", class(mod))
-  mod
-}
-
-# A name defined in a module comes before a submodule of the same name.
-package_module_getattr <- function(mod, attr, default = missing_sentinel) {
-  if (identical(attr, "__name__")) return(.subset2(mod, "__name__"))
-  target <- .subset2(mod, ".target")
-  env <- module_env_with(attr, target)
-  if (!is.null(env)) return(get(attr, envir = env, inherits = FALSE))
-  child <- paste0(.subset2(mod, "__name__"), ".", attr)
-  submodules <- .subset2(mod, ".submodules")
-  if (child %in% submodules) {
-    return(py_package_module(target, child, submodules[startsWith(submodules, paste0(child, "."))]))
-  }
-  if (!inherits(default, "pyrt_missing")) return(default)
-  py_raise("AttributeError", sprintf("module '%s' has no attribute '%s'", .subset2(mod, "__name__"), attr))
-}
-
-#' @export
-`$.pyrt_package_module` <- function(x, name) package_module_getattr(x, name)
-
-package_module_setattr <- function(mod, attr, value) {
-  env <- module_env_with(attr, .subset2(mod, ".target"))
-  if (is.null(env)) env <- .subset2(mod, ".target")
-  # The names of an installed package cannot change, except those that the
-  # converter saw being reassigned.
-  if (environmentIsLocked(env) || (exists(attr, envir = env, inherits = FALSE) && bindingIsLocked(attr, env))) {
-    py_raise("NotImplementedError", sprintf(
-      "pyrt cannot reassign '%s' of module '%s' here", attr, .subset2(mod, "__name__")
-    ))
-  }
-  assign(attr, value, envir = env)
 }

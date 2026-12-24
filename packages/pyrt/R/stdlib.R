@@ -2685,6 +2685,10 @@ py_stdlib <- function(name, strict = FALSE) {
 py_import_from <- function(module, attr) {
   val <- py_getattr(module, attr, missing_sentinel_import)
   if (!identical(val, missing_sentinel_import)) return(val)
+  if (inherits(module, "pyrt_package_module")) {
+    submodule <- import_submodule(module, attr)
+    if (!is.null(submodule)) return(submodule)
+  }
   unsupported <- isTRUE(base::attr(module, "unsupported", exact = TRUE))
   mod_name <- if (is.environment(module)) get0("__name__", envir = module, inherits = FALSE)
   py_raise("ImportError", sprintf(
