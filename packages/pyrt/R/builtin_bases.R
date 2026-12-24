@@ -77,10 +77,6 @@ ordering <- c("eq", "lt", "le", "gt", "ge")
 number_methods <- c("conjugate", "is_integer", "as_integer_ratio")
 int_methods <- c(number_methods, "bit_length", "bit_count", "to_bytes")
 
-bytes_method_names <- c(
-  "decode", "hex", "startswith", "endswith", "find", "count", "split", "join", "upper", "lower"
-)
-
 # Public methods of a container, found on an empty one.
 container_methods <- function(empty, extra = character()) {
   internal <- c("len", "as_r_list", "equals", "contains", "set", "getitem", "delitem", "items", "maxlen",
@@ -225,6 +221,12 @@ builtin_methods <- function(name) {
       hash_of_data, data_methods(bytes_method_names),
       list(fromhex = py_classmethod(function(cls, string) cls(hex_to_raw(string))))
     ),
+    bytearray = c(
+      comparison_dunders(ordering), binary_dunders(c("add", "mul")), inplace_dunders(c("add", "mul")),
+      size_dunders(), item_dunders(TRUE), reversed_of_data, no_hash,
+      data_methods(c(bytes_method_names, bytearray_mutators)),
+      list(fromhex = py_classmethod(function(cls, string) cls(hex_to_raw(string))))
+    ),
     int = c(
       comparison_dunders(ordering), binary_dunders(c(arithmetic, sets, "lshift", "rshift")), number_dunders(),
       hash_of_data, data_methods(int_methods),
@@ -328,11 +330,11 @@ as_base <- function(base, name = "") {
   if (is.null(type_name)) {
     py_raise("TypeError", sprintf("class '%s' has a base that pyrt cannot subclass", name))
   }
-  if (type_name %in% c("bool", "range", "slice")) {
+  if (type_name %in% c("bool", "range", "slice", "memoryview")) {
     py_raise("TypeError", sprintf("type '%s' is not an acceptable base type", type_name))
   }
   if (type_name == "object") return(py_object_class)
-  if (!(type_name %in% c(immutable_types, "list", "dict", "set", "type", collections_types))) {
+  if (!(type_name %in% c(immutable_types, "bytearray", "list", "dict", "set", "type", collections_types))) {
     py_raise("NotImplementedError", sprintf(
       "pyrt does not support subclassing '%s' (class '%s')", type_name, name
     ))

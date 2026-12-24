@@ -40,11 +40,11 @@ environ_mapping <- function() {
 }
 
 os_error_exists <- function(path) {
-  py_raise("FileExistsError", sprintf("[Errno 17] File exists: %s", py_repr(path)))
+  py_raise("FileExistsError", 17L, "File exists", path)
 }
 
 need_path <- function(ok, path) {
-  if (!ok) py_raise("FileNotFoundError", sprintf("[Errno 2] No such file or directory: %s", py_repr(path)))
+  if (!ok) py_raise("FileNotFoundError", 2L, "No such file or directory", path)
 }
 
 fs_path <- function(path) {
@@ -65,8 +65,14 @@ os_file_functions <- function() {
   remove <- function(path) {
     path <- file_path(path)
     need_path(file.exists(path), path)
-    if (dir.exists(path)) py_raise("PermissionError", sprintf("[Errno 13] Permission denied: %s", py_repr(path)))
-    done(file.remove(path), "remove file", path)
+    if (dir.exists(path)) py_raise("PermissionError", 13L, "Permission denied", path)
+    removed <- suppressWarnings(file.remove(path))
+    if (!removed) {
+      # Windows keeps a file that is still open. It may no longer be in use.
+      gc()
+      removed <- suppressWarnings(file.remove(path))
+    }
+    done(removed, "remove file", path)
   }
   list(
     environ = environ_mapping(),
@@ -97,7 +103,7 @@ os_file_functions <- function() {
     rmdir = function(path) {
       path <- file_path(path)
       need_path(file.exists(path), path)
-      if (!dir.exists(path)) py_raise("NotADirectoryError", sprintf("[Errno 20] Not a directory: %s", py_repr(path)))
+      if (!dir.exists(path)) py_raise("NotADirectoryError", 20L, "Not a directory", path)
       if (length(list.files(path, all.files = TRUE, no.. = TRUE)) > 0L) {
         py_raise("OSError", sprintf("Directory not empty: %s", py_repr(path)))
       }
@@ -158,87 +164,6 @@ sys_constants <- function() {
       py_tuple(list(py_type(exc), py_exc_value(exc), NULL))
     }
   )
-}
-
-# ---- io ----------------------------------------------------------------------
-
-# In-memory binary file.
-bytes_io <- function(initial_bytes = raw()) {
-  self <- new.env(parent = emptyenv())
-  content <- if (is.null(initial_bytes)) raw() else data_of(initial_bytes)
-  pos <- 0L
-  closed <- FALSE
-  check_open <- function() if (closed) py_raise("ValueError", "I/O operation on closed file.")
-  self$write <- function(b) {
-    check_open()
-    b <- data_of(b)
-    if (!is_bytes(b)) py_raise("TypeError", sprintf("a bytes-like object is required, not '%s'", type_label(b)))
-    if (length(b) == 0L) return(0L)
-    if (pos > length(content)) content <<- c(content, raw(pos - length(content)))
-    content[pos + seq_along(b)] <<- b
-    pos <<- pos + length(b)
-    length(b)
-  }
-  self$writelines <- function(lines) {
-    for (line in py_collect(lines)) self$write(line)
-    py_none()
-  }
-  self$getvalue <- function() {
-    check_open()
-    content
-  }
-  self$read <- function(size = -1L) {
-    check_open()
-    left <- max(length(content) - pos, 0L)
-    n <- if (is.null(size) || size < 0L) left else min(left, as.integer(size))
-    out <- content[pos + seq_len(n)]
-    pos <<- pos + n
-    out
-  }
-  self$readline <- function(size = -1L) {
-    check_open()
-    rest <- if (pos < length(content)) content[(pos + 1L):length(content)] else raw()
-    line_end <- match(as.raw(10L), rest, nomatch = length(rest))
-    self$read(if (is.null(size) || size < 0L) line_end else min(line_end, size))
-  }
-  self$readlines <- function() py_list(py_collect(self$`__iter__`()))
-  self$seek <- function(offset, whence = 0L) {
-    check_open()
-    origin <- switch(as.integer(whence) + 1L, 0L, pos, length(content))
-    if (whence == 0L && offset < 0L) py_raise("ValueError", sprintf("negative seek value %s", py_str(offset)))
-    pos <<- max(origin + as.integer(offset), 0L)
-    pos
-  }
-  self$tell <- function() {
-    check_open()
-    pos
-  }
-  self$truncate <- function(size = NULL) {
-    check_open()
-    size <- if (is.null(size)) pos else as.integer(size)
-    content <<- content[seq_len(min(size, length(content)))]
-    size
-  }
-  self$readable <- self$writable <- self$seekable <- function() {
-    check_open()
-    TRUE
-  }
-  self$flush <- function() py_none()
-  self$close <- function() {
-    closed <<- TRUE
-    py_none()
-  }
-  makeActiveBinding("closed", function() closed, self)
-  self$`__iter__` <- function() {
-    make_iterator(function() {
-      line <- self$readline()
-      if (length(line) > 0L) list(stopped = FALSE, value = line) else list(stopped = TRUE, value = NULL)
-    })
-  }
-  self$`__enter__` <- function() self
-  self$`__exit__` <- function(...) self$close()
-  class(self) <- "pyrt_BytesIO"
-  self
 }
 
 # ---- logging -----------------------------------------------------------------
@@ -545,7 +470,7 @@ build_thread_module <- function() {
 build_time_module <- function() {
   elapsed <- function() as.double(proc.time()[["elapsed"]])
   cpu <- function() sum(proc.time()[c("user.self", "sys.self")])
-  nanoseconds <- function(seconds) py_int(gmp::as.bigz(sprintf("%.0f", seconds * 1e9)))
+  nanoseconds <- function(seconds) py_int(gmp::as.bigz(seconds * 1e9))
   make_mod_env(
     time = function() as.numeric(Sys.time()),
     time_ns = function() nanoseconds(as.numeric(Sys.time())),
@@ -566,9 +491,7 @@ build_time_module <- function() {
 base64_chars <- charToRaw("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
 
 need_bytes <- function(x) {
-  x <- data_of(x)
-  if (!is_bytes(x)) py_raise("TypeError", sprintf("a bytes-like object is required, not '%s'", type_label(x)))
-  x
+  need_bytes_like(x)
 }
 
 ascii_bytes <- function(x) {

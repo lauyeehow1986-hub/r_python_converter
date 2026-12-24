@@ -34,9 +34,9 @@ Returns an environment implementing the requested Python standard-library
 module (\code{math}, \code{itertools}, \code{functools}, \code{operator}, \code{collections}, \code{re},
 \code{json}, \code{copy}, \code{bisect}, \code{heapq}, \code{string}, \code{datetime}, \code{dataclasses},
 \code{enum}, \code{random}, \code{sys}, \code{contextlib}, \code{io}, \code{os}, \code{typing}, \code{abc},
-\code{numbers}, \code{types}, \code{warnings}, \code{logging}, \code{threading}, \code{time}, \code{base64},
-\code{binascii}, \code{textwrap}, \code{gettext}, \code{builtins}, \code{shutil}, \code{struct}, \code{ntpath},
-\code{posixpath}). \code{os.path} follows the platform: paths use \verb{\\\\} on Windows and
+\code{numbers}, \code{fractions}, \code{types}, \code{warnings}, \code{logging}, \code{threading}, \code{time}, \code{base64},
+\code{binascii}, \code{textwrap}, \code{gettext}, \code{builtins}, \code{shutil}, \code{shlex}, \code{struct},
+\code{ntpath}, \code{posixpath}). \code{os.path} follows the platform: paths use \verb{\\\\} on Windows and
 \code{/} elsewhere.
 }
 \details{

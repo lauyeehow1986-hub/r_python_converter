@@ -184,6 +184,7 @@ py_getitem <- function(x, key) {
     r_idx <- norm_index(as_index(key, "byte indices"), length(x), "index out of range")
     return(as.integer(x[[r_idx]]))
   }
+  if (inherits(x, "pyrt_buffer")) return(buffer_getitem(x, key))
   if (is.null(x) || is_num_scalar(x) || is.function(x)) {
     py_raise("TypeError", sprintf("'%s' object is not subscriptable", type_label(x)))
   }
@@ -244,6 +245,10 @@ py_setitem <- function(x, key, value) {
     x$.items[r_idx] <- list(value)
     return(invisible(x))
   }
+  if (inherits(x, "pyrt_buffer")) {
+    buffer_setitem(x, key, value)
+    return(invisible(x))
+  }
   if (!is.null(method <- metaclass_method(x, "__setitem__"))) {
     method(key, value)
     return(invisible(x))
@@ -277,6 +282,10 @@ py_delitem <- function(x, key) {
     }
     r_idx <- norm_index(as_index(key, "list indices"), n, "list assignment index out of range")
     x$.items <- x$.items[-r_idx]
+    return(invisible(x))
+  }
+  if (inherits(x, "pyrt_buffer")) {
+    buffer_delitem(x, key)
     return(invisible(x))
   }
   if (!is.null(method <- metaclass_method(x, "__delitem__"))) {

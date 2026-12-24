@@ -9,7 +9,7 @@
 \alias{py_str_method}
 \title{Python \code{str()}, \code{repr()}, \code{ascii()}, \code{format()}, and \code{str} methods}
 \usage{
-py_str(x = "")
+py_str(x = "", encoding = NULL, errors = NULL)
 
 py_repr(x)
 
@@ -23,6 +23,9 @@ py_str_method(s, method)
 }
 \arguments{
 \item{x, value}{Value to convert or format.}
+
+\item{encoding, errors}{Used by \code{str(value, encoding, errors)} to decode a
+bytes-like \code{x}.}
 
 \item{spec}{Format specification string (e.g. \code{">10.2f"}, \code{"08x"}, \code{",d"},
 \code{"+.3e"}, \code{"^12s"}).}

@@ -1946,6 +1946,454 @@ from fractions import Fraction
 def f():
     return repr([isinstance(x, (Decimal, Fraction)) for x in (1, 1.5, 'a', None, [1])] + [isinstance(1, (int, Decimal)), isinstance(1.5, Decimal)])
 ''',
+    'bytearray_basic': r'''
+def f():
+    b = bytearray(b'abc')
+    alias = b
+    b.append(100); b.extend(b'ef'); b.extend([0, 255]); b.insert(0, 1); b.insert(-1, 2)
+    b += b'xy'
+    out = [b, alias is b, len(b), b[0], b[-1], b[1:4], b[::-2], b.pop(), b.pop(0), b.copy() is b, b.copy() == b]
+    b[0] = 65; b[1:3] = b'ZZZZ'; b[-2:] = []; out.append(bytes(b))
+    b[::2] = bytes(len(b[::2])); out.append(bytes(b))
+    del b[0]; del b[1:3]; out.append(bytes(b))
+    b.reverse(); b.remove(0); out.append(bytes(b))
+    b *= 2; out.append(bytes(b)); b.clear(); out += [bytes(b), bool(b), bool(bytearray(1))]
+    out += [bytearray(), bytearray(3), bytearray('h\u00e9', 'utf-8'), bytearray([1, 2]), bytearray(range(3)), bytearray(bytearray(b'q')), bytearray(b"it's"), str(bytearray(b'a"\n'))]
+    out += [list(bytearray(b'ab')), 97 in bytearray(b'ab'), b'ab' in bytearray(b'xab'), bytearray(b'ab') in b'xab', [x + 1 for x in bytearray(b'ab')], bytes(bytearray(b'ab')), tuple(reversed(bytearray(b'ab'))), sorted(bytearray(b'ba')), sum(bytearray(b'ab'))]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_compare': r'''
+def f():
+    a = bytearray(b'ab')
+    out = [a == b'ab', b'ab' == a, a == bytearray(b'ab'), a != b'ab', a == 'ab', a == [97, 98], a < b'b', b'a' < a, a >= bytearray(b'ab'), a is bytearray(b'ab')]
+    out += [a + b'c', b'c' + a, a + a, a * 2, 2 * a, b'ab' * 2, type(a), type(a) is bytearray, type(b'c' + a), type(a + b'c'), isinstance(a, bytearray), isinstance(a, bytes), isinstance(b'', bytearray), isinstance(a, (bytes, bytearray)), bytearray.__name__, issubclass(bytearray, bytes)]
+    out += [int.from_bytes(a, 'big'), b''.join([a, b'c']), type(b''.join([a])), bytearray(b',').join([b'a', a]), a.join([]), max(a), str(a, 'ascii'), str(b'\xc3\xa9', 'utf-8')]
+    out += [bytearray.fromhex('0aFF'), bytes.fromhex('0a ff'), type(bytearray.fromhex('')), bytearray.maketrans(b'a', b'b') == bytes.maketrans(b'a', b'b'), a.translate(bytes.maketrans(b'a', b'z')), b'abc'.translate(None, a)]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_errors': r'''
+def f():
+    b = bytearray(b'abc')
+    def set_item(k, v):
+        b[k] = v
+    def add(x):
+        c = b + x
+    out = []
+    for g in (lambda: b.append(256), lambda: b.append(-1), lambda: b.append('a'), lambda: b.append(1.5), lambda: b.extend('ab'), lambda: b.extend([300]), lambda: b.extend(5), lambda: b.pop(9), lambda: bytearray().pop(), lambda: b.remove(1), lambda: b[9], lambda: b['a'], lambda: set_item(9, 1), lambda: set_item(0, 256), lambda: set_item(0, 'a'), lambda: set_item(slice(0, 2), 'ab'), lambda: set_item(slice(0, 3, 2), b'a'),
+              lambda: hash(b), lambda: {b}.pop() if False else hash(b), lambda: add('a'), lambda: add([1]), lambda: b < 'a', lambda: bytearray('a'), lambda: bytearray(-1), lambda: bytearray([256]), lambda: bytearray(1.5), lambda: bytearray(['a']), lambda: b.index(b'z'), lambda: b.nothing, lambda: b.find('a'), lambda: b.startswith('a'), lambda: b.split(b''), lambda: bytes([256]), lambda: bytes(-1), lambda: bytes(1.5), lambda: b'a'.index(b'z'), lambda: b.join(['a']), lambda: b'a'[5], lambda: bytes([1, 'a']),
+              lambda: 'a' in b, lambda: 300 in b, lambda: b.count('a')):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    out.append(b)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytes_all_methods': r'''
+def f():
+    out = []
+    for t in (bytes, bytearray):
+        s = t(b'  Hello, World-hello\t')
+        out += [s.strip(), s.lstrip(), s.rstrip(), s.strip(b' \tH'), s.upper(), s.lower(), s.swapcase(), s.title(), s.strip().capitalize(), s.find(b'l'), s.find(b'l', 5), s.find(b'l', 5, 7), s.rfind(b'l'), s.rfind(b'z'), s.find(108), s.index(b'o'), s.rindex(b'o'), s.count(b'l'), s.count(b'l', 6), s.count(b''), s.count(108)]
+        out += [s.split(), s.split(None, 1), s.split(b','), s.split(b'l', 2), s.rsplit(b'l', 1), s.rsplit(), s.partition(b','), s.rpartition(b'l'), s.partition(b'zz'), s.rpartition(b'zz'), t(b'a\nb\r\nc\rd\x0be').splitlines(), t(b'a\nb').splitlines(True), s.replace(b'l', b'LL'), s.replace(b'l', b'', 1), t(b'ab').replace(b'', b'-')]
+        w = t(b'ab')
+        out += [w.center(5), w.ljust(4, b'.'), w.rjust(4), t(b'-7').zfill(5), t(b'a\tb').expandtabs(4), w.removeprefix(b'a'), w.removesuffix(b'b'), w.removesuffix(b'x'), w.startswith(b'a'), w.startswith((b'x', b'ab')), w.startswith(b'b', 1), w.endswith(b'b'), w.endswith(b'a', 0, 1), w.isalpha(), w.isalnum(), w.isdigit(), w.islower(), w.isupper(), w.isspace(), w.isascii(), t(b'\x80').isascii(), t(b'\xe9').isalpha(), t(b'\xe9').upper(), t(b'Ab Cd').istitle(), t(b' \x0b\x0c').isspace(), t(b'\x1c').isspace(), w.hex(), t(b'abcde').hex('-'), t(b'abcde').hex(':', 2), t(b'\xc3\xa9').decode(), t(b'\x00a\xff').split(b'a'), t(b'\xa0a\x85').strip(), t(b'\x00\x00').rstrip(b'\x00')] if t is bytes else [w.center(5), w.ljust(4, b'.'), t(b'\x00a\xff').split(b'a'), w.hex(), t(b'abc').decode('ascii')]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_modules': r'''
+import base64, binascii, copy, io, json, struct
+from collections.abc import MutableSequence, Sequence, Hashable, Iterable
+def f():
+    b = bytearray(b'\x01\x02\x03\x04')
+    out = [struct.unpack('>I', b), struct.unpack_from('>H', b, 1), struct.pack('2s', bytearray(b'zz')), base64.b64encode(b), binascii.hexlify(b), json.loads(bytearray(b'[1]')), io.BytesIO(b).read(2)]
+    struct.pack_into('>H', b, 1, 0xfffe); out.append(bytes(b))
+    s = io.BytesIO(); s.write(b); out.append(s.getvalue())
+    c = bytearray(3); r = io.BytesIO(b'xyzw'); out += [r.readinto(c), c, r.readinto(c), c, r.readinto(c)]
+    d = {'k': b}; e = copy.deepcopy(d); g = copy.copy(b); b.append(9); out += [len(e['k']), len(g), len(d['k'])]
+    out += [isinstance(b, MutableSequence), isinstance(b, Sequence), isinstance(b, Hashable), isinstance(b, Iterable), isinstance(b'', MutableSequence)]
+    for h in (lambda: struct.pack_into('>H', b, 9, 1), lambda: struct.pack_into('>H', b'abc', 0, 1), lambda: json.dumps(b)):
+        try:
+            out.append(h())
+        except (struct.error, TypeError) as x:
+            out.append((type(x).__name__, str(x)))
+    match b:
+        case bytearray(): out.append('matched')
+    first, *rest = bytearray(b'abc'); out += [first, rest]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'bytearray_subclass': r'''
+class Buf(bytearray):
+    def add_twice(self, x):
+        self.append(x); self.append(x)
+        return self
+def f():
+    b = Buf(b'a')
+    b.add_twice(98)
+    b[0] = 99; b += b'z'
+    return repr([bytes(b), len(b), b == b'cbbz', isinstance(b, bytearray), isinstance(b, Buf), b[1], b[1:], list(b), b.find(b'z'), b.upper(), type(b).__name__, b'' + b, 99 in b])
+''',
+    'memoryview_basic': r'''
+def f():
+    b = bytearray(b'abcdef')
+    m = memoryview(b)
+    out = [len(m), m.itemsize, m.nbytes, m.format, m.readonly, memoryview(b'a').readonly, m[0], m[-1], bytes(m[1:3]), m[1:4].tobytes(), m.tolist(), m == b'abcdef', b'ab' == m[:2], m[::2].tobytes(), m.hex(), m.obj is b, list(m[:2]), isinstance(m, memoryview), isinstance(b, memoryview), type(m).__name__]
+    m[0] = 90; m[1:3] = b'YY'; out.append(bytes(b))
+    m[2:][1] = 33; out.append(bytes(b))
+    c = bytearray(); c.extend(m[:2]); c += m[2:3]; out += [c, b''.join([m[:1], b'-']), bytearray(m[4:]), int.from_bytes(m[:2], 'big'), 90 in m]
+    with memoryview(b'xy') as v:
+        out.append(v.tobytes())
+    def put(k, x, t=m):
+        t[k] = x
+    for g in (lambda: put(0, 1, memoryview(b'a')), lambda: put(slice(0, 2), b'a'), lambda: m[10], lambda: memoryview('a'), lambda: put(0, 300), lambda: memoryview(5)):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_text': r'''
+import os
+def f():
+    out = []
+    with open('t.txt', 'w', encoding='utf-8') as fh:
+        out += [fh.write('one\ntwo\u00e9\n'), fh.writable(), fh.readable(), fh.mode, fh.name, fh.closed]
+        fh.writelines(['x\n', 'y'])
+        print('p', 1, file=fh)
+    out.append(fh.closed)
+    with open('t.txt', 'rb') as fh:
+        out.append(fh.read().replace(os.linesep.encode(), b'\n'))
+    with open('t.txt', encoding='utf-8') as fh:
+        out += [fh.read(), fh.read(), fh.seek(0), fh.readline(), fh.read(2), fh.read(3), fh.readline(), list(fh), fh.readline()]
+    with open('t.txt', encoding='utf-8') as fh:
+        out.append([line.rstrip('\n') for line in fh])
+    with open('t.txt', encoding='utf-8') as fh:
+        out += [next(fh), fh.readlines(), fh.readlines()]
+    with open('t.txt', 'a', encoding='utf-8') as fh:
+        fh.write('end'); out.append(fh.tell() == os.path.getsize('t.txt') or fh.flush())
+    with open('t.txt', 'r', encoding='utf-8') as fh:
+        first = fh.readline(); p = fh.tell(); second = fh.readline(); fh.seek(p); out += [second == fh.readline(), fh.readline(3), fh.read()]
+    open('t.txt', 'w').write('unclosed')
+    out.append(open('t.txt').read())
+    with open('t.txt', 'x' if not os.path.exists('t.txt') else 'w+', encoding='utf-8') as fh:
+        fh.write('abc\ndef\n'); fh.seek(0); out += [fh.read(), fh.seek(0), fh.write('X'), fh.seek(0), fh.readline(), fh.seek(0, 2) > 0, fh.write('q')]
+    out.append(open('t.txt', encoding='utf-8').read())
+    os.remove('t.txt')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_newlines': r'''
+import os
+def f():
+    out = []
+    with open('n.txt', 'wb') as fh:
+        fh.write(b'a\r\nb\rc\nd\r\n\r\ne')
+    for nl in (None, '', '\n', '\r', '\r\n'):
+        with open('n.txt', newline=nl) as fh:
+            out.append(fh.readlines())
+        with open('n.txt', newline=nl) as fh:
+            out.append([fh.read(2), fh.read(1), fh.read()])
+        with open('m.txt', 'w', newline=nl) as fh:
+            fh.write('a\nb\r\nc\r')
+        with open('m.txt', 'rb') as fh:
+            data = fh.read()
+            out.append(data if nl is not None else data == 'a\nb\r\nc\r'.replace('\n', os.linesep).encode())
+    os.remove('n.txt'); os.remove('m.txt')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_binary': r'''
+import os
+def f():
+    out = []
+    with open('b.bin', 'wb') as fh:
+        out += [fh.write(b'0123456789'), fh.tell(), fh.seek(2), fh.write(bytearray(b'XY')), fh.tell(), fh.seek(0, 2), fh.write(b'\n\x00\xff'), fh.mode, fh.name]
+    with open('b.bin', 'rb') as fh:
+        out += [fh.read(3), fh.tell(), fh.read(0), fh.read(), fh.read(), fh.seek(-3, 2), fh.read(), fh.seek(1), fh.seek(2, 1), fh.read(1), fh.seek(0), fh.readline(), fh.readline(), fh.readable(), fh.writable(), fh.seekable()]
+        fh.seek(0); c = bytearray(4); out += [fh.readinto(c), c, fh.peek(1)[:1], fh.read(1), fh.read1(2)]
+        fh.seek(100); out += [fh.read(), fh.tell()]
+    with open('b.bin', 'r+b') as fh:
+        out += [fh.read(2), fh.write(b'--'), fh.read(2), fh.seek(0), fh.read(), fh.truncate(5), fh.seek(0), fh.read(), fh.seek(7), fh.write(b'Z')]
+    out.append(open('b.bin', 'rb').read())
+    with open('b.bin', 'ab+') as fh:
+        out += [fh.tell(), fh.seek(0), fh.read(3), fh.write(b'end'), fh.flush(), fh.seek(0, 2), fh.seek(0), fh.read()]
+    with open('b.bin', 'ab') as fh:
+        fh.write(b'1'); fh.flush(); out.append(os.path.getsize('b.bin')); fh.write(b'2')
+    with open('b.bin', 'rb') as fh:
+        out.append(list(fh)); out.append(fh.readlines())
+    with open('b.bin', 'wb') as fh:
+        fh.writelines([b'a\n', b'b\n', b'c'])
+    with open('b.bin', 'rb') as fh:
+        out += [[x for x in fh]]; fh.seek(0); out += [fh.readlines(1), next(fh), fh.readline(5)]
+    os.remove('b.bin')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_errors': r'''
+import io, os
+def f():
+    out = []
+    with open('e.txt', 'w') as fh:
+        fh.write('abc')
+    with open('e.bin', 'wb') as fh:
+        fh.write(b'\xff\xfeabc')
+    done = open('e.txt'); done.close(); done.close()
+    r = open('e.txt'); w = open('e2.txt', 'w'); rb = open('e.txt', 'rb'); wb = open('e3.txt', 'wb')
+    for g in (lambda: open('missing.txt'), lambda: open('no-dir/x', 'w'), lambda: open('e.txt', 'x'), lambda: open('e.txt', 'q'), lambda: open('e.txt', 'rw'), lambda: open('e.txt', ''), lambda: open('e.txt', 'b'), lambda: open('e.txt', 'rbt'), lambda: open('e.txt', 'rr'), lambda: open('e.txt', 'rb', encoding='utf-8'), lambda: open('e.txt', 'rb', errors='strict'), lambda: open('e.txt', 'rb', newline=''), lambda: open('e.txt', newline='x'), lambda: open('e.txt', encoding='nope'), lambda: open([1]), lambda: open('e.txt', 5), lambda: open('e.txt', buffering=0),
+              lambda: done.read(), lambda: done.readline(), lambda: list(done), lambda: done.__enter__(), lambda: r.write('a'), lambda: w.read(), lambda: rb.write(b'a'), lambda: wb.read(), lambda: w.write(b'a'), lambda: w.write(None), lambda: wb.write('a'), lambda: r.seek(1, 1), lambda: r.seek(-1), lambda: rb.seek(-1), lambda: r.nothing):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e), isinstance(e, OSError), isinstance(e, ValueError)))
+    try:
+        open('missing.txt')
+    except OSError as e:
+        out.append([type(e) is FileNotFoundError, e.errno, e.strerror, e.filename, e.args])
+    try:
+        w.read()
+    except io.UnsupportedOperation:
+        out.append('unsupported')
+    try:
+        os.remove('missing.txt')
+    except FileNotFoundError as e:
+        out.append(e.errno)
+    for mode in ('strict', 'replace', 'ignore'):
+        try:
+            with open('e.bin', encoding='utf-8', errors=mode) as fh:
+                out.append(fh.read())
+        except UnicodeDecodeError as e:
+            out.append(type(e).__name__)
+    with open('e.bin', encoding='latin-1') as fh:
+        out.append(fh.read())
+    for x in (r, w, rb, wb):
+        x.close()
+    out.append([x.closed for x in (r, w, rb, wb)])
+    for p in ('e.txt', 'e.bin', 'e2.txt', 'e3.txt'):
+        os.remove(p)
+    return '\n'.join(repr(x) for x in out)
+''',
+    'open_misc': r'''
+import io, json, os
+class P:
+    def __fspath__(self):
+        return 'j.json'
+def g(path):
+    with open(path) as fh:
+        return fh.readline()
+def f():
+    out = [open is io.open, callable(open)]
+    with open(P(), 'w', encoding='utf-8') as fh:
+        json.dump({'a': [1, 2]}, fh)
+        out += [isinstance(fh, io.TextIOWrapper), isinstance(fh, io.IOBase), isinstance(fh, io.TextIOBase), fh.encoding, type(fh).__name__]
+    with open('j.json', 'rb') as fh:
+        out += [json.load(fh), isinstance(fh, io.BufferedReader), isinstance(fh, io.TextIOBase), isinstance(fh, io.BufferedIOBase), type(fh).__name__, repr(fh)]
+    out += [g('j.json'), g(b'j.json'), isinstance(io.StringIO(), io.TextIOBase), isinstance(io.BytesIO(), io.IOBase), isinstance('a', io.IOBase)]
+    with open('j.json', 'w', encoding='utf-8-sig') as fh:
+        fh.write('\u00e9\n'); fh.write('b')
+    with open('j.json', encoding='utf-8-sig') as fh:
+        out.append(fh.read())
+    with open('j.json', encoding='utf-8') as fh:
+        out.append(fh.read(1))
+    with open('j.json', 'w', encoding='utf-16-le', newline='') as fh:
+        fh.write('a\nb\u20ac')
+    with open('j.json', 'rb') as fh:
+        out.append(fh.read())
+    with open('j.json', encoding='utf-16-le') as fh:
+        out += [fh.readline(), fh.tell(), fh.read()]
+    try:
+        with open('j.json') as fh:
+            raise KeyError('k')
+    except KeyError:
+        out.append(fh.closed)
+    fh = open('j.json', 'w'); fh.write('zz'); fh.flush(); out.append(os.path.getsize('j.json')); fh.close()
+    fh = io.open('j.json', 'a+'); fh.write('yy'); fh.seek(0); out.append(fh.read()); fh.close()
+    try:
+        with open('j.json') as fh:
+            for line in fh:
+                fh.tell()
+    except OSError as e:
+        out.append(str(e))
+    os.remove('j.json')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'io_classes': r'''
+import io, os
+class Upper(io.StringIO):
+    def write(self, s):
+        return super().write(s.upper())
+class Rot(io.RawIOBase):
+    def __init__(self, data):
+        self.data = data
+    def readable(self):
+        return True
+    def readinto(self, b):
+        n = min(len(b), len(self.data))
+        b[:n] = self.data[:n]
+        self.data = self.data[n:]
+        return n
+def f():
+    out = []
+    u = Upper('start'); out += [u.write('abc'), u.getvalue(), type(u).__name__, isinstance(u, io.StringIO), isinstance(u, io.TextIOBase)]
+    r = Rot(b'ab\ncd'); out += [r.read(1), r.readline(), r.read(), r.read(), r.closed, r.writable()]
+    r.close(); out.append(r.closed)
+    b = io.BytesIO(b'one\ntwo\nthree'); c = bytearray(5)
+    out += [b.readinto(c), c, b.read1(2), b.readline(), b.tell(), b.seek(-2, 2), b.read(), b.seek(0), b.readlines(5), next(b), b.getbuffer()[0], list(b), b.closed]
+    b.seek(20); out += [b.read(), b.write(b'!'), b.getvalue(), b.truncate(4), b.getvalue(), b.tell()]
+    with io.BytesIO() as b2:
+        b2.writelines([b'x', bytearray(b'y')]); out.append(b2.getvalue())
+    t = io.TextIOWrapper(io.BytesIO(b'a\r\nb\xc3\xa9\n'), encoding='utf-8')
+    out += [t.readline(), t.read(1), t.read(), t.encoding, type(t.buffer).__name__]
+    inner = io.BytesIO(); w = io.TextIOWrapper(inner, encoding='latin-1', newline='\r\n')
+    w.write('\u00e9\nz'); w.flush(); out += [inner.getvalue(), w.detach() is inner]
+    s = io.StringIO('a\nb\r\nc'); out += [s.readline(), s.readline(), s.read(1), s.tell(), s.seek(0), s.readlines(), s.readline()]
+    s = io.StringIO('a\r\nb\rc', newline=None); out += [s.getvalue(), s.write('Q\r\n'), s.getvalue()]
+    s = io.StringIO('a\r\nb\rc', newline=''); out += [s.readlines(), s.getvalue()]
+    s = io.StringIO(); s.write('abc'); s.seek(1); s.write('X'); out += [s.getvalue(), s.truncate(1), s.getvalue(), s.readable(), s.isatty()]
+    s.close()
+    for g in (lambda: s.read(), lambda: s.write('a'), lambda: io.StringIO(5), lambda: io.StringIO().write(b'a'), lambda: io.BytesIO('a'), lambda: io.BytesIO().write('a'), lambda: io.BytesIO().seek(-1), lambda: io.StringIO().seek(-1), lambda: io.StringIO().seek(1, 1), lambda: io.BytesIO().fileno(), lambda: io.StringIO().nothing, lambda: io.IOBase().read, lambda: io.RawIOBase().write(b'a'), lambda: r.readline(), lambda: b2.read(), lambda: b2.getvalue(), lambda: w.read()):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    out += [issubclass(io.UnsupportedOperation, OSError), issubclass(io.BytesIO, io.BufferedIOBase), io.DEFAULT_BUFFER_SIZE > 0, io.StringIO.__name__]
+    return '\n'.join(repr(x) for x in out)
+''',
+    'input_builtin': r'''
+import io, sys
+def f():
+    out = []
+    old = sys.stdin
+    sys.stdin = io.StringIO('first\n second \n\nlast')
+    try:
+        out += [input(), input(), input(), input()]
+        try:
+            input()
+        except EOFError as e:
+            out.append(str(e))
+        sys.stdin = io.StringIO('x\ny\nz')
+        out += [sys.stdin.readline(), [line for line in sys.stdin]]
+    finally:
+        sys.stdin = old
+    out.append(callable(input))
+    return '\n'.join(repr(x) for x in out)
+''',
+    'fraction_basic': r'''
+from fractions import Fraction as F
+import math, numbers, operator, copy
+def f():
+    a = F(3, 4); b = F('-5/6'); out = []
+    out += [a, b, str(a), str(F(6, 3)), F(), F(5), F(True), F('1.25'), F(' 7e-2 '), F('+3'), F('1_000/3'), F('.5'), F('2.'), F(0.1), F(1.5), F(F(2, 4), F(3)), F(6, -4), F(numerator=2, denominator=6)]
+    for op in (operator.add, operator.sub, operator.mul, operator.truediv, operator.floordiv, operator.mod, divmod):
+        out += [op(a, b), op(a, 2), op(2, a), op(a, 0.5), op(0.5, a)]
+    out += [a ** 2, a ** -2, b ** 3, b ** -1, a ** 0, a ** 0.5, 2 ** a, 2 ** F(3), a ** F(2), a ** F(1, 2), F(4, 9) ** F(1, 2), 2.0 ** a]
+    out += [-a, +a, abs(b), int(b), float(a), bool(F(0)), bool(a), math.floor(b), math.ceil(b), math.trunc(b), round(b), round(F(5, 2)), round(F(7, 2)), round(F(1234, 1000), 2), round(F(1250), -2), complex(a)]
+    out += [a == 0.75, a == F(3, 4), a == 1, F(2) == 2, 2 == F(2), a != b, a < 1, a > b, a <= 0.75, 1 > a, 0.5 < a, a == 'x', a < float('inf'), sorted([a, b, 0, 0.1])]
+    out += [a.numerator, b.denominator, a.as_integer_ratio(), a.is_integer(), F(4, 2).is_integer(), F('3.1415926535897932').limit_denominator(1000), F(math.pi).limit_denominator(10), F.from_float(0.25), a.conjugate(), a.real, a.imag]
+    out += [hash(F(2)) == hash(2), hash(F(1, 2)) == hash(0.5), {F(1, 2): 'h'}[0.5], len({F(1), 1, 1.0}), hash(F(1, 3)), hash(F(-1, 3))]
+    out += [isinstance(a, numbers.Rational), isinstance(a, numbers.Number), isinstance(a, numbers.Integral), copy.copy(a) == a, copy.deepcopy(a) == a]
+    out += [sum([F(1, 10)] * 10), sum([0.5, F(1, 2)]), min(a, b), max(a, b, 2), F(2 ** 80, 3 ** 40), F(10 ** 30, 7) + 1, math.fsum([a, b]), F(1, 3) + 1j, math.sqrt(F(1, 4)), math.prod([a, b])]
+    c = a; c += 1; out += [c, a]
+    class G(F):
+        pass
+    out += [G(1, 2) + 1, type(G(1, 2)).__name__, repr(G(1, 2)), '%s' % a, '%.3f' % a, f'{a!s:>6}|']
+    return '\n'.join(repr(x) for x in out)
+''',
+    'fraction_format': r'''
+from fractions import Fraction as F
+def f():
+    out = []
+    for x in (F(1, 3), F(-22, 7), F(0), F(1, 2), F(5, 2), F(123456789, 1000), F(1, 1000000), F(10)):
+        for spec in ('', '.2f', '.0f', '+.3f', '08.2f', ',.1f', '.3e', '.2E', '.3g', 'g', '.1%', '>12', '<10|'[:3], '^9.1f', '#.0f', 'f', 'e', '_.2f', '*^12.2f', ' .1f', 'z.0f', '+', '#', ',', '=+12.3f'):
+            out.append(format(x, spec))
+    return '\n'.join(out)
+''',
+    'fraction_errors': r'''
+from fractions import Fraction as F
+import math
+def f():
+    out = []
+    a = F(3, 4)
+    for g in (lambda: F(1, 0), lambda: F('a'), lambda: F('1/0'), lambda: F('1/2/3'), lambda: F(''), lambda: F(1.5, 2), lambda: F('1', 2), lambda: F(float('nan')), lambda: F(float('inf')), lambda: a / 0, lambda: a // F(0), lambda: a % 0, lambda: a + 'x', lambda: a < 'x', lambda: F(0) ** -1, lambda: a.limit_denominator(0), lambda: a.nothing, lambda: F.from_float('a'), lambda: format(a, 'd'), lambda: a < 1j, lambda: 1 / F(0)):
+        try:
+            out.append(g())
+        except Exception as e:
+            out.append((type(e).__name__, str(e)))
+    try:
+        a.numerator = 5
+    except AttributeError as e:
+        out.append('read-only')
+    return '\n'.join(repr(x) for x in out)
+''',
+    'repr_nonprintable': r'''
+def f():
+    return '\n'.join(repr(x) for x in ['\x01\x1f\x7f\x85\xa0\xad', '\u200b\u2028\ufeff', '\ue000\U000e0001\U00100000', '\u00e9\u4e2d\U0001f600', '\x1b[0m', ['\x07'], (0.5).as_integer_ratio(), (3).as_integer_ratio(), hash(0.5), hash(-2.75), hash(1e300)])
+''',
+    'float_exact': r'''
+import math
+def f():
+    out = [int(1e23), int(1e300), int(-1.7976931348623157e308), math.floor(1e25), math.ceil(-3e40), round(1e23), 1e23 // 1, divmod(1e23, 7), hash(1e200), 10**23 == 1e23, {10**22: 'x'}.get(1e22), 2**100 == 2.0**100]
+    out += [1 % 0.1, 5.3 % 0.1, -1 % 0.1, 1 // 0.1, divmod(-7.5, 2), divmod(7.5, -2.0), 1e300 % 7, 5.0 % float('inf'), -5.0 % float('inf'), -5.0 // float('inf'), -0.0 % 3, 6.0 % -3, 0.3 // 0.1, divmod(1e-320, 3e-323), 5e-324, 2.5e-320, -1e-323]
+    out += [2**53 + 1 == 2.0**53, 2**53 + 1 > 2.0**53, 2.0**53 < 2**53 + 1, 10**400 > 1e308, 10**400 < float('inf'), -10**400 < 0.5, sorted([2**53 + 1, 2.0**53, 2**53 - 1])]
+    for x in (1e23, 1.5e300, 0.1, 1/3, 5e-324, 123456.789, 2.0**70, 0.5):
+        out += [f'{x:.0f}'[:60], f'{x:.25f}'[-40:], '%.30e' % x, f'{x:.20g}', f'{x:,.1f}'[:50], '%.22f' % x if x < 1 else '']
+    return '\n'.join(repr(x) for x in out)
+''',
+    'shlex_module': r'''
+import io
+import shlex
+
+class Upper(shlex.shlex):
+    def get_token(self):
+        token = super().get_token()
+        return token.upper() if token else token
+
+def attempt(call):
+    try:
+        return call()
+    except Exception as e:
+        return type(e).__name__ + ': ' + str(e)
+
+def f():
+    out = []
+    for s in ['a b  c', "a 'b c' d", 'a "b \\" c" d', "x\\ y z", "'' a", 'a#b #c', "it''s", 'k="v w" ; q', 'a "b', 'a\\', 'caf\u00e9 x', '"a\\n$b"', 'a\nb\tc', '', '--opt=1 a/b.c']:
+        out.append(attempt(lambda: shlex.split(s)))
+        out.append(attempt(lambda: shlex.split(s, comments=True)))
+        out.append(attempt(lambda: shlex.split(s, posix=False)))
+        out.append(attempt(lambda: list(shlex.shlex(s))))
+        out.append(attempt(lambda: list(shlex.shlex(s, posix=True))))
+        out.append(attempt(lambda: list(shlex.shlex(s, punctuation_chars=True))))
+    out.append(attempt(lambda: shlex.split(None)))
+    out += [shlex.quote(s) for s in ['', 'a', 'a b', "it's", 'a/b-c_d.e@f%+=:,', '\u00e9', '$x']]
+    out.append(shlex.join(['a b', "c'd", 'e']))
+    lexer = shlex.shlex(io.StringIO('NAME="Ubuntu"\n# note\nID=ubuntu\nV="22.04 LTS"\n'), posix=True)
+    lexer.whitespace_split = True
+    out += [lexer.posix, lexer.eof, lexer.whitespace, lexer.quotes, lexer.commenters, lexer.punctuation_chars, len(lexer.wordchars)]
+    out += [list(lexer), lexer.lineno, lexer.get_token(), lexer.token, lexer.state]
+    lexer = shlex.shlex('a && b||c >out (d;e) f~g', punctuation_chars=True)
+    out += [list(lexer), '~' in lexer.wordchars, lexer.punctuation_chars, lexer.eof]
+    lexer = shlex.shlex('one two', infile='in.txt')
+    first = lexer.get_token()
+    lexer.push_token(first)
+    lexer.push_token('zero')
+    out += [list(lexer), lexer.error_leader(), lexer.error_leader('g', 7), lexer.infile]
+    lexer = shlex.shlex('b c')
+    lexer.push_source('a', 'sub')
+    out += [lexer.infile, list(lexer), lexer.infile]
+    lexer = shlex.shlex('a|b,c', punctuation_chars='|')
+    lexer.whitespace += ','
+    lexer.whitespace_split = True
+    out += [list(lexer), list(Upper('ab cd')), next(iter(shlex.shlex('q r')))]
+    return '\\n'.join(repr(x) for x in out)
+''',
+    'random_seed_types': r'''
+import random
+def f():
+    out = []
+    for seed in [b'ab', bytearray(b'ab'), 1.5, -2.25, 2.0, 1e300, True, 'x', -7]:
+        random.seed(seed)
+        out.append(random.random())
+    try:
+        random.seed([1])
+    except TypeError as e:
+        out.append(str(e).replace('\\n', ' '))
+    return repr(out)
+''',
     'recursion_900': '''\
 def depth(n):
     if n == 0:

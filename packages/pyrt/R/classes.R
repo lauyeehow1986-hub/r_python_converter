@@ -565,7 +565,7 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
     ga <- find_in_mro(.subset2(cls, "mro"), "__getattr__")
     if (ga$found) return(ga$attr(obj, attr))
     if (!inherits(default, "pyrt_missing")) return(default)
-    py_raise("AttributeError", sprintf("'%s' object has no attribute '%s'", .subset2(cls, "name"), attr))
+    raise_no_attribute(cls, attr)
   }
   if (inherits(obj, "pyrt_class")) {
     return(class_getattr(obj, attr, default))
@@ -606,6 +606,8 @@ py_getattr <- function(obj, attr, default = missing_sentinel) {
   }
   builtin_attr <- if (is_bytes(obj)) {
     bytes_attr(obj, attr)
+  } else if (inherits(obj, "pyrt_buffer")) {
+    buffer_attr(obj, attr)
   } else if (is_num_scalar(obj)) {
     number_attr(obj, attr)
   } else if (!is.null(type_name <- builtin_type_name(obj))) {
@@ -659,15 +661,9 @@ number_attr <- function(x, attr) {
     to_bytes = if (is_int) function(length = 1L, byteorder = "big", signed = FALSE) {
       int_to_bytes(as_bigz_exact(x), as.integer(length), byteorder, py_bool(signed))
     },
-    as_integer_ratio = if (!is_int && is.finite(x)) function() {
-      den <- gmp::as.bigz(1L)
-      while (x != trunc(x)) {
-        x <- x * 2
-        den <- den * 2L
-      }
-      num <- gmp::as.bigz(sprintf("%.0f", x))
-      common <- gmp::gcd.bigz(num, den)
-      py_tuple(list(normalize_py_int(num %/% common), normalize_py_int(den %/% common)))
+    as_integer_ratio = function() {
+      ratio <- if (is_int) list(n = py_int(x), d = 1L) else float_ratio(x)
+      py_tuple(lapply(unname(ratio), normalize_py_int))
     },
     NULL
   )
@@ -690,7 +686,7 @@ int_to_bytes <- function(z, length, byteorder, signed) {
 # Class environment that holds the special methods of a built-in type, or `NULL`.
 plain_base <- function(type_name) {
   if (identical(type_name, "bool")) type_name <- "int"
-  if (type_name %in% c(immutable_types, "list", "dict", "set", collections_types)) builtin_base(type_name)
+  if (type_name %in% c(immutable_types, "bytearray", "list", "dict", "set", collections_types)) builtin_base(type_name)
 }
 
 # Special method `attr` of a built-in value, such as `(5).__add__`, or `NULL`.
@@ -725,6 +721,8 @@ type_attr <- function(type_name, attr) {
       normalize_py_int(z)
     },
     bytes.fromhex = function(string) hex_to_raw(string),
+    bytearray.fromhex = function(string) new_bytearray(hex_to_raw(string)),
+    bytes.maketrans = , bytearray.maketrans = bytes_maketrans,
     str.maketrans = function(x, y = NULL, z = NULL) str_maketrans(x, y, z),
     NULL
   )
@@ -743,6 +741,8 @@ type_attr <- function(type_name, attr) {
   # Unbound method: `str.upper(s)`, `list.append(xs, x)`.
   known <- switch(type_name,
     str = attr %in% str_method_names,
+    bytes = attr %in% bytes_method_names,
+    bytearray = attr %in% c(bytes_method_names, bytearray_mutators),
     list = exists(attr, envir = py_list(), inherits = FALSE),
     dict = exists(attr, envir = py_dict(), inherits = FALSE),
     set = exists(attr, envir = py_set(), inherits = FALSE),
@@ -852,7 +852,7 @@ py_delattr <- function(obj, attr) {
       rm(list = attr, envir = obj$`__dict__`)
       return(invisible(obj))
     }
-    py_raise("AttributeError", sprintf("'%s' object has no attribute '%s'", .subset2(cls, "name"), attr))
+    raise_no_attribute(cls, attr)
   }
   if (inherits(obj, "pyrt_class")) {
     env <- unwrap_cls(obj)
@@ -1030,6 +1030,8 @@ instance_of <- function(obj, classinfo, hooks = TRUE) {
       complex = is.complex(obj) && length(obj) == 1L,
       str = is.character(obj) && length(obj) == 1L,
       bytes = is_bytes(obj),
+      bytearray = is_bytearray(obj),
+      memoryview = is_memoryview(obj),
       list = inherits(obj, "pyrt_list") && !inherits(obj, "pyrt_deque"),
       deque = , defaultdict = , Counter = , OrderedDict = inherits(obj, paste0("pyrt_", classinfo)),
       tuple = inherits(obj, "pyrt_tuple"),
@@ -1139,7 +1141,7 @@ py_type <- function(x) {
   if (is.null(x)) return(named_type("NoneType"))
   if (!is.null(ctor <- namedtuple_type(x))) return(ctor)
   for (nm in collections_types) if (inherits(x, paste0("pyrt_", nm))) return(type_object(nm))
-  for (nm in c("bool", "int", "float", "complex", "str", "bytes", "list", "tuple", "dict",
+  for (nm in c("bool", "int", "float", "complex", "str", "bytes", "bytearray", "memoryview", "list", "tuple", "dict",
                "frozenset", "set", "range", "slice")) {
     if (py_isinstance(x, nm)) return(py_builtin(nm))
   }
@@ -1167,6 +1169,13 @@ type_label <- function(x) {
 }
 
 # Attributes of an exception held as an R condition.
+raise_no_attribute <- function(cls, attr) {
+  module <- get0("module", envir = cls, inherits = FALSE)
+  py_raise("AttributeError", sprintf(
+    "'%s%s' object has no attribute '%s'", if (identical(module, "_io")) "_io." else "", .subset2(cls, "name"), attr
+  ))
+}
+
 exc_getattr <- function(exc, attr) {
   if (!is.null(exc$instance)) {
     return(list(found = TRUE, value = py_getattr(exc$instance, attr)))
@@ -1177,7 +1186,7 @@ exc_getattr <- function(exc, attr) {
   link <- function(e) found(if (is.null(e)) NULL else py_exc_value(e))
   is_a <- function(type) type %in% class(exc)
   switch(attr,
-    args = return(found(py_tuple(args))),
+    args = return(found(py_tuple(shown_exc_args(args, is_a("OSError"))))),
     `__class__` = return(found(py_type(exc))),
     `__cause__` = return(link(exc$`__cause__`)),
     `__context__` = return(link(exc$`__context__`)),

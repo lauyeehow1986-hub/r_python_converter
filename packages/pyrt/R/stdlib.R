@@ -74,7 +74,7 @@ bind_fields <- function(fn_name, fields, args, defaults, kw_only = character()) 
 # Sum without rounding errors (Shewchuk's partial sums). The exact sum of the
 # partials is rounded once, by way of rational numbers.
 exact_fsum <- function(seq) {
-  values <- vapply(py_collect(seq), as.double, numeric(1))
+  values <- vapply(py_collect(seq), real_number, numeric(1))
   if (!all(is.finite(values))) {
     if (all(c(-Inf, Inf) %in% values)) py_raise("ValueError", "-inf + inf in fsum")
     return(sum(values))
@@ -133,6 +133,18 @@ build_gettext_module <- function() {
   )
 }
 
+# The argument of a `math` function as a double.
+real_number <- function(x) {
+  if (is.double(x) || is.integer(x) || gmp::is.bigz(x)) return(as.double(x))
+  x <- data_of(x)
+  if (!is_num_scalar(x) && !(inherits(x, "pyrt_instance") && py_hasattr(x, "__float__")) && !inherits(x, "pyrt_ndarray")) {
+    py_raise("TypeError", sprintf("must be real number, not %s", type_label(x)))
+  }
+  as.double(if (inherits(x, "pyrt_ndarray")) as.vector(x$.arr) else py_builtin_float(x))
+}
+
+number_method <- function(x, name) if (inherits(x, "pyrt_instance")) py_getattr_default(x, name, NULL)
+
 build_math_module <- function() {
   gcd2 <- function(a, b) {
     za <- abs(as_bigz_exact(a))
@@ -152,67 +164,73 @@ build_math_module <- function() {
     inf = Inf,
     nan = NaN,
     sqrt = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d < 0) py_raise("ValueError", "math domain error")
       base::sqrt(d)
     },
-    exp = function(x) base::exp(as.double(x)),
-    expm1 = function(x) base::expm1(as.double(x)),
+    exp = function(x) base::exp(real_number(x)),
+    expm1 = function(x) base::expm1(real_number(x)),
     log = function(x, base = NULL) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d <= 0) py_raise("ValueError", "math domain error")
-      if (is.null(base)) base::log(d) else base::log(d, base = as.double(base))
+      if (is.null(base)) base::log(d) else base::log(d, base = real_number(base))
     },
     log2 = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d <= 0) py_raise("ValueError", "math domain error")
       base::log2(d)
     },
     log10 = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d <= 0) py_raise("ValueError", "math domain error")
       base::log10(d)
     },
     log1p = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d <= -1) py_raise("ValueError", "math domain error")
       base::log1p(d)
     },
     fsum = exact_fsum,
     erf = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       sign(d) * stats::pgamma(d^2, 0.5)
     },
     erfc = function(x) {
-      d <- as.double(x)
+      d <- real_number(x)
       if (d < 0) 1 + stats::pgamma(d^2, 0.5) else stats::pgamma(d^2, 0.5, lower.tail = FALSE)
     },
-    sin = function(x) base::sin(as.double(x)),
-    cos = function(x) base::cos(as.double(x)),
-    tan = function(x) base::tan(as.double(x)),
-    asin = function(x) base::asin(as.double(x)),
-    acos = function(x) base::acos(as.double(x)),
-    atan = function(x) base::atan(as.double(x)),
-    atan2 = function(y, x) base::atan2(as.double(y), as.double(x)),
-    sinh = function(x) base::sinh(as.double(x)),
-    cosh = function(x) base::cosh(as.double(x)),
-    tanh = function(x) base::tanh(as.double(x)),
-    asinh = function(x) base::asinh(as.double(x)),
-    acosh = function(x) base::acosh(as.double(x)),
-    atanh = function(x) base::atanh(as.double(x)),
+    sin = function(x) base::sin(real_number(x)),
+    cos = function(x) base::cos(real_number(x)),
+    tan = function(x) base::tan(real_number(x)),
+    asin = function(x) base::asin(real_number(x)),
+    acos = function(x) base::acos(real_number(x)),
+    atan = function(x) base::atan(real_number(x)),
+    atan2 = function(y, x) base::atan2(real_number(y), real_number(x)),
+    sinh = function(x) base::sinh(real_number(x)),
+    cosh = function(x) base::cosh(real_number(x)),
+    tanh = function(x) base::tanh(real_number(x)),
+    asinh = function(x) base::asinh(real_number(x)),
+    acosh = function(x) base::acosh(real_number(x)),
+    atanh = function(x) base::atanh(real_number(x)),
     ceil = function(x) {
+      own <- number_method(x, "__ceil__")
+      if (!is.null(own)) return(own())
       if (is_int_like(x)) return(normalize_py_int(as_bigz_exact(x)))
-      normalize_py_int(gmp::as.bigz(sprintf("%.0f", base::ceiling(as.double(x)))))
+      normalize_py_int(gmp::as.bigz(base::ceiling(real_number(x))))
     },
     floor = function(x) {
+      own <- number_method(x, "__floor__")
+      if (!is.null(own)) return(own())
       if (is_int_like(x)) return(normalize_py_int(as_bigz_exact(x)))
-      normalize_py_int(gmp::as.bigz(sprintf("%.0f", base::floor(as.double(x)))))
+      normalize_py_int(gmp::as.bigz(base::floor(real_number(x))))
     },
     trunc = function(x) {
+      own <- number_method(x, "__trunc__")
+      if (!is.null(own)) return(own())
       if (is_int_like(x)) return(normalize_py_int(as_bigz_exact(x)))
-      normalize_py_int(gmp::as.bigz(sprintf("%.0f", base::trunc(as.double(x)))))
+      normalize_py_int(gmp::as.bigz(base::trunc(real_number(x))))
     },
-    fabs = function(x) base::abs(as.double(x)),
+    fabs = function(x) base::abs(real_number(x)),
     factorial = function(n) {
       zn <- as_bigz_exact(n)
       if (zn < 0L) py_raise("ValueError", "factorial() not defined for negative values")
@@ -244,26 +262,26 @@ build_math_module <- function() {
       normalize_py_int(acc)
     },
     isclose = function(a, b, rel_tol = 1e-9, abs_tol = 0.0) {
-      da <- as.double(a)
-      db <- as.double(b)
+      da <- real_number(a)
+      db <- real_number(b)
       if (da == db) return(TRUE)
       if (is.infinite(da) || is.infinite(db) || is.nan(da) || is.nan(db)) return(FALSE)
       abs(da - db) <= max(rel_tol * max(abs(da), abs(db)), abs_tol)
     },
-    isfinite = function(x) is.finite(as.double(x)),
-    isinf = function(x) is.infinite(as.double(x)),
-    isnan = function(x) is.nan(as.double(x)),
-    degrees = function(x) as.double(x) * 180.0 / base::pi,
-    radians = function(x) as.double(x) * base::pi / 180.0,
+    isfinite = function(x) is.finite(real_number(x)),
+    isinf = function(x) is.infinite(real_number(x)),
+    isnan = function(x) is.nan(real_number(x)),
+    degrees = function(x) real_number(x) * 180.0 / base::pi,
+    radians = function(x) real_number(x) * base::pi / 180.0,
     hypot = function(...) base::sqrt(base::sum(as.numeric(list(...)) ^ 2)),
     copysign = function(x, y) {
-      ax <- abs(as.double(x))
-      dy <- as.double(y)
+      ax <- abs(real_number(x))
+      dy <- real_number(y)
       if (dy < 0 || (dy == 0 && (1 / dy < 0))) -ax else ax
     },
     fmod = function(x, y) {
-      dx <- as.double(x)
-      dy <- as.double(y)
+      dx <- real_number(x)
+      dy <- real_number(y)
       if (dy == 0) py_raise("ValueError", "math domain error")
       dx - base::trunc(dx / dy) * dy
     },
@@ -1545,7 +1563,7 @@ build_json_module <- function() {
   }
 
   loads <- function(s, object_hook = NULL) {
-    if (is_bytes(s)) s <- rawToChar(s)
+    if (!is.null(bytes <- bytes_of(s))) s <- rawToChar(bytes)
     if (!is.character(s)) {
       py_raise("TypeError", sprintf("the JSON object must be str, bytes or bytearray, not %s", type_label(s)))
     }
@@ -1729,6 +1747,8 @@ build_copy_module <- function() {
         return(py_tuple(out$items))
       }
       if (inherits(x, "pyrt_frozenset")) return(py_frozenset(py_list(copy_items(x$.items))))
+      if (is_memoryview(x)) py_raise("TypeError", "cannot pickle 'memoryview' object")
+      if (is_bytearray(x)) return(remember(x, x$copy()))
       # Register the empty copy first, so an object that contains itself ends.
       out <- remember(x, x$copy())
       if (inherits(x, "pyrt_dict")) {
@@ -2429,12 +2449,12 @@ abstract_type <- function(name, builtins = character(), methods = character(), a
 }
 
 abc_types <- function() {
-  sequences <- c("str", "bytes", "list", "tuple", "range")
+  sequences <- c("str", "bytes", "bytearray", "memoryview", "list", "tuple", "range")
   sets <- c("set", "frozenset")
   collections <- c(sequences, sets, "dict")
   is_iterator <- function(obj) inherits(obj, c("pyrt_iterator", "pyrt_generator"))
   hashable <- abstract_type(
-    "Hashable", c("str", "bytes", "int", "float", "complex", "bool", "tuple", "frozenset", "range", "type"),
+    "Hashable", c("str", "bytes", "int", "float", "complex", "bool", "tuple", "frozenset", "range", "type", "memoryview"),
     dict = required_methods("__hash__")
   )
   is_builtin_hashable <- .subset2(unwrap_cls(hashable), "instance_check")
@@ -2474,7 +2494,7 @@ abc_types <- function() {
     Sized = sized,
     Sequence = sequence,
     MutableSequence = abstract_type(
-      "MutableSequence", "list", bases = list(sequence), dict = mutable_sequence_mixin()
+      "MutableSequence", c("list", "bytearray"), bases = list(sequence), dict = mutable_sequence_mixin()
     ),
     Mapping = mapping,
     MutableMapping = abstract_type("MutableMapping", "dict", bases = list(mapping), dict = mutable_mapping_mixin()),
@@ -2568,13 +2588,12 @@ print.pyrt_typing_form <- function(x, ...) {
 }
 
 build_numbers_module <- function() {
-  make_mod_env(
-    Number = abstract_type("Number", c("int", "float", "complex")),
-    Complex = abstract_type("Complex", c("int", "float", "complex")),
-    Real = abstract_type("Real", c("int", "float")),
-    Rational = abstract_type("Rational", "int"),
-    Integral = abstract_type("Integral", "int")
-  )
+  number <- abstract_type("Number", c("int", "float", "complex"))
+  complex <- abstract_type("Complex", c("int", "float", "complex"), bases = list(number))
+  real <- abstract_type("Real", c("int", "float"), bases = list(complex))
+  rational <- abstract_type("Rational", "int", bases = list(real))
+  integral <- abstract_type("Integral", "int", bases = list(rational))
+  make_mod_env(Number = number, Complex = complex, Real = real, Rational = rational, Integral = integral)
 }
 
 build_types_module <- function() {
@@ -2708,70 +2727,6 @@ build_contextlib_module <- function() {
   )
 }
 
-# In-memory text file.
-string_io <- function(initial_value = "", newline = "\n") {
-  self <- new.env(parent = emptyenv())
-  text <- if (is.null(initial_value)) "" else initial_value
-  pos <- 0L
-  closed <- FALSE
-  check_open <- function() if (closed) py_raise("ValueError", "I/O operation on closed file")
-  self$write <- function(s) {
-    check_open()
-    if (!is.character(s)) py_raise("TypeError", sprintf("string argument expected, got '%s'", type_label(s)))
-    size <- nchar(text)
-    before <- paste0(substr(text, 1L, pos), strrep("\1", max(0L, pos - size)))
-    before <- gsub("\1", " ", before, fixed = TRUE)
-    text <<- paste0(before, s, substring(text, pos + nchar(s) + 1L))
-    pos <<- pos + nchar(s)
-    nchar(s)
-  }
-  self$writelines <- function(lines) {
-    for (line in py_collect(lines)) self$write(line)
-    py_none()
-  }
-  self$getvalue <- function() {
-    check_open()
-    text
-  }
-  self$read <- function(size = -1L) {
-    check_open()
-    end <- if (is.null(size) || size < 0L) nchar(text) else min(nchar(text), pos + as.integer(size))
-    out <- substr(text, pos + 1L, end)
-    pos <<- max(pos, end)
-    out
-  }
-  self$readline <- function() {
-    check_open()
-    newline_at <- regexpr("\n", substring(text, pos + 1L), fixed = TRUE)[[1L]]
-    self$read(if (newline_at > 0L) newline_at else -1L)
-  }
-  self$readlines <- function() py_list(py_collect(self$`__iter__`()))
-  self$seek <- function(offset, whence = 0L) {
-    pos <<- as.integer(offset) + switch(as.integer(whence) + 1L, 0L, pos, nchar(text))
-    pos
-  }
-  self$tell <- function() pos
-  self$truncate <- function(size = pos) {
-    text <<- substr(text, 1L, size)
-    as.integer(size)
-  }
-  self$flush <- function() py_none()
-  self$close <- function() {
-    closed <<- TRUE
-    py_none()
-  }
-  self$`__iter__` <- function() {
-    make_iterator(function() {
-      line <- self$readline()
-      if (nzchar(line)) list(stopped = FALSE, value = line) else list(stopped = TRUE, value = NULL)
-    })
-  }
-  self$`__enter__` <- function() self
-  self$`__exit__` <- function(...) self$close()
-  class(self) <- "pyrt_StringIO"
-  self
-}
-
 # Paths use "/" on every platform, as R does.
 build_os_module <- function() {
   path <- py_stdlib(if (on_windows()) "ntpath" else "posixpath")
@@ -2815,6 +2770,7 @@ build_sys_module <- function() {
       "linux"
     },
     argv = py_list(list("")),
+    stdin = stdin_stream(),
     stdout = stream(function(s) cat(s)),
     stderr = stream(function(s) message(s, appendLF = FALSE)),
     exit = function(status = NULL) py_raise("SystemExit", if (is.null(status)) "" else status)
@@ -2833,9 +2789,9 @@ stdlib_cache <- new.env(hash = TRUE, parent = emptyenv())
 #' module (`math`, `itertools`, `functools`, `operator`, `collections`, `re`,
 #' `json`, `copy`, `bisect`, `heapq`, `string`, `datetime`, `dataclasses`,
 #' `enum`, `random`, `sys`, `contextlib`, `io`, `os`, `typing`, `abc`,
-#' `numbers`, `types`, `warnings`, `logging`, `threading`, `time`, `base64`,
-#' `binascii`, `textwrap`, `gettext`, `builtins`, `shutil`, `struct`, `ntpath`,
-#' `posixpath`). `os.path` follows the platform: paths use `\\` on Windows and
+#' `numbers`, `fractions`, `types`, `warnings`, `logging`, `threading`, `time`, `base64`,
+#' `binascii`, `textwrap`, `gettext`, `builtins`, `shutil`, `shlex`, `struct`,
+#' `ntpath`, `posixpath`). `os.path` follows the platform: paths use `\\` on Windows and
 #' `/` elsewhere.
 #'
 #' Each module implements the commonly used part of its Python original. A module
@@ -2892,12 +2848,14 @@ py_stdlib <- function(name, strict = FALSE) {
       pandas = build_pandas_module(),
       sys = build_sys_module(),
       contextlib = build_contextlib_module(),
-      io = make_mod_env(StringIO = string_io, BytesIO = bytes_io, SEEK_SET = 0L, SEEK_CUR = 1L, SEEK_END = 2L),
+      io = build_io_module(),
+      shlex = build_shlex_module(),
       os = build_os_module(),
       typing = ,
       typing_extensions = build_typing_module(),
       abc = build_abc_module(),
       numbers = build_numbers_module(),
+      fractions = build_fractions_module(),
       types = build_types_module(),
       warnings = build_warnings_module(),
       logging = build_logging_module(),
@@ -2952,8 +2910,8 @@ py_stdlib_names <- function() {
     "math", "itertools", "functools", "operator", "collections", "re",
     "json", "copy", "bisect", "heapq", "string", "datetime", "dataclasses",
     "enum", "random", "sys", "numpy", "scipy", "pandas",
-    "typing", "typing_extensions", "types", "abc", "warnings", "numbers",
-    "contextlib", "io", "os", "gettext", "builtins", "shutil", "struct", "ntpath", "posixpath", "logging", "threading",
+    "typing", "typing_extensions", "types", "abc", "warnings", "numbers", "fractions",
+    "contextlib", "io", "os", "gettext", "builtins", "shutil", "shlex", "struct", "ntpath", "posixpath", "logging", "threading",
     "_thread", "time", "base64", "binascii", "textwrap"
   )
 }

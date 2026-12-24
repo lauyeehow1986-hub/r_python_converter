@@ -16,7 +16,7 @@ struct_standard_sizes <- c(
 # Reads a format into a list with the byte order, the total size and one field
 # per value: its code, offset and size.
 parse_struct_format <- function(format, fail) {
-  if (is_bytes(format)) format <- rawToChar(format)
+  if (!is.null(bytes <- bytes_of(format))) format <- rawToChar(bytes)
   if (!is.character(data_of(format))) {
     py_raise("TypeError", sprintf("Struct() argument 1 must be a str or bytes object, not %s", type_label(format)))
   }
@@ -83,6 +83,7 @@ struct_bytes_to_int <- function(bytes, code) {
 }
 
 struct_pack_field <- function(value, field, endian, fail) {
+  if (field$code %in% c("c", "s", "p") && is_bytearray(data_of(value))) value <- bytes_of(value)
   switch(field$code,
     c = {
       if (!is_bytes(value) || length(value) != 1L) fail("char format requires a bytes object of length 1")
@@ -141,6 +142,28 @@ build_struct_module <- function() {
     }
     out
   }
+  pack_into <- function(layout, buffer, offset, values) {
+    view <- py_builtin_memoryview(buffer)
+    if (.subset2(view, ".readonly")) {
+      py_raise("TypeError", sprintf("argument must be read-write bytes-like object, not %s", type_label(buffer)))
+    }
+    packed <- pack_layout(layout, values)
+    size <- buffer_length(view)
+    if (offset < 0L) {
+      if (offset + size < 0L) fail(sprintf("offset %d out of range for %d-byte buffer", offset, size))
+      if (offset + layout$size > 0L) fail(sprintf("no space to pack %d bytes at offset %d", layout$size, offset))
+      offset <- offset + size
+    }
+    if (size - offset < layout$size) {
+      fail(sprintf(
+        paste("pack_into requires a buffer of at least %d bytes for packing %d bytes at offset %d",
+              "(actual buffer size is %d)"),
+        layout$size + offset, layout$size, offset, size
+      ))
+    }
+    view_setitem(view, py_slice(offset, offset + layout$size), packed)
+    py_none()
+  }
   unpack_layout <- function(layout, buffer, offset = 0L) {
     py_tuple(lapply(layout$fields, function(field) {
       struct_unpack_field(buffer[offset + field$offset + seq_len(field$size)], field$code, layout$endian)
@@ -197,6 +220,9 @@ build_struct_module <- function() {
       py_none()
     },
     pack = function(.self, ...) pack_layout(own_layout(.self), list(...)),
+    pack_into = function(.self, .buffer, .offset, ...) {
+      pack_into(own_layout(.self), .buffer, as_index(.offset, "offset"), list(...))
+    },
     unpack = function(self, buffer) unpack_exactly(own_layout(self), buffer),
     unpack_from = function(self, buffer, offset = 0L) unpack_at(own_layout(self), buffer, offset),
     iter_unpack = function(self, buffer) unpack_each(own_layout(self), buffer),
@@ -208,6 +234,9 @@ build_struct_module <- function() {
     Struct = struct_class,
     calcsize = function(format) layout_of(format)$size,
     pack = function(.format, ...) pack_layout(layout_of(.format), list(...)),
+    pack_into = function(.format, .buffer, .offset, ...) {
+      pack_into(layout_of(.format), .buffer, as_index(.offset, "offset"), list(...))
+    },
     unpack = function(format, buffer) unpack_exactly(layout_of(format), buffer),
     unpack_from = function(format, buffer, offset = 0L) unpack_at(layout_of(format), buffer, offset),
     iter_unpack = function(format, buffer) unpack_each(layout_of(format), buffer)

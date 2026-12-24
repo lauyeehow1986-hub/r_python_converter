@@ -30,7 +30,7 @@ print.pyrt_unsupported <- function(x, ...) {
 # Classes of which no value can exist in `pyrt`, so that `isinstance()` has a
 # certain answer. Classes that describe built-in values must not be listed.
 never_instantiated <- sprintf("'%s'", c(
-  "decimal.Decimal", "fractions.Fraction", "uuid.UUID", "ipaddress.IPv4Address", "ipaddress.IPv6Address",
+  "decimal.Decimal", "uuid.UUID", "ipaddress.IPv4Address", "ipaddress.IPv6Address",
   paste0("pathlib.", c("PurePath", "PurePosixPath", "PureWindowsPath", "Path", "PosixPath", "WindowsPath"))
 ))
 

@@ -191,7 +191,8 @@ py_builtin_filter <- function(fn, iterable) {
 }
 
 py_builtin_ord <- function(c) {
-  if (is_bytes(c) && length(c) == 1L) return(as.integer(c))
+  bytes <- bytes_of(c)
+  if (length(bytes) == 1L) return(as.integer(bytes))
   if (!is.character(c) || length(c) != 1L || nchar(c) != 1L) {
     py_raise("TypeError", "ord() expected a character of length 1")
   }
@@ -272,10 +273,15 @@ py_builtin_type <- function(x, bases, dict) {
   py_class(x, coerce_items(bases), r_named_list(dict))
 }
 
-# Equal values hash equally. Hashes of `int`s match CPython; others do not
+# Equal values hash equally. Hashes of numbers match CPython; others do not
 # (CPython itself randomises the hashes of strings).
 py_builtin_hash <- function(x) {
+  if (inherits(x, "pyrt_instance")) {
+    own_hash <- find_in_mro(cls_field(x$`__class__`, "mro"), "__hash__")
+    if (own_hash$found && exists("hash_key", envir = own_hash$owner, inherits = FALSE)) return(own_hash$attr(x))
+  }
   key <- hash_key(x)
+  if (is_num_scalar(x) && is.double(x) && is.finite(x)) return(rational_hash(float_ratio(x)))
   if (grepl("^num:-?[0-9]+$", key)) {
     n <- gmp::as.bigz(sub("^num:", "", key))
     modulus <- gmp::as.bigz("2305843009213693951")
@@ -326,19 +332,6 @@ user_dir <- function(object) {
   if (hit$found) bind_descriptor(hit$attr, object, unwrap_cls(.subset2(object, "__class__")))
 }
 
-py_builtin_bytes <- function(x = NULL, encoding = NULL, errors = "strict") {
-  if (is.null(x)) return(raw())
-  if (is_bytes(x)) return(x)
-  if (is.character(x)) {
-    if (is.null(encoding)) py_raise("TypeError", "string argument without an encoding")
-    return(py_str_method(x, "encode")(encoding, errors))
-  }
-  if (is_int_like(x)) return(raw(as.integer(x)))
-  vals <- vapply(py_collect(x), as.integer, integer(1))
-  if (any(vals < 0L | vals > 255L)) py_raise("ValueError", "bytes must be in range(0, 256)")
-  as.raw(vals)
-}
-
 py_builtin_slice <- function(...) {
   args <- list(...)
   if (length(args) == 1L) py_slice(NULL, args[[1L]]) else do.call(py_slice, args)
@@ -350,7 +343,12 @@ py_builtin_complex <- function(real = 0, imag = 0) {
     if (is.na(val)) py_raise("ValueError", "complex() arg is a malformed string")
     return(val)
   }
-  z <- as.complex(real) + as.complex(imag) * 1i
+  part <- function(x) {
+    method <- number_method(x, "__complex__")
+    if (!is.null(method)) return(method())
+    as.complex(if (inherits(x, "pyrt_instance")) py_builtin_float(x) else x)
+  }
+  z <- part(real) + part(imag) * 1i
   z
 }
 
@@ -387,11 +385,13 @@ py_builtin <- function(name) {
 
 builtin_types <- c(
   "int", "float", "bool", "str", "list", "tuple", "dict", "set", "frozenset",
-  "bytes", "complex", "range", "slice", "type"
+  "bytes", "bytearray", "memoryview", "complex", "range", "slice", "type"
 )
 
 builtin_value <- function(name) {
   switch(name,
+    open = py_builtin_open,
+    input = py_builtin_input,
     len = py_len,
     range = py_range,
     enumerate = py_enumerate,
@@ -450,8 +450,8 @@ builtin_value <- function(name) {
     slice = py_builtin_slice,
     complex = py_builtin_complex,
     NotImplemented = not_implemented,
-    bytearray = ,
-    memoryview = unsupported_type(name),
+    bytearray = py_builtin_bytearray,
+    memoryview = py_builtin_memoryview,
     {
       if (name %in% c("BaseException", "Exception", names(py_exc_parents))) {
         return(make_builtin_exc_class(name))
@@ -466,7 +466,7 @@ builtin_value <- function(name) {
 py_builtin_names <- function() {
   c(
     "len", "range", "enumerate", "zip", "reversed", "iter", "next",
-    "bytearray", "memoryview",
+    "bytearray", "memoryview", "open", "input",
     "int", "float", "bool", "str", "repr", "ascii", "abs", "divmod", "pow",
     "min", "max", "sum", "all", "any", "sorted", "list", "tuple", "dict", "set",
     "map", "filter", "isinstance", "issubclass", "getattr", "setattr",

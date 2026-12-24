@@ -20,6 +20,8 @@
 #'   `"+.3e"`, `"^12s"`).
 #' @param conversion Integer conversion code for f-string `FormattedValue`
 #'   (`-1L` = none, `115L` = `!s`, `114L` = `!r`, `97L` = `!a`).
+#' @param encoding,errors Used by `str(value, encoding, errors)` to decode a
+#'   bytes-like `x`.
 #' @param ... Parts passed to `py_fstring()`.
 #' @param s A single character string for `py_str_method()`.
 #' @param method Name of the Python `str` method.
@@ -31,7 +33,8 @@
 #' py_format(255L, "#06x")
 #' py_format(1234567L, ",d")
 #' py_str_method("  hello, world  ", "strip")()
-py_str <- function(x = "") {
+py_str <- function(x = "", encoding = NULL, errors = NULL) {
+  if (!is.null(encoding) || !is.null(errors)) return(decoded_str(x, encoding, errors))
   if (is.null(x)) return("None")
   if (!is.null(method <- metaclass_method(x, "__str__"))) return(as.character(method()))
   if (inherits(x, "pyrt_class")) return(py_repr(x))
@@ -105,12 +108,7 @@ py_ascii <- function(x) {
   s <- py_repr(x)
   cps <- utf8ToInt(enc2utf8(s))
   if (all(cps <= 127L)) return(s)
-  chars <- vapply(cps, function(cp) {
-    if (cp <= 127L) intToUtf8(cp)
-    else if (cp <= 0xffL) sprintf("\\x%02x", cp)
-    else if (cp <= 0xffffL) sprintf("\\u%04x", cp)
-    else sprintf("\\U%08x", cp)
-  }, character(1))
+  chars <- vapply(cps, function(cp) if (cp <= 127L) intToUtf8(cp) else escaped_code_point(cp), character(1))
   paste0(chars, collapse = "")
 }
 
@@ -119,7 +117,8 @@ fmt_py_float <- function(x) {
   if (is.infinite(x)) return(if (x > 0) "inf" else "-inf")
   if (x == 0) return(if (1 / x < 0) "-0.0" else "0.0")
   # Shortest decimal that reads back as `x`, as in CPython.
-  for (digits in c(15L, 16L, 17L)) {
+  # Subnormal numbers hold fewer digits.
+  for (digits in if (abs(x) < 2.3e-308) 1:17 else 15:17) {
     s <- sprintf(paste0("%.", digits - 1L, "e"), x)
     if (as.double(s) == x) break
   }
@@ -165,6 +164,15 @@ case_chars <- function(chars, to) {
   chars
 }
 
+# `str(x, encoding, errors)`.
+decoded_str <- function(x, encoding, errors) {
+  if (is.character(data_of(x))) py_raise("TypeError", "decoding str is not supported")
+  bytes <- need_bytes_like(x, "decoding to str: need a bytes-like object, %s found")
+  bytes_decode(
+    bytes, if (is.null(encoding)) "utf-8" else data_of(encoding), if (is.null(errors)) "strict" else data_of(errors)
+  )
+}
+
 quote_py_str <- function(s, ascii_only = FALSE) {
   s <- enc2utf8(s)
   use_double <- grepl("'", s, fixed = TRUE) && !grepl('"', s, fixed = TRUE)
@@ -178,22 +186,31 @@ quote_py_str <- function(s, ascii_only = FALSE) {
   } else {
     s <- gsub('"', '\\"', s, fixed = TRUE)
   }
-  paste0(q, s, q)
+  paste0(q, escape_nonprintable(s), q)
 }
 
-fmt_py_bytes <- function(b) {
-  if (length(b) == 0L) return("b''")
-  ints <- as.integer(b)
-  chars <- vapply(ints, function(byte) {
-    if (byte == 0x5cL) "\\\\"
-    else if (byte == 0x27L) "\\'"
-    else if (byte == 0x0aL) "\\n"
-    else if (byte == 0x0dL) "\\r"
-    else if (byte == 0x09L) "\\t"
-    else if (byte >= 0x20L && byte <= 0x7eL) rawToChar(as.raw(byte))
-    else sprintf("\\x%02x", byte)
-  }, character(1))
-  paste0("b'", paste(chars, collapse = ""), "'")
+# First and last code points of the characters that `repr()` escapes: controls,
+# formatting characters, spaces other than " " and private use.
+nonprintable <- matrix(c(
+  0x0, 0x1f, 0x7f, 0xa0, 0xad, 0xad, 0x600, 0x605, 0x61c, 0x61c, 0x6dd, 0x6dd, 0x70f, 0x70f, 0x890, 0x891, 0x8e2, 0x8e2,
+  0x1680, 0x1680, 0x180e, 0x180e, 0x2000, 0x200f, 0x2028, 0x202f, 0x205f, 0x206f, 0x3000, 0x3000, 0xe000, 0xf8ff,
+  0xfeff, 0xfeff, 0xfff9, 0xfffb, 0x110bd, 0x110bd, 0x110cd, 0x110cd, 0x13430, 0x1343f, 0x1bca0, 0x1bca3,
+  0x1d173, 0x1d17a, 0xe0001, 0xe0001, 0xe0020, 0xe007f, 0xf0000, 0x10ffff
+), nrow = 2L)
+
+escape_nonprintable <- function(s) {
+  if (!grepl("[^ -~]", s, perl = TRUE)) return(s)
+  cps <- utf8ToInt(s)
+  at <- findInterval(cps, nonprintable[1L, ])
+  hidden <- cps <= nonprintable[2L, at]
+  if (!any(hidden)) return(s)
+  chars <- strsplit(s, "")[[1L]]
+  chars[hidden] <- vapply(cps[hidden], escaped_code_point, character(1))
+  paste(chars, collapse = "")
+}
+
+escaped_code_point <- function(cp) {
+  sprintf(if (cp <= 0xffL) "\\x%02x" else if (cp <= 0xffffL) "\\u%04x" else "\\U%08x", cp)
 }
 
 # ---- Format Specification Mini-Language (`format(value, spec)`) -------------
@@ -288,11 +305,9 @@ py_format <- function(value, spec = "", conversion = -1L) {
   if (!nzchar(ftype)) ftype <- "g"
 
   body <- if (ftype == "%") {
-    paste0(sprintf(paste0("%.", p, "f"), anum * 100), "%")
+    paste0(format_double(anum * 100, "", p, "f"), "%")
   } else if (ftype %in% c("f", "F", "e", "E", "g", "G")) {
-    s <- sprintf(paste0("%", if (alt_form) "#" else "", ".", p, ftype), anum)
-    # Normalize Windows/MinGW 3-digit exponent `e+005` -> `e+05` to match Python.
-    sub("([eE][+-])0([0-9]{2})$", "\\1\\2", s)
+    format_double(anum, if (alt_form) "#" else "", p, ftype)
   } else {
     fmt_py_float(anum)
   }
@@ -303,6 +318,18 @@ py_format <- function(value, spec = "", conversion = -1L) {
   }
   pfx <- if (neg) "-" else if (sign_opt == "+") "+" else if (sign_opt == " ") " " else ""
   apply_padding(body, pfx, width, align, fill)
+}
+
+# Some C libraries, among them the one on Windows, print only 17 correct digits.
+# Longer results are therefore worked out exactly.
+format_double <- function(x, alternate, precision, type) {
+  whole_digits <- if (type %in% c("f", "F") && is.finite(x) && x >= 1) ceiling(log10(x)) + 1 else 1
+  if (is.finite(x) && precision + whole_digits > 16) {
+    return(format_ratio(float_ratio(x), paste0(alternate, ".", precision, type), "float"))
+  }
+  text <- sprintf(paste0("%", alternate, ".", precision, type), x)
+  # Normalize Windows/MinGW 3-digit exponent `e+005` -> `e+05` to match Python.
+  sub("([eE][+-])0([0-9]{2})$", "\\1\\2", text)
 }
 
 gmp_to_base2 <- function(az) {
@@ -414,6 +441,8 @@ percent_field <- function(value, flags, width, prec, type) {
     value <- data_of(value)
     whole <- !(type %in% c("e", "E", "f", "F", "g", "G"))
     needs_int <- type %in% c("x", "X", "o")
+    convert <- if (!needs_int) number_method(value, if (whole) "__int__" else "__float__")
+    if (!is.null(convert)) value <- convert()
     if (!is_num_scalar(value) || (needs_int && is.double(value))) {
       py_raise("TypeError", if (whole) {
         sprintf(
@@ -448,170 +477,6 @@ percent_field <- function(value, flags, width, prec, type) {
   }
   align <- if (has("-")) "<" else if (has("0") && is_number) "=" else ">"
   apply_padding(body, paste0(sign, prefix), width, align, if (align == "=") "0" else " ")
-}
-
-# Attributes of a `bytes` value, or `NULL`.
-bytes_attr <- function(x, attr) {
-  chars <- function(b) rawToChar(b, multiple = TRUE)
-  space <- as.raw(c(9:13, 32L))
-  all_in <- function(ranges) length(x) > 0L && all(as.integer(x) %in% ranges)
-  strip <- function(drop, left, right) {
-    drop <- if (is.null(drop)) space else data_of(drop)
-    keep <- which(!(x %in% drop))
-    if (length(keep) == 0L) return(raw())
-    x[seq(if (left) min(keep) else 1L, if (right) max(keep) else length(x))]
-  }
-  one_of <- function(affix, test) {
-    any(vapply(if (inherits(affix, "pyrt_tuple")) affix$items else list(affix), test, logical(1)))
-  }
-  switch(attr,
-    decode = function(encoding = "utf-8", errors = "strict") bytes_decode(x, encoding, errors),
-    hex = function() paste(format(x), collapse = ""),
-    startswith = function(prefix) {
-      one_of(prefix, function(b) length(b) <= length(x) && identical(x[seq_along(b)], b))
-    },
-    endswith = function(suffix) {
-      one_of(suffix, function(b) length(b) <= length(x) && identical(utils::tail(x, length(b)), b))
-    },
-    strip = function(chars = NULL) strip(chars, TRUE, TRUE),
-    lstrip = function(chars = NULL) strip(chars, TRUE, FALSE),
-    rstrip = function(chars = NULL) strip(chars, FALSE, TRUE),
-    replace = function(old, new, count = -1L) {
-      hits <- bytes_find_all(x, old)
-      if (count >= 0L) hits <- utils::head(hits, count)
-      starts <- c(0L, hits + length(old))
-      pieces <- Map(function(s, e) x[seq_len(e - s) + s], starts, c(hits, length(x)))
-      out <- pieces[[1L]]
-      for (piece in pieces[-1L]) out <- c(out, new, piece)
-      out
-    },
-    translate = function(table, delete = raw()) {
-      kept <- x[!(x %in% delete)]
-      if (is.null(table)) return(kept)
-      if (length(table) != 256L) py_raise("ValueError", "translation table must be 256 characters long")
-      table[as.integer(kept) + 1L]
-    },
-    isalpha = function() all_in(c(65:90, 97:122)),
-    isdigit = function() all_in(48:57),
-    isalnum = function() all_in(c(48:57, 65:90, 97:122)),
-    isspace = function() all_in(as.integer(space)),
-    index = function(sub) {
-      hit <- bytes_find(x, sub)
-      if (hit < 0L) py_raise("ValueError", "subsection not found")
-      hit
-    },
-    find = function(sub) bytes_find(x, sub),
-    count = function(sub) length(bytes_find_all(x, sub)),
-    split = function(sep = NULL, maxsplit = -1L) {
-      if (is.null(sep)) {
-        if (maxsplit >= 0L) refuse_unsupported("bytes.split() at white space with 'maxsplit'")
-        runs <- rle(x %in% space)
-        ends <- cumsum(runs$lengths)
-        return(py_list(Map(
-          function(s, e) x[s:e], (ends - runs$lengths + 1L)[!runs$values], ends[!runs$values]
-        )))
-      }
-      hits <- bytes_find_all(x, sep)
-      if (maxsplit >= 0L) hits <- utils::head(hits, maxsplit)
-      starts <- c(0L, hits + length(sep))
-      ends <- c(hits, length(x))
-      py_list(Map(function(s, e) x[seq_len(e - s) + s], starts, ends))
-    },
-    join = function(iterable) {
-      out <- raw()
-      for (i in seq_along(items <- py_collect(iterable))) {
-        out <- c(out, if (i > 1L) x, items[[i]])
-      }
-      out
-    },
-    upper = function() {
-      is_lower <- x >= as.raw(97L) & x <= as.raw(122L)
-      x[is_lower] <- as.raw(as.integer(x[is_lower]) - 32L)
-      x
-    },
-    lower = function() {
-      is_upper <- x >= as.raw(65L) & x <= as.raw(90L)
-      x[is_upper] <- as.raw(as.integer(x[is_upper]) + 32L)
-      x
-    },
-    NULL
-  )
-}
-
-# Non-overlapping 0-based positions of `sub` in `x`.
-bytes_find_all <- function(x, sub) {
-  n <- length(sub)
-  if (n == 0L) py_raise("ValueError", "empty separator")
-  hits <- integer()
-  i <- 0L
-  while (i + n <= length(x)) {
-    if (identical(x[seq_len(n) + i], sub)) {
-      hits <- c(hits, i)
-      i <- i + n
-    } else {
-      i <- i + 1L
-    }
-  }
-  hits
-}
-
-bytes_find <- function(x, sub) {
-  if (length(sub) == 0L) return(0L)
-  hits <- bytes_find_all(x, sub)
-  if (length(hits) == 0L) -1L else hits[[1L]]
-}
-
-norm_codec <- function(encoding) {
-  key <- gsub("[^a-z0-9]", "", tolower(encoding))
-  switch(key,
-    utf8 = "UTF-8",
-    ascii = , usascii = "ASCII",
-    latin1 = , iso88591 = "latin1",
-    utf16le = "UTF-16LE",
-    utf16be = "UTF-16BE",
-    py_raise("LookupError", sprintf("unknown or unsupported encoding: %s", encoding))
-  )
-}
-
-bytes_decode <- function(x, encoding, errors) {
-  codec <- norm_codec(encoding)
-  fail <- function() {
-    py_raise("UnicodeDecodeError", sprintf("'%s' codec can't decode the given bytes", encoding))
-  }
-  if (codec == "ASCII" && any(x > as.raw(127L))) {
-    if (errors == "strict") fail()
-    if (errors != "ignore") py_raise("LookupError", sprintf("unsupported error handler '%s'", errors))
-    x <- x[x <= as.raw(127L)]
-  }
-  sub <- switch(errors, strict = NA, ignore = "", replace = "\ufffd", NA)
-  out <- iconv(list(x), from = codec, to = "UTF-8", sub = sub)
-  if (is.na(out)) fail()
-  out
-}
-
-str_encode <- function(s, encoding, errors) {
-  codec <- norm_codec(encoding)
-  s <- enc2utf8(s)
-  if (codec == "UTF-8") return(charToRaw(s))
-  sub <- switch(errors, strict = NA, ignore = "", replace = "?", NA)
-  chars <- lapply(str_chars(s), function(ch) {
-    out <- iconv(ch, from = "UTF-8", to = codec, sub = NA, toRaw = TRUE)[[1L]]
-    if (!is.null(out)) return(out)
-    if (is.na(sub)) {
-      py_raise("UnicodeEncodeError", sprintf("'%s' codec can't encode character %s", encoding, py_ascii(ch)))
-    }
-    charToRaw(sub)
-  })
-  as.raw(unlist(chars))
-}
-
-hex_to_raw <- function(string) {
-  digits <- gsub("[[:space:]]", "", string)
-  if (nchar(digits) %% 2L != 0L || grepl("[^0-9a-fA-F]", digits)) {
-    py_raise("ValueError", "non-hexadecimal number found in fromhex() arg")
-  }
-  starts <- seq_len(nchar(digits) %/% 2L) * 2L - 1L
-  as.raw(strtoi(substring(digits, starts, starts + 1L), 16L))
 }
 
 str_maketrans <- function(x, y = NULL, z = NULL) {

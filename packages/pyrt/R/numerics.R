@@ -40,7 +40,7 @@ as_bigz_exact <- function(x) {
   if (gmp::is.bigz(x)) return(x)
   if (is.logical(x)) return(gmp::as.bigz(as.integer(x)))
   if (is.integer(x)) return(gmp::as.bigz(x))
-  if (is.double(x)) return(gmp::as.bigz(sprintf("%.0f", trunc(x))))
+  if (is.double(x)) return(gmp::as.bigz(trunc(x)))
   if (is.character(x)) return(gmp::as.bigz(x))
   gmp::as.bigz(x)
 }
@@ -92,7 +92,7 @@ py_int <- function(x = 0L, base = NULL) {
     if (is.nan(x)) py_raise("ValueError", "cannot convert float NaN to integer")
     t <- trunc(x)
     if (t >= -2147483647 && t <= 2147483647) return(as.integer(t))
-    return(normalize_py_int(gmp::as.bigz(sprintf("%.0f", t))))
+    return(normalize_py_int(gmp::as.bigz(t)))
   }
   if (is.character(x) && length(x) == 1L) {
     return(parse_str_int(x, 10L))
@@ -244,6 +244,7 @@ py_inplace <- function(op, x, y) {
       return(x)
     }
   }
+  if (inherits(x, "pyrt_buffer") && !is.null(changed <- buffer_inplace(op, x, y))) return(changed)
   result <- switch(op,
     add = py_add(x, y),
     sub = py_sub(x, y),
@@ -300,7 +301,7 @@ py_add <- function(x, y) {
   if (inherits(x, "pyrt_tuple") && inherits(y, "pyrt_tuple")) {
     return(py_tuple(c(x$items, y$items)))
   }
-  if (is_bytes(x) && is_bytes(y)) return(c(x, y))
+  if (!is.null(joined <- bytes_concat(x, y))) return(joined)
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     if (!gmp::is.bigz(x) && !gmp::is.bigz(y)) {
       res_d <- as.double(x) + as.double(y)
@@ -369,6 +370,7 @@ py_mul <- function(x, y) {
     }
     return(normalize_py_int(as_bigz_exact(x) * as_bigz_exact(y)))
   }
+  if (!is.null(repeated <- bytes_repeat(x, y))) return(repeated)
   check_operands(x, y, "*")
   if (gmp::is.bigz(x)) x <- as.double(x)
   if (gmp::is.bigz(y)) y <- as.double(y)
@@ -419,7 +421,54 @@ py_floordiv <- function(x, y) {
   }
   check_operands(x, y, "//")
   if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float floor division by zero")
-  floor(as.double(x) / as.double(y))
+  float_divmod(as.double(x), as.double(y))[[1L]]
+}
+
+# Floor quotient and remainder of two doubles, as CPython computes them: the
+# remainder is exact, and the quotient follows from it.
+float_divmod <- function(x, y) {
+  remainder <- if (!is.finite(x) || is.nan(y)) {
+    NaN
+  } else if (is.infinite(y) || abs(x) < abs(y)) {
+    x
+  } else if (x == trunc(x) && y == trunc(y) && abs(x) < 2^53) {
+    sign(x) * (abs(x) %% abs(y))
+  } else {
+    exact_remainder(x, y)
+  }
+  if (is.nan(remainder)) return(c(NaN, NaN))
+  quotient <- (x - remainder) / y
+  if (remainder == 0) {
+    # Zero with the sign of `y`. (The byte compiler merges the constants 0 and -0.)
+    remainder <- 0 * sign(y)
+  } else if ((y < 0) != (remainder < 0)) {
+    remainder <- remainder + y
+    quotient <- quotient - 1
+  }
+  if (quotient == 0) return(c(0 * sign(x / y), remainder))
+  whole <- floor(quotient)
+  c(if (quotient - whole > 0.5) whole + 1 else whole, remainder)
+}
+
+# C's `fmod()`. The result is always representable, so nothing is rounded.
+exact_remainder <- function(x, y) {
+  a <- float_ratio(abs(x))
+  b <- float_ratio(abs(y))
+  n <- (a$n * b$d) %% (b$n * a$d)
+  sign(x) * as.double(gmp::as.bigq(n, a$d * b$d))
+}
+
+# An `int` and a `double` as numbers that compare exactly. A double of this size
+# is whole, while a large `int` would be rounded.
+comparable <- function(number, other) {
+  if (is.double(number) && is.finite(number) && abs(number) >= 2^53 && !is.double(other)) {
+    return(gmp::as.bigz(number))
+  }
+  if (gmp::is.bigz(number) && is.double(other) && is.infinite(other)) return(0)
+  if (gmp::is.bigz(number) && !(is.double(other) && is.finite(other) && abs(other) >= 2^53)) {
+    return(as.double(number))
+  }
+  number
 }
 
 #' @rdname py_int
@@ -441,9 +490,7 @@ py_mod <- function(x, y) {
   }
   check_operands(x, y, "%")
   if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float modulo")
-  xd <- as.double(x)
-  yd <- as.double(y)
-  xd - floor(xd / yd) * yd
+  float_divmod(as.double(x), as.double(y))[[2L]]
 }
 
 #' @rdname py_int
@@ -715,10 +762,14 @@ py_eq <- function(x, y) {
     if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
       return(all(as_bigz_exact(x) == as_bigz_exact(y)))
     }
-    return(as.double(x) == as.double(y))
+    return(all(comparable(x, y) == comparable(y, x)))
   }
   if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
     return(x == y)
+  }
+  if (inherits(x, "pyrt_buffer") || inherits(y, "pyrt_buffer")) {
+    bytes <- bytes_of(x)
+    return(!is.null(bytes) && identical(bytes, bytes_of(y)))
   }
   if (inherits(x, "pyrt_list") && inherits(y, "pyrt_list")) {
     if (inherits(x, "pyrt_deque") != inherits(y, "pyrt_deque")) return(FALSE)
@@ -794,12 +845,11 @@ ordered_lt <- function(x, y, op) {
     # Radix ordering compares code points; `<` would use the locale's collation.
     return(x != y && order(c(enc2utf8(x), enc2utf8(y)), method = "radix")[[1L]] == 1L)
   }
-  if (is_bytes(x) && is_bytes(y)) {
-    return(ordered_lt(py_list(as.list(as.integer(x))), py_list(as.list(as.integer(y))), op))
+  is_sortable_bytes <- function(z) is_bytes(z) || is_bytearray(z)
+  if (is_sortable_bytes(x) && is_sortable_bytes(y)) {
+    return(ordered_lt(py_list(coerce_items(x)), py_list(coerce_items(y)), op))
   }
-  if (gmp::is.bigz(x)) x <- as.double(x)
-  if (gmp::is.bigz(y)) y <- as.double(y)
-  number <- function(z) is.numeric(z) || is.logical(z)
+  number <- function(z) is.numeric(z) || is.logical(z) || gmp::is.bigz(z)
   if (!number(x) || !number(y)) {
     swapped <- op %in% c(">", ">=")
     py_raise("TypeError", sprintf(
@@ -807,7 +857,12 @@ ordered_lt <- function(x, y, op) {
       op, type_label(if (swapped) y else x), type_label(if (swapped) x else y)
     ))
   }
-  isTRUE(x < y)
+  if (is.double(x) != is.double(y)) {
+    small <- comparable(x, y)
+    y <- comparable(y, x)
+    x <- small
+  }
+  isTRUE(all(x < y))
 }
 
 #' @rdname py_eq
@@ -893,7 +948,7 @@ py_in <- function(x, y) {
     }
     return(!nzchar(x) || grepl(x, y, fixed = TRUE))
   }
-  if (is_bytes(y) && is_bytes(x)) return(bytes_find(y, x) >= 0L)
+  if (is_bytes(y) || is_bytearray(y)) return(bytes_contain(y, x))
   if (is.null(y) || is_num_scalar(y)) {
     py_raise("TypeError", sprintf("argument of type '%s' is not iterable", type_label(y)))
   }

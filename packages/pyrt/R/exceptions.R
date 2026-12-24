@@ -256,8 +256,12 @@ exc_args_str <- function(type, args, mro = NULL) {
   format(py_tuple(args))
 }
 
+# The file name that is the third argument of an `OSError` is not in `args`.
+shown_exc_args <- function(args, is_os_error) if (is_os_error && length(args) == 3L) args[1:2] else args
+
 # `repr(exc)`: `Name(arg1, arg2)`.
 exc_repr <- function(type, args) {
+  args <- shown_exc_args(args, "OSError" %in% exc_mro(type))
   sprintf("%s(%s)", type, paste(vapply(args, py_repr, character(1)), collapse = ", "))
 }
 

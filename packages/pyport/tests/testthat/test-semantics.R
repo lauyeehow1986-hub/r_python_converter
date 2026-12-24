@@ -6,6 +6,14 @@ test_that("converted code gives the same results as CPython", {
   old <- options(expressions = 20000L)
   on.exit(options(old))
   programs <- jsonlite::fromJSON(test_path("fixtures", "python-semantics.json"), simplifyVector = FALSE)
+  # Some programs write files, so they run in a temporary directory.
+  work_dir <- tempfile()
+  dir.create(work_dir)
+  old_wd <- setwd(work_dir)
+  on.exit({
+    setwd(old_wd)
+    unlink(work_dir, recursive = TRUE)
+  }, add = TRUE)
   for (name in names(programs)) {
     actual <- tryCatch(
       as.character(eval_python(programs[[name]]$code)$f()),

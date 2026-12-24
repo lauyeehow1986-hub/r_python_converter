@@ -3,8 +3,11 @@
 ## New features
 
 * New modules in `py_stdlib()`: `typing`, `abc`, `numbers`, `types` (`SimpleNamespace`), `warnings`, `contextlib`, `collections.abc`, `io`, `os`, `os.path`, `ntpath`, `posixpath`, `shutil`, `struct`, `base64`, `binascii`, `textwrap`, `time`, `logging`, `gettext` and `builtins`. `functools`, `collections`, `re`, `json`, `dataclasses`, `enum` and `math` cover more of their Python counterparts.
+* `open()` and the classes of `io` read and write text and binary files. The default encoding is always UTF-8, output is written at once instead of being buffered, and file descriptors and `opener` are not supported.
+* `bytearray`, `memoryview`, all methods of `bytes`, and more text encodings (`encode()` and `decode()`). `input()` reads from the console.
+* `fractions.Fraction`, and `shlex`.
 * `datetime` is rewritten. It has time zones, ISO parsing, full `timedelta` arithmetic and Python's error messages. `fold` is not supported.
-* `str.format()` and the methods of `bytes` follow Python more closely.
+* `str.format()` follows Python more closely.
 * Classes derived from `typing.NamedTuple` or `namedtuple()` can have methods, including operators such as `__eq__()`.
 * Classes can derive from built-in types (`list`, `dict`, `str`, `int`, ...) and from the `collections` types, and can have a custom metaclass. `type()` with three arguments creates a class.
 * `enum` has `Flag`, `IntFlag`, `StrEnum`, `EnumMeta`, mixed-in types and `Enum("Name", "A B")`.
@@ -14,6 +17,8 @@
 
 ## Fixes
 
+* Numbers match CPython in more cases: `%`, `//` and `divmod()` on floats (`1 % 0.1` returned 0), comparisons of large integers with floats, formatting with more than 17 digits on Windows, `int()` of large floats, `hash()` of floats, and `random.seed()` with a float.
+* `repr()` escapes characters that cannot be printed.
 * Many operations that returned a different result from Python without an error now match it. Among them are `==` and `is` on classes, `any()` and `all()` (which now stop early), reversed slices and case conversion of emoji.
 * Unsupported modules raise an error that names them, instead of being ignored. The error comes when they are used, not when they are imported.
 * Operators evaluate their operands first, so recursive functions reach deeper before R stops them.

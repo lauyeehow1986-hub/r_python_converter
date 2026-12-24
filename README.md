@@ -20,10 +20,10 @@
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
 | 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
 | 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | 23 converted on 0.2.0 (14 modules and 9 packages), 4 on 0.1.0. All 23 pass `R CMD check` with no notes |
-| Calls to the 14 converted modules, compared with CPython | 12 modules gave the same result for all 38 calls; `statistics` for 7 of 11 (3 raised an error, 1 differed in the last digit); all 4 `argparse` calls raised an error |
-| Calls to 6 of the 9 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib` and `platformdirs` gave the same results; `msgpack` can pack but not unpack; `distro` works only in part |
+| Calls to the 14 converted modules, compared with CPython | 12 modules gave the same result for all 38 calls; `statistics` for 9 of 11 (1 raised an error, 1 differed in the last digit); all 4 `argparse` calls raised an error |
+| Calls to 6 of the 9 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack` and `distro` gave the same results |
 
-0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `open()`, `bytearray` or `fractions.Fraction`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
+0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `decimal.Decimal`, `ssl` or `socket`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 - **Works best on**: numeric functions, simple classes, containers and slicing, and code that uses the parts of the standard library and NumPy that `pyrt` implements.
 - **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`), and packages whose dependencies are not implemented in `pyrt`.

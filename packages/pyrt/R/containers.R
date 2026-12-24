@@ -22,6 +22,8 @@ hash_key <- function(k) {
     if (hash_hit$found && is.function(hash_hit$attr)) {
       # The hash of a value that derives from a built-in type.
       if (isTRUE(.subset2(hash_hit$owner, "builtin")) && has_data(k)) return(hash_key(data_of(k)))
+      own_key <- get0("hash_key", envir = hash_hit$owner, inherits = FALSE)
+      if (!is.null(own_key)) return(own_key(k))
       # `hash(int)` is the int itself, so an instance can share a bucket with it.
       return(hash_key(hash_hit$attr(k)))
     }
@@ -37,6 +39,11 @@ hash_key <- function(k) {
     return(paste0("class:", if (is.null(id)) cls_field(k, "name") else id))
   }
   if (!is.null(type_name <- builtin_type_name(k))) return(paste0("type:", type_name))
+  if (inherits(k, "pyrt_buffer")) {
+    if (is_bytearray(k)) py_raise("TypeError", "unhashable type: 'bytearray'")
+    if (!.subset2(k, ".readonly")) py_raise("ValueError", "cannot hash writable memoryview object")
+    k <- bytes_of(k)
+  }
   if (is_bytes(k)) return(paste0("bytes:", paste(k, collapse = "")))
   if (is.null(k)) return("none:")
   if (is_num_scalar(k)) {
@@ -44,8 +51,8 @@ hash_key <- function(k) {
     if ((is_int_like(k) || is.logical(k))) {
       return(paste0("num:", as.character(as_bigz_exact(k))))
     }
-    if (is.finite(k) && k == trunc(k) && abs(k) < 1e16) {
-      return(paste0("num:", sprintf("%.0f", k)))
+    if (is.finite(k) && k == trunc(k)) {
+      return(paste0("num:", as.character(gmp::as.bigz(k))))
     }
     return(paste0("num:", format(k, digits = 17, trim = TRUE)))
   }
@@ -93,6 +100,7 @@ py_len <- function(x) {
   if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
     return(length(x$items))
   }
+  if (inherits(x, "pyrt_buffer")) return(buffer_length(x))
   if (!is.null(method <- metaclass_method(x, "__len__"))) return(as.integer(method()))
   if (!is.null(members <- enum_members(x))) return(length(canonical_members(members)))
   if (is.null(x) || is_num_scalar(x) || is.function(x)) {
@@ -121,7 +129,7 @@ coerce_items <- function(x) {
   }
   if (is.character(x) && length(x) == 1L) return(as.list(str_chars(x)))
   if (inherits(x, "pyrt_range")) return(x$items)
-  if (is_bytes(x)) return(as.list(as.integer(x)))
+  if (is_bytes(x) || inherits(x, "pyrt_buffer")) return(as.list(as.integer(bytes_of(x))))
   as.list(x)
 }
 
