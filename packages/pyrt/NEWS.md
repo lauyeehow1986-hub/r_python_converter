@@ -5,6 +5,7 @@
 * `async` functions return coroutines, as in Python. They used to run straight through when called. Run them with `asyncio.run()`.
 * `callable()` looks at the class of an object only, `len()` of an iterator is an error, and `map()` and `filter()` go on after an exception, all as in Python.
 * Text with the private characters U+10D7FF to U+10DFFF is refused, because `pyrt` uses them for characters that R cannot store.
+* `butter()`, `lfilter()`, `filtfilt()`, `welch()`, `periodogram()` and `spectrogram()` of `scipy.signal` raise `NotImplementedError`. They were placeholders that returned wrong results: `butter()` gave the same coefficients for every filter, the two filters returned their input, and the other three returned ones.
 
 ## New features
 
