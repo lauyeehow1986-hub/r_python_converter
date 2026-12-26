@@ -5,19 +5,45 @@
 # Usage, from the repository root: Rscript tools/stdlib-modules.R <Lib folder> [module...]
 
 modules <- c(
-  "argparse", "base64", "calendar", "compression", "compression._common", "compression._common._streams",
+  "argparse", "base64", "calendar", "colorsys", "compression", "compression._common", "compression._common._streams",
   "configparser", "copyreg", "csv", "difflib", "email._parseaddr", "email.base64mime",
-  "email.charset", "email.encoders", "email.quoprimime", "email.utils", "fnmatch", "glob", "gzip", "hmac", "html", "html.entities",
-  "html.parser", "http", "http.client", "http.cookiejar", "http.cookies", "ipaddress", "mimetypes", "netrc",
-  "pkgutil", "queue", "quopri", "reprlib", "selectors", "shutil", "socket", "ssl", "stat", "tarfile", "tempfile", "token", "tokenize",
-  "urllib.error", "urllib.request", "urllib.response", "weakref", "_weakrefset", "_markupbase",
+  "email.charset", "email.encoders", "email.quoprimime", "email.utils", "fnmatch", "glob", "graphlib", "gzip", "hmac", "html", "html.entities",
+  "html.parser", "http", "http.client", "http.cookiejar", "http.cookies", "inspect", "ipaddress", "mimetypes", "netrc",
+  "pkgutil", "pprint", "queue", "quopri", "reprlib", "secrets", "selectors", "shutil", "socket", "ssl", "stat", "tarfile", "tempfile", "token", "tokenize", "tomllib", "tomllib._parser", "tomllib._re", "tomllib._types",
+  "statistics", "urllib.error", "urllib.request", "urllib.response", "uuid", "weakref", "_weakrefset", "_markupbase",
   "xmlrpc", "xmlrpc.client", "zipfile", "zipfile._path", "zipfile._path.glob",
-  "_pyrt_ctypes", "_pyrt_dispatch", "_pyrt_exit_stack", "_pyrt_resources", "_pyrt_urlsplit"
+  "_pyrt_ctypes", "_pyrt_dispatch", "_pyrt_exit_stack", "_pyrt_heapq", "_pyrt_json", "_pyrt_pathlib", "_pyrt_random", "_pyrt_resources",
+  "_pyrt_string", "_pyrt_urlsplit"
 )
 
 args <- commandArgs(trailingOnly = TRUE)
 lib <- args[[1L]]
 if (length(args) > 1L) modules <- args[-1L]
+
+# Helpers for the files in stdlib-parts and stdlib-patches.
+
+# The lines of a top-level definition with its decorators.
+take_definition <- function(source, name) {
+  first <- grep(sprintf("^(def|class) %s\\b|^%s = ", name, name), source, perl = TRUE)
+  stopifnot(length(first) == 1L)
+  later <- grep("^[^ #)]", source)
+  last <- c(later[later > first], length(source) + 1L)[[1L]] - 1L
+  while (startsWith(source[[first - 1L]], "@")) first <- first - 1L
+  paste(source[first:last], collapse = "\n")
+}
+
+replace_once <- function(text, old, new) {
+  stopifnot(lengths(regmatches(text, gregexpr(old, text, fixed = TRUE))) == 1L)
+  sub(old, new, text, fixed = TRUE)
+}
+
+# Replaces the text from `start` up to `end`.
+replace_between <- function(text, start, end, new = "") {
+  from <- regexpr(start, text, fixed = TRUE)
+  to <- regexpr(end, substring(text, from), fixed = TRUE) + from - 1L
+  stopifnot(from > 0L, to > from)
+  paste0(substr(text, 1L, from - 1L), new, substring(text, to))
+}
 
 convert_module <- function(name) {
   path <- file.path(lib, gsub(".", "/", name, fixed = TRUE))

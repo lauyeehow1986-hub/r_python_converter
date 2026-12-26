@@ -8,11 +8,13 @@ py_module(converted_stdlib, "email.encoders", {
   `_bencode` <- py_import_from(py_stdlib("base64"), "encodebytes")
   `_encodestring` <- py_import_from(py_stdlib("quopri"), "encodestring")
   `_qencode` <- function(s) {
+    "_qencode"
     py_check_args(s)
     enc <- `_encodestring`(s, quotetabs = TRUE)
     return(py_method(enc, "replace")(as.raw(c(0x20L)), as.raw(c(0x3dL, 0x32L, 0x30L))))
   }
   encode_base64 <- function(msg) {
+    "encode_base64"
     py_check_args(msg)
     orig <- py_method(msg, "get_payload")(decode = TRUE)
     encdata <- py_builtin("str")(`_bencode`(orig), "ascii")
@@ -21,6 +23,7 @@ py_module(converted_stdlib, "email.encoders", {
     py_none()
   }
   encode_quopri <- function(msg) {
+    "encode_quopri"
     py_check_args(msg)
     orig <- py_method(msg, "get_payload")(decode = TRUE)
     encdata <- `_qencode`(orig)
@@ -29,6 +32,7 @@ py_module(converted_stdlib, "email.encoders", {
     py_none()
   }
   encode_7or8bit <- function(msg) {
+    "encode_7or8bit"
     py_check_args(msg)
     orig <- py_method(msg, "get_payload")(decode = TRUE)
     if (py_bool(py_is(orig, py_none()))) {
@@ -52,6 +56,7 @@ py_module(converted_stdlib, "email.encoders", {
     py_none()
   }
   encode_noop <- function(msg) {
+    "encode_noop"
     py_check_args(msg)
     invisible(NULL)
     py_none()

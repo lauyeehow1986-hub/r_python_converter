@@ -17,10 +17,12 @@ py_module(converted_stdlib, "zipfile._path", {
   Translator <- py_import_from(py_stdlib("zipfile._path.glob"), "Translator")
   `__all__` <- py_list(list("Path"))
   `_parents` <- function(path) {
+    "_parents"
     py_check_args(path)
     return(py_method(itertools, "islice")(`_ancestry`(path), 1L, py_none()))
   }
   `_ancestry` <- function(path) {
+    "_ancestry"
     py_check_args(path)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -47,12 +49,14 @@ py_module(converted_stdlib, "zipfile._path", {
   `_dedupe` <- py_getattr(py_builtin("dict"), "fromkeys")
   "Deduplicate an iterable in original order"
   `_difference` <- function(minuend, subtrahend) {
+    "_difference"
     py_check_args(minuend, subtrahend)
     return(py_method(itertools, "filterfalse")(py_getattr(py_builtin("set")(subtrahend), "__contains__"), minuend))
   }
   InitializedState <- (function() {
     .py_cdict_5 <- list()
     .py_cdict_5[["__init__"]] <- function(self, ...) {
+      "InitializedState.__init__"
       py_check_args(self)
       .py_va_7 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_7$args
@@ -63,10 +67,12 @@ py_module(converted_stdlib, "zipfile._path", {
       py_none()
     }
     .py_cdict_5[["__getstate__"]] <- function(self) {
+      "InitializedState.__getstate__"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "_InitializedState__args"), py_getattr(self, "_InitializedState__kwargs"))))
     }
     .py_cdict_5[["__setstate__"]] <- function(self, state) {
+      "InitializedState.__setstate__"
       py_check_args(self, state)
       .py_unp_8 <- py_unpack(state, 2L)
       `args` <- .py_unp_8[[1L]]
@@ -80,6 +86,7 @@ py_module(converted_stdlib, "zipfile._path", {
   CompleteDirs <- (function() {
     .py_cdict_9 <- list()
     .py_cdict_9[["_implied_dirs"]] <- py_staticmethod(function(`names`) {
+      "CompleteDirs._implied_dirs"
       py_check_args(`names`)
       parents <- py_method(py_getattr(itertools, "chain"), "from_iterable")(py_builtin("map")(`_parents`, `names`))
       as_dirs <- (function(.py_source) {
@@ -99,15 +106,18 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_callable(`_dedupe`)(`_difference`(as_dirs, `names`)))
     })
     .py_cdict_9[["namelist"]] <- function(self) {
+      "CompleteDirs.namelist"
       py_check_args(self)
       `names` <- py_method(py_super(.py_cls_10, self), "namelist")()
       return(py_add(`names`, py_builtin("list")(py_method(self, "_implied_dirs")(`names`))))
     }
     .py_cdict_9[["_name_set"]] <- function(self) {
+      "CompleteDirs._name_set"
       py_check_args(self)
       return(py_builtin("set")(py_method(self, "namelist")()))
     }
     .py_cdict_9[["resolve_dir"]] <- function(self, name) {
+      "CompleteDirs.resolve_dir"
       py_check_args(self, name)
       `names` <- py_method(self, "_name_set")()
       `dirname` <- py_add(name, "/")
@@ -115,6 +125,7 @@ py_module(converted_stdlib, "zipfile._path", {
       return((if (py_bool(dir_match)) `dirname` else name))
     }
     .py_cdict_9[["getinfo"]] <- function(self, name) {
+      "CompleteDirs.getinfo"
       py_check_args(self, name)
       .py_exc_15 <- py_catch({
         return(py_method(py_super(.py_cls_10, self), "getinfo")(name))
@@ -134,6 +145,7 @@ py_module(converted_stdlib, "zipfile._path", {
       py_none()
     }
     .py_cdict_9[["make"]] <- py_classmethod(function(cls, `source`) {
+      "CompleteDirs.make"
       py_check_args(cls, `source`)
       if (py_bool(py_builtin("isinstance")(`source`, CompleteDirs))) {
         return(`source`)
@@ -148,6 +160,7 @@ py_module(converted_stdlib, "zipfile._path", {
       return(`source`)
     })
     .py_cdict_9[["inject"]] <- py_classmethod(function(cls, zf) {
+      "CompleteDirs.inject"
       py_check_args(cls, zf)
       .py_it_17 <- py_iter(py_method(cls, "_implied_dirs")(py_method(zf, "namelist")()))
       while (TRUE) {
@@ -164,6 +177,7 @@ py_module(converted_stdlib, "zipfile._path", {
   FastLookup <- (function() {
     .py_cdict_19 <- list()
     .py_cdict_19[["namelist"]] <- function(self) {
+      "FastLookup.namelist"
       py_check_args(self)
       .py_mgr_21 <- py_method(contextlib, "suppress")(py_builtin("AttributeError"))
       py_enter(.py_mgr_21)
@@ -174,6 +188,7 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_getattr(self, "_FastLookup__names"))
     }
     .py_cdict_19[["_name_set"]] <- function(self) {
+      "FastLookup._name_set"
       py_check_args(self)
       .py_mgr_22 <- py_method(contextlib, "suppress")(py_builtin("AttributeError"))
       py_enter(.py_mgr_22)
@@ -187,6 +202,7 @@ py_module(converted_stdlib, "zipfile._path", {
     .py_cls_20
   })()
   `_extract_text_encoding` <- function(encoding = py_none(), ...) {
+    "_extract_text_encoding"
     py_check_args(encoding)
     .py_va_23 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
     `args` <- .py_va_23$args
@@ -200,12 +216,14 @@ py_module(converted_stdlib, "zipfile._path", {
     .py_cdict_25 <- list()
     .py_cdict_25["_Path__repr"] <- list("{self.__class__.__name__}({self.root.filename!r}, {self.at!r})")
     .py_cdict_25[["__init__"]] <- function(self, root, at = "") {
+      "Path.__init__"
       py_check_args(self, root, at)
       py_setattr(self, "root", py_method(FastLookup, "make")(root))
       py_setattr(self, "at", at)
       py_none()
     }
     .py_cdict_25[["__eq__"]] <- function(self, other) {
+      "Path.__eq__"
       py_check_args(self, other)
       if (py_bool((!py_is(py_getattr(self, "__class__"), py_getattr(other, "__class__"))))) {
         return(py_builtin("NotImplemented"))
@@ -213,10 +231,12 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_eq(py_tuple(list(py_getattr(self, "root"), py_getattr(self, "at"))), py_tuple(list(py_getattr(other, "root"), py_getattr(other, "at")))))
     }
     .py_cdict_25[["__hash__"]] <- function(self) {
+      "Path.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_tuple(list(py_getattr(self, "root"), py_getattr(self, "at")))))
     }
     .py_cdict_25[["open"]] <- function(self, `mode` = "r", ..., pwd = py_none()) {
+      "Path.open"
       py_check_args(self, `mode`, pwd)
       .py_va_27 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_27$args
@@ -242,30 +262,37 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_call(py_method(io, "TextIOWrapper"), c(list(stream), list(encoding), py_collect(`args`)), c(py_unpack_kwargs(kwargs))))
     }
     .py_cdict_25[["_base"]] <- function(self) {
+      "Path._base"
       py_check_args(self)
       return((if (py_bool(py_getattr(self, "at"))) py_method(pathlib, "PurePosixPath")(py_getattr(self, "at")) else py_getattr(self, "filename")))
     }
     .py_cdict_25[["name"]] <- py_property(function(self) {
+      "Path.name"
       py_check_args(self)
       return(py_getattr(py_method(self, "_base")(), "name"))
     })
     .py_cdict_25[["suffix"]] <- py_property(function(self) {
+      "Path.suffix"
       py_check_args(self)
       return(py_getattr(py_method(self, "_base")(), "suffix"))
     })
     .py_cdict_25[["suffixes"]] <- py_property(function(self) {
+      "Path.suffixes"
       py_check_args(self)
       return(py_getattr(py_method(self, "_base")(), "suffixes"))
     })
     .py_cdict_25[["stem"]] <- py_property(function(self) {
+      "Path.stem"
       py_check_args(self)
       return(py_getattr(py_method(self, "_base")(), "stem"))
     })
     .py_cdict_25[["filename"]] <- py_property(function(self) {
+      "Path.filename"
       py_check_args(self)
       return(py_method(py_method(pathlib, "Path")(py_getattr(py_getattr(self, "root"), "filename")), "joinpath")(py_getattr(self, "at")))
     })
     .py_cdict_25[["read_text"]] <- function(self, ...) {
+      "Path.read_text"
       py_check_args(self)
       .py_va_31 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_31$args
@@ -282,6 +309,7 @@ py_module(converted_stdlib, "zipfile._path", {
       py_none()
     }
     .py_cdict_25[["read_bytes"]] <- function(self) {
+      "Path.read_bytes"
       py_check_args(self)
       .py_mgr_34 <- py_method(self, "open")("rb")
       strm <- py_enter(.py_mgr_34)
@@ -291,26 +319,32 @@ py_module(converted_stdlib, "zipfile._path", {
       py_none()
     }
     .py_cdict_25[["_is_child"]] <- function(self, path) {
+      "Path._is_child"
       py_check_args(self, path)
       return(py_eq(py_method(posixpath, "dirname")(py_method(py_getattr(path, "at"), "rstrip")("/")), py_method(py_getattr(self, "at"), "rstrip")("/")))
     }
     .py_cdict_25[["_next"]] <- function(self, at) {
+      "Path._next"
       py_check_args(self, at)
       return(py_method(self, "__class__")(py_getattr(self, "root"), at))
     }
     .py_cdict_25[["is_dir"]] <- function(self) {
+      "Path.is_dir"
       py_check_args(self)
       return(({ .py_bool_35 <- (!py_bool(py_getattr(self, "at"))); if (py_bool(.py_bool_35)) .py_bool_35 else py_method(py_getattr(self, "at"), "endswith")("/") }))
     }
     .py_cdict_25[["is_file"]] <- function(self) {
+      "Path.is_file"
       py_check_args(self)
       return(({ .py_bool_36 <- py_method(self, "exists")(); if (!py_bool(.py_bool_36)) .py_bool_36 else (!py_bool(py_method(self, "is_dir")())) }))
     }
     .py_cdict_25[["exists"]] <- function(self) {
+      "Path.exists"
       py_check_args(self)
       return(py_in(py_getattr(self, "at"), py_method(py_getattr(self, "root"), "_name_set")()))
     }
     .py_cdict_25[["iterdir"]] <- function(self) {
+      "Path.iterdir"
       py_check_args(self)
       if (py_bool((!py_bool(py_method(self, "is_dir")())))) {
         py_raise("ValueError", "Can't listdir a file", cause = NULL)
@@ -319,16 +353,19 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_builtin("filter")(py_getattr(self, "_is_child"), subs))
     }
     .py_cdict_25[["match"]] <- function(self, path_pattern) {
+      "Path.match"
       py_check_args(self, path_pattern)
       return(py_method(py_method(pathlib, "PurePosixPath")(py_getattr(self, "at")), "match")(path_pattern))
     }
     .py_cdict_25[["is_symlink"]] <- function(self) {
+      "Path.is_symlink"
       py_check_args(self)
       info <- py_method(py_getattr(self, "root"), "getinfo")(py_getattr(self, "at"))
       `mode` <- py_rshift(py_getattr(info, "external_attr"), 16L)
       return(py_method(stat, "S_ISLNK")(`mode`))
     }
     .py_cdict_25[["glob"]] <- function(self, pattern) {
+      "Path.glob"
       py_check_args(self, pattern)
       if (py_bool((!py_bool(pattern)))) {
         py_raise("ValueError", py_fstring("Unacceptable pattern: ", py_format(pattern, "", 114L)), cause = NULL)
@@ -339,24 +376,29 @@ py_module(converted_stdlib, "zipfile._path", {
       return(py_builtin("map")(py_getattr(self, "_next"), py_builtin("filter")(matches, py_method(py_getattr(self, "root"), "namelist")())))
     }
     .py_cdict_25[["rglob"]] <- function(self, pattern) {
+      "Path.rglob"
       py_check_args(self, pattern)
       return(py_method(self, "glob")(py_fstring("**/", py_format(pattern, "", -1L))))
     }
     .py_cdict_25[["relative_to"]] <- function(self, other, ...) {
+      "Path.relative_to"
       py_check_args(self, other)
       .py_va_37 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       extra <- .py_va_37$args
       return(py_method(posixpath, "relpath")(py_builtin("str")(self), py_builtin("str")(py_call(py_method(other, "joinpath"), c(py_collect(extra)), list()))))
     }
     .py_cdict_25[["__str__"]] <- function(self) {
+      "Path.__str__"
       py_check_args(self)
       return(py_method(posixpath, "join")(py_getattr(py_getattr(self, "root"), "filename"), py_getattr(self, "at")))
     }
     .py_cdict_25[["__repr__"]] <- function(self) {
+      "Path.__repr__"
       py_check_args(self)
       return(py_method(py_getattr(self, "_Path__repr"), "format")(self = self))
     }
     .py_cdict_25[["joinpath"]] <- function(self, ...) {
+      "Path.joinpath"
       py_check_args(self)
       .py_va_38 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       other <- .py_va_38$args
@@ -365,6 +407,7 @@ py_module(converted_stdlib, "zipfile._path", {
     }
     .py_cdict_25["__truediv__"] <- list(.py_cdict_25[["joinpath"]])
     .py_cdict_25[["parent"]] <- py_property(function(self) {
+      "Path.parent"
       py_check_args(self)
       if (py_bool((!py_bool(py_getattr(self, "at"))))) {
         return(py_getattr(py_getattr(self, "filename"), "parent"))

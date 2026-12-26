@@ -7,6 +7,7 @@ py_module(converted_stdlib, "copyreg", {
   `__all__` <- py_list(list("pickle", "constructor", "add_extension", "remove_extension", "clear_extension_cache"))
   dispatch_table <- py_dict()
   pickle <- py_function(function(ob_type, pickle_function, constructor_ob = py_none()) {
+    "pickle"
     py_check_args(ob_type, pickle_function, constructor_ob)
     if (py_bool((!py_bool(py_builtin("callable")(pickle_function))))) {
       py_raise("TypeError", "reduction functions must be callable", cause = NULL)
@@ -18,6 +19,7 @@ py_module(converted_stdlib, "copyreg", {
     py_none()
   }, "pickle")
   constructor <- py_function(function(object) {
+    "constructor"
     py_check_args(object)
     if (py_bool((!py_bool(py_builtin("callable")(object))))) {
       py_raise("TypeError", "constructors must be callable", cause = NULL)
@@ -25,11 +27,13 @@ py_module(converted_stdlib, "copyreg", {
     py_none()
   }, "constructor")
   pickle_complex <- py_function(function(`c`) {
+    "pickle_complex"
     py_check_args(`c`)
     return(py_tuple(list(py_builtin("complex"), py_tuple(list(py_getattr(`c`, "real"), py_getattr(`c`, "imag"))))))
   }, "pickle_complex")
   pickle(py_builtin("complex"), pickle_complex, py_builtin("complex"))
   pickle_union <- py_function(function(obj) {
+    "pickle_union"
     py_check_args(obj)
     typing <- py_stdlib("typing")
     operator <- py_stdlib("operator")
@@ -37,11 +41,13 @@ py_module(converted_stdlib, "copyreg", {
   }, "pickle_union")
   pickle(py_builtin("type")(py_bitor(py_builtin("int"), py_builtin("str"))), pickle_union)
   pickle_super <- py_function(function(obj) {
+    "pickle_super"
     py_check_args(obj)
     return(py_tuple(list(py_builtin("super"), py_tuple(list(py_getattr(obj, "__thisclass__"), py_getattr(obj, "__self__"))))))
   }, "pickle_super")
   pickle(py_builtin("super"), pickle_super)
   `_reconstructor` <- py_function(function(cls, base, state) {
+    "_reconstructor"
     py_check_args(cls, base, state)
     if (py_bool(py_is(base, py_builtin("object")))) {
       obj <- py_method(py_builtin("object"), "__new__")(cls)
@@ -56,6 +62,7 @@ py_module(converted_stdlib, "copyreg", {
   `_HEAPTYPE` <- py_lshift(1L, 9L)
   `_new_type` <- py_builtin("type")(py_getattr(py_builtin("int"), "__new__"))
   `_reduce_ex` <- py_function(function(self, proto) {
+    "_reduce_ex"
     py_check_args(self, proto)
     py_assert(py_lt(proto, 2L), NULL)
     cls <- py_getattr(self, "__class__")
@@ -124,16 +131,19 @@ py_module(converted_stdlib, "copyreg", {
     py_none()
   }, "_reduce_ex")
   `__newobj__` <- py_function(function(cls, ...) {
+    "__newobj__"
     py_check_args(cls)
     .py_va_9 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     `args` <- .py_va_9$args
     return(py_call(py_method(cls, "__new__"), base::c(list(cls), py_collect(`args`)), list()))
   }, "__newobj__")
   `__newobj_ex__` <- py_function(function(cls, `args`, kwargs) {
+    "__newobj_ex__"
     py_check_args(cls, `args`, kwargs)
     return(py_call(py_method(cls, "__new__"), base::c(list(cls), py_collect(`args`)), base::c(py_unpack_kwargs(kwargs))))
   }, "__newobj_ex__", doc = "Used by pickle protocol 4, instead of __newobj__ to allow classes with\nkeyword-only arguments to be pickled correctly.\n")
   `_slotnames` <- py_function(function(cls) {
+    "_slotnames"
     py_check_args(cls)
     `names` <- py_method(py_getattr(cls, "__dict__"), "get")("__slotnames__")
     if (py_bool((!py_is(`names`, py_none())))) {
@@ -188,6 +198,7 @@ py_module(converted_stdlib, "copyreg", {
   `_inverted_registry` <- py_dict()
   `_extension_cache` <- py_dict()
   add_extension <- py_function(function(module, name, code) {
+    "add_extension"
     py_check_args(module, name, code)
     code <- py_builtin("int")(code)
     if (py_bool((!py_bool(({ .py_cmp_16 <- 1L; .py_cmp_17 <- code; if (py_le(.py_cmp_16, .py_cmp_17)) { .py_cmp_18 <- 2147483647L; py_le(.py_cmp_17, .py_cmp_18) } else FALSE }))))) {
@@ -208,6 +219,7 @@ py_module(converted_stdlib, "copyreg", {
     py_none()
   }, "add_extension", doc = "Register an extension code.")
   remove_extension <- py_function(function(module, name, code) {
+    "remove_extension"
     py_check_args(module, name, code)
     key <- py_tuple(list(module, name))
     if (py_bool(({ .py_bool_20 <- py_ne(py_method(`_extension_registry`, "get")(key), code); if (py_bool(.py_bool_20)) .py_bool_20 else py_ne(py_method(`_inverted_registry`, "get")(code), key) }))) {
@@ -221,6 +233,7 @@ py_module(converted_stdlib, "copyreg", {
     py_none()
   }, "remove_extension", doc = "Unregister an extension code.  For testing only.")
   clear_extension_cache <- py_function(function() {
+    "clear_extension_cache"
     py_method(`_extension_cache`, "clear")()
     py_none()
   }, "clear_extension_cache")

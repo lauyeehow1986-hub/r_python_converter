@@ -18,7 +18,7 @@
 \alias{py_reversed}
 \title{Python iteration protocol (\code{iter}, \code{next}), generators, and \code{range}}
 \usage{
-py_iter(x)
+py_iter(x, sentinel)
 
 py_next(x, default = missing_sentinel)
 
@@ -44,12 +44,15 @@ py_range(start, stop = NULL, step = 1L)
 
 py_enumerate(x, start = 0L)
 
-py_zip(...)
+py_zip(..., strict = FALSE)
 
 py_reversed(x)
 }
 \arguments{
 \item{x}{An iterable or iterator.}
+
+\item{sentinel}{If given, \code{x} is a function without arguments. The iterator
+calls it for each item and ends when it returns this value.}
 
 \item{default}{Optional fallback returned by \code{py_next()} when \code{x} is
 exhausted instead of raising \code{StopIteration}.}
@@ -74,6 +77,9 @@ normally without breaking.}
 argument is given, \code{py_range(stop)} starts at \code{0L}).}
 
 \item{...}{Iterables passed to \code{py_zip()}.}
+
+\item{strict}{Whether \code{py_zip()} raises \code{ValueError} for iterables of
+different lengths.}
 }
 \value{
 \code{py_iter()} and \code{py_generator()} return \code{pyrt_iterator} objects;

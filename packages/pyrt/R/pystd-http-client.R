@@ -43,6 +43,7 @@ py_module(converted_stdlib, "http.client", {
   `_contains_disallowed_method_pchar_re` <- py_method(re, "compile")("[\\x00-\u001f]")
   `_METHODS_EXPECTING_BODY` <- py_set(list("PATCH", "POST", "PUT"))
   `_encode` <- function(data, name = "data") {
+    "_encode"
     py_check_args(data, name)
     .py_exc_4 <- py_catch({
       return(py_method(data, "encode")("latin-1"))
@@ -60,6 +61,7 @@ py_module(converted_stdlib, "http.client", {
     py_none()
   }
   `_strip_ipv6_iface` <- function(enc_name) {
+    "_strip_ipv6_iface"
     py_check_args(enc_name)
     .py_unp_5 <- py_unpack(py_method(enc_name, "partition")(as.raw(c(0x25L))), 3L)
     enc_name <- .py_unp_5[[1L]]
@@ -74,6 +76,7 @@ py_module(converted_stdlib, "http.client", {
   HTTPMessage <- (function() {
     .py_cdict_6 <- list()
     .py_cdict_6[["getallmatchingheaders"]] <- function(self, name) {
+      "HTTPMessage.getallmatchingheaders"
       py_check_args(self, name)
       name <- py_add(py_method(name, "lower")(), ":")
       n <- py_builtin("len")(name)
@@ -99,6 +102,7 @@ py_module(converted_stdlib, "http.client", {
     .py_cls_7
   })()
   `_read_headers` <- function(fp) {
+    "_read_headers"
     py_check_args(fp)
     headers <- py_list()
     while (py_bool(TRUE)) {
@@ -119,6 +123,7 @@ py_module(converted_stdlib, "http.client", {
   `_parse_header_lines` <- (function() {
     .py_def_10 <- HTTPMessage
     function(header_lines, `_class` = .py_def_10) {
+      "_parse_header_lines"
       py_check_args(header_lines, `_class`)
       hstring <- py_method(py_method(raw(0L), "join")(header_lines), "decode")("iso-8859-1")
       return(py_method(py_method(py_getattr(email, "parser"), "Parser")(`_class` = `_class`), "parsestr")(hstring))
@@ -127,6 +132,7 @@ py_module(converted_stdlib, "http.client", {
   parse_headers <- (function() {
     .py_def_11 <- HTTPMessage
     function(fp, `_class` = .py_def_11) {
+      "parse_headers"
       py_check_args(fp, `_class`)
       headers <- `_read_headers`(fp)
       return(`_parse_header_lines`(headers, `_class`))
@@ -135,6 +141,7 @@ py_module(converted_stdlib, "http.client", {
   HTTPResponse <- (function() {
     .py_cdict_12 <- list()
     .py_cdict_12[["__init__"]] <- function(self, sock, debuglevel = 0L, method = py_none(), `url` = py_none()) {
+      "HTTPResponse.__init__"
       py_check_args(self, sock, debuglevel, method, `url`)
       py_setattr(self, "fp", py_method(sock, "makefile")("rb"))
       py_setattr(self, "debuglevel", debuglevel)
@@ -152,7 +159,9 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_read_status"]] <- function(self) {
+      "HTTPResponse._read_status"
       py_check_args(self)
+      .py_env <- environment()
       line <- py_builtin("str")(py_method(py_getattr(self, "fp"), "readline")(py_add(`_MAXLINE`, 1L)), "iso-8859-1")
       if (py_bool(py_gt(py_builtin("len")(line), `_MAXLINE`))) {
         py_raise(LineTooLong("status line"), cause = NULL)
@@ -197,7 +206,7 @@ py_module(converted_stdlib, "http.client", {
         py_raise(BadStatusLine(line), cause = NULL)
       }
       .py_exc_20 <- py_catch({
-        status <- py_builtin("int")(status)
+        status <- py_builtin("int")(py_local("status", .py_env))
         if (py_bool(({ .py_bool_19 <- py_lt(status, 100L); if (py_bool(.py_bool_19)) .py_bool_19 else py_gt(status, 999L) }))) {
           py_raise(BadStatusLine(line), cause = NULL)
         }
@@ -211,9 +220,10 @@ py_module(converted_stdlib, "http.client", {
           py_reraise(.py_exc_20)
         }
       }
-      return(py_tuple(list(version, status, reason)))
+      return(py_tuple(list(version, status, py_local("reason", .py_env))))
     }
     .py_cdict_12[["begin"]] <- function(self) {
+      "HTTPResponse.begin"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "headers"), py_none())))) {
         return(py_none())
@@ -233,7 +243,7 @@ py_module(converted_stdlib, "http.client", {
         }
         skipped_headers <- `_read_headers`(py_getattr(self, "fp"))
         if (py_bool(py_gt(py_getattr(self, "debuglevel"), 0L))) {
-          py_builtin("print")("headers:", (if (exists("skipped_headers", envir = environment(), inherits = FALSE)) skipped_headers else py_raise("UnboundLocalError", "cannot access local variable 'skipped_headers' where it is not associated with a value")))
+          py_builtin("print")("headers:", skipped_headers)
         }
         rm(skipped_headers, envir = environment())
       }
@@ -304,6 +314,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_check_close"]] <- function(self) {
+      "HTTPResponse._check_close"
       py_check_args(self)
       conn <- py_method(py_getattr(self, "headers"), "get")("connection")
       if (py_bool(py_eq(py_getattr(self, "version"), 11L))) {
@@ -325,6 +336,7 @@ py_module(converted_stdlib, "http.client", {
       return(TRUE)
     }
     .py_cdict_12[["_close_conn"]] <- function(self) {
+      "HTTPResponse._close_conn"
       py_check_args(self)
       fp <- py_getattr(self, "fp")
       py_setattr(self, "fp", py_none())
@@ -332,6 +344,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["close"]] <- function(self) {
+      "HTTPResponse.close"
       py_check_args(self)
       py_finally({
         py_method(py_super(.py_cls_13, self), "close")()
@@ -343,6 +356,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["flush"]] <- function(self) {
+      "HTTPResponse.flush"
       py_check_args(self)
       py_method(py_super(.py_cls_13, self), "flush")()
       if (py_bool(py_getattr(self, "fp"))) {
@@ -351,14 +365,17 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["readable"]] <- function(self) {
+      "HTTPResponse.readable"
       py_check_args(self)
       return(TRUE)
     }
     .py_cdict_12[["isclosed"]] <- function(self) {
+      "HTTPResponse.isclosed"
       py_check_args(self)
       return(py_is(py_getattr(self, "fp"), py_none()))
     }
     .py_cdict_12[["read"]] <- function(self, amt = py_none()) {
+      "HTTPResponse.read"
       py_check_args(self, amt)
       if (py_bool(py_is(py_getattr(self, "fp"), py_none()))) {
         return(raw(0L))
@@ -409,6 +426,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["readinto"]] <- function(self, b) {
+      "HTTPResponse.readinto"
       py_check_args(self, b)
       if (py_bool(py_is(py_getattr(self, "fp"), py_none()))) {
         return(0L)
@@ -437,6 +455,7 @@ py_module(converted_stdlib, "http.client", {
       return(n)
     }
     .py_cdict_12[["_read_next_chunk_size"]] <- function(self) {
+      "HTTPResponse._read_next_chunk_size"
       py_check_args(self)
       line <- py_method(py_getattr(self, "fp"), "readline")(py_add(`_MAXLINE`, 1L))
       if (py_bool(py_gt(py_builtin("len")(line), `_MAXLINE`))) {
@@ -462,6 +481,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_read_and_discard_trailer"]] <- function(self) {
+      "HTTPResponse._read_and_discard_trailer"
       py_check_args(self)
       trailers_read <- 0L
       while (py_bool(TRUE)) {
@@ -483,6 +503,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_get_chunk_left"]] <- function(self) {
+      "HTTPResponse._get_chunk_left"
       py_check_args(self)
       chunk_left <- py_getattr(self, "chunk_left")
       if (py_bool((!py_bool(chunk_left)))) {
@@ -511,6 +532,7 @@ py_module(converted_stdlib, "http.client", {
       return(chunk_left)
     }
     .py_cdict_12[["_read_chunked"]] <- function(self, amt = py_none()) {
+      "HTTPResponse._read_chunked"
       py_check_args(self, amt)
       py_assert(py_ne(py_getattr(self, "chunked"), `_UNKNOWN`), NULL)
       if (py_bool(({ .py_bool_51 <- (!py_is(amt, py_none())); if (!py_bool(.py_bool_51)) .py_bool_51 else py_lt(amt, 0L) }))) {
@@ -545,6 +567,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_readinto_chunked"]] <- function(self, b) {
+      "HTTPResponse._readinto_chunked"
       py_check_args(self, b)
       py_assert(py_ne(py_getattr(self, "chunked"), `_UNKNOWN`), NULL)
       total_bytes <- 0L
@@ -579,6 +602,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_safe_read"]] <- function(self, amt) {
+      "HTTPResponse._safe_read"
       py_check_args(self, amt)
       cursize <- py_builtin("min")(amt, `_MIN_READ_BUF_SIZE`)
       data <- py_method(py_getattr(self, "fp"), "read")(cursize)
@@ -604,6 +628,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["_safe_readinto"]] <- function(self, b) {
+      "HTTPResponse._safe_readinto"
       py_check_args(self, b)
       amt <- py_builtin("len")(b)
       n <- py_method(py_getattr(self, "fp"), "readinto")(b)
@@ -613,6 +638,7 @@ py_module(converted_stdlib, "http.client", {
       return(n)
     }
     .py_cdict_12[["read1"]] <- function(self, n = py_neg(1L)) {
+      "HTTPResponse.read1"
       py_check_args(self, n)
       if (py_bool(({ .py_bool_55 <- py_is(py_getattr(self, "fp"), py_none()); if (py_bool(.py_bool_55)) .py_bool_55 else py_eq(py_getattr(self, "_method"), "HEAD") }))) {
         return(raw(0L))
@@ -635,6 +661,7 @@ py_module(converted_stdlib, "http.client", {
       return(result)
     }
     .py_cdict_12[["peek"]] <- function(self, n = py_neg(1L)) {
+      "HTTPResponse.peek"
       py_check_args(self, n)
       if (py_bool(({ .py_bool_59 <- py_is(py_getattr(self, "fp"), py_none()); if (py_bool(.py_bool_59)) .py_bool_59 else py_eq(py_getattr(self, "_method"), "HEAD") }))) {
         return(raw(0L))
@@ -645,6 +672,7 @@ py_module(converted_stdlib, "http.client", {
       return(py_method(py_getattr(self, "fp"), "peek")(n))
     }
     .py_cdict_12[["readline"]] <- function(self, limit = py_neg(1L)) {
+      "HTTPResponse.readline"
       py_check_args(self, limit)
       if (py_bool(({ .py_bool_60 <- py_is(py_getattr(self, "fp"), py_none()); if (py_bool(.py_bool_60)) .py_bool_60 else py_eq(py_getattr(self, "_method"), "HEAD") }))) {
         return(raw(0L))
@@ -667,6 +695,7 @@ py_module(converted_stdlib, "http.client", {
       return(result)
     }
     .py_cdict_12[["_read1_chunked"]] <- function(self, n) {
+      "HTTPResponse._read1_chunked"
       py_check_args(self, n)
       chunk_left <- py_method(self, "_get_chunk_left")()
       if (py_bool(({ .py_bool_64 <- py_is(chunk_left, py_none()); if (py_bool(.py_bool_64)) .py_bool_64 else py_eq(n, 0L) }))) {
@@ -683,6 +712,7 @@ py_module(converted_stdlib, "http.client", {
       return(read)
     }
     .py_cdict_12[["_peek_chunked"]] <- function(self, n) {
+      "HTTPResponse._peek_chunked"
       py_check_args(self, n)
       .py_exc_68 <- py_catch({
         chunk_left <- py_method(self, "_get_chunk_left")()
@@ -702,10 +732,12 @@ py_module(converted_stdlib, "http.client", {
       return(py_getitem(py_method(py_getattr(self, "fp"), "peek")(chunk_left), py_slice(NULL, chunk_left, NULL)))
     }
     .py_cdict_12[["fileno"]] <- function(self) {
+      "HTTPResponse.fileno"
       py_check_args(self)
       return(py_method(py_getattr(self, "fp"), "fileno")())
     }
     .py_cdict_12[["getheader"]] <- function(self, name, default = py_none()) {
+      "HTTPResponse.getheader"
       py_check_args(self, name, default)
       if (py_bool(py_is(py_getattr(self, "headers"), py_none()))) {
         py_raise(ResponseNotReady(), cause = NULL)
@@ -719,6 +751,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_12[["getheaders"]] <- function(self) {
+      "HTTPResponse.getheaders"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "headers"), py_none()))) {
         py_raise(ResponseNotReady(), cause = NULL)
@@ -726,18 +759,22 @@ py_module(converted_stdlib, "http.client", {
       return(py_builtin("list")(py_method(py_getattr(self, "headers"), "items")()))
     }
     .py_cdict_12[["__iter__"]] <- function(self) {
+      "HTTPResponse.__iter__"
       py_check_args(self)
       return(self)
     }
     .py_cdict_12[["info"]] <- function(self) {
+      "HTTPResponse.info"
       py_check_args(self)
       return(py_getattr(self, "headers"))
     }
     .py_cdict_12[["geturl"]] <- function(self) {
+      "HTTPResponse.geturl"
       py_check_args(self)
       return(py_getattr(self, "url"))
     }
     .py_cdict_12[["getcode"]] <- function(self) {
+      "HTTPResponse.getcode"
       py_check_args(self)
       return(py_getattr(self, "status"))
     }
@@ -745,6 +782,7 @@ py_module(converted_stdlib, "http.client", {
     .py_cls_13
   })()
   `_create_https_context` <- function(http_version) {
+    "_create_https_context"
     py_check_args(http_version)
     context <- py_method(ssl, "_create_default_https_context")()
     if (py_bool(py_eq(http_version, 11L))) {
@@ -764,10 +802,12 @@ py_module(converted_stdlib, "http.client", {
     .py_cdict_71["auto_open"] <- list(1L)
     .py_cdict_71["debuglevel"] <- list(0L)
     .py_cdict_71[["_is_textIO"]] <- py_staticmethod(function(stream) {
+      "HTTPConnection._is_textIO"
       py_check_args(stream)
       return(py_builtin("isinstance")(stream, py_getattr(io, "TextIOBase")))
     })
     .py_cdict_71[["_get_content_length"]] <- py_staticmethod(function(`body`, method) {
+      "HTTPConnection._get_content_length"
       py_check_args(`body`, method)
       if (py_bool(py_is(`body`, py_none()))) {
         if (py_bool(py_in(py_method(method, "upper")(), `_METHODS_EXPECTING_BODY`))) {
@@ -800,6 +840,7 @@ py_module(converted_stdlib, "http.client", {
     .py_cdict_71[["__init__"]] <- (function() {
       .py_def_74 <- py_getattr(socket, "_GLOBAL_DEFAULT_TIMEOUT")
       function(self, host, port = py_none(), timeout = .py_def_74, source_address = py_none(), blocksize = 8192L) {
+        "HTTPConnection.__init__"
         py_check_args(self, host, port, timeout, source_address, blocksize)
         py_setattr(self, "timeout", timeout)
         py_setattr(self, "source_address", source_address)
@@ -822,6 +863,7 @@ py_module(converted_stdlib, "http.client", {
       }
     })()
     .py_cdict_71[["set_tunnel"]] <- function(self, host, port = py_none(), headers = py_none()) {
+      "HTTPConnection.set_tunnel"
       py_check_args(self, host, port, headers)
       if (py_bool(py_getattr(self, "sock"))) {
         py_raise("RuntimeError", "Can't set up tunnel for established connection", cause = NULL)
@@ -854,6 +896,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["_get_hostport"]] <- function(self, host, port) {
+      "HTTPConnection._get_hostport"
       py_check_args(self, host, port)
       if (py_bool(py_is(port, py_none()))) {
         i <- py_method(host, "rfind")(":")
@@ -886,11 +929,13 @@ py_module(converted_stdlib, "http.client", {
       return(py_tuple(list(host, port)))
     }
     .py_cdict_71[["set_debuglevel"]] <- function(self, level) {
+      "HTTPConnection.set_debuglevel"
       py_check_args(self, level)
       py_setattr(self, "debuglevel", level)
       py_none()
     }
     .py_cdict_71[["_wrap_ipv6"]] <- function(self, ip) {
+      "HTTPConnection._wrap_ipv6"
       py_check_args(self, ip)
       if (py_bool(({ .py_bool_83 <- py_in(as.raw(c(0x3aL)), ip); if (!py_bool(.py_bool_83)) .py_bool_83 else py_ne(py_getitem(ip, 0L), py_getitem(as.raw(c(0x5bL)), 0L)) }))) {
         return(py_add(py_add(as.raw(c(0x5bL)), ip), as.raw(c(0x5dL))))
@@ -898,6 +943,7 @@ py_module(converted_stdlib, "http.client", {
       return(ip)
     }
     .py_cdict_71[["_tunnel"]] <- function(self) {
+      "HTTPConnection._tunnel"
       py_check_args(self)
       if (py_bool(py_method(`_contains_disallowed_url_pchar_re`, "search")(py_getattr(self, "_tunnel_host")))) {
         py_raise("ValueError", py_mod("Tunnel host can't contain control characters %r", py_tuple(list(py_getattr(self, "_tunnel_host")))), cause = NULL)
@@ -919,10 +965,10 @@ py_module(converted_stdlib, "http.client", {
         if (py_bool(py_callable(`_is_illegal_header_value`)(value_bytes))) {
           py_raise("ValueError", py_mod("Invalid header value %r", py_tuple(list(value_bytes))), cause = NULL)
         }
-        py_method((if (exists("headers", envir = environment(), inherits = FALSE)) headers else py_raise("UnboundLocalError", "cannot access local variable 'headers' where it is not associated with a value")), "append")(py_mod(as.raw(c(0x25L, 0x73L, 0x3aL, 0x20L, 0x25L, 0x73L, 0x0dL, 0x0aL)), py_tuple(list(header_bytes, value_bytes))))
+        py_method(headers, "append")(py_mod(as.raw(c(0x25L, 0x73L, 0x3aL, 0x20L, 0x25L, 0x73L, 0x0dL, 0x0aL)), py_tuple(list(header_bytes, value_bytes))))
       }
-      py_method((if (exists("headers", envir = environment(), inherits = FALSE)) headers else py_raise("UnboundLocalError", "cannot access local variable 'headers' where it is not associated with a value")), "append")(as.raw(c(0x0dL, 0x0aL)))
-      py_method(self, "send")(py_method(raw(0L), "join")((if (exists("headers", envir = environment(), inherits = FALSE)) headers else py_raise("UnboundLocalError", "cannot access local variable 'headers' where it is not associated with a value"))))
+      py_method(headers, "append")(as.raw(c(0x0dL, 0x0aL)))
+      py_method(self, "send")(py_method(raw(0L), "join")(headers))
       rm(headers, envir = environment())
       response <- py_method(self, "response_class")(py_getattr(self, "sock"), method = py_getattr(self, "_method"))
       py_finally({
@@ -950,10 +996,12 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["get_proxy_response_headers"]] <- function(self) {
+      "HTTPConnection.get_proxy_response_headers"
       py_check_args(self)
       return((if (py_bool((!py_is(py_getattr(self, "_raw_proxy_headers"), py_none())))) `_parse_header_lines`(py_getattr(self, "_raw_proxy_headers")) else py_none()))
     }
     .py_cdict_71[["connect"]] <- function(self) {
+      "HTTPConnection.connect"
       py_check_args(self)
       py_method(sys, "audit")("http.client.connect", self, py_getattr(self, "host"), py_getattr(self, "port"))
       py_setattr(self, "sock", py_method(self, "_create_connection")(py_tuple(list(py_getattr(self, "host"), py_getattr(self, "port"))), py_getattr(self, "timeout"), py_getattr(self, "source_address")))
@@ -978,6 +1026,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["close"]] <- function(self) {
+      "HTTPConnection.close"
       py_check_args(self)
       py_setattr(self, "_HTTPConnection__state", `_CS_IDLE`)
       py_finally({
@@ -996,6 +1045,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["send"]] <- function(self, data) {
+      "HTTPConnection.send"
       py_check_args(self, data)
       if (py_bool(py_is(py_getattr(self, "sock"), py_none()))) {
         if (py_bool(py_getattr(self, "auto_open"))) {
@@ -1050,11 +1100,13 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["_output"]] <- function(self, s) {
+      "HTTPConnection._output"
       py_check_args(self, s)
       py_method(py_getattr(self, "_buffer"), "append")(s)
       py_none()
     }
     .py_cdict_71[["_read_readable"]] <- function(self, readable) {
+      "HTTPConnection._read_readable"
       py_check_args(self, readable)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -1091,6 +1143,7 @@ py_module(converted_stdlib, "http.client", {
       })
     }
     .py_cdict_71[["_send_output"]] <- function(self, message_body = py_none(), encode_chunked = FALSE) {
+      "HTTPConnection._send_output"
       py_check_args(self, message_body, encode_chunked)
       py_method(py_getattr(self, "_buffer"), "extend")(py_tuple(list(raw(0L), raw(0L))))
       msg <- py_method(as.raw(c(0x0dL, 0x0aL)), "join")(py_getattr(self, "_buffer"))
@@ -1149,6 +1202,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["putrequest"]] <- function(self, method, `url`, skip_host = FALSE, skip_accept_encoding = FALSE) {
+      "HTTPConnection.putrequest"
       py_check_args(self, method, `url`, skip_host, skip_accept_encoding)
       if (py_bool(({ .py_bool_107 <- py_getattr(self, "_HTTPConnection__response"); if (!py_bool(.py_bool_107)) .py_bool_107 else py_method(py_getattr(self, "_HTTPConnection__response"), "isclosed")() }))) {
         py_setattr(self, "_HTTPConnection__response", py_none())
@@ -1230,10 +1284,12 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["_encode_request"]] <- function(self, request) {
+      "HTTPConnection._encode_request"
       py_check_args(self, request)
       return(py_method(request, "encode")("ascii"))
     }
     .py_cdict_71[["_validate_method"]] <- function(self, method) {
+      "HTTPConnection._validate_method"
       py_check_args(self, method)
       `match` <- py_method(`_contains_disallowed_method_pchar_re`, "search")(method)
       if (py_bool(`match`)) {
@@ -1242,6 +1298,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["_validate_path"]] <- function(self, `url`) {
+      "HTTPConnection._validate_path"
       py_check_args(self, `url`)
       `match` <- py_method(`_contains_disallowed_url_pchar_re`, "search")(`url`)
       if (py_bool(`match`)) {
@@ -1250,6 +1307,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["_validate_host"]] <- function(self, host) {
+      "HTTPConnection._validate_host"
       py_check_args(self, host)
       `match` <- py_method(`_contains_disallowed_url_pchar_re`, "search")(host)
       if (py_bool(`match`)) {
@@ -1258,6 +1316,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["putheader"]] <- function(self, header, ...) {
+      "HTTPConnection.putheader"
       py_check_args(self, header)
       .py_va_112 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       values <- .py_va_112$args
@@ -1292,8 +1351,10 @@ py_module(converted_stdlib, "http.client", {
       py_method(self, "_output")(header)
       py_none()
     }
-    .py_cdict_71[["endheaders"]] <- function(self, message_body = py_none(), encode_chunked = FALSE) {
+    .py_cdict_71[["endheaders"]] <- function(self, message_body = py_none(), ..., encode_chunked = FALSE) {
+      "HTTPConnection.endheaders"
       py_check_args(self, message_body, encode_chunked)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(py_eq(py_getattr(self, "_HTTPConnection__state"), `_CS_REQ_STARTED`))) {
         py_setattr(self, "_HTTPConnection__state", `_CS_REQ_SENT`)
       } else {
@@ -1304,13 +1365,16 @@ py_module(converted_stdlib, "http.client", {
     }
     .py_cdict_71[["request"]] <- (function() {
       .py_def_116 <- py_dict()
-      function(self, method, `url`, `body` = py_none(), headers = .py_def_116, encode_chunked = FALSE) {
+      function(self, method, `url`, `body` = py_none(), headers = .py_def_116, ..., encode_chunked = FALSE) {
+        "HTTPConnection.request"
         py_check_args(self, method, `url`, `body`, headers, encode_chunked)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         py_method(self, "_send_request")(method, `url`, `body`, headers, encode_chunked)
         py_none()
       }
     })()
     .py_cdict_71[["_send_request"]] <- function(self, method, `url`, `body`, headers, encode_chunked) {
+      "HTTPConnection._send_request"
       py_check_args(self, method, `url`, `body`, headers, encode_chunked)
       header_names <- py_builtin("frozenset")((function(.py_source) {
         force(.py_source)
@@ -1369,6 +1433,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_71[["getresponse"]] <- function(self) {
+      "HTTPConnection.getresponse"
       py_check_args(self)
       if (py_bool(({ .py_bool_123 <- py_getattr(self, "_HTTPConnection__response"); if (!py_bool(.py_bool_123)) .py_bool_123 else py_method(py_getattr(self, "_HTTPConnection__response"), "isclosed")() }))) {
         py_setattr(self, "_HTTPConnection__response", py_none())
@@ -1432,8 +1497,10 @@ py_module(converted_stdlib, "http.client", {
       .py_cdict_128["default_port"] <- list(HTTPS_PORT)
       .py_cdict_128[["__init__"]] <- (function() {
         .py_def_130 <- py_getattr(socket, "_GLOBAL_DEFAULT_TIMEOUT")
-        function(self, host, port = py_none(), timeout = .py_def_130, source_address = py_none(), context = py_none(), blocksize = 8192L) {
+        function(self, host, port = py_none(), ..., timeout = .py_def_130, source_address = py_none(), context = py_none(), blocksize = 8192L) {
+          "HTTPSConnection.__init__"
           py_check_args(self, host, port, timeout, source_address, context, blocksize)
+          if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
           py_method(py_super(HTTPSConnection, self), "__init__")(host, port, timeout, source_address, blocksize = blocksize)
           if (py_bool(py_is(context, py_none()))) {
             context <- `_create_https_context`(py_getattr(self, "_http_vsn"))
@@ -1443,6 +1510,7 @@ py_module(converted_stdlib, "http.client", {
         }
       })()
       .py_cdict_128[["connect"]] <- function(self) {
+        "HTTPSConnection.connect"
         py_check_args(self)
         py_method(py_super(.py_cls_129, self), "connect")()
         if (py_bool(py_getattr(self, "_tunnel_host"))) {
@@ -1476,6 +1544,7 @@ py_module(converted_stdlib, "http.client", {
   UnknownProtocol <- (function() {
     .py_cdict_137 <- list()
     .py_cdict_137[["__init__"]] <- function(self, version) {
+      "UnknownProtocol.__init__"
       py_check_args(self, version)
       py_setattr(self, "args", py_tuple(list(version)))
       py_setattr(self, "version", version)
@@ -1497,6 +1566,7 @@ py_module(converted_stdlib, "http.client", {
   IncompleteRead <- (function() {
     .py_cdict_143 <- list()
     .py_cdict_143[["__init__"]] <- function(self, partial, expected = py_none()) {
+      "IncompleteRead.__init__"
       py_check_args(self, partial, expected)
       py_setattr(self, "args", py_tuple(list(partial)))
       py_setattr(self, "partial", partial)
@@ -1504,6 +1574,7 @@ py_module(converted_stdlib, "http.client", {
       py_none()
     }
     .py_cdict_143[["__repr__"]] <- function(self) {
+      "IncompleteRead.__repr__"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "expected"), py_none())))) {
         e <- py_mod(", %i more expected", py_getattr(self, "expected"))
@@ -1539,6 +1610,7 @@ py_module(converted_stdlib, "http.client", {
   BadStatusLine <- (function() {
     .py_cdict_153 <- list()
     .py_cdict_153[["__init__"]] <- function(self, line) {
+      "BadStatusLine.__init__"
       py_check_args(self, line)
       if (py_bool((!py_bool(line)))) {
         line <- py_builtin("repr")(line)
@@ -1553,6 +1625,7 @@ py_module(converted_stdlib, "http.client", {
   LineTooLong <- (function() {
     .py_cdict_155 <- list()
     .py_cdict_155[["__init__"]] <- function(self, line_type) {
+      "LineTooLong.__init__"
       py_check_args(self, line_type)
       py_method(HTTPException, "__init__")(self, py_mod("got more than %d bytes when reading %s", py_tuple(list(`_MAXLINE`, line_type))))
       py_none()
@@ -1563,6 +1636,7 @@ py_module(converted_stdlib, "http.client", {
   RemoteDisconnected <- (function() {
     .py_cdict_157 <- list()
     .py_cdict_157[["__init__"]] <- function(self, ...) {
+      "RemoteDisconnected.__init__"
       py_check_args(self)
       .py_va_159 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       pos <- .py_va_159$args

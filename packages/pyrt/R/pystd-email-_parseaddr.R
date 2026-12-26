@@ -13,6 +13,7 @@ py_module(converted_stdlib, "email._parseaddr", {
   `_daynames` <- py_list(list("mon", "tue", "wed", "thu", "fri", "sat", "sun"))
   `_timezones` <- py_dict(list(list("UT", 0L), list("UTC", 0L), list("GMT", 0L), list("Z", 0L), list("AST", py_neg(400L)), list("ADT", py_neg(300L)), list("EST", py_neg(500L)), list("EDT", py_neg(400L)), list("CST", py_neg(600L)), list("CDT", py_neg(500L)), list("MST", py_neg(700L)), list("MDT", py_neg(600L)), list("PST", py_neg(800L)), list("PDT", py_neg(700L))))
   parsedate_tz <- function(data) {
+    "parsedate_tz"
     py_check_args(data)
     res <- `_parsedate_tz`(data)
     if (py_bool((!py_bool(res)))) {
@@ -24,6 +25,7 @@ py_module(converted_stdlib, "email._parseaddr", {
     return(py_builtin("tuple")(res))
   }
   `_parsedate_tz` <- function(data) {
+    "_parsedate_tz"
     py_check_args(data)
     if (py_bool((!py_bool(data)))) {
       return(py_none())
@@ -192,6 +194,7 @@ py_module(converted_stdlib, "email._parseaddr", {
     return(py_list(list(yy, mm, dd, thh, tmm, tss, 0L, 1L, py_neg(1L), tzoffset)))
   }
   parsedate <- function(data) {
+    "parsedate"
     py_check_args(data)
     `t` <- parsedate_tz(data)
     if (py_bool(py_builtin("isinstance")(`t`, py_builtin("tuple")))) {
@@ -202,6 +205,7 @@ py_module(converted_stdlib, "email._parseaddr", {
     py_none()
   }
   mktime_tz <- function(data) {
+    "mktime_tz"
     py_check_args(data)
     if (py_bool(py_is(py_getitem(data, 9L), py_none()))) {
       return(py_method(time, "mktime")(py_add(py_getitem(data, py_slice(NULL, 8L, NULL)), py_tuple(list(py_neg(1L))))))
@@ -213,12 +217,14 @@ py_module(converted_stdlib, "email._parseaddr", {
     py_none()
   }
   `quote` <- function(str) {
+    "quote"
     py_check_args(str)
     return(py_method(py_method(str, "replace")("\\", "\\\\"), "replace")("\"", "\\\""))
   }
   AddrlistClass <- (function() {
     .py_cdict_16 <- list()
     .py_cdict_16[["__init__"]] <- function(self, field) {
+      "AddrlistClass.__init__"
       py_check_args(self, field)
       py_setattr(self, "specials", "()<>@,:;.\"[]")
       py_setattr(self, "pos", 0L)
@@ -232,6 +238,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       py_none()
     }
     .py_cdict_16[["gotonext"]] <- function(self) {
+      "AddrlistClass.gotonext"
       py_check_args(self)
       wslist <- py_list()
       while (py_bool(py_lt(py_getattr(self, "pos"), py_builtin("len")(py_getattr(self, "field"))))) {
@@ -249,6 +256,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(py_method(EMPTYSTRING, "join")(wslist))
     }
     .py_cdict_16[["getaddrlist"]] <- function(self) {
+      "AddrlistClass.getaddrlist"
       py_check_args(self)
       result <- py_list()
       while (py_bool(py_lt(py_getattr(self, "pos"), py_builtin("len")(py_getattr(self, "field"))))) {
@@ -262,6 +270,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(result)
     }
     .py_cdict_16[["getaddress"]] <- function(self) {
+      "AddrlistClass.getaddress"
       py_check_args(self)
       py_setattr(self, "commentlist", py_list())
       py_method(self, "gotonext")()
@@ -310,6 +319,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(returnlist)
     }
     .py_cdict_16[["getrouteaddr"]] <- function(self) {
+      "AddrlistClass.getrouteaddr"
       py_check_args(self)
       if (py_bool(py_ne(py_getitem(py_getattr(self, "field"), py_getattr(self, "pos")), "<"))) {
         return(py_none())
@@ -340,6 +350,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(adlist)
     }
     .py_cdict_16[["getaddrspec"]] <- function(self) {
+      "AddrlistClass.getaddrspec"
       py_check_args(self)
       aslist <- py_list()
       py_method(self, "gotonext")()
@@ -380,6 +391,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(py_add(py_method(EMPTYSTRING, "join")(aslist), domain))
     }
     .py_cdict_16[["getdomain"]] <- function(self) {
+      "AddrlistClass.getdomain"
       py_check_args(self)
       sdlist <- py_list()
       while (py_bool(py_lt(py_getattr(self, "pos"), py_builtin("len")(py_getattr(self, "field"))))) {
@@ -403,6 +415,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(py_method(EMPTYSTRING, "join")(sdlist))
     }
     .py_cdict_16[["getdelimited"]] <- function(self, beginchar, endchars, allowcomments = TRUE) {
+      "AddrlistClass.getdelimited"
       py_check_args(self, beginchar, endchars, allowcomments)
       if (py_bool(py_ne(py_getitem(py_getattr(self, "field"), py_getattr(self, "pos")), beginchar))) {
         return("")
@@ -430,18 +443,22 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(py_method(EMPTYSTRING, "join")(slist))
     }
     .py_cdict_16[["getquote"]] <- function(self) {
+      "AddrlistClass.getquote"
       py_check_args(self)
       return(py_method(self, "getdelimited")("\"", "\"\r", FALSE))
     }
     .py_cdict_16[["getcomment"]] <- function(self) {
+      "AddrlistClass.getcomment"
       py_check_args(self)
       return(py_method(self, "getdelimited")("(", ")\r", TRUE))
     }
     .py_cdict_16[["getdomainliteral"]] <- function(self) {
+      "AddrlistClass.getdomainliteral"
       py_check_args(self)
       return(py_mod("[%s]", py_method(self, "getdelimited")("[", "]\r", FALSE)))
     }
     .py_cdict_16[["getatom"]] <- function(self, atomends = py_none()) {
+      "AddrlistClass.getatom"
       py_check_args(self, atomends)
       atomlist <- py_list(list(""))
       if (py_bool(py_is(atomends, py_none()))) {
@@ -458,6 +475,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(py_method(EMPTYSTRING, "join")(atomlist))
     }
     .py_cdict_16[["getphraselist"]] <- function(self) {
+      "AddrlistClass.getphraselist"
       py_check_args(self)
       plist <- py_list()
       while (py_bool(py_lt(py_getattr(self, "pos"), py_builtin("len")(py_getattr(self, "field"))))) {
@@ -481,6 +499,7 @@ py_module(converted_stdlib, "email._parseaddr", {
   AddressList <- (function() {
     .py_cdict_25 <- list()
     .py_cdict_25[["__init__"]] <- function(self, field) {
+      "AddressList.__init__"
       py_check_args(self, field)
       py_method(AddrlistClass, "__init__")(self, field)
       if (py_bool(field)) {
@@ -491,10 +510,12 @@ py_module(converted_stdlib, "email._parseaddr", {
       py_none()
     }
     .py_cdict_25[["__len__"]] <- function(self) {
+      "AddressList.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "addresslist")))
     }
     .py_cdict_25[["__add__"]] <- function(self, other) {
+      "AddressList.__add__"
       py_check_args(self, other)
       newaddr <- AddressList(py_none())
       py_setattr(newaddr, "addresslist", py_getitem(py_getattr(self, "addresslist"), py_slice(NULL, NULL, NULL)))
@@ -510,6 +531,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(newaddr)
     }
     .py_cdict_25[["__iadd__"]] <- function(self, other) {
+      "AddressList.__iadd__"
       py_check_args(self, other)
       .py_it_29 <- py_iter(py_getattr(other, "addresslist"))
       while (TRUE) {
@@ -523,6 +545,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(self)
     }
     .py_cdict_25[["__sub__"]] <- function(self, other) {
+      "AddressList.__sub__"
       py_check_args(self, other)
       newaddr <- AddressList(py_none())
       .py_it_31 <- py_iter(py_getattr(self, "addresslist"))
@@ -537,6 +560,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(newaddr)
     }
     .py_cdict_25[["__isub__"]] <- function(self, other) {
+      "AddressList.__isub__"
       py_check_args(self, other)
       .py_it_33 <- py_iter(py_getattr(other, "addresslist"))
       while (TRUE) {
@@ -550,6 +574,7 @@ py_module(converted_stdlib, "email._parseaddr", {
       return(self)
     }
     .py_cdict_25[["__getitem__"]] <- function(self, index) {
+      "AddressList.__getitem__"
       py_check_args(self, index)
       return(py_getitem(py_getattr(self, "addresslist"), index))
     }

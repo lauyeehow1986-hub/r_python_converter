@@ -10,6 +10,7 @@ py_module(converted_stdlib, "difflib", {
   GenericAlias <- py_import_from(py_stdlib("types"), "GenericAlias")
   Match <- `_namedtuple`("Match", "a b size")
   `_calculate_ratio` <- function(matches, `length`) {
+    "_calculate_ratio"
     py_check_args(matches, `length`)
     if (py_bool(`length`)) {
       return(py_truediv(py_mul(2.0, matches), `length`))
@@ -19,6 +20,7 @@ py_module(converted_stdlib, "difflib", {
   SequenceMatcher <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, isjunk = py_none(), a = "", b = "", autojunk = TRUE) {
+      "SequenceMatcher.__init__"
       py_check_args(self, isjunk, a, b, autojunk)
       py_setattr(self, "isjunk", isjunk)
       .py_rhs_3 <- py_none()
@@ -29,12 +31,14 @@ py_module(converted_stdlib, "difflib", {
       py_none()
     }
     .py_cdict_1[["set_seqs"]] <- function(self, a, b) {
+      "SequenceMatcher.set_seqs"
       py_check_args(self, a, b)
       py_method(self, "set_seq1")(a)
       py_method(self, "set_seq2")(b)
       py_none()
     }
     .py_cdict_1[["set_seq1"]] <- function(self, a) {
+      "SequenceMatcher.set_seq1"
       py_check_args(self, a)
       if (py_bool(py_is(a, py_getattr(self, "a")))) {
         return(py_none())
@@ -46,6 +50,7 @@ py_module(converted_stdlib, "difflib", {
       py_none()
     }
     .py_cdict_1[["set_seq2"]] <- function(self, b) {
+      "SequenceMatcher.set_seq2"
       py_check_args(self, b)
       if (py_bool(py_is(b, py_getattr(self, "b")))) {
         return(py_none())
@@ -59,6 +64,7 @@ py_module(converted_stdlib, "difflib", {
       py_none()
     }
     .py_cdict_1[["_SequenceMatcher__chain_b"]] <- function(self) {
+      "SequenceMatcher.__chain_b"
       py_check_args(self)
       b <- py_getattr(self, "b")
       .py_rhs_6 <- py_dict()
@@ -124,6 +130,7 @@ py_module(converted_stdlib, "difflib", {
       py_none()
     }
     .py_cdict_1[["find_longest_match"]] <- function(self, alo = 0L, ahi = py_none(), blo = 0L, bhi = py_none()) {
+      "SequenceMatcher.find_longest_match"
       py_check_args(self, alo, ahi, blo, bhi)
       .py_unp_22 <- py_unpack(py_tuple(list(py_getattr(self, "a"), py_getattr(self, "b"), py_getattr(self, "b2j"), py_getattr(py_getattr(self, "bjunk"), "__contains__"))), 4L)
       a <- .py_unp_22[[1L]]
@@ -142,7 +149,8 @@ py_module(converted_stdlib, "difflib", {
       bestsize <- .py_unp_23[[3L]]
       j2len <- py_dict()
       nothing <- py_list()
-      for (i in py_range_seq(alo, ahi)) {
+      for (.py_i_28 in py_range_seq(alo, ahi)) {
+        i <- .py_i_28
         j2lenget <- py_getattr(j2len, "get")
         newj2len <- py_dict()
         .py_it_24 <- py_iter(py_method(b2j, "get")(py_getitem(a, i), nothing))
@@ -168,82 +176,83 @@ py_module(converted_stdlib, "difflib", {
         }
         j2len <- newj2len
       }
-      while (py_bool(({ .py_bool_31 <- py_gt(besti, alo); if (!py_bool(.py_bool_31)) .py_bool_31 else { .py_bool_30 <- py_gt(bestj, blo); if (!py_bool(.py_bool_30)) .py_bool_30 else { .py_bool_29 <- (!py_bool(py_callable(isbjunk)(py_getitem(b, py_sub(bestj, 1L))))); if (!py_bool(.py_bool_29)) .py_bool_29 else py_eq(py_getitem(a, py_sub(besti, 1L)), py_getitem(b, py_sub(bestj, 1L))) } } }))) {
-        .py_unp_28 <- py_unpack(py_tuple(list(py_sub(besti, 1L), py_sub(bestj, 1L), py_add(bestsize, 1L))), 3L)
-        besti <- .py_unp_28[[1L]]
-        bestj <- .py_unp_28[[2L]]
-        bestsize <- .py_unp_28[[3L]]
+      while (py_bool(({ .py_bool_32 <- py_gt(besti, alo); if (!py_bool(.py_bool_32)) .py_bool_32 else { .py_bool_31 <- py_gt(bestj, blo); if (!py_bool(.py_bool_31)) .py_bool_31 else { .py_bool_30 <- (!py_bool(py_callable(isbjunk)(py_getitem(b, py_sub(bestj, 1L))))); if (!py_bool(.py_bool_30)) .py_bool_30 else py_eq(py_getitem(a, py_sub(besti, 1L)), py_getitem(b, py_sub(bestj, 1L))) } } }))) {
+        .py_unp_29 <- py_unpack(py_tuple(list(py_sub(besti, 1L), py_sub(bestj, 1L), py_add(bestsize, 1L))), 3L)
+        besti <- .py_unp_29[[1L]]
+        bestj <- .py_unp_29[[2L]]
+        bestsize <- .py_unp_29[[3L]]
       }
-      while (py_bool(({ .py_bool_34 <- py_lt(py_add(besti, bestsize), ahi); if (!py_bool(.py_bool_34)) .py_bool_34 else { .py_bool_33 <- py_lt(py_add(bestj, bestsize), bhi); if (!py_bool(.py_bool_33)) .py_bool_33 else { .py_bool_32 <- (!py_bool(py_callable(isbjunk)(py_getitem(b, py_add(bestj, bestsize))))); if (!py_bool(.py_bool_32)) .py_bool_32 else py_eq(py_getitem(a, py_add(besti, bestsize)), py_getitem(b, py_add(bestj, bestsize))) } } }))) {
+      while (py_bool(({ .py_bool_35 <- py_lt(py_add(besti, bestsize), ahi); if (!py_bool(.py_bool_35)) .py_bool_35 else { .py_bool_34 <- py_lt(py_add(bestj, bestsize), bhi); if (!py_bool(.py_bool_34)) .py_bool_34 else { .py_bool_33 <- (!py_bool(py_callable(isbjunk)(py_getitem(b, py_add(bestj, bestsize))))); if (!py_bool(.py_bool_33)) .py_bool_33 else py_eq(py_getitem(a, py_add(besti, bestsize)), py_getitem(b, py_add(bestj, bestsize))) } } }))) {
         bestsize <- py_inplace("add", bestsize, 1L)
       }
-      while (py_bool(({ .py_bool_38 <- py_gt(besti, alo); if (!py_bool(.py_bool_38)) .py_bool_38 else { .py_bool_37 <- py_gt(bestj, blo); if (!py_bool(.py_bool_37)) .py_bool_37 else { .py_bool_36 <- py_callable(isbjunk)(py_getitem(b, py_sub(bestj, 1L))); if (!py_bool(.py_bool_36)) .py_bool_36 else py_eq(py_getitem(a, py_sub(besti, 1L)), py_getitem(b, py_sub(bestj, 1L))) } } }))) {
-        .py_unp_35 <- py_unpack(py_tuple(list(py_sub(besti, 1L), py_sub(bestj, 1L), py_add(bestsize, 1L))), 3L)
-        besti <- .py_unp_35[[1L]]
-        bestj <- .py_unp_35[[2L]]
-        bestsize <- .py_unp_35[[3L]]
+      while (py_bool(({ .py_bool_39 <- py_gt(besti, alo); if (!py_bool(.py_bool_39)) .py_bool_39 else { .py_bool_38 <- py_gt(bestj, blo); if (!py_bool(.py_bool_38)) .py_bool_38 else { .py_bool_37 <- py_callable(isbjunk)(py_getitem(b, py_sub(bestj, 1L))); if (!py_bool(.py_bool_37)) .py_bool_37 else py_eq(py_getitem(a, py_sub(besti, 1L)), py_getitem(b, py_sub(bestj, 1L))) } } }))) {
+        .py_unp_36 <- py_unpack(py_tuple(list(py_sub(besti, 1L), py_sub(bestj, 1L), py_add(bestsize, 1L))), 3L)
+        besti <- .py_unp_36[[1L]]
+        bestj <- .py_unp_36[[2L]]
+        bestsize <- .py_unp_36[[3L]]
       }
-      while (py_bool(({ .py_bool_41 <- py_lt(py_add(besti, bestsize), ahi); if (!py_bool(.py_bool_41)) .py_bool_41 else { .py_bool_40 <- py_lt(py_add(bestj, bestsize), bhi); if (!py_bool(.py_bool_40)) .py_bool_40 else { .py_bool_39 <- py_callable(isbjunk)(py_getitem(b, py_add(bestj, bestsize))); if (!py_bool(.py_bool_39)) .py_bool_39 else py_eq(py_getitem(a, py_add(besti, bestsize)), py_getitem(b, py_add(bestj, bestsize))) } } }))) {
+      while (py_bool(({ .py_bool_42 <- py_lt(py_add(besti, bestsize), ahi); if (!py_bool(.py_bool_42)) .py_bool_42 else { .py_bool_41 <- py_lt(py_add(bestj, bestsize), bhi); if (!py_bool(.py_bool_41)) .py_bool_41 else { .py_bool_40 <- py_callable(isbjunk)(py_getitem(b, py_add(bestj, bestsize))); if (!py_bool(.py_bool_40)) .py_bool_40 else py_eq(py_getitem(a, py_add(besti, bestsize)), py_getitem(b, py_add(bestj, bestsize))) } } }))) {
         bestsize <- py_add(bestsize, 1L)
       }
       return(py_callable(Match)(besti, bestj, bestsize))
     }
     .py_cdict_1[["get_matching_blocks"]] <- function(self) {
+      "SequenceMatcher.get_matching_blocks"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "matching_blocks"), py_none())))) {
         return(py_getattr(self, "matching_blocks"))
       }
-      .py_unp_42 <- py_unpack(py_tuple(list(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))), 2L)
-      la <- .py_unp_42[[1L]]
-      lb <- .py_unp_42[[2L]]
+      .py_unp_43 <- py_unpack(py_tuple(list(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))), 2L)
+      la <- .py_unp_43[[1L]]
+      lb <- .py_unp_43[[2L]]
       queue <- py_list(list(py_tuple(list(0L, la, 0L, lb))))
       matching_blocks <- py_list()
       while (py_bool(queue)) {
-        .py_unp_43 <- py_unpack(py_method(queue, "pop")(), 4L)
-        alo <- .py_unp_43[[1L]]
-        ahi <- .py_unp_43[[2L]]
-        blo <- .py_unp_43[[3L]]
-        bhi <- .py_unp_43[[4L]]
-        .py_rhs_44 <- py_method(self, "find_longest_match")(alo, ahi, blo, bhi)
-        .py_unp_45 <- py_unpack(.py_rhs_44, 3L)
-        i <- .py_unp_45[[1L]]
-        j <- .py_unp_45[[2L]]
-        k <- .py_unp_45[[3L]]
-        x <- .py_rhs_44
+        .py_unp_44 <- py_unpack(py_method(queue, "pop")(), 4L)
+        alo <- .py_unp_44[[1L]]
+        ahi <- .py_unp_44[[2L]]
+        blo <- .py_unp_44[[3L]]
+        bhi <- .py_unp_44[[4L]]
+        .py_rhs_45 <- py_method(self, "find_longest_match")(alo, ahi, blo, bhi)
+        .py_unp_46 <- py_unpack(.py_rhs_45, 3L)
+        i <- .py_unp_46[[1L]]
+        j <- .py_unp_46[[2L]]
+        k <- .py_unp_46[[3L]]
+        x <- .py_rhs_45
         if (py_bool(k)) {
           py_method(matching_blocks, "append")(x)
-          if (py_bool(({ .py_bool_46 <- py_lt(alo, i); if (!py_bool(.py_bool_46)) .py_bool_46 else py_lt(blo, j) }))) {
+          if (py_bool(({ .py_bool_47 <- py_lt(alo, i); if (!py_bool(.py_bool_47)) .py_bool_47 else py_lt(blo, j) }))) {
             py_method(queue, "append")(py_tuple(list(alo, i, blo, j)))
           }
-          if (py_bool(({ .py_bool_47 <- py_lt(py_add(i, k), ahi); if (!py_bool(.py_bool_47)) .py_bool_47 else py_lt(py_add(j, k), bhi) }))) {
+          if (py_bool(({ .py_bool_48 <- py_lt(py_add(i, k), ahi); if (!py_bool(.py_bool_48)) .py_bool_48 else py_lt(py_add(j, k), bhi) }))) {
             py_method(queue, "append")(py_tuple(list(py_add(i, k), ahi, py_add(j, k), bhi)))
           }
         }
       }
       py_method(matching_blocks, "sort")()
-      .py_rhs_48 <- 0L
-      i1 <- .py_rhs_48
-      j1 <- .py_rhs_48
-      k1 <- .py_rhs_48
+      .py_rhs_49 <- 0L
+      i1 <- .py_rhs_49
+      j1 <- .py_rhs_49
+      k1 <- .py_rhs_49
       non_adjacent <- py_list()
-      .py_it_49 <- py_iter(matching_blocks)
+      .py_it_50 <- py_iter(matching_blocks)
       while (TRUE) {
-        .py_step_50 <- py_iter_step(.py_it_49)
-        if (.py_step_50$stopped) break
-        .py_unp_51 <- py_unpack(.py_step_50$value, 3L)
-        i2 <- .py_unp_51[[1L]]
-        j2 <- .py_unp_51[[2L]]
-        k2 <- .py_unp_51[[3L]]
-        if (py_bool(({ .py_bool_52 <- py_eq(py_add(i1, k1), i2); if (!py_bool(.py_bool_52)) .py_bool_52 else py_eq(py_add(j1, k1), j2) }))) {
+        .py_step_51 <- py_iter_step(.py_it_50)
+        if (.py_step_51$stopped) break
+        .py_unp_52 <- py_unpack(.py_step_51$value, 3L)
+        i2 <- .py_unp_52[[1L]]
+        j2 <- .py_unp_52[[2L]]
+        k2 <- .py_unp_52[[3L]]
+        if (py_bool(({ .py_bool_53 <- py_eq(py_add(i1, k1), i2); if (!py_bool(.py_bool_53)) .py_bool_53 else py_eq(py_add(j1, k1), j2) }))) {
           k1 <- py_inplace("add", k1, k2)
         } else {
           if (py_bool(k1)) {
             py_method(non_adjacent, "append")(py_tuple(list(i1, j1, k1)))
           }
-          .py_unp_53 <- py_unpack(py_tuple(list(i2, j2, k2)), 3L)
-          i1 <- .py_unp_53[[1L]]
-          j1 <- .py_unp_53[[2L]]
-          k1 <- .py_unp_53[[3L]]
+          .py_unp_54 <- py_unpack(py_tuple(list(i2, j2, k2)), 3L)
+          i1 <- .py_unp_54[[1L]]
+          j1 <- .py_unp_54[[2L]]
+          k1 <- .py_unp_54[[3L]]
         }
       }
       if (py_bool(k1)) {
@@ -254,26 +263,27 @@ py_module(converted_stdlib, "difflib", {
       return(py_getattr(self, "matching_blocks"))
     }
     .py_cdict_1[["get_opcodes"]] <- function(self) {
+      "SequenceMatcher.get_opcodes"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "opcodes"), py_none())))) {
         return(py_getattr(self, "opcodes"))
       }
-      .py_rhs_54 <- 0L
-      i <- .py_rhs_54
-      j <- .py_rhs_54
-      .py_rhs_55 <- py_list()
-      py_setattr(self, "opcodes", .py_rhs_55)
-      answer <- .py_rhs_55
-      .py_it_56 <- py_iter(py_method(self, "get_matching_blocks")())
+      .py_rhs_55 <- 0L
+      i <- .py_rhs_55
+      j <- .py_rhs_55
+      .py_rhs_56 <- py_list()
+      py_setattr(self, "opcodes", .py_rhs_56)
+      answer <- .py_rhs_56
+      .py_it_57 <- py_iter(py_method(self, "get_matching_blocks")())
       while (TRUE) {
-        .py_step_57 <- py_iter_step(.py_it_56)
-        if (.py_step_57$stopped) break
-        .py_unp_58 <- py_unpack(.py_step_57$value, 3L)
-        ai <- .py_unp_58[[1L]]
-        bj <- .py_unp_58[[2L]]
-        size <- .py_unp_58[[3L]]
+        .py_step_58 <- py_iter_step(.py_it_57)
+        if (.py_step_58$stopped) break
+        .py_unp_59 <- py_unpack(.py_step_58$value, 3L)
+        ai <- .py_unp_59[[1L]]
+        bj <- .py_unp_59[[2L]]
+        size <- .py_unp_59[[3L]]
         tag <- ""
-        if (py_bool(({ .py_bool_59 <- py_lt(i, ai); if (!py_bool(.py_bool_59)) .py_bool_59 else py_lt(j, bj) }))) {
+        if (py_bool(({ .py_bool_60 <- py_lt(i, ai); if (!py_bool(.py_bool_60)) .py_bool_60 else py_lt(j, bj) }))) {
           tag <- "replace"
         } else if (py_bool(py_lt(i, ai))) {
           tag <- "delete"
@@ -283,9 +293,9 @@ py_module(converted_stdlib, "difflib", {
         if (py_bool(tag)) {
           py_method(answer, "append")(py_tuple(list(tag, i, ai, j, bj)))
         }
-        .py_unp_60 <- py_unpack(py_tuple(list(py_add(ai, size), py_add(bj, size))), 2L)
-        i <- .py_unp_60[[1L]]
-        j <- .py_unp_60[[2L]]
+        .py_unp_61 <- py_unpack(py_tuple(list(py_add(ai, size), py_add(bj, size))), 2L)
+        i <- .py_unp_61[[1L]]
+        j <- .py_unp_61[[2L]]
         if (py_bool(size)) {
           py_method(answer, "append")(py_tuple(list("equal", ai, i, bj, j)))
         }
@@ -293,137 +303,140 @@ py_module(converted_stdlib, "difflib", {
       return(answer)
     }
     .py_cdict_1[["get_grouped_opcodes"]] <- function(self, n = 3L) {
+      "SequenceMatcher.get_grouped_opcodes"
       py_check_args(self, n)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_81 <- function(.py_sent = NULL) {
-          .py_k_80 <- function(.py_sent = NULL) {
-            .py_k_78 <- function(.py_sent = NULL) {
-              .py_k_76 <- function(.py_sent = NULL) {
-                .py_k_75 <- function(.py_sent = NULL) {
-                  .py_k_74 <- function(.py_sent = NULL) {
-                    .py_k_63 <- function(.py_sent = NULL) {
-                      if (py_bool(({ .py_bool_62 <- group; if (!py_bool(.py_bool_62)) .py_bool_62 else (!py_bool(({ .py_bool_61 <- py_eq(py_builtin("len")(group), 1L); if (!py_bool(.py_bool_61)) .py_bool_61 else py_eq(py_getitem(py_getitem(group, 0L), 0L), "equal") }))) }))) {
+        .py_k_82 <- function(.py_sent = NULL) {
+          .py_k_81 <- function(.py_sent = NULL) {
+            .py_k_79 <- function(.py_sent = NULL) {
+              .py_k_77 <- function(.py_sent = NULL) {
+                .py_k_76 <- function(.py_sent = NULL) {
+                  .py_k_75 <- function(.py_sent = NULL) {
+                    .py_k_64 <- function(.py_sent = NULL) {
+                      if (py_bool(({ .py_bool_63 <- group; if (!py_bool(.py_bool_63)) .py_bool_63 else (!py_bool(({ .py_bool_62 <- py_eq(py_builtin("len")(group), 1L); if (!py_bool(.py_bool_62)) .py_bool_62 else py_eq(py_getitem(py_getitem(group, 0L), 0L), "equal") }))) }))) {
                         py_yield(group, cont = function() py_stop_iteration())
                       } else {
                         py_bounce(function() py_stop_iteration())
                       }
                     }
-                    assign(".py_forit_64", py_iter(codes), envir = .py_gen_env)
-                    .py_forloop_65 <- function(.py_sent = NULL) {
-                      .py_forstep_66 <- py_iter_step(.py_forit_64)
-                      if (.py_forstep_66$stopped) return(py_bounce(.py_k_63))
-                      .py_unp_67 <- py_unpack(.py_forstep_66$value, 5L)
-                      assign("tag", .py_unp_67[[1L]], envir = .py_gen_env)
-                      assign("i1", .py_unp_67[[2L]], envir = .py_gen_env)
-                      assign("i2", .py_unp_67[[3L]], envir = .py_gen_env)
-                      assign("j1", .py_unp_67[[4L]], envir = .py_gen_env)
-                      assign("j2", .py_unp_67[[5L]], envir = .py_gen_env)
-                      .py_k_68 <- function(.py_sent = NULL) {
+                    assign(".py_forit_65", py_iter(codes), envir = .py_gen_env)
+                    .py_forloop_66 <- function(.py_sent = NULL) {
+                      .py_forstep_67 <- py_iter_step(.py_forit_65)
+                      if (.py_forstep_67$stopped) return(py_bounce(.py_k_64))
+                      .py_unp_68 <- py_unpack(.py_forstep_67$value, 5L)
+                      assign("tag", .py_unp_68[[1L]], envir = .py_gen_env)
+                      assign("i1", .py_unp_68[[2L]], envir = .py_gen_env)
+                      assign("i2", .py_unp_68[[3L]], envir = .py_gen_env)
+                      assign("j1", .py_unp_68[[4L]], envir = .py_gen_env)
+                      assign("j2", .py_unp_68[[5L]], envir = .py_gen_env)
+                      .py_k_69 <- function(.py_sent = NULL) {
                         py_method(group, "append")(py_tuple(list(tag, i1, i2, j1, j2)))
-                        py_bounce(.py_forloop_65)
+                        py_bounce(.py_forloop_66)
                       }
-                      if (py_bool(({ .py_bool_69 <- py_eq(tag, "equal"); if (!py_bool(.py_bool_69)) .py_bool_69 else py_gt(py_sub(i2, i1), nn) }))) {
-                        .py_k_73 <- function(.py_sent = NULL) {
-                          .py_k_72 <- function(.py_sent = NULL) {
-                            .py_k_71 <- function(.py_sent = NULL) {
-                              .py_unp_70 <- py_unpack(py_tuple(list(py_builtin("max")(i1, py_sub(i2, n)), py_builtin("max")(j1, py_sub(j2, n)))), 2L)
-                              assign("i1", .py_unp_70[[1L]], envir = .py_gen_env)
-                              assign("j1", .py_unp_70[[2L]], envir = .py_gen_env)
-                              py_bounce(.py_k_68)
+                      if (py_bool(({ .py_bool_70 <- py_eq(tag, "equal"); if (!py_bool(.py_bool_70)) .py_bool_70 else py_gt(py_sub(i2, i1), nn) }))) {
+                        .py_k_74 <- function(.py_sent = NULL) {
+                          .py_k_73 <- function(.py_sent = NULL) {
+                            .py_k_72 <- function(.py_sent = NULL) {
+                              .py_unp_71 <- py_unpack(py_tuple(list(py_builtin("max")(i1, py_sub(i2, n)), py_builtin("max")(j1, py_sub(j2, n)))), 2L)
+                              assign("i1", .py_unp_71[[1L]], envir = .py_gen_env)
+                              assign("j1", .py_unp_71[[2L]], envir = .py_gen_env)
+                              py_bounce(.py_k_69)
                             }
                             assign("group", py_list(), envir = .py_gen_env)
-                            py_bounce(.py_k_71)
+                            py_bounce(.py_k_72)
                           }
-                          py_yield(group, cont = .py_k_72)
+                          py_yield(group, cont = .py_k_73)
                         }
                         py_method(group, "append")(py_tuple(list(tag, i1, py_builtin("min")(i2, py_add(i1, n)), j1, py_builtin("min")(j2, py_add(j1, n)))))
-                        py_bounce(.py_k_73)
+                        py_bounce(.py_k_74)
                       } else {
-                        py_bounce(.py_k_68)
+                        py_bounce(.py_k_69)
                       }
                     }
-                    py_bounce(.py_forloop_65)
+                    py_bounce(.py_forloop_66)
                   }
                   assign("group", py_list(), envir = .py_gen_env)
-                  py_bounce(.py_k_74)
+                  py_bounce(.py_k_75)
                 }
                 assign("nn", py_add(n, n), envir = .py_gen_env)
-                py_bounce(.py_k_75)
+                py_bounce(.py_k_76)
               }
               if (py_bool(py_eq(py_getitem(py_getitem(codes, py_neg(1L)), 0L), "equal"))) {
-                .py_unp_77 <- py_unpack(py_getitem(codes, py_neg(1L)), 5L)
-                assign("tag", .py_unp_77[[1L]], envir = .py_gen_env)
-                assign("i1", .py_unp_77[[2L]], envir = .py_gen_env)
-                assign("i2", .py_unp_77[[3L]], envir = .py_gen_env)
-                assign("j1", .py_unp_77[[4L]], envir = .py_gen_env)
-                assign("j2", .py_unp_77[[5L]], envir = .py_gen_env)
+                .py_unp_78 <- py_unpack(py_getitem(codes, py_neg(1L)), 5L)
+                assign("tag", .py_unp_78[[1L]], envir = .py_gen_env)
+                assign("i1", .py_unp_78[[2L]], envir = .py_gen_env)
+                assign("i2", .py_unp_78[[3L]], envir = .py_gen_env)
+                assign("j1", .py_unp_78[[4L]], envir = .py_gen_env)
+                assign("j2", .py_unp_78[[5L]], envir = .py_gen_env)
                 py_setitem(codes, py_neg(1L), py_tuple(list(tag, i1, py_builtin("min")(i2, py_add(i1, n)), j1, py_builtin("min")(j2, py_add(j1, n)))))
               }
-              py_bounce(.py_k_76)
+              py_bounce(.py_k_77)
             }
             if (py_bool(py_eq(py_getitem(py_getitem(codes, 0L), 0L), "equal"))) {
-              .py_unp_79 <- py_unpack(py_getitem(codes, 0L), 5L)
-              assign("tag", .py_unp_79[[1L]], envir = .py_gen_env)
-              assign("i1", .py_unp_79[[2L]], envir = .py_gen_env)
-              assign("i2", .py_unp_79[[3L]], envir = .py_gen_env)
-              assign("j1", .py_unp_79[[4L]], envir = .py_gen_env)
-              assign("j2", .py_unp_79[[5L]], envir = .py_gen_env)
+              .py_unp_80 <- py_unpack(py_getitem(codes, 0L), 5L)
+              assign("tag", .py_unp_80[[1L]], envir = .py_gen_env)
+              assign("i1", .py_unp_80[[2L]], envir = .py_gen_env)
+              assign("i2", .py_unp_80[[3L]], envir = .py_gen_env)
+              assign("j1", .py_unp_80[[4L]], envir = .py_gen_env)
+              assign("j2", .py_unp_80[[5L]], envir = .py_gen_env)
               py_setitem(codes, 0L, py_tuple(list(tag, py_builtin("max")(i1, py_sub(i2, n)), i2, py_builtin("max")(j1, py_sub(j2, n)), j2)))
             }
-            py_bounce(.py_k_78)
+            py_bounce(.py_k_79)
           }
           if (py_bool((!py_bool(codes)))) {
             assign("codes", py_list(list(py_tuple(list("equal", 0L, 1L, 0L, 1L)))), envir = .py_gen_env)
           }
-          py_bounce(.py_k_80)
+          py_bounce(.py_k_81)
         }
         assign("codes", py_method(self, "get_opcodes")(), envir = .py_gen_env)
-        py_bounce(.py_k_81)
+        py_bounce(.py_k_82)
       })
     }
     .py_cdict_1[["ratio"]] <- function(self) {
+      "SequenceMatcher.ratio"
       py_check_args(self)
       matches <- py_builtin("sum")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_82", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_83 <- function(.py_sent = NULL) {
-            .py_forstep_84 <- py_iter_step(.py_forit_82)
-            if (.py_forstep_84$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("triple", .py_forstep_84$value, envir = .py_gen_env)
-            py_yield(py_getitem(triple, py_neg(1L)), cont = .py_forloop_83)
+          assign(".py_forit_83", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_84 <- function(.py_sent = NULL) {
+            .py_forstep_85 <- py_iter_step(.py_forit_83)
+            if (.py_forstep_85$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("triple", .py_forstep_85$value, envir = .py_gen_env)
+            py_yield(py_getitem(triple, py_neg(1L)), cont = .py_forloop_84)
           }
-          py_bounce(.py_forloop_83)
+          py_bounce(.py_forloop_84)
         })
       })(py_iter(py_method(self, "get_matching_blocks")())))
       return(`_calculate_ratio`(matches, py_add(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))))
     }
     .py_cdict_1[["quick_ratio"]] <- function(self) {
+      "SequenceMatcher.quick_ratio"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "fullbcount"), py_none()))) {
-        .py_rhs_85 <- py_dict()
-        py_setattr(self, "fullbcount", .py_rhs_85)
-        fullbcount <- .py_rhs_85
-        .py_it_86 <- py_iter(py_getattr(self, "b"))
+        .py_rhs_86 <- py_dict()
+        py_setattr(self, "fullbcount", .py_rhs_86)
+        fullbcount <- .py_rhs_86
+        .py_it_87 <- py_iter(py_getattr(self, "b"))
         while (TRUE) {
-          .py_step_87 <- py_iter_step(.py_it_86)
-          if (.py_step_87$stopped) break
-          elt <- .py_step_87$value
+          .py_step_88 <- py_iter_step(.py_it_87)
+          if (.py_step_88$stopped) break
+          elt <- .py_step_88$value
           py_setitem(fullbcount, elt, py_add(py_method(fullbcount, "get")(elt, 0L), 1L))
         }
       }
       fullbcount <- py_getattr(self, "fullbcount")
       avail <- py_dict()
-      .py_unp_88 <- py_unpack(py_tuple(list(py_getattr(avail, "__contains__"), 0L)), 2L)
-      availhas <- .py_unp_88[[1L]]
-      matches <- .py_unp_88[[2L]]
-      .py_it_89 <- py_iter(py_getattr(self, "a"))
+      .py_unp_89 <- py_unpack(py_tuple(list(py_getattr(avail, "__contains__"), 0L)), 2L)
+      availhas <- .py_unp_89[[1L]]
+      matches <- .py_unp_89[[2L]]
+      .py_it_90 <- py_iter(py_getattr(self, "a"))
       while (TRUE) {
-        .py_step_90 <- py_iter_step(.py_it_89)
-        if (.py_step_90$stopped) break
-        elt <- .py_step_90$value
+        .py_step_91 <- py_iter_step(.py_it_90)
+        if (.py_step_91$stopped) break
+        elt <- .py_step_91$value
         if (py_bool(py_callable(availhas)(elt))) {
           numb <- py_getitem(avail, elt)
         } else {
@@ -437,10 +450,11 @@ py_module(converted_stdlib, "difflib", {
       return(`_calculate_ratio`(matches, py_add(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))))
     }
     .py_cdict_1[["real_quick_ratio"]] <- function(self) {
+      "SequenceMatcher.real_quick_ratio"
       py_check_args(self)
-      .py_unp_91 <- py_unpack(py_tuple(list(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))), 2L)
-      la <- .py_unp_91[[1L]]
-      lb <- .py_unp_91[[2L]]
+      .py_unp_92 <- py_unpack(py_tuple(list(py_builtin("len")(py_getattr(self, "a")), py_builtin("len")(py_getattr(self, "b")))), 2L)
+      la <- .py_unp_92[[1L]]
+      lb <- .py_unp_92[[2L]]
       return(`_calculate_ratio`(py_builtin("min")(la, lb), py_add(la, lb)))
     }
     .py_cdict_1["__class_getitem__"] <- list(py_builtin("classmethod")(GenericAlias))
@@ -448,85 +462,89 @@ py_module(converted_stdlib, "difflib", {
     .py_cls_2
   })()
   get_close_matches <- function(word, possibilities, n = 3L, cutoff = 0.6) {
+    "get_close_matches"
     py_check_args(word, possibilities, n, cutoff)
     if (py_bool((!py_bool(py_gt(n, 0L))))) {
       py_raise("ValueError", py_mod("n must be > 0: %r", py_tuple(list(n))), cause = NULL)
     }
-    if (py_bool((!py_bool(({ .py_cmp_92 <- 0.0; .py_cmp_93 <- cutoff; if (py_le(.py_cmp_92, .py_cmp_93)) { .py_cmp_94 <- 1.0; py_le(.py_cmp_93, .py_cmp_94) } else FALSE }))))) {
+    if (py_bool((!py_bool(({ .py_cmp_93 <- 0.0; .py_cmp_94 <- cutoff; if (py_le(.py_cmp_93, .py_cmp_94)) { .py_cmp_95 <- 1.0; py_le(.py_cmp_94, .py_cmp_95) } else FALSE }))))) {
       py_raise("ValueError", py_mod("cutoff must be in [0.0, 1.0]: %r", py_tuple(list(cutoff))), cause = NULL)
     }
     result <- py_list()
     s <- SequenceMatcher()
     py_method(s, "set_seq2")(word)
-    .py_it_95 <- py_iter(possibilities)
+    .py_it_96 <- py_iter(possibilities)
     while (TRUE) {
-      .py_step_96 <- py_iter_step(.py_it_95)
-      if (.py_step_96$stopped) break
-      x <- .py_step_96$value
+      .py_step_97 <- py_iter_step(.py_it_96)
+      if (.py_step_97$stopped) break
+      x <- .py_step_97$value
       py_method(s, "set_seq1")(x)
-      if (py_bool(({ .py_bool_98 <- py_ge(py_method(s, "real_quick_ratio")(), cutoff); if (!py_bool(.py_bool_98)) .py_bool_98 else { .py_bool_97 <- py_ge(py_method(s, "quick_ratio")(), cutoff); if (!py_bool(.py_bool_97)) .py_bool_97 else py_ge(py_method(s, "ratio")(), cutoff) } }))) {
+      if (py_bool(({ .py_bool_99 <- py_ge(py_method(s, "real_quick_ratio")(), cutoff); if (!py_bool(.py_bool_99)) .py_bool_99 else { .py_bool_98 <- py_ge(py_method(s, "quick_ratio")(), cutoff); if (!py_bool(.py_bool_98)) .py_bool_98 else py_ge(py_method(s, "ratio")(), cutoff) } }))) {
         py_method(result, "append")(py_tuple(list(py_method(s, "ratio")(), x)))
       }
     }
     result <- `_nlargest`(n, result)
     return((function() {
-      .py_comp_99 <- list()
-      .py_it_100 <- py_iter(result)
+      .py_comp_100 <- list()
+      .py_it_101 <- py_iter(result)
       while (TRUE) {
-        .py_step_101 <- py_iter_step(.py_it_100)
-        if (.py_step_101$stopped) break
-        .py_unp_102 <- py_unpack(.py_step_101$value, 2L)
-        score <- .py_unp_102[[1L]]
-        x <- .py_unp_102[[2L]]
-        .py_comp_99[base::length(.py_comp_99) + 1L] <- list(x)
+        .py_step_102 <- py_iter_step(.py_it_101)
+        if (.py_step_102$stopped) break
+        .py_unp_103 <- py_unpack(.py_step_102$value, 2L)
+        score <- .py_unp_103[[1L]]
+        x <- .py_unp_103[[2L]]
+        .py_comp_100[base::length(.py_comp_100) + 1L] <- list(x)
       }
-      py_list(.py_comp_99)
+      py_list(.py_comp_100)
     })())
   }
   `_keep_original_ws` <- function(s, tag_s) {
+    "_keep_original_ws"
     py_check_args(s, tag_s)
     return(py_method("", "join")((function(.py_source) {
       force(.py_source)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        assign(".py_forit_103", py_iter(.py_source), envir = .py_gen_env)
-        .py_forloop_104 <- function(.py_sent = NULL) {
-          .py_forstep_105 <- py_iter_step(.py_forit_103)
-          if (.py_forstep_105$stopped) return(py_bounce(function() py_stop_iteration()))
-          .py_unp_106 <- py_unpack(.py_forstep_105$value, 2L)
-          assign("c", .py_unp_106[[1L]], envir = .py_gen_env)
-          assign("tag_c", .py_unp_106[[2L]], envir = .py_gen_env)
-          py_yield((if (py_bool(({ .py_bool_107 <- py_eq(tag_c, " "); if (!py_bool(.py_bool_107)) .py_bool_107 else py_method(c, "isspace")() }))) c else tag_c), cont = .py_forloop_104)
+        assign(".py_forit_104", py_iter(.py_source), envir = .py_gen_env)
+        .py_forloop_105 <- function(.py_sent = NULL) {
+          .py_forstep_106 <- py_iter_step(.py_forit_104)
+          if (.py_forstep_106$stopped) return(py_bounce(function() py_stop_iteration()))
+          .py_unp_107 <- py_unpack(.py_forstep_106$value, 2L)
+          assign("c", .py_unp_107[[1L]], envir = .py_gen_env)
+          assign("tag_c", .py_unp_107[[2L]], envir = .py_gen_env)
+          py_yield((if (py_bool(({ .py_bool_108 <- py_eq(tag_c, " "); if (!py_bool(.py_bool_108)) .py_bool_108 else py_method(c, "isspace")() }))) c else tag_c), cont = .py_forloop_105)
         }
-        py_bounce(.py_forloop_104)
+        py_bounce(.py_forloop_105)
       })
     })(py_iter(py_builtin("zip")(s, tag_s)))))
   }
   Differ <- (function() {
-    .py_cdict_108 <- list()
-    .py_cdict_108[["__init__"]] <- function(self, linejunk = py_none(), charjunk = py_none()) {
+    .py_cdict_109 <- list()
+    .py_cdict_109[["__init__"]] <- function(self, linejunk = py_none(), charjunk = py_none()) {
+      "Differ.__init__"
       py_check_args(self, linejunk, charjunk)
       py_setattr(self, "linejunk", linejunk)
       py_setattr(self, "charjunk", charjunk)
       py_none()
     }
-    .py_cdict_108[["compare"]] <- function(self, a, b) {
+    .py_cdict_109[["compare"]] <- function(self, a, b) {
+      "Differ.compare"
       py_check_args(self, a, b)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_115 <- function(.py_sent = NULL) {
-          assign(".py_forit_110", py_iter(py_method(cruncher, "get_opcodes")()), envir = .py_gen_env)
-          .py_forloop_111 <- function(.py_sent = NULL) {
-            .py_forstep_112 <- py_iter_step(.py_forit_110)
-            if (.py_forstep_112$stopped) return(py_bounce(function() py_stop_iteration()))
-            .py_unp_113 <- py_unpack(.py_forstep_112$value, 5L)
-            assign("tag", .py_unp_113[[1L]], envir = .py_gen_env)
-            assign("alo", .py_unp_113[[2L]], envir = .py_gen_env)
-            assign("ahi", .py_unp_113[[3L]], envir = .py_gen_env)
-            assign("blo", .py_unp_113[[4L]], envir = .py_gen_env)
-            assign("bhi", .py_unp_113[[5L]], envir = .py_gen_env)
-            .py_k_114 <- function(.py_sent = NULL) {
-              py_yield_from(g, function(.py_sent) py_bounce(.py_forloop_111))
+        .py_k_116 <- function(.py_sent = NULL) {
+          assign(".py_forit_111", py_iter(py_method(cruncher, "get_opcodes")()), envir = .py_gen_env)
+          .py_forloop_112 <- function(.py_sent = NULL) {
+            .py_forstep_113 <- py_iter_step(.py_forit_111)
+            if (.py_forstep_113$stopped) return(py_bounce(function() py_stop_iteration()))
+            .py_unp_114 <- py_unpack(.py_forstep_113$value, 5L)
+            assign("tag", .py_unp_114[[1L]], envir = .py_gen_env)
+            assign("alo", .py_unp_114[[2L]], envir = .py_gen_env)
+            assign("ahi", .py_unp_114[[3L]], envir = .py_gen_env)
+            assign("blo", .py_unp_114[[4L]], envir = .py_gen_env)
+            assign("bhi", .py_unp_114[[5L]], envir = .py_gen_env)
+            .py_k_115 <- function(.py_sent = NULL) {
+              py_yield_from(g, function(.py_sent) py_bounce(.py_forloop_112))
             }
             if (py_bool(py_eq(tag, "replace"))) {
               assign("g", py_method(self, "_fancy_replace")(a, alo, ahi, b, blo, bhi), envir = .py_gen_env)
@@ -539,42 +557,44 @@ py_module(converted_stdlib, "difflib", {
             } else {
               py_raise("ValueError", py_mod("unknown tag %r", py_tuple(list(tag))), cause = NULL)
             }
-            py_bounce(.py_k_114)
+            py_bounce(.py_k_115)
           }
-          py_bounce(.py_forloop_111)
+          py_bounce(.py_forloop_112)
         }
         assign("cruncher", SequenceMatcher(py_getattr(self, "linejunk"), a, b), envir = .py_gen_env)
-        py_bounce(.py_k_115)
+        py_bounce(.py_k_116)
       })
     }
-    .py_cdict_108[["_dump"]] <- function(self, tag, x, lo, hi) {
+    .py_cdict_109[["_dump"]] <- function(self, tag, x, lo, hi) {
+      "Differ._dump"
       py_check_args(self, tag, x, lo, hi)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        assign(".py_forit_116", py_iter(py_builtin("range")(lo, hi)), envir = .py_gen_env)
-        .py_forloop_117 <- function(.py_sent = NULL) {
-          .py_forstep_118 <- py_iter_step(.py_forit_116)
-          if (.py_forstep_118$stopped) return(py_bounce(function() py_stop_iteration()))
-          assign("i", .py_forstep_118$value, envir = .py_gen_env)
-          py_yield(py_mod("%s %s", py_tuple(list(tag, py_getitem(x, i)))), cont = .py_forloop_117)
+        assign(".py_forit_117", py_iter(py_builtin("range")(lo, hi)), envir = .py_gen_env)
+        .py_forloop_118 <- function(.py_sent = NULL) {
+          .py_forstep_119 <- py_iter_step(.py_forit_117)
+          if (.py_forstep_119$stopped) return(py_bounce(function() py_stop_iteration()))
+          assign("i", .py_forstep_119$value, envir = .py_gen_env)
+          py_yield(py_mod("%s %s", py_tuple(list(tag, py_getitem(x, i)))), cont = .py_forloop_118)
         }
-        py_bounce(.py_forloop_117)
+        py_bounce(.py_forloop_118)
       })
     }
-    .py_cdict_108[["_plain_replace"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+    .py_cdict_109[["_plain_replace"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+      "Differ._plain_replace"
       py_check_args(self, a, alo, ahi, b, blo, bhi)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_123 <- function(.py_sent = NULL) {
-          .py_k_122 <- function(.py_sent = NULL) {
-            assign(".py_forit_119", py_iter(py_tuple(list(first, second))), envir = .py_gen_env)
-            .py_forloop_120 <- function(.py_sent = NULL) {
-              .py_forstep_121 <- py_iter_step(.py_forit_119)
-              if (.py_forstep_121$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("g", .py_forstep_121$value, envir = .py_gen_env)
-              py_yield_from(g, function(.py_sent) py_bounce(.py_forloop_120))
+        .py_k_124 <- function(.py_sent = NULL) {
+          .py_k_123 <- function(.py_sent = NULL) {
+            assign(".py_forit_120", py_iter(py_tuple(list(first, second))), envir = .py_gen_env)
+            .py_forloop_121 <- function(.py_sent = NULL) {
+              .py_forstep_122 <- py_iter_step(.py_forit_120)
+              if (.py_forstep_122$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("g", .py_forstep_122$value, envir = .py_gen_env)
+              py_yield_from(g, function(.py_sent) py_bounce(.py_forloop_121))
             }
-            py_bounce(.py_forloop_120)
+            py_bounce(.py_forloop_121)
           }
           if (py_bool(py_lt(py_sub(bhi, blo), py_sub(ahi, alo)))) {
             assign("first", py_method(self, "_dump")("+", b, blo, bhi), envir = .py_gen_env)
@@ -583,72 +603,73 @@ py_module(converted_stdlib, "difflib", {
             assign("first", py_method(self, "_dump")("-", a, alo, ahi), envir = .py_gen_env)
             assign("second", py_method(self, "_dump")("+", b, blo, bhi), envir = .py_gen_env)
           }
-          py_bounce(.py_k_122)
+          py_bounce(.py_k_123)
         }
-        py_assert(({ .py_bool_124 <- py_lt(alo, ahi); if (!py_bool(.py_bool_124)) .py_bool_124 else py_lt(blo, bhi) }), NULL)
-        py_bounce(.py_k_123)
+        py_assert(({ .py_bool_125 <- py_lt(alo, ahi); if (!py_bool(.py_bool_125)) .py_bool_125 else py_lt(blo, bhi) }), NULL)
+        py_bounce(.py_k_124)
       })
     }
-    .py_cdict_108[["_fancy_replace"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+    .py_cdict_109[["_fancy_replace"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+      "Differ._fancy_replace"
       py_check_args(self, a, alo, ahi, b, blo, bhi)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_165 <- function(.py_sent = NULL) {
-          .py_k_164 <- function(.py_sent = NULL) {
-            .py_k_163 <- function(.py_sent = NULL) {
-              .py_k_162 <- function(.py_sent = NULL) {
-                .py_k_161 <- function(.py_sent = NULL) {
-                  .py_k_160 <- function(.py_sent = NULL) {
-                    .py_k_158 <- function(.py_sent = NULL) {
-                      .py_k_156 <- function(.py_sent = NULL) {
-                        .py_k_125 <- function(.py_sent = NULL) {
+        .py_k_166 <- function(.py_sent = NULL) {
+          .py_k_165 <- function(.py_sent = NULL) {
+            .py_k_164 <- function(.py_sent = NULL) {
+              .py_k_163 <- function(.py_sent = NULL) {
+                .py_k_162 <- function(.py_sent = NULL) {
+                  .py_k_161 <- function(.py_sent = NULL) {
+                    .py_k_159 <- function(.py_sent = NULL) {
+                      .py_k_157 <- function(.py_sent = NULL) {
+                        .py_k_126 <- function(.py_sent = NULL) {
                           py_yield_from(py_method(self, "_fancy_helper")(a, dump_i, ahi, b, dump_j, bhi), function(.py_sent) py_bounce(function() py_stop_iteration()))
                         }
-                        assign(".py_forit_126", py_iter(py_builtin("range")(blo, bhi)), envir = .py_gen_env)
-                        .py_forloop_127 <- function(.py_sent = NULL) {
-                          .py_forstep_128 <- py_iter_step(.py_forit_126)
-                          if (.py_forstep_128$stopped) return(py_bounce(.py_k_125))
-                          assign("j", .py_forstep_128$value, envir = .py_gen_env)
-                          .py_k_155 <- function(.py_sent = NULL) {
-                            .py_k_154 <- function(.py_sent = NULL) {
-                              .py_k_153 <- function(.py_sent = NULL) {
-                                .py_k_152 <- function(.py_sent = NULL) {
-                                  .py_k_151 <- function(.py_sent = NULL) {
-                                    .py_k_145 <- function(.py_sent = NULL) {
-                                      .py_k_144 <- function(.py_sent = NULL) {
-                                        .py_k_143 <- function(.py_sent = NULL) {
-                                          .py_k_141 <- function(.py_sent = NULL) {
-                                            .py_k_132 <- function(.py_sent = NULL) {
-                                              .py_k_130 <- function(.py_sent = NULL) {
-                                                .py_rhs_129 <- py_none()
-                                                assign("best_i", .py_rhs_129, envir = .py_gen_env)
-                                                assign("best_j", .py_rhs_129, envir = .py_gen_env)
-                                                py_bounce(.py_forloop_127)
+                        assign(".py_forit_127", py_iter(py_builtin("range")(blo, bhi)), envir = .py_gen_env)
+                        .py_forloop_128 <- function(.py_sent = NULL) {
+                          .py_forstep_129 <- py_iter_step(.py_forit_127)
+                          if (.py_forstep_129$stopped) return(py_bounce(.py_k_126))
+                          assign("j", .py_forstep_129$value, envir = .py_gen_env)
+                          .py_k_156 <- function(.py_sent = NULL) {
+                            .py_k_155 <- function(.py_sent = NULL) {
+                              .py_k_154 <- function(.py_sent = NULL) {
+                                .py_k_153 <- function(.py_sent = NULL) {
+                                  .py_k_152 <- function(.py_sent = NULL) {
+                                    .py_k_146 <- function(.py_sent = NULL) {
+                                      .py_k_145 <- function(.py_sent = NULL) {
+                                        .py_k_144 <- function(.py_sent = NULL) {
+                                          .py_k_142 <- function(.py_sent = NULL) {
+                                            .py_k_133 <- function(.py_sent = NULL) {
+                                              .py_k_131 <- function(.py_sent = NULL) {
+                                                .py_rhs_130 <- py_none()
+                                                assign("best_i", .py_rhs_130, envir = .py_gen_env)
+                                                assign("best_j", .py_rhs_130, envir = .py_gen_env)
+                                                py_bounce(.py_forloop_128)
                                               }
-                                              .py_unp_131 <- py_unpack(py_tuple(list(py_add(best_i, 1L), py_add(best_j, 1L))), 2L)
-                                              assign("dump_i", .py_unp_131[[1L]], envir = .py_gen_env)
-                                              assign("dump_j", .py_unp_131[[2L]], envir = .py_gen_env)
-                                              py_bounce(.py_k_130)
+                                              .py_unp_132 <- py_unpack(py_tuple(list(py_add(best_i, 1L), py_add(best_j, 1L))), 2L)
+                                              assign("dump_i", .py_unp_132[[1L]], envir = .py_gen_env)
+                                              assign("dump_j", .py_unp_132[[2L]], envir = .py_gen_env)
+                                              py_bounce(.py_k_131)
                                             }
                                             if (py_bool(py_ne(aelt, belt))) {
-                                              .py_k_139 <- function(.py_sent = NULL) {
-                                                .py_k_138 <- function(.py_sent = NULL) {
-                                                  .py_k_133 <- function(.py_sent = NULL) {
-                                                    py_yield_from(py_method(self, "_qformat")(aelt, belt, atags, btags), function(.py_sent) py_bounce(.py_k_132))
+                                              .py_k_140 <- function(.py_sent = NULL) {
+                                                .py_k_139 <- function(.py_sent = NULL) {
+                                                  .py_k_134 <- function(.py_sent = NULL) {
+                                                    py_yield_from(py_method(self, "_qformat")(aelt, belt, atags, btags), function(.py_sent) py_bounce(.py_k_133))
                                                   }
-                                                  .py_it_134 <- py_iter(py_method(cruncher, "get_opcodes")())
+                                                  .py_it_135 <- py_iter(py_method(cruncher, "get_opcodes")())
                                                   while (TRUE) {
-                                                    .py_step_135 <- py_iter_step(.py_it_134)
-                                                    if (.py_step_135$stopped) break
-                                                    .py_unp_136 <- py_unpack(.py_step_135$value, 5L)
-                                                    assign("tag", .py_unp_136[[1L]], envir = .py_gen_env)
-                                                    assign("ai1", .py_unp_136[[2L]], envir = .py_gen_env)
-                                                    assign("ai2", .py_unp_136[[3L]], envir = .py_gen_env)
-                                                    assign("bj1", .py_unp_136[[4L]], envir = .py_gen_env)
-                                                    assign("bj2", .py_unp_136[[5L]], envir = .py_gen_env)
-                                                    .py_unp_137 <- py_unpack(py_tuple(list(py_sub(ai2, ai1), py_sub(bj2, bj1))), 2L)
-                                                    assign("la", .py_unp_137[[1L]], envir = .py_gen_env)
-                                                    assign("lb", .py_unp_137[[2L]], envir = .py_gen_env)
+                                                    .py_step_136 <- py_iter_step(.py_it_135)
+                                                    if (.py_step_136$stopped) break
+                                                    .py_unp_137 <- py_unpack(.py_step_136$value, 5L)
+                                                    assign("tag", .py_unp_137[[1L]], envir = .py_gen_env)
+                                                    assign("ai1", .py_unp_137[[2L]], envir = .py_gen_env)
+                                                    assign("ai2", .py_unp_137[[3L]], envir = .py_gen_env)
+                                                    assign("bj1", .py_unp_137[[4L]], envir = .py_gen_env)
+                                                    assign("bj2", .py_unp_137[[5L]], envir = .py_gen_env)
+                                                    .py_unp_138 <- py_unpack(py_tuple(list(py_sub(ai2, ai1), py_sub(bj2, bj1))), 2L)
+                                                    assign("la", .py_unp_138[[1L]], envir = .py_gen_env)
+                                                    assign("lb", .py_unp_138[[2L]], envir = .py_gen_env)
                                                     if (py_bool(py_eq(tag, "replace"))) {
                                                       assign("atags", py_inplace("add", atags, py_mul("^", la)), envir = .py_gen_env)
                                                       assign("btags", py_inplace("add", btags, py_mul("^", lb)), envir = .py_gen_env)
@@ -663,102 +684,103 @@ py_module(converted_stdlib, "difflib", {
                                                       py_raise("ValueError", py_mod("unknown tag %r", py_tuple(list(tag))), cause = NULL)
                                                     }
                                                   }
-                                                  py_bounce(.py_k_133)
+                                                  py_bounce(.py_k_134)
                                                 }
                                                 py_method(cruncher, "set_seqs")(aelt, belt)
-                                                py_bounce(.py_k_138)
+                                                py_bounce(.py_k_139)
                                               }
-                                              .py_rhs_140 <- ""
-                                              assign("atags", .py_rhs_140, envir = .py_gen_env)
-                                              assign("btags", .py_rhs_140, envir = .py_gen_env)
-                                              py_bounce(.py_k_139)
+                                              .py_rhs_141 <- ""
+                                              assign("atags", .py_rhs_141, envir = .py_gen_env)
+                                              assign("btags", .py_rhs_141, envir = .py_gen_env)
+                                              py_bounce(.py_k_140)
                                             } else {
-                                              py_yield(py_add("  ", aelt), cont = .py_k_132)
+                                              py_yield(py_add("  ", aelt), cont = .py_k_133)
                                             }
                                           }
-                                          .py_unp_142 <- py_unpack(py_tuple(list(py_getitem(a, best_i), py_getitem(b, best_j))), 2L)
-                                          assign("aelt", .py_unp_142[[1L]], envir = .py_gen_env)
-                                          assign("belt", .py_unp_142[[2L]], envir = .py_gen_env)
-                                          py_bounce(.py_k_141)
+                                          .py_unp_143 <- py_unpack(py_tuple(list(py_getitem(a, best_i), py_getitem(b, best_j))), 2L)
+                                          assign("aelt", .py_unp_143[[1L]], envir = .py_gen_env)
+                                          assign("belt", .py_unp_143[[2L]], envir = .py_gen_env)
+                                          py_bounce(.py_k_142)
                                         }
-                                        py_yield_from(py_method(self, "_fancy_helper")(a, dump_i, best_i, b, dump_j, best_j), function(.py_sent) py_bounce(.py_k_143))
+                                        py_yield_from(py_method(self, "_fancy_helper")(a, dump_i, best_i, b, dump_j, best_j), function(.py_sent) py_bounce(.py_k_144))
                                       }
                                       if (py_bool(py_is(best_i, py_none()))) {
-                                        py_bounce(.py_forloop_127)
+                                        py_bounce(.py_forloop_128)
                                       } else {
-                                        py_bounce(.py_k_144)
+                                        py_bounce(.py_k_145)
                                       }
                                     }
-                                    .py_it_146 <- py_iter(arange)
+                                    .py_it_147 <- py_iter(arange)
                                     while (TRUE) {
-                                      .py_step_147 <- py_iter_step(.py_it_146)
-                                      if (.py_step_147$stopped) break
-                                      assign("i", .py_step_147$value, envir = .py_gen_env)
+                                      .py_step_148 <- py_iter_step(.py_it_147)
+                                      if (.py_step_148$stopped) break
+                                      assign("i", .py_step_148$value, envir = .py_gen_env)
                                       py_method(cruncher, "set_seq1")(py_getitem(a, i))
-                                      if (py_bool(({ .py_bool_149 <- py_gt(py_callable(crqr)(), best_ratio); if (!py_bool(.py_bool_149)) .py_bool_149 else { .py_bool_148 <- py_gt(py_callable(cqr)(), best_ratio); if (!py_bool(.py_bool_148)) .py_bool_148 else py_gt(py_callable(cr)(), best_ratio) } }))) {
-                                        .py_unp_150 <- py_unpack(py_tuple(list(i, j, py_callable(cr)())), 3L)
-                                        assign("best_i", .py_unp_150[[1L]], envir = .py_gen_env)
-                                        assign("best_j", .py_unp_150[[2L]], envir = .py_gen_env)
-                                        assign("best_ratio", .py_unp_150[[3L]], envir = .py_gen_env)
+                                      if (py_bool(({ .py_bool_150 <- py_gt(py_callable(crqr)(), best_ratio); if (!py_bool(.py_bool_150)) .py_bool_150 else { .py_bool_149 <- py_gt(py_callable(cqr)(), best_ratio); if (!py_bool(.py_bool_149)) .py_bool_149 else py_gt(py_callable(cr)(), best_ratio) } }))) {
+                                        .py_unp_151 <- py_unpack(py_tuple(list(i, j, py_callable(cr)())), 3L)
+                                        assign("best_i", .py_unp_151[[1L]], envir = .py_gen_env)
+                                        assign("best_j", .py_unp_151[[2L]], envir = .py_gen_env)
+                                        assign("best_ratio", .py_unp_151[[3L]], envir = .py_gen_env)
                                       }
                                     }
-                                    py_bounce(.py_k_145)
+                                    py_bounce(.py_k_146)
                                   }
                                   assign("best_ratio", cutoff, envir = .py_gen_env)
-                                  py_bounce(.py_k_151)
+                                  py_bounce(.py_k_152)
                                 }
                                 if (py_bool((!py_bool(arange)))) {
-                                  py_bounce(.py_k_125)
+                                  py_bounce(.py_k_126)
                                 } else {
-                                  py_bounce(.py_k_152)
+                                  py_bounce(.py_k_153)
                                 }
                               }
                               assign("arange", py_builtin("range")(py_builtin("max")(py_sub(aequiv, WINDOW), dump_i), py_builtin("min")(py_add(py_add(aequiv, WINDOW), 1L), ahi)), envir = .py_gen_env)
-                              py_bounce(.py_k_153)
+                              py_bounce(.py_k_154)
                             }
                             assign("aequiv", py_add(alo, py_sub(j, blo)), envir = .py_gen_env)
-                            py_bounce(.py_k_154)
+                            py_bounce(.py_k_155)
                           }
                           py_method(cruncher, "set_seq2")(py_getitem(b, j))
-                          py_bounce(.py_k_155)
+                          py_bounce(.py_k_156)
                         }
-                        py_bounce(.py_forloop_127)
+                        py_bounce(.py_forloop_128)
                       }
-                      .py_unp_157 <- py_unpack(py_tuple(list(alo, blo)), 2L)
-                      assign("dump_i", .py_unp_157[[1L]], envir = .py_gen_env)
-                      assign("dump_j", .py_unp_157[[2L]], envir = .py_gen_env)
-                      py_bounce(.py_k_156)
+                      .py_unp_158 <- py_unpack(py_tuple(list(alo, blo)), 2L)
+                      assign("dump_i", .py_unp_158[[1L]], envir = .py_gen_env)
+                      assign("dump_j", .py_unp_158[[2L]], envir = .py_gen_env)
+                      py_bounce(.py_k_157)
                     }
-                    .py_rhs_159 <- py_none()
-                    assign("best_i", .py_rhs_159, envir = .py_gen_env)
-                    assign("best_j", .py_rhs_159, envir = .py_gen_env)
-                    py_bounce(.py_k_158)
+                    .py_rhs_160 <- py_none()
+                    assign("best_i", .py_rhs_160, envir = .py_gen_env)
+                    assign("best_j", .py_rhs_160, envir = .py_gen_env)
+                    py_bounce(.py_k_159)
                   }
                   assign("WINDOW", 10L, envir = .py_gen_env)
-                  py_bounce(.py_k_160)
+                  py_bounce(.py_k_161)
                 }
                 assign("cr", py_getattr(cruncher, "ratio"), envir = .py_gen_env)
-                py_bounce(.py_k_161)
+                py_bounce(.py_k_162)
               }
               assign("cqr", py_getattr(cruncher, "quick_ratio"), envir = .py_gen_env)
-              py_bounce(.py_k_162)
+              py_bounce(.py_k_163)
             }
             assign("crqr", py_getattr(cruncher, "real_quick_ratio"), envir = .py_gen_env)
-            py_bounce(.py_k_163)
+            py_bounce(.py_k_164)
           }
           assign("cruncher", SequenceMatcher(py_getattr(self, "charjunk")), envir = .py_gen_env)
-          py_bounce(.py_k_164)
+          py_bounce(.py_k_165)
         }
         assign("cutoff", 0.74999, envir = .py_gen_env)
-        py_bounce(.py_k_165)
+        py_bounce(.py_k_166)
       })
     }
-    .py_cdict_108[["_fancy_helper"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+    .py_cdict_109[["_fancy_helper"]] <- function(self, a, alo, ahi, b, blo, bhi) {
+      "Differ._fancy_helper"
       py_check_args(self, a, alo, ahi, b, blo, bhi)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_167 <- function(.py_sent = NULL) {
-          .py_k_166 <- function(.py_sent = NULL) {
+        .py_k_168 <- function(.py_sent = NULL) {
+          .py_k_167 <- function(.py_sent = NULL) {
             py_yield_from(g, function(.py_sent) py_bounce(function() py_stop_iteration()))
           }
           if (py_bool(py_lt(alo, ahi))) {
@@ -770,48 +792,50 @@ py_module(converted_stdlib, "difflib", {
           } else if (py_bool(py_lt(blo, bhi))) {
             assign("g", py_method(self, "_dump")("+", b, blo, bhi), envir = .py_gen_env)
           }
-          py_bounce(.py_k_166)
+          py_bounce(.py_k_167)
         }
         assign("g", py_list(), envir = .py_gen_env)
-        py_bounce(.py_k_167)
+        py_bounce(.py_k_168)
       })
     }
-    .py_cdict_108[["_qformat"]] <- function(self, aline, bline, atags, btags) {
+    .py_cdict_109[["_qformat"]] <- function(self, aline, bline, atags, btags) {
+      "Differ._qformat"
       py_check_args(self, aline, bline, atags, btags)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_172 <- function(.py_sent = NULL) {
-          .py_k_171 <- function(.py_sent = NULL) {
-            .py_k_170 <- function(.py_sent = NULL) {
-              .py_k_169 <- function(.py_sent = NULL) {
-                .py_k_168 <- function(.py_sent = NULL) {
+        .py_k_173 <- function(.py_sent = NULL) {
+          .py_k_172 <- function(.py_sent = NULL) {
+            .py_k_171 <- function(.py_sent = NULL) {
+              .py_k_170 <- function(.py_sent = NULL) {
+                .py_k_169 <- function(.py_sent = NULL) {
                   if (py_bool(btags)) {
                     py_yield(py_fstring("? ", py_format(btags, "", -1L), "\n"), cont = function() py_stop_iteration())
                   } else {
                     py_bounce(function() py_stop_iteration())
                   }
                 }
-                py_yield(py_add("+ ", bline), cont = .py_k_168)
+                py_yield(py_add("+ ", bline), cont = .py_k_169)
               }
               if (py_bool(atags)) {
-                py_yield(py_fstring("? ", py_format(atags, "", -1L), "\n"), cont = .py_k_169)
+                py_yield(py_fstring("? ", py_format(atags, "", -1L), "\n"), cont = .py_k_170)
               } else {
-                py_bounce(.py_k_169)
+                py_bounce(.py_k_170)
               }
             }
-            py_yield(py_add("- ", aline), cont = .py_k_170)
+            py_yield(py_add("- ", aline), cont = .py_k_171)
           }
           assign("btags", py_method(`_keep_original_ws`(bline, btags), "rstrip")(), envir = .py_gen_env)
-          py_bounce(.py_k_171)
+          py_bounce(.py_k_172)
         }
         assign("atags", py_method(`_keep_original_ws`(aline, atags), "rstrip")(), envir = .py_gen_env)
-        py_bounce(.py_k_172)
+        py_bounce(.py_k_173)
       })
     }
-    .py_cls_109 <- py_class("Differ", bases = list(), dict = .py_cdict_108)
-    .py_cls_109
+    .py_cls_110 <- py_class("Differ", bases = list(), dict = .py_cdict_109)
+    .py_cls_110
   })()
   IS_LINE_JUNK <- function(line, pat = py_none()) {
+    "IS_LINE_JUNK"
     py_check_args(line, pat)
     if (py_bool(py_is(pat, py_none()))) {
       return(py_in(py_method(line, "strip")(), "#"))
@@ -819,10 +843,12 @@ py_module(converted_stdlib, "difflib", {
     return((!py_is(py_callable(pat)(line), py_none())))
   }
   IS_CHARACTER_JUNK <- function(ch, ws = " \t") {
+    "IS_CHARACTER_JUNK"
     py_check_args(ch, ws)
     return(py_in(ch, ws))
   }
   `_format_range_unified` <- function(start, `stop`) {
+    "_format_range_unified"
     py_check_args(start, `stop`)
     beginning <- py_add(start, 1L)
     `length` <- py_sub(`stop`, start)
@@ -835,121 +861,123 @@ py_module(converted_stdlib, "difflib", {
     return(py_method("{},{}", "format")(beginning, `length`))
   }
   unified_diff <- function(a, b, fromfile = "", tofile = "", fromfiledate = "", tofiledate = "", n = 3L, lineterm = "\n") {
+    "unified_diff"
     py_check_args(a, b, fromfile, tofile, fromfiledate, tofiledate, n, lineterm)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
-      .py_k_203 <- function(.py_sent = NULL) {
-        .py_k_202 <- function(.py_sent = NULL) {
-          assign(".py_forit_173", py_iter(py_method(SequenceMatcher(py_none(), a, b), "get_grouped_opcodes")(n)), envir = .py_gen_env)
-          .py_forloop_174 <- function(.py_sent = NULL) {
-            .py_forstep_175 <- py_iter_step(.py_forit_173)
-            if (.py_forstep_175$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("group", .py_forstep_175$value, envir = .py_gen_env)
-            .py_k_197 <- function(.py_sent = NULL) {
-              .py_k_195 <- function(.py_sent = NULL) {
-                .py_k_194 <- function(.py_sent = NULL) {
-                  .py_k_193 <- function(.py_sent = NULL) {
-                    .py_k_192 <- function(.py_sent = NULL) {
-                      assign(".py_forit_176", py_iter(group), envir = .py_gen_env)
-                      .py_forloop_177 <- function(.py_sent = NULL) {
-                        .py_forstep_178 <- py_iter_step(.py_forit_176)
-                        if (.py_forstep_178$stopped) return(py_bounce(.py_forloop_174))
-                        .py_unp_179 <- py_unpack(.py_forstep_178$value, 5L)
-                        assign("tag", .py_unp_179[[1L]], envir = .py_gen_env)
-                        assign("i1", .py_unp_179[[2L]], envir = .py_gen_env)
-                        assign("i2", .py_unp_179[[3L]], envir = .py_gen_env)
-                        assign("j1", .py_unp_179[[4L]], envir = .py_gen_env)
-                        assign("j2", .py_unp_179[[5L]], envir = .py_gen_env)
-                        .py_k_187 <- function(.py_sent = NULL) {
-                          .py_k_183 <- function(.py_sent = NULL) {
+      .py_k_204 <- function(.py_sent = NULL) {
+        .py_k_203 <- function(.py_sent = NULL) {
+          assign(".py_forit_174", py_iter(py_method(SequenceMatcher(py_none(), a, b), "get_grouped_opcodes")(n)), envir = .py_gen_env)
+          .py_forloop_175 <- function(.py_sent = NULL) {
+            .py_forstep_176 <- py_iter_step(.py_forit_174)
+            if (.py_forstep_176$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("group", .py_forstep_176$value, envir = .py_gen_env)
+            .py_k_198 <- function(.py_sent = NULL) {
+              .py_k_196 <- function(.py_sent = NULL) {
+                .py_k_195 <- function(.py_sent = NULL) {
+                  .py_k_194 <- function(.py_sent = NULL) {
+                    .py_k_193 <- function(.py_sent = NULL) {
+                      assign(".py_forit_177", py_iter(group), envir = .py_gen_env)
+                      .py_forloop_178 <- function(.py_sent = NULL) {
+                        .py_forstep_179 <- py_iter_step(.py_forit_177)
+                        if (.py_forstep_179$stopped) return(py_bounce(.py_forloop_175))
+                        .py_unp_180 <- py_unpack(.py_forstep_179$value, 5L)
+                        assign("tag", .py_unp_180[[1L]], envir = .py_gen_env)
+                        assign("i1", .py_unp_180[[2L]], envir = .py_gen_env)
+                        assign("i2", .py_unp_180[[3L]], envir = .py_gen_env)
+                        assign("j1", .py_unp_180[[4L]], envir = .py_gen_env)
+                        assign("j2", .py_unp_180[[5L]], envir = .py_gen_env)
+                        .py_k_188 <- function(.py_sent = NULL) {
+                          .py_k_184 <- function(.py_sent = NULL) {
                             if (py_bool(py_in(tag, py_set(list("replace", "insert"))))) {
-                              assign(".py_forit_180", py_iter(py_getitem(b, py_slice(j1, j2, NULL))), envir = .py_gen_env)
-                              .py_forloop_181 <- function(.py_sent = NULL) {
-                                .py_forstep_182 <- py_iter_step(.py_forit_180)
-                                if (.py_forstep_182$stopped) return(py_bounce(.py_forloop_177))
-                                assign("line", .py_forstep_182$value, envir = .py_gen_env)
-                                py_yield(py_add("+", line), cont = .py_forloop_181)
+                              assign(".py_forit_181", py_iter(py_getitem(b, py_slice(j1, j2, NULL))), envir = .py_gen_env)
+                              .py_forloop_182 <- function(.py_sent = NULL) {
+                                .py_forstep_183 <- py_iter_step(.py_forit_181)
+                                if (.py_forstep_183$stopped) return(py_bounce(.py_forloop_178))
+                                assign("line", .py_forstep_183$value, envir = .py_gen_env)
+                                py_yield(py_add("+", line), cont = .py_forloop_182)
                               }
-                              py_bounce(.py_forloop_181)
+                              py_bounce(.py_forloop_182)
                             } else {
-                              py_bounce(.py_forloop_177)
+                              py_bounce(.py_forloop_178)
                             }
                           }
                           if (py_bool(py_in(tag, py_set(list("replace", "delete"))))) {
-                            assign(".py_forit_184", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
-                            .py_forloop_185 <- function(.py_sent = NULL) {
-                              .py_forstep_186 <- py_iter_step(.py_forit_184)
-                              if (.py_forstep_186$stopped) return(py_bounce(.py_k_183))
-                              assign("line", .py_forstep_186$value, envir = .py_gen_env)
-                              py_yield(py_add("-", line), cont = .py_forloop_185)
+                            assign(".py_forit_185", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
+                            .py_forloop_186 <- function(.py_sent = NULL) {
+                              .py_forstep_187 <- py_iter_step(.py_forit_185)
+                              if (.py_forstep_187$stopped) return(py_bounce(.py_k_184))
+                              assign("line", .py_forstep_187$value, envir = .py_gen_env)
+                              py_yield(py_add("-", line), cont = .py_forloop_186)
                             }
-                            py_bounce(.py_forloop_185)
+                            py_bounce(.py_forloop_186)
                           } else {
-                            py_bounce(.py_k_183)
+                            py_bounce(.py_k_184)
                           }
                         }
                         if (py_bool(py_eq(tag, "equal"))) {
-                          .py_k_188 <- function(.py_sent = NULL) {
-                            py_bounce(.py_forloop_177)
+                          .py_k_189 <- function(.py_sent = NULL) {
+                            py_bounce(.py_forloop_178)
                           }
-                          assign(".py_forit_189", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
-                          .py_forloop_190 <- function(.py_sent = NULL) {
-                            .py_forstep_191 <- py_iter_step(.py_forit_189)
-                            if (.py_forstep_191$stopped) return(py_bounce(.py_k_188))
-                            assign("line", .py_forstep_191$value, envir = .py_gen_env)
-                            py_yield(py_add(" ", line), cont = .py_forloop_190)
+                          assign(".py_forit_190", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
+                          .py_forloop_191 <- function(.py_sent = NULL) {
+                            .py_forstep_192 <- py_iter_step(.py_forit_190)
+                            if (.py_forstep_192$stopped) return(py_bounce(.py_k_189))
+                            assign("line", .py_forstep_192$value, envir = .py_gen_env)
+                            py_yield(py_add(" ", line), cont = .py_forloop_191)
                           }
-                          py_bounce(.py_forloop_190)
+                          py_bounce(.py_forloop_191)
                         } else {
-                          py_bounce(.py_k_187)
+                          py_bounce(.py_k_188)
                         }
                       }
-                      py_bounce(.py_forloop_177)
+                      py_bounce(.py_forloop_178)
                     }
-                    py_yield(py_method("@@ -{} +{} @@{}", "format")(file1_range, file2_range, lineterm), cont = .py_k_192)
+                    py_yield(py_method("@@ -{} +{} @@{}", "format")(file1_range, file2_range, lineterm), cont = .py_k_193)
                   }
                   assign("file2_range", `_format_range_unified`(py_getitem(first, 3L), py_getitem(last, 4L)), envir = .py_gen_env)
-                  py_bounce(.py_k_193)
+                  py_bounce(.py_k_194)
                 }
                 assign("file1_range", `_format_range_unified`(py_getitem(first, 1L), py_getitem(last, 2L)), envir = .py_gen_env)
-                py_bounce(.py_k_194)
+                py_bounce(.py_k_195)
               }
-              .py_unp_196 <- py_unpack(py_tuple(list(py_getitem(group, 0L), py_getitem(group, py_neg(1L)))), 2L)
-              assign("first", .py_unp_196[[1L]], envir = .py_gen_env)
-              assign("last", .py_unp_196[[2L]], envir = .py_gen_env)
-              py_bounce(.py_k_195)
+              .py_unp_197 <- py_unpack(py_tuple(list(py_getitem(group, 0L), py_getitem(group, py_neg(1L)))), 2L)
+              assign("first", .py_unp_197[[1L]], envir = .py_gen_env)
+              assign("last", .py_unp_197[[2L]], envir = .py_gen_env)
+              py_bounce(.py_k_196)
             }
             if (py_bool((!py_bool(started)))) {
-              .py_k_201 <- function(.py_sent = NULL) {
-                .py_k_200 <- function(.py_sent = NULL) {
-                  .py_k_199 <- function(.py_sent = NULL) {
-                    .py_k_198 <- function(.py_sent = NULL) {
-                      py_yield(py_method("+++ {}{}{}", "format")(tofile, todate, lineterm), cont = .py_k_197)
+              .py_k_202 <- function(.py_sent = NULL) {
+                .py_k_201 <- function(.py_sent = NULL) {
+                  .py_k_200 <- function(.py_sent = NULL) {
+                    .py_k_199 <- function(.py_sent = NULL) {
+                      py_yield(py_method("+++ {}{}{}", "format")(tofile, todate, lineterm), cont = .py_k_198)
                     }
-                    py_yield(py_method("--- {}{}{}", "format")(fromfile, fromdate, lineterm), cont = .py_k_198)
+                    py_yield(py_method("--- {}{}{}", "format")(fromfile, fromdate, lineterm), cont = .py_k_199)
                   }
                   assign("todate", (if (py_bool(tofiledate)) py_method("\t{}", "format")(tofiledate) else ""), envir = .py_gen_env)
-                  py_bounce(.py_k_199)
+                  py_bounce(.py_k_200)
                 }
                 assign("fromdate", (if (py_bool(fromfiledate)) py_method("\t{}", "format")(fromfiledate) else ""), envir = .py_gen_env)
-                py_bounce(.py_k_200)
+                py_bounce(.py_k_201)
               }
               assign("started", TRUE, envir = .py_gen_env)
-              py_bounce(.py_k_201)
+              py_bounce(.py_k_202)
             } else {
-              py_bounce(.py_k_197)
+              py_bounce(.py_k_198)
             }
           }
-          py_bounce(.py_forloop_174)
+          py_bounce(.py_forloop_175)
         }
         assign("started", FALSE, envir = .py_gen_env)
-        py_bounce(.py_k_202)
+        py_bounce(.py_k_203)
       }
       `_check_types`(a, b, fromfile, tofile, fromfiledate, tofiledate, lineterm)
-      py_bounce(.py_k_203)
+      py_bounce(.py_k_204)
     })
   }
   `_format_range_context` <- function(start, `stop`) {
+    "_format_range_context"
     py_check_args(start, `stop`)
     beginning <- py_add(start, 1L)
     `length` <- py_sub(`stop`, start)
@@ -962,177 +990,179 @@ py_module(converted_stdlib, "difflib", {
     return(py_method("{},{}", "format")(beginning, py_sub(py_add(beginning, `length`), 1L)))
   }
   context_diff <- function(a, b, fromfile = "", tofile = "", fromfiledate = "", tofiledate = "", n = 3L, lineterm = "\n") {
+    "context_diff"
     py_check_args(a, b, fromfile, tofile, fromfiledate, tofiledate, n, lineterm)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
-      .py_k_244 <- function(.py_sent = NULL) {
-        .py_k_243 <- function(.py_sent = NULL) {
-          .py_k_242 <- function(.py_sent = NULL) {
-            assign(".py_forit_204", py_iter(py_method(SequenceMatcher(py_none(), a, b), "get_grouped_opcodes")(n)), envir = .py_gen_env)
-            .py_forloop_205 <- function(.py_sent = NULL) {
-              .py_forstep_206 <- py_iter_step(.py_forit_204)
-              if (.py_forstep_206$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("group", .py_forstep_206$value, envir = .py_gen_env)
-              .py_k_237 <- function(.py_sent = NULL) {
-                .py_k_235 <- function(.py_sent = NULL) {
-                  .py_k_234 <- function(.py_sent = NULL) {
-                    .py_k_233 <- function(.py_sent = NULL) {
-                      .py_k_232 <- function(.py_sent = NULL) {
-                        .py_k_220 <- function(.py_sent = NULL) {
-                          .py_k_219 <- function(.py_sent = NULL) {
-                            .py_k_218 <- function(.py_sent = NULL) {
+      .py_k_245 <- function(.py_sent = NULL) {
+        .py_k_244 <- function(.py_sent = NULL) {
+          .py_k_243 <- function(.py_sent = NULL) {
+            assign(".py_forit_205", py_iter(py_method(SequenceMatcher(py_none(), a, b), "get_grouped_opcodes")(n)), envir = .py_gen_env)
+            .py_forloop_206 <- function(.py_sent = NULL) {
+              .py_forstep_207 <- py_iter_step(.py_forit_205)
+              if (.py_forstep_207$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("group", .py_forstep_207$value, envir = .py_gen_env)
+              .py_k_238 <- function(.py_sent = NULL) {
+                .py_k_236 <- function(.py_sent = NULL) {
+                  .py_k_235 <- function(.py_sent = NULL) {
+                    .py_k_234 <- function(.py_sent = NULL) {
+                      .py_k_233 <- function(.py_sent = NULL) {
+                        .py_k_221 <- function(.py_sent = NULL) {
+                          .py_k_220 <- function(.py_sent = NULL) {
+                            .py_k_219 <- function(.py_sent = NULL) {
                               if (py_bool(py_builtin("any")((function(.py_source) {
                                 force(.py_source)
                                 .py_gen_env <- environment()
                                 py_generator(function(.py_sent = NULL) {
-                                  assign(".py_forit_207", py_iter(.py_source), envir = .py_gen_env)
-                                  .py_forloop_208 <- function(.py_sent = NULL) {
-                                    .py_forstep_209 <- py_iter_step(.py_forit_207)
-                                    if (.py_forstep_209$stopped) return(py_bounce(function() py_stop_iteration()))
-                                    .py_unp_210 <- py_unpack(.py_forstep_209$value, 5L)
-                                    assign("tag", .py_unp_210[[1L]], envir = .py_gen_env)
-                                    assign("_", .py_unp_210[[2L]], envir = .py_gen_env)
-                                    assign("_", .py_unp_210[[3L]], envir = .py_gen_env)
-                                    assign("_", .py_unp_210[[4L]], envir = .py_gen_env)
-                                    assign("_", .py_unp_210[[5L]], envir = .py_gen_env)
-                                    py_yield(py_in(tag, py_set(list("replace", "insert"))), cont = .py_forloop_208)
+                                  assign(".py_forit_208", py_iter(.py_source), envir = .py_gen_env)
+                                  .py_forloop_209 <- function(.py_sent = NULL) {
+                                    .py_forstep_210 <- py_iter_step(.py_forit_208)
+                                    if (.py_forstep_210$stopped) return(py_bounce(function() py_stop_iteration()))
+                                    .py_unp_211 <- py_unpack(.py_forstep_210$value, 5L)
+                                    assign("tag", .py_unp_211[[1L]], envir = .py_gen_env)
+                                    assign("_", .py_unp_211[[2L]], envir = .py_gen_env)
+                                    assign("_", .py_unp_211[[3L]], envir = .py_gen_env)
+                                    assign("_", .py_unp_211[[4L]], envir = .py_gen_env)
+                                    assign("_", .py_unp_211[[5L]], envir = .py_gen_env)
+                                    py_yield(py_in(tag, py_set(list("replace", "insert"))), cont = .py_forloop_209)
                                   }
-                                  py_bounce(.py_forloop_208)
+                                  py_bounce(.py_forloop_209)
                                 })
                               })(py_iter(group))))) {
-                                assign(".py_forit_211", py_iter(group), envir = .py_gen_env)
-                                .py_forloop_212 <- function(.py_sent = NULL) {
-                                  .py_forstep_213 <- py_iter_step(.py_forit_211)
-                                  if (.py_forstep_213$stopped) return(py_bounce(.py_forloop_205))
-                                  .py_unp_214 <- py_unpack(.py_forstep_213$value, 5L)
-                                  assign("tag", .py_unp_214[[1L]], envir = .py_gen_env)
-                                  assign("_", .py_unp_214[[2L]], envir = .py_gen_env)
-                                  assign("_", .py_unp_214[[3L]], envir = .py_gen_env)
-                                  assign("j1", .py_unp_214[[4L]], envir = .py_gen_env)
-                                  assign("j2", .py_unp_214[[5L]], envir = .py_gen_env)
+                                assign(".py_forit_212", py_iter(group), envir = .py_gen_env)
+                                .py_forloop_213 <- function(.py_sent = NULL) {
+                                  .py_forstep_214 <- py_iter_step(.py_forit_212)
+                                  if (.py_forstep_214$stopped) return(py_bounce(.py_forloop_206))
+                                  .py_unp_215 <- py_unpack(.py_forstep_214$value, 5L)
+                                  assign("tag", .py_unp_215[[1L]], envir = .py_gen_env)
+                                  assign("_", .py_unp_215[[2L]], envir = .py_gen_env)
+                                  assign("_", .py_unp_215[[3L]], envir = .py_gen_env)
+                                  assign("j1", .py_unp_215[[4L]], envir = .py_gen_env)
+                                  assign("j2", .py_unp_215[[5L]], envir = .py_gen_env)
                                   if (py_bool(py_ne(tag, "delete"))) {
-                                    assign(".py_forit_215", py_iter(py_getitem(b, py_slice(j1, j2, NULL))), envir = .py_gen_env)
-                                    .py_forloop_216 <- function(.py_sent = NULL) {
-                                      .py_forstep_217 <- py_iter_step(.py_forit_215)
-                                      if (.py_forstep_217$stopped) return(py_bounce(.py_forloop_212))
-                                      assign("line", .py_forstep_217$value, envir = .py_gen_env)
-                                      py_yield(py_add(py_getitem(prefix, tag), line), cont = .py_forloop_216)
+                                    assign(".py_forit_216", py_iter(py_getitem(b, py_slice(j1, j2, NULL))), envir = .py_gen_env)
+                                    .py_forloop_217 <- function(.py_sent = NULL) {
+                                      .py_forstep_218 <- py_iter_step(.py_forit_216)
+                                      if (.py_forstep_218$stopped) return(py_bounce(.py_forloop_213))
+                                      assign("line", .py_forstep_218$value, envir = .py_gen_env)
+                                      py_yield(py_add(py_getitem(prefix, tag), line), cont = .py_forloop_217)
                                     }
-                                    py_bounce(.py_forloop_216)
+                                    py_bounce(.py_forloop_217)
                                   } else {
-                                    py_bounce(.py_forloop_212)
+                                    py_bounce(.py_forloop_213)
                                   }
                                 }
-                                py_bounce(.py_forloop_212)
+                                py_bounce(.py_forloop_213)
                               } else {
-                                py_bounce(.py_forloop_205)
+                                py_bounce(.py_forloop_206)
                               }
                             }
-                            py_yield(py_method("--- {} ----{}", "format")(file2_range, lineterm), cont = .py_k_218)
+                            py_yield(py_method("--- {} ----{}", "format")(file2_range, lineterm), cont = .py_k_219)
                           }
                           assign("file2_range", `_format_range_context`(py_getitem(first, 3L), py_getitem(last, 4L)), envir = .py_gen_env)
-                          py_bounce(.py_k_219)
+                          py_bounce(.py_k_220)
                         }
                         if (py_bool(py_builtin("any")((function(.py_source) {
                           force(.py_source)
                           .py_gen_env <- environment()
                           py_generator(function(.py_sent = NULL) {
-                            assign(".py_forit_221", py_iter(.py_source), envir = .py_gen_env)
-                            .py_forloop_222 <- function(.py_sent = NULL) {
-                              .py_forstep_223 <- py_iter_step(.py_forit_221)
-                              if (.py_forstep_223$stopped) return(py_bounce(function() py_stop_iteration()))
-                              .py_unp_224 <- py_unpack(.py_forstep_223$value, 5L)
-                              assign("tag", .py_unp_224[[1L]], envir = .py_gen_env)
-                              assign("_", .py_unp_224[[2L]], envir = .py_gen_env)
-                              assign("_", .py_unp_224[[3L]], envir = .py_gen_env)
-                              assign("_", .py_unp_224[[4L]], envir = .py_gen_env)
-                              assign("_", .py_unp_224[[5L]], envir = .py_gen_env)
-                              py_yield(py_in(tag, py_set(list("replace", "delete"))), cont = .py_forloop_222)
+                            assign(".py_forit_222", py_iter(.py_source), envir = .py_gen_env)
+                            .py_forloop_223 <- function(.py_sent = NULL) {
+                              .py_forstep_224 <- py_iter_step(.py_forit_222)
+                              if (.py_forstep_224$stopped) return(py_bounce(function() py_stop_iteration()))
+                              .py_unp_225 <- py_unpack(.py_forstep_224$value, 5L)
+                              assign("tag", .py_unp_225[[1L]], envir = .py_gen_env)
+                              assign("_", .py_unp_225[[2L]], envir = .py_gen_env)
+                              assign("_", .py_unp_225[[3L]], envir = .py_gen_env)
+                              assign("_", .py_unp_225[[4L]], envir = .py_gen_env)
+                              assign("_", .py_unp_225[[5L]], envir = .py_gen_env)
+                              py_yield(py_in(tag, py_set(list("replace", "delete"))), cont = .py_forloop_223)
                             }
-                            py_bounce(.py_forloop_222)
+                            py_bounce(.py_forloop_223)
                           })
                         })(py_iter(group))))) {
-                          assign(".py_forit_225", py_iter(group), envir = .py_gen_env)
-                          .py_forloop_226 <- function(.py_sent = NULL) {
-                            .py_forstep_227 <- py_iter_step(.py_forit_225)
-                            if (.py_forstep_227$stopped) return(py_bounce(.py_k_220))
-                            .py_unp_228 <- py_unpack(.py_forstep_227$value, 5L)
-                            assign("tag", .py_unp_228[[1L]], envir = .py_gen_env)
-                            assign("i1", .py_unp_228[[2L]], envir = .py_gen_env)
-                            assign("i2", .py_unp_228[[3L]], envir = .py_gen_env)
-                            assign("_", .py_unp_228[[4L]], envir = .py_gen_env)
-                            assign("_", .py_unp_228[[5L]], envir = .py_gen_env)
+                          assign(".py_forit_226", py_iter(group), envir = .py_gen_env)
+                          .py_forloop_227 <- function(.py_sent = NULL) {
+                            .py_forstep_228 <- py_iter_step(.py_forit_226)
+                            if (.py_forstep_228$stopped) return(py_bounce(.py_k_221))
+                            .py_unp_229 <- py_unpack(.py_forstep_228$value, 5L)
+                            assign("tag", .py_unp_229[[1L]], envir = .py_gen_env)
+                            assign("i1", .py_unp_229[[2L]], envir = .py_gen_env)
+                            assign("i2", .py_unp_229[[3L]], envir = .py_gen_env)
+                            assign("_", .py_unp_229[[4L]], envir = .py_gen_env)
+                            assign("_", .py_unp_229[[5L]], envir = .py_gen_env)
                             if (py_bool(py_ne(tag, "insert"))) {
-                              assign(".py_forit_229", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
-                              .py_forloop_230 <- function(.py_sent = NULL) {
-                                .py_forstep_231 <- py_iter_step(.py_forit_229)
-                                if (.py_forstep_231$stopped) return(py_bounce(.py_forloop_226))
-                                assign("line", .py_forstep_231$value, envir = .py_gen_env)
-                                py_yield(py_add(py_getitem(prefix, tag), line), cont = .py_forloop_230)
+                              assign(".py_forit_230", py_iter(py_getitem(a, py_slice(i1, i2, NULL))), envir = .py_gen_env)
+                              .py_forloop_231 <- function(.py_sent = NULL) {
+                                .py_forstep_232 <- py_iter_step(.py_forit_230)
+                                if (.py_forstep_232$stopped) return(py_bounce(.py_forloop_227))
+                                assign("line", .py_forstep_232$value, envir = .py_gen_env)
+                                py_yield(py_add(py_getitem(prefix, tag), line), cont = .py_forloop_231)
                               }
-                              py_bounce(.py_forloop_230)
+                              py_bounce(.py_forloop_231)
                             } else {
-                              py_bounce(.py_forloop_226)
+                              py_bounce(.py_forloop_227)
                             }
                           }
-                          py_bounce(.py_forloop_226)
+                          py_bounce(.py_forloop_227)
                         } else {
-                          py_bounce(.py_k_220)
+                          py_bounce(.py_k_221)
                         }
                       }
-                      py_yield(py_method("*** {} ****{}", "format")(file1_range, lineterm), cont = .py_k_232)
+                      py_yield(py_method("*** {} ****{}", "format")(file1_range, lineterm), cont = .py_k_233)
                     }
                     assign("file1_range", `_format_range_context`(py_getitem(first, 1L), py_getitem(last, 2L)), envir = .py_gen_env)
-                    py_bounce(.py_k_233)
+                    py_bounce(.py_k_234)
                   }
-                  py_yield(py_add("***************", lineterm), cont = .py_k_234)
+                  py_yield(py_add("***************", lineterm), cont = .py_k_235)
                 }
-                .py_unp_236 <- py_unpack(py_tuple(list(py_getitem(group, 0L), py_getitem(group, py_neg(1L)))), 2L)
-                assign("first", .py_unp_236[[1L]], envir = .py_gen_env)
-                assign("last", .py_unp_236[[2L]], envir = .py_gen_env)
-                py_bounce(.py_k_235)
+                .py_unp_237 <- py_unpack(py_tuple(list(py_getitem(group, 0L), py_getitem(group, py_neg(1L)))), 2L)
+                assign("first", .py_unp_237[[1L]], envir = .py_gen_env)
+                assign("last", .py_unp_237[[2L]], envir = .py_gen_env)
+                py_bounce(.py_k_236)
               }
               if (py_bool((!py_bool(started)))) {
-                .py_k_241 <- function(.py_sent = NULL) {
-                  .py_k_240 <- function(.py_sent = NULL) {
-                    .py_k_239 <- function(.py_sent = NULL) {
-                      .py_k_238 <- function(.py_sent = NULL) {
-                        py_yield(py_method("--- {}{}{}", "format")(tofile, todate, lineterm), cont = .py_k_237)
+                .py_k_242 <- function(.py_sent = NULL) {
+                  .py_k_241 <- function(.py_sent = NULL) {
+                    .py_k_240 <- function(.py_sent = NULL) {
+                      .py_k_239 <- function(.py_sent = NULL) {
+                        py_yield(py_method("--- {}{}{}", "format")(tofile, todate, lineterm), cont = .py_k_238)
                       }
-                      py_yield(py_method("*** {}{}{}", "format")(fromfile, fromdate, lineterm), cont = .py_k_238)
+                      py_yield(py_method("*** {}{}{}", "format")(fromfile, fromdate, lineterm), cont = .py_k_239)
                     }
                     assign("todate", (if (py_bool(tofiledate)) py_method("\t{}", "format")(tofiledate) else ""), envir = .py_gen_env)
-                    py_bounce(.py_k_239)
+                    py_bounce(.py_k_240)
                   }
                   assign("fromdate", (if (py_bool(fromfiledate)) py_method("\t{}", "format")(fromfiledate) else ""), envir = .py_gen_env)
-                  py_bounce(.py_k_240)
+                  py_bounce(.py_k_241)
                 }
                 assign("started", TRUE, envir = .py_gen_env)
-                py_bounce(.py_k_241)
+                py_bounce(.py_k_242)
               } else {
-                py_bounce(.py_k_237)
+                py_bounce(.py_k_238)
               }
             }
-            py_bounce(.py_forloop_205)
+            py_bounce(.py_forloop_206)
           }
           assign("started", FALSE, envir = .py_gen_env)
-          py_bounce(.py_k_242)
+          py_bounce(.py_k_243)
         }
         assign("prefix", py_builtin("dict")(insert = "+ ", delete = "- ", replace = "! ", equal = "  "), envir = .py_gen_env)
-        py_bounce(.py_k_243)
+        py_bounce(.py_k_244)
       }
       `_check_types`(a, b, fromfile, tofile, fromfiledate, tofiledate, lineterm)
-      py_bounce(.py_k_244)
+      py_bounce(.py_k_245)
     })
   }
   `_check_types` <- function(a, b, ...) {
+    "_check_types"
     py_check_args(a, b)
-    .py_va_245 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
-    `args` <- .py_va_245$args
-    if (py_bool(({ .py_bool_246 <- a; if (!py_bool(.py_bool_246)) .py_bool_246 else (!py_bool(py_builtin("isinstance")(py_getitem(a, 0L), py_builtin("str")))) }))) {
+    .py_va_246 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+    `args` <- .py_va_246$args
+    if (py_bool(({ .py_bool_247 <- a; if (!py_bool(.py_bool_247)) .py_bool_247 else (!py_bool(py_builtin("isinstance")(py_getitem(a, 0L), py_builtin("str")))) }))) {
       py_raise("TypeError", py_mod("lines to compare must be str, not %s (%r)", py_tuple(list(py_getattr(py_builtin("type")(py_getitem(a, 0L)), "__name__"), py_getitem(a, 0L)))), cause = NULL)
     }
-    if (py_bool(({ .py_bool_247 <- b; if (!py_bool(.py_bool_247)) .py_bool_247 else (!py_bool(py_builtin("isinstance")(py_getitem(b, 0L), py_builtin("str")))) }))) {
+    if (py_bool(({ .py_bool_248 <- b; if (!py_bool(.py_bool_248)) .py_bool_248 else (!py_bool(py_builtin("isinstance")(py_getitem(b, 0L), py_builtin("str")))) }))) {
       py_raise("TypeError", py_mod("lines to compare must be str, not %s (%r)", py_tuple(list(py_getattr(py_builtin("type")(py_getitem(b, 0L)), "__name__"), py_getitem(b, 0L)))), cause = NULL)
     }
     if (py_bool(py_builtin("isinstance")(a, py_builtin("str")))) {
@@ -1141,11 +1171,11 @@ py_module(converted_stdlib, "difflib", {
     if (py_bool(py_builtin("isinstance")(b, py_builtin("str")))) {
       py_raise("TypeError", py_mod("input must be a sequence of strings, not %s", py_getattr(py_builtin("type")(b), "__name__")), cause = NULL)
     }
-    .py_it_248 <- py_iter(`args`)
+    .py_it_249 <- py_iter(`args`)
     while (TRUE) {
-      .py_step_249 <- py_iter_step(.py_it_248)
-      if (.py_step_249$stopped) break
-      arg <- .py_step_249$value
+      .py_step_250 <- py_iter_step(.py_it_249)
+      if (.py_step_250$stopped) break
+      arg <- .py_step_250$value
       if (py_bool((!py_bool(py_builtin("isinstance")(arg, py_builtin("str")))))) {
         py_raise("TypeError", py_mod("all arguments must be str, not: %r", py_tuple(list(arg))), cause = NULL)
       }
@@ -1153,449 +1183,455 @@ py_module(converted_stdlib, "difflib", {
     py_none()
   }
   diff_bytes <- function(dfunc, a, b, fromfile = raw(0L), tofile = raw(0L), fromfiledate = raw(0L), tofiledate = raw(0L), n = 3L, lineterm = as.raw(c(0x0aL))) {
+    "diff_bytes"
     py_check_args(dfunc, a, b, fromfile, tofile, fromfiledate, tofiledate, n, lineterm)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
-      .py_k_261 <- function(.py_sent = NULL) {
-        .py_k_260 <- function(.py_sent = NULL) {
-          .py_k_259 <- function(.py_sent = NULL) {
-            .py_k_258 <- function(.py_sent = NULL) {
-              .py_k_257 <- function(.py_sent = NULL) {
-                .py_k_256 <- function(.py_sent = NULL) {
-                  .py_k_255 <- function(.py_sent = NULL) {
-                    .py_k_254 <- function(.py_sent = NULL) {
-                      .py_k_253 <- function(.py_sent = NULL) {
-                        assign(".py_forit_250", py_iter(lines), envir = .py_gen_env)
-                        .py_forloop_251 <- function(.py_sent = NULL) {
-                          .py_forstep_252 <- py_iter_step(.py_forit_250)
-                          if (.py_forstep_252$stopped) return(py_bounce(function() py_stop_iteration()))
-                          assign("line", .py_forstep_252$value, envir = .py_gen_env)
-                          py_yield(py_method(line, "encode")("ascii", "surrogateescape"), cont = .py_forloop_251)
+      .py_k_262 <- function(.py_sent = NULL) {
+        .py_k_261 <- function(.py_sent = NULL) {
+          .py_k_260 <- function(.py_sent = NULL) {
+            .py_k_259 <- function(.py_sent = NULL) {
+              .py_k_258 <- function(.py_sent = NULL) {
+                .py_k_257 <- function(.py_sent = NULL) {
+                  .py_k_256 <- function(.py_sent = NULL) {
+                    .py_k_255 <- function(.py_sent = NULL) {
+                      .py_k_254 <- function(.py_sent = NULL) {
+                        assign(".py_forit_251", py_iter(lines), envir = .py_gen_env)
+                        .py_forloop_252 <- function(.py_sent = NULL) {
+                          .py_forstep_253 <- py_iter_step(.py_forit_251)
+                          if (.py_forstep_253$stopped) return(py_bounce(function() py_stop_iteration()))
+                          assign("line", .py_forstep_253$value, envir = .py_gen_env)
+                          py_yield(py_method(line, "encode")("ascii", "surrogateescape"), cont = .py_forloop_252)
                         }
-                        py_bounce(.py_forloop_251)
+                        py_bounce(.py_forloop_252)
                       }
                       assign("lines", py_callable(dfunc)(a, b, fromfile, tofile, fromfiledate, tofiledate, n, lineterm), envir = .py_gen_env)
-                      py_bounce(.py_k_253)
+                      py_bounce(.py_k_254)
                     }
                     assign("lineterm", decode(lineterm), envir = .py_gen_env)
-                    py_bounce(.py_k_254)
+                    py_bounce(.py_k_255)
                   }
                   assign("tofiledate", decode(tofiledate), envir = .py_gen_env)
-                  py_bounce(.py_k_255)
+                  py_bounce(.py_k_256)
                 }
                 assign("fromfiledate", decode(fromfiledate), envir = .py_gen_env)
-                py_bounce(.py_k_256)
+                py_bounce(.py_k_257)
               }
               assign("tofile", decode(tofile), envir = .py_gen_env)
-              py_bounce(.py_k_257)
+              py_bounce(.py_k_258)
             }
             assign("fromfile", decode(fromfile), envir = .py_gen_env)
-            py_bounce(.py_k_258)
+            py_bounce(.py_k_259)
           }
           assign("b", py_builtin("list")(py_builtin("map")(decode, b)), envir = .py_gen_env)
-          py_bounce(.py_k_259)
+          py_bounce(.py_k_260)
         }
         assign("a", py_builtin("list")(py_builtin("map")(decode, a)), envir = .py_gen_env)
-        py_bounce(.py_k_260)
+        py_bounce(.py_k_261)
       }
       assign("decode", function(s) {
+        "diff_bytes.<locals>.decode"
         py_check_args(s)
-        .py_exc_262 <- py_catch({
+        .py_exc_263 <- py_catch({
           return(py_method(s, "decode")("ascii", "surrogateescape"))
         })
-        if (!is.null(.py_exc_262)) {
-          if (py_exc_matches(.py_exc_262, py_builtin("AttributeError"))) {
-            err <- py_exc_value(.py_exc_262)
-            py_handle(.py_exc_262, {
+        if (!is.null(.py_exc_263)) {
+          if (py_exc_matches(.py_exc_263, py_builtin("AttributeError"))) {
+            err <- py_exc_value(.py_exc_263)
+            py_handle(.py_exc_263, {
               msg <- py_mod("all arguments must be bytes, not %s (%r)", py_tuple(list(py_getattr(py_builtin("type")(s), "__name__"), s)))
               py_raise("TypeError", msg, cause = err)
             })
           } else {
-            py_reraise(.py_exc_262)
+            py_reraise(.py_exc_263)
           }
         }
         py_none()
       }, envir = .py_gen_env)
-      py_bounce(.py_k_261)
+      py_bounce(.py_k_262)
     })
   }
   ndiff <- (function() {
-    .py_def_263 <- IS_CHARACTER_JUNK
-    function(a, b, linejunk = py_none(), charjunk = .py_def_263) {
+    .py_def_264 <- IS_CHARACTER_JUNK
+    function(a, b, linejunk = py_none(), charjunk = .py_def_264) {
+      "ndiff"
       py_check_args(a, b, linejunk, charjunk)
       return(py_method(Differ(linejunk, charjunk), "compare")(a, b))
     }
   })()
   `_mdiff` <- (function() {
-    .py_def_264 <- IS_CHARACTER_JUNK
-    function(fromlines, tolines, context = py_none(), linejunk = py_none(), charjunk = .py_def_264) {
+    .py_def_265 <- IS_CHARACTER_JUNK
+    function(fromlines, tolines, context = py_none(), linejunk = py_none(), charjunk = .py_def_265) {
+      "_mdiff"
       py_check_args(fromlines, tolines, context, linejunk, charjunk)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_355 <- function(.py_sent = NULL) {
-          .py_k_354 <- function(.py_sent = NULL) {
-            .py_k_353 <- function(.py_sent = NULL) {
-              .py_k_345 <- function(.py_sent = NULL) {
-                .py_k_310 <- function(.py_sent = NULL) {
-                  .py_k_293 <- function(.py_sent = NULL) {
-                    .py_k_292 <- function(.py_sent = NULL) {
+        .py_k_356 <- function(.py_sent = NULL) {
+          .py_k_355 <- function(.py_sent = NULL) {
+            .py_k_354 <- function(.py_sent = NULL) {
+              .py_k_346 <- function(.py_sent = NULL) {
+                .py_k_311 <- function(.py_sent = NULL) {
+                  .py_k_294 <- function(.py_sent = NULL) {
+                    .py_k_293 <- function(.py_sent = NULL) {
                       if (py_bool(py_is(context, py_none()))) {
                         py_yield_from(line_pair_iterator, function(.py_sent) py_bounce(function() py_stop_iteration()))
                       } else {
-                        .py_k_291 <- function(.py_sent = NULL) {
-                          .py_k_290 <- function(.py_sent = NULL) {
-                            .py_wloop_265 <- function(.py_sent = NULL) {
+                        .py_k_292 <- function(.py_sent = NULL) {
+                          .py_k_291 <- function(.py_sent = NULL) {
+                            .py_wloop_266 <- function(.py_sent = NULL) {
                               if (py_bool(TRUE)) {
-                                .py_k_288 <- function(.py_sent = NULL) {
-                                  .py_k_287 <- function(.py_sent = NULL) {
-                                    .py_k_280 <- function(.py_sent = NULL) {
-                                      .py_k_277 <- function(.py_sent = NULL) {
-                                        .py_k_272 <- function(.py_sent = NULL) {
-                                          .py_k_271 <- function(.py_sent = NULL) {
+                                .py_k_289 <- function(.py_sent = NULL) {
+                                  .py_k_288 <- function(.py_sent = NULL) {
+                                    .py_k_281 <- function(.py_sent = NULL) {
+                                      .py_k_278 <- function(.py_sent = NULL) {
+                                        .py_k_273 <- function(.py_sent = NULL) {
+                                          .py_k_272 <- function(.py_sent = NULL) {
                                             py_gen_block(
                                               function() {
-                                                .py_wloop_266 <- function(.py_sent = NULL) {
+                                                .py_wloop_267 <- function(.py_sent = NULL) {
                                                   if (py_bool(lines_to_write)) {
-                                                    .py_k_268 <- function(.py_sent = NULL) {
-                                                      .py_k_267 <- function(.py_sent = NULL) {
-                                                        py_yield(py_tuple(list(from_line, to_line, found_diff)), cont = .py_wloop_266)
+                                                    .py_k_269 <- function(.py_sent = NULL) {
+                                                      .py_k_268 <- function(.py_sent = NULL) {
+                                                        py_yield(py_tuple(list(from_line, to_line, found_diff)), cont = .py_wloop_267)
                                                       }
                                                       if (py_bool(found_diff)) {
                                                         assign("lines_to_write", py_sub(context, 1L), envir = .py_gen_env)
                                                       } else {
                                                         assign("lines_to_write", py_inplace("sub", lines_to_write, 1L), envir = .py_gen_env)
                                                       }
-                                                      py_bounce(.py_k_267)
+                                                      py_bounce(.py_k_268)
                                                     }
-                                                    .py_unp_269 <- py_unpack(py_builtin("next")(line_pair_iterator), 3L)
-                                                    assign("from_line", .py_unp_269[[1L]], envir = .py_gen_env)
-                                                    assign("to_line", .py_unp_269[[2L]], envir = .py_gen_env)
-                                                    assign("found_diff", .py_unp_269[[3L]], envir = .py_gen_env)
-                                                    py_bounce(.py_k_268)
+                                                    .py_unp_270 <- py_unpack(py_builtin("next")(line_pair_iterator), 3L)
+                                                    assign("from_line", .py_unp_270[[1L]], envir = .py_gen_env)
+                                                    assign("to_line", .py_unp_270[[2L]], envir = .py_gen_env)
+                                                    assign("found_diff", .py_unp_270[[3L]], envir = .py_gen_env)
+                                                    py_bounce(.py_k_269)
                                                   } else {
-                                                    py_bounce(py_leave(.py_wloop_265))
+                                                    py_bounce(py_leave(.py_wloop_266))
                                                   }
                                                 }
-                                                py_bounce(.py_wloop_266)
+                                                py_bounce(.py_wloop_267)
                                               },
-                                              on_exc = function(.py_exc_270) {
-                                                if (py_exc_matches(.py_exc_270, py_builtin("StopIteration"))) {
+                                              on_exc = function(.py_exc_271) {
+                                                if (py_exc_matches(.py_exc_271, py_builtin("StopIteration"))) {
                                                   py_stop_iteration(py_none())
                                                 } else {
-                                                  py_reraise(.py_exc_270)
+                                                  py_reraise(.py_exc_271)
                                                 }
                                               }
                                             )
                                           }
                                           assign("lines_to_write", py_sub(context, 1L), envir = .py_gen_env)
-                                          py_bounce(.py_k_271)
+                                          py_bounce(.py_k_272)
                                         }
-                                        .py_wloop_273 <- function(.py_sent = NULL) {
+                                        .py_wloop_274 <- function(.py_sent = NULL) {
                                           if (py_bool(lines_to_write)) {
-                                            .py_k_276 <- function(.py_sent = NULL) {
-                                              .py_k_275 <- function(.py_sent = NULL) {
-                                                .py_k_274 <- function(.py_sent = NULL) {
+                                            .py_k_277 <- function(.py_sent = NULL) {
+                                              .py_k_276 <- function(.py_sent = NULL) {
+                                                .py_k_275 <- function(.py_sent = NULL) {
                                                   assign("lines_to_write", py_inplace("sub", lines_to_write, 1L), envir = .py_gen_env)
-                                                  py_bounce(.py_wloop_273)
+                                                  py_bounce(.py_wloop_274)
                                                 }
-                                                py_yield(py_getitem(contextLines, i), cont = .py_k_274)
+                                                py_yield(py_getitem(contextLines, i), cont = .py_k_275)
                                               }
                                               assign("index", py_inplace("add", index, 1L), envir = .py_gen_env)
-                                              py_bounce(.py_k_275)
+                                              py_bounce(.py_k_276)
                                             }
                                             assign("i", py_mod(index, context), envir = .py_gen_env)
-                                            py_bounce(.py_k_276)
+                                            py_bounce(.py_k_277)
                                           } else {
-                                            py_bounce(.py_k_272)
+                                            py_bounce(.py_k_273)
                                           }
                                         }
-                                        py_bounce(.py_wloop_273)
+                                        py_bounce(.py_wloop_274)
                                       }
                                       if (py_bool(py_gt(index, context))) {
-                                        .py_k_278 <- function(.py_sent = NULL) {
-                                          assign("lines_to_write", context, envir = .py_gen_env)
-                                          py_bounce(.py_k_277)
-                                        }
-                                        py_yield(py_tuple(list(py_none(), py_none(), py_none())), cont = .py_k_278)
-                                      } else {
                                         .py_k_279 <- function(.py_sent = NULL) {
+                                          assign("lines_to_write", context, envir = .py_gen_env)
+                                          py_bounce(.py_k_278)
+                                        }
+                                        py_yield(py_tuple(list(py_none(), py_none(), py_none())), cont = .py_k_279)
+                                      } else {
+                                        .py_k_280 <- function(.py_sent = NULL) {
                                           assign("index", 0L, envir = .py_gen_env)
-                                          py_bounce(.py_k_277)
+                                          py_bounce(.py_k_278)
                                         }
                                         assign("lines_to_write", index, envir = .py_gen_env)
-                                        py_bounce(.py_k_279)
+                                        py_bounce(.py_k_280)
                                       }
                                     }
-                                    .py_wloop_281 <- function(.py_sent = NULL) {
+                                    .py_wloop_282 <- function(.py_sent = NULL) {
                                       if (py_bool(py_is(found_diff, FALSE))) {
-                                        .py_k_284 <- function(.py_sent = NULL) {
-                                          .py_k_283 <- function(.py_sent = NULL) {
-                                            .py_k_282 <- function(.py_sent = NULL) {
+                                        .py_k_285 <- function(.py_sent = NULL) {
+                                          .py_k_284 <- function(.py_sent = NULL) {
+                                            .py_k_283 <- function(.py_sent = NULL) {
                                               assign("index", py_inplace("add", index, 1L), envir = .py_gen_env)
-                                              py_bounce(.py_wloop_281)
+                                              py_bounce(.py_wloop_282)
                                             }
                                             py_setitem(contextLines, i, py_tuple(list(from_line, to_line, found_diff)))
-                                            py_bounce(.py_k_282)
+                                            py_bounce(.py_k_283)
                                           }
                                           assign("i", py_mod(index, context), envir = .py_gen_env)
-                                          py_bounce(.py_k_283)
+                                          py_bounce(.py_k_284)
                                         }
                                         py_gen_block(
                                           function() {
-                                            .py_unp_285 <- py_unpack(py_builtin("next")(line_pair_iterator), 3L)
-                                            assign("from_line", .py_unp_285[[1L]], envir = .py_gen_env)
-                                            assign("to_line", .py_unp_285[[2L]], envir = .py_gen_env)
-                                            assign("found_diff", .py_unp_285[[3L]], envir = .py_gen_env)
-                                            py_bounce(py_leave(.py_k_284))
+                                            .py_unp_286 <- py_unpack(py_builtin("next")(line_pair_iterator), 3L)
+                                            assign("from_line", .py_unp_286[[1L]], envir = .py_gen_env)
+                                            assign("to_line", .py_unp_286[[2L]], envir = .py_gen_env)
+                                            assign("found_diff", .py_unp_286[[3L]], envir = .py_gen_env)
+                                            py_bounce(py_leave(.py_k_285))
                                           },
-                                          on_exc = function(.py_exc_286) {
-                                            if (py_exc_matches(.py_exc_286, py_builtin("StopIteration"))) {
+                                          on_exc = function(.py_exc_287) {
+                                            if (py_exc_matches(.py_exc_287, py_builtin("StopIteration"))) {
                                               py_stop_iteration(py_none())
                                             } else {
-                                              py_reraise(.py_exc_286)
+                                              py_reraise(.py_exc_287)
                                             }
                                           }
                                         )
                                       } else {
-                                        py_bounce(.py_k_280)
+                                        py_bounce(.py_k_281)
                                       }
                                     }
-                                    py_bounce(.py_wloop_281)
+                                    py_bounce(.py_wloop_282)
                                   }
                                   assign("found_diff", FALSE, envir = .py_gen_env)
-                                  py_bounce(.py_k_287)
+                                  py_bounce(.py_k_288)
                                 }
-                                .py_unp_289 <- py_unpack(py_tuple(list(0L, py_mul(py_list(list(py_none())), context))), 2L)
-                                assign("index", .py_unp_289[[1L]], envir = .py_gen_env)
-                                assign("contextLines", .py_unp_289[[2L]], envir = .py_gen_env)
-                                py_bounce(.py_k_288)
+                                .py_unp_290 <- py_unpack(py_tuple(list(0L, py_mul(py_list(list(py_none())), context))), 2L)
+                                assign("index", .py_unp_290[[1L]], envir = .py_gen_env)
+                                assign("contextLines", .py_unp_290[[2L]], envir = .py_gen_env)
+                                py_bounce(.py_k_289)
                               } else {
                                 py_bounce(function() py_stop_iteration())
                               }
                             }
-                            py_bounce(.py_wloop_265)
+                            py_bounce(.py_wloop_266)
                           }
                           assign("lines_to_write", 0L, envir = .py_gen_env)
-                          py_bounce(.py_k_290)
+                          py_bounce(.py_k_291)
                         }
                         assign("context", py_inplace("add", context, 1L), envir = .py_gen_env)
-                        py_bounce(.py_k_291)
+                        py_bounce(.py_k_292)
                       }
                     }
                     assign("line_pair_iterator", `_line_pair_iterator`(), envir = .py_gen_env)
-                    py_bounce(.py_k_292)
+                    py_bounce(.py_k_293)
                   }
                   assign("_line_pair_iterator", function() {
+                    "_mdiff.<locals>._line_pair_iterator"
                     .py_gen_env <- environment()
                     py_generator(function(.py_sent = NULL) {
-                      .py_k_309 <- function(.py_sent = NULL) {
-                        .py_k_307 <- function(.py_sent = NULL) {
-                          .py_wloop_294 <- function(.py_sent = NULL) {
+                      .py_k_310 <- function(.py_sent = NULL) {
+                        .py_k_308 <- function(.py_sent = NULL) {
+                          .py_wloop_295 <- function(.py_sent = NULL) {
                             if (py_bool(TRUE)) {
-                              .py_k_300 <- function(.py_sent = NULL) {
-                                .py_k_298 <- function(.py_sent = NULL) {
-                                  .py_k_296 <- function(.py_sent = NULL) {
-                                    py_yield(py_tuple(list(from_line, to_line, ({ .py_bool_295 <- fromDiff; if (py_bool(.py_bool_295)) .py_bool_295 else to_diff }))), cont = .py_wloop_294)
+                              .py_k_301 <- function(.py_sent = NULL) {
+                                .py_k_299 <- function(.py_sent = NULL) {
+                                  .py_k_297 <- function(.py_sent = NULL) {
+                                    py_yield(py_tuple(list(from_line, to_line, ({ .py_bool_296 <- fromDiff; if (py_bool(.py_bool_296)) .py_bool_296 else to_diff }))), cont = .py_wloop_295)
                                   }
-                                  .py_unp_297 <- py_unpack(py_method(tolines, "pop")(0L), 2L)
-                                  assign("to_line", .py_unp_297[[1L]], envir = .py_gen_env)
-                                  assign("to_diff", .py_unp_297[[2L]], envir = .py_gen_env)
-                                  py_bounce(.py_k_296)
+                                  .py_unp_298 <- py_unpack(py_method(tolines, "pop")(0L), 2L)
+                                  assign("to_line", .py_unp_298[[1L]], envir = .py_gen_env)
+                                  assign("to_diff", .py_unp_298[[2L]], envir = .py_gen_env)
+                                  py_bounce(.py_k_297)
                                 }
-                                .py_unp_299 <- py_unpack(py_method(fromlines, "pop")(0L), 2L)
-                                assign("from_line", .py_unp_299[[1L]], envir = .py_gen_env)
-                                assign("fromDiff", .py_unp_299[[2L]], envir = .py_gen_env)
-                                py_bounce(.py_k_298)
+                                .py_unp_300 <- py_unpack(py_method(fromlines, "pop")(0L), 2L)
+                                assign("from_line", .py_unp_300[[1L]], envir = .py_gen_env)
+                                assign("fromDiff", .py_unp_300[[2L]], envir = .py_gen_env)
+                                py_bounce(.py_k_299)
                               }
-                              .py_wloop_301 <- function(.py_sent = NULL) {
-                                if (py_bool(({ .py_bool_306 <- py_eq(py_builtin("len")(fromlines), 0L); if (py_bool(.py_bool_306)) .py_bool_306 else py_eq(py_builtin("len")(tolines), 0L) }))) {
-                                  .py_k_303 <- function(.py_sent = NULL) {
-                                    .py_k_302 <- function(.py_sent = NULL) {
+                              .py_wloop_302 <- function(.py_sent = NULL) {
+                                if (py_bool(({ .py_bool_307 <- py_eq(py_builtin("len")(fromlines), 0L); if (py_bool(.py_bool_307)) .py_bool_307 else py_eq(py_builtin("len")(tolines), 0L) }))) {
+                                  .py_k_304 <- function(.py_sent = NULL) {
+                                    .py_k_303 <- function(.py_sent = NULL) {
                                       if (py_bool((!py_is(to_line, py_none())))) {
                                         py_method(tolines, "append")(py_tuple(list(to_line, found_diff)))
                                       }
-                                      py_bounce(.py_wloop_301)
+                                      py_bounce(.py_wloop_302)
                                     }
                                     if (py_bool((!py_is(from_line, py_none())))) {
                                       py_method(fromlines, "append")(py_tuple(list(from_line, found_diff)))
                                     }
-                                    py_bounce(.py_k_302)
+                                    py_bounce(.py_k_303)
                                   }
                                   py_gen_block(
                                     function() {
-                                      .py_unp_304 <- py_unpack(py_builtin("next")(line_iterator), 3L)
-                                      assign("from_line", .py_unp_304[[1L]], envir = .py_gen_env)
-                                      assign("to_line", .py_unp_304[[2L]], envir = .py_gen_env)
-                                      assign("found_diff", .py_unp_304[[3L]], envir = .py_gen_env)
-                                      py_bounce(py_leave(.py_k_303))
+                                      .py_unp_305 <- py_unpack(py_builtin("next")(line_iterator), 3L)
+                                      assign("from_line", .py_unp_305[[1L]], envir = .py_gen_env)
+                                      assign("to_line", .py_unp_305[[2L]], envir = .py_gen_env)
+                                      assign("found_diff", .py_unp_305[[3L]], envir = .py_gen_env)
+                                      py_bounce(py_leave(.py_k_304))
                                     },
-                                    on_exc = function(.py_exc_305) {
-                                      if (py_exc_matches(.py_exc_305, py_builtin("StopIteration"))) {
+                                    on_exc = function(.py_exc_306) {
+                                      if (py_exc_matches(.py_exc_306, py_builtin("StopIteration"))) {
                                         py_stop_iteration(py_none())
                                       } else {
-                                        py_reraise(.py_exc_305)
+                                        py_reraise(.py_exc_306)
                                       }
                                     }
                                   )
                                 } else {
-                                  py_bounce(.py_k_300)
+                                  py_bounce(.py_k_301)
                                 }
                               }
-                              py_bounce(.py_wloop_301)
+                              py_bounce(.py_wloop_302)
                             } else {
                               py_bounce(function() py_stop_iteration())
                             }
                           }
-                          py_bounce(.py_wloop_294)
+                          py_bounce(.py_wloop_295)
                         }
-                        .py_unp_308 <- py_unpack(py_tuple(list(py_list(), py_list())), 2L)
-                        assign("fromlines", .py_unp_308[[1L]], envir = .py_gen_env)
-                        assign("tolines", .py_unp_308[[2L]], envir = .py_gen_env)
-                        py_bounce(.py_k_307)
+                        .py_unp_309 <- py_unpack(py_tuple(list(py_list(), py_list())), 2L)
+                        assign("fromlines", .py_unp_309[[1L]], envir = .py_gen_env)
+                        assign("tolines", .py_unp_309[[2L]], envir = .py_gen_env)
+                        py_bounce(.py_k_308)
                       }
                       assign("line_iterator", `_line_iterator`(), envir = .py_gen_env)
-                      py_bounce(.py_k_309)
+                      py_bounce(.py_k_310)
                     })
                   }, envir = .py_gen_env)
-                  py_bounce(.py_k_293)
+                  py_bounce(.py_k_294)
                 }
                 assign("_line_iterator", function() {
+                  "_mdiff.<locals>._line_iterator"
                   .py_gen_env <- environment()
                   py_generator(function(.py_sent = NULL) {
-                    .py_k_344 <- function(.py_sent = NULL) {
-                      .py_k_342 <- function(.py_sent = NULL) {
-                        .py_wloop_311 <- function(.py_sent = NULL) {
+                    .py_k_345 <- function(.py_sent = NULL) {
+                      .py_k_343 <- function(.py_sent = NULL) {
+                        .py_wloop_312 <- function(.py_sent = NULL) {
                           if (py_bool(TRUE)) {
-                            .py_k_341 <- function(.py_sent = NULL) {
-                              .py_k_337 <- function(.py_sent = NULL) {
-                                .py_k_318 <- function(.py_sent = NULL) {
-                                  .py_k_315 <- function(.py_sent = NULL) {
-                                    .py_k_312 <- function(.py_sent = NULL) {
+                            .py_k_342 <- function(.py_sent = NULL) {
+                              .py_k_338 <- function(.py_sent = NULL) {
+                                .py_k_319 <- function(.py_sent = NULL) {
+                                  .py_k_316 <- function(.py_sent = NULL) {
+                                    .py_k_313 <- function(.py_sent = NULL) {
                                       if (py_bool(py_method(s, "startswith")("X"))) {
                                         py_stop_iteration(py_none())
                                       } else {
-                                        py_yield(py_tuple(list(from_line, to_line, TRUE)), cont = .py_wloop_311)
+                                        py_yield(py_tuple(list(py_local("from_line", .py_gen_env), py_local("to_line", .py_gen_env), TRUE)), cont = .py_wloop_312)
                                       }
                                     }
-                                    .py_wloop_313 <- function(.py_sent = NULL) {
+                                    .py_wloop_314 <- function(.py_sent = NULL) {
                                       if (py_bool(py_gt(num_blanks_to_yield, 0L))) {
-                                        .py_k_314 <- function(.py_sent = NULL) {
-                                          py_yield(py_tuple(list(py_tuple(list("", "\n")), py_none(), TRUE)), cont = .py_wloop_313)
+                                        .py_k_315 <- function(.py_sent = NULL) {
+                                          py_yield(py_tuple(list(py_tuple(list("", "\n")), py_none(), TRUE)), cont = .py_wloop_314)
                                         }
                                         assign("num_blanks_to_yield", py_inplace("sub", num_blanks_to_yield, 1L), envir = .py_gen_env)
-                                        py_bounce(.py_k_314)
+                                        py_bounce(.py_k_315)
                                       } else {
-                                        py_bounce(.py_k_312)
+                                        py_bounce(.py_k_313)
                                       }
                                     }
-                                    py_bounce(.py_wloop_313)
+                                    py_bounce(.py_wloop_314)
                                   }
-                                  .py_wloop_316 <- function(.py_sent = NULL) {
+                                  .py_wloop_317 <- function(.py_sent = NULL) {
                                     if (py_bool(py_lt(num_blanks_to_yield, 0L))) {
-                                      .py_k_317 <- function(.py_sent = NULL) {
-                                        py_yield(py_tuple(list(py_none(), py_tuple(list("", "\n")), TRUE)), cont = .py_wloop_316)
+                                      .py_k_318 <- function(.py_sent = NULL) {
+                                        py_yield(py_tuple(list(py_none(), py_tuple(list("", "\n")), TRUE)), cont = .py_wloop_317)
                                       }
                                       assign("num_blanks_to_yield", py_inplace("add", num_blanks_to_yield, 1L), envir = .py_gen_env)
-                                      py_bounce(.py_k_317)
+                                      py_bounce(.py_k_318)
                                     } else {
-                                      py_bounce(.py_k_315)
+                                      py_bounce(.py_k_316)
                                     }
                                   }
-                                  py_bounce(.py_wloop_316)
+                                  py_bounce(.py_wloop_317)
                                 }
                                 if (py_bool(py_method(s, "startswith")("X"))) {
                                   assign("num_blanks_to_yield", num_blanks_pending, envir = .py_gen_env)
-                                  py_bounce(.py_k_318)
+                                  py_bounce(.py_k_319)
                                 } else {
                                   if (py_bool(py_method(s, "startswith")("-?+?"))) {
-                                    .py_k_319 <- function(.py_sent = NULL) {
-                                      py_bounce(.py_wloop_311)
+                                    .py_k_320 <- function(.py_sent = NULL) {
+                                      py_bounce(.py_wloop_312)
                                     }
-                                    py_yield(py_tuple(list(`_make_line`(lines, "?", 0L), `_make_line`(lines, "?", 1L), TRUE)), cont = .py_k_319)
+                                    py_yield(py_tuple(list(`_make_line`(lines, "?", 0L), `_make_line`(lines, "?", 1L), TRUE)), cont = .py_k_320)
                                   } else {
                                     if (py_bool(py_method(s, "startswith")("--++"))) {
-                                      .py_k_321 <- function(.py_sent = NULL) {
-                                        .py_k_320 <- function(.py_sent = NULL) {
-                                          py_bounce(.py_wloop_311)
+                                      .py_k_322 <- function(.py_sent = NULL) {
+                                        .py_k_321 <- function(.py_sent = NULL) {
+                                          py_bounce(.py_wloop_312)
                                         }
-                                        py_yield(py_tuple(list(`_make_line`(lines, "-", 0L), py_none(), TRUE)), cont = .py_k_320)
+                                        py_yield(py_tuple(list(`_make_line`(lines, "-", 0L), py_none(), TRUE)), cont = .py_k_321)
                                       }
                                       assign("num_blanks_pending", py_inplace("sub", num_blanks_pending, 1L), envir = .py_gen_env)
-                                      py_bounce(.py_k_321)
+                                      py_bounce(.py_k_322)
                                     } else {
                                       if (py_bool(py_method(s, "startswith")(py_tuple(list("--?+", "--+", "- "))))) {
-                                        .py_k_323 <- function(.py_sent = NULL) {
-                                          .py_unp_322 <- py_unpack(py_tuple(list(py_sub(num_blanks_pending, 1L), 0L)), 2L)
-                                          assign("num_blanks_to_yield", .py_unp_322[[1L]], envir = .py_gen_env)
-                                          assign("num_blanks_pending", .py_unp_322[[2L]], envir = .py_gen_env)
-                                          py_bounce(.py_k_318)
+                                        .py_k_324 <- function(.py_sent = NULL) {
+                                          .py_unp_323 <- py_unpack(py_tuple(list(py_sub(num_blanks_pending, 1L), 0L)), 2L)
+                                          assign("num_blanks_to_yield", .py_unp_323[[1L]], envir = .py_gen_env)
+                                          assign("num_blanks_pending", .py_unp_323[[2L]], envir = .py_gen_env)
+                                          py_bounce(.py_k_319)
                                         }
-                                        .py_unp_324 <- py_unpack(py_tuple(list(`_make_line`(lines, "-", 0L), py_none())), 2L)
-                                        assign("from_line", .py_unp_324[[1L]], envir = .py_gen_env)
-                                        assign("to_line", .py_unp_324[[2L]], envir = .py_gen_env)
-                                        py_bounce(.py_k_323)
+                                        .py_unp_325 <- py_unpack(py_tuple(list(`_make_line`(lines, "-", 0L), py_none())), 2L)
+                                        assign("from_line", .py_unp_325[[1L]], envir = .py_gen_env)
+                                        assign("to_line", .py_unp_325[[2L]], envir = .py_gen_env)
+                                        py_bounce(.py_k_324)
                                       } else {
                                         if (py_bool(py_method(s, "startswith")("-+?"))) {
-                                          .py_k_325 <- function(.py_sent = NULL) {
-                                            py_bounce(.py_wloop_311)
+                                          .py_k_326 <- function(.py_sent = NULL) {
+                                            py_bounce(.py_wloop_312)
                                           }
-                                          py_yield(py_tuple(list(`_make_line`(lines, py_none(), 0L), `_make_line`(lines, "?", 1L), TRUE)), cont = .py_k_325)
+                                          py_yield(py_tuple(list(`_make_line`(lines, py_none(), 0L), `_make_line`(lines, "?", 1L), TRUE)), cont = .py_k_326)
                                         } else {
                                           if (py_bool(py_method(s, "startswith")("-?+"))) {
-                                            .py_k_326 <- function(.py_sent = NULL) {
-                                              py_bounce(.py_wloop_311)
+                                            .py_k_327 <- function(.py_sent = NULL) {
+                                              py_bounce(.py_wloop_312)
                                             }
-                                            py_yield(py_tuple(list(`_make_line`(lines, "?", 0L), `_make_line`(lines, py_none(), 1L), TRUE)), cont = .py_k_326)
+                                            py_yield(py_tuple(list(`_make_line`(lines, "?", 0L), `_make_line`(lines, py_none(), 1L), TRUE)), cont = .py_k_327)
                                           } else {
                                             if (py_bool(py_method(s, "startswith")("-"))) {
-                                              .py_k_328 <- function(.py_sent = NULL) {
-                                                .py_k_327 <- function(.py_sent = NULL) {
-                                                  py_bounce(.py_wloop_311)
+                                              .py_k_329 <- function(.py_sent = NULL) {
+                                                .py_k_328 <- function(.py_sent = NULL) {
+                                                  py_bounce(.py_wloop_312)
                                                 }
-                                                py_yield(py_tuple(list(`_make_line`(lines, "-", 0L), py_none(), TRUE)), cont = .py_k_327)
+                                                py_yield(py_tuple(list(`_make_line`(lines, "-", 0L), py_none(), TRUE)), cont = .py_k_328)
                                               }
                                               assign("num_blanks_pending", py_inplace("sub", num_blanks_pending, 1L), envir = .py_gen_env)
-                                              py_bounce(.py_k_328)
+                                              py_bounce(.py_k_329)
                                             } else {
                                               if (py_bool(py_method(s, "startswith")("+--"))) {
-                                                .py_k_330 <- function(.py_sent = NULL) {
-                                                  .py_k_329 <- function(.py_sent = NULL) {
-                                                    py_bounce(.py_wloop_311)
+                                                .py_k_331 <- function(.py_sent = NULL) {
+                                                  .py_k_330 <- function(.py_sent = NULL) {
+                                                    py_bounce(.py_wloop_312)
                                                   }
-                                                  py_yield(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L), TRUE)), cont = .py_k_329)
+                                                  py_yield(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L), TRUE)), cont = .py_k_330)
                                                 }
                                                 assign("num_blanks_pending", py_inplace("add", num_blanks_pending, 1L), envir = .py_gen_env)
-                                                py_bounce(.py_k_330)
+                                                py_bounce(.py_k_331)
                                               } else {
                                                 if (py_bool(py_method(s, "startswith")(py_tuple(list("+ ", "+-"))))) {
-                                                  .py_k_332 <- function(.py_sent = NULL) {
-                                                    .py_unp_331 <- py_unpack(py_tuple(list(py_add(num_blanks_pending, 1L), 0L)), 2L)
-                                                    assign("num_blanks_to_yield", .py_unp_331[[1L]], envir = .py_gen_env)
-                                                    assign("num_blanks_pending", .py_unp_331[[2L]], envir = .py_gen_env)
-                                                    py_bounce(.py_k_318)
+                                                  .py_k_333 <- function(.py_sent = NULL) {
+                                                    .py_unp_332 <- py_unpack(py_tuple(list(py_add(num_blanks_pending, 1L), 0L)), 2L)
+                                                    assign("num_blanks_to_yield", .py_unp_332[[1L]], envir = .py_gen_env)
+                                                    assign("num_blanks_pending", .py_unp_332[[2L]], envir = .py_gen_env)
+                                                    py_bounce(.py_k_319)
                                                   }
-                                                  .py_unp_333 <- py_unpack(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L))), 2L)
-                                                  assign("from_line", .py_unp_333[[1L]], envir = .py_gen_env)
-                                                  assign("to_line", .py_unp_333[[2L]], envir = .py_gen_env)
-                                                  py_bounce(.py_k_332)
+                                                  .py_unp_334 <- py_unpack(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L))), 2L)
+                                                  assign("from_line", .py_unp_334[[1L]], envir = .py_gen_env)
+                                                  assign("to_line", .py_unp_334[[2L]], envir = .py_gen_env)
+                                                  py_bounce(.py_k_333)
                                                 } else {
                                                   if (py_bool(py_method(s, "startswith")("+"))) {
-                                                    .py_k_335 <- function(.py_sent = NULL) {
-                                                      .py_k_334 <- function(.py_sent = NULL) {
-                                                        py_bounce(.py_wloop_311)
+                                                    .py_k_336 <- function(.py_sent = NULL) {
+                                                      .py_k_335 <- function(.py_sent = NULL) {
+                                                        py_bounce(.py_wloop_312)
                                                       }
-                                                      py_yield(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L), TRUE)), cont = .py_k_334)
+                                                      py_yield(py_tuple(list(py_none(), `_make_line`(lines, "+", 1L), TRUE)), cont = .py_k_335)
                                                     }
                                                     assign("num_blanks_pending", py_inplace("add", num_blanks_pending, 1L), envir = .py_gen_env)
-                                                    py_bounce(.py_k_335)
+                                                    py_bounce(.py_k_336)
                                                   } else {
                                                     if (py_bool(py_method(s, "startswith")(" "))) {
-                                                      .py_k_336 <- function(.py_sent = NULL) {
-                                                        py_bounce(.py_wloop_311)
+                                                      .py_k_337 <- function(.py_sent = NULL) {
+                                                        py_bounce(.py_wloop_312)
                                                       }
-                                                      py_yield(py_tuple(list(`_make_line`(py_getitem(lines, py_slice(NULL, NULL, NULL)), py_none(), 0L), `_make_line`(lines, py_none(), 1L), FALSE)), cont = .py_k_336)
+                                                      py_yield(py_tuple(list(`_make_line`(py_getitem(lines, py_slice(NULL, NULL, NULL)), py_none(), 0L), `_make_line`(lines, py_none(), 1L), FALSE)), cont = .py_k_337)
                                                     } else {
-                                                      py_bounce(.py_k_318)
+                                                      py_bounce(.py_k_319)
                                                     }
                                                   }
                                                 }
@@ -1609,70 +1645,72 @@ py_module(converted_stdlib, "difflib", {
                                 }
                               }
                               assign("s", py_method("", "join")((function() {
-                                .py_comp_338 <- list()
-                                .py_it_339 <- py_iter(lines)
+                                .py_comp_339 <- list()
+                                .py_it_340 <- py_iter(lines)
                                 while (TRUE) {
-                                  .py_step_340 <- py_iter_step(.py_it_339)
-                                  if (.py_step_340$stopped) break
-                                  line <- .py_step_340$value
-                                  .py_comp_338[base::length(.py_comp_338) + 1L] <- list(py_getitem(line, 0L))
+                                  .py_step_341 <- py_iter_step(.py_it_340)
+                                  if (.py_step_341$stopped) break
+                                  line <- .py_step_341$value
+                                  .py_comp_339[base::length(.py_comp_339) + 1L] <- list(py_getitem(line, 0L))
                                 }
-                                py_list(.py_comp_338)
+                                py_list(.py_comp_339)
                               })()), envir = .py_gen_env)
-                              py_bounce(.py_k_337)
+                              py_bounce(.py_k_338)
                             }
                             while (py_bool(py_lt(py_builtin("len")(lines), 4L))) {
                               py_method(lines, "append")(py_builtin("next")(diff_lines_iterator, "X"))
                             }
-                            py_bounce(.py_k_341)
+                            py_bounce(.py_k_342)
                           } else {
                             py_bounce(function() py_stop_iteration())
                           }
                         }
-                        py_bounce(.py_wloop_311)
+                        py_bounce(.py_wloop_312)
                       }
-                      .py_unp_343 <- py_unpack(py_tuple(list(0L, 0L)), 2L)
-                      assign("num_blanks_pending", .py_unp_343[[1L]], envir = .py_gen_env)
-                      assign("num_blanks_to_yield", .py_unp_343[[2L]], envir = .py_gen_env)
-                      py_bounce(.py_k_342)
+                      .py_unp_344 <- py_unpack(py_tuple(list(0L, 0L)), 2L)
+                      assign("num_blanks_pending", .py_unp_344[[1L]], envir = .py_gen_env)
+                      assign("num_blanks_to_yield", .py_unp_344[[2L]], envir = .py_gen_env)
+                      py_bounce(.py_k_343)
                     }
                     assign("lines", py_list(), envir = .py_gen_env)
-                    py_bounce(.py_k_344)
+                    py_bounce(.py_k_345)
                   })
                 }, envir = .py_gen_env)
-                py_bounce(.py_k_310)
+                py_bounce(.py_k_311)
               }
               assign("_make_line", (function() {
-                .py_def_346 <- py_list(list(0L, 0L))
-                function(lines, format_key, side, num_lines = .py_def_346) {
+                .py_def_347 <- py_list(list(0L, 0L))
+                function(lines, format_key, side, num_lines = .py_def_347) {
+                  "_mdiff.<locals>._make_line"
                   py_check_args(lines, format_key, side, num_lines)
                   py_setitem(num_lines, side, py_inplace("add", py_getitem(num_lines, side), 1L))
                   if (py_bool(py_is(format_key, py_none()))) {
                     return(py_tuple(list(py_getitem(num_lines, side), py_getitem(py_method(lines, "pop")(0L), py_slice(2L, NULL, NULL)))))
                   }
                   if (py_bool(py_eq(format_key, "?"))) {
-                    .py_unp_347 <- py_unpack(py_tuple(list(py_method(lines, "pop")(0L), py_method(lines, "pop")(0L))), 2L)
-                    text <- .py_unp_347[[1L]]
-                    markers <- .py_unp_347[[2L]]
+                    .py_unp_348 <- py_unpack(py_tuple(list(py_method(lines, "pop")(0L), py_method(lines, "pop")(0L))), 2L)
+                    text <- .py_unp_348[[1L]]
+                    markers <- .py_unp_348[[2L]]
                     sub_info <- py_list()
                     record_sub_info <- (function() {
-                      .py_def_348 <- sub_info
-                      function(match_object, sub_info = .py_def_348) {
+                      .py_def_349 <- sub_info
+                      function(match_object, sub_info = .py_def_349) {
+                        "_mdiff.<locals>._make_line.<locals>.record_sub_info"
                         py_check_args(match_object, sub_info)
                         py_method(sub_info, "append")(py_list(list(py_getitem(py_method(match_object, "group")(1L), 0L), py_method(match_object, "span")())))
                         return(py_method(match_object, "group")(1L))
                       }
                     })()
                     py_method(change_re, "sub")(record_sub_info, markers)
-                    .py_it_349 <- py_iter(py_builtin("reversed")(sub_info))
+                    .py_it_350 <- py_iter(py_builtin("reversed")(sub_info))
                     while (TRUE) {
-                      .py_step_350 <- py_iter_step(.py_it_349)
-                      if (.py_step_350$stopped) break
-                      .py_unp_351 <- py_unpack(.py_step_350$value, 2L)
-                      key <- .py_unp_351[[1L]]
-                      .py_unp_352 <- py_unpack(.py_unp_351[[2L]], 2L)
-                      begin <- .py_unp_352[[1L]]
-                      end <- .py_unp_352[[2L]]
+                      .py_step_351 <- py_iter_step(.py_it_350)
+                      if (.py_step_351$stopped) break
+                      .py_unp_352 <- py_unpack(.py_step_351$value, 2L)
+                      key <- .py_unp_352[[1L]]
+                      .py_unp_353 <- py_unpack(.py_unp_352[[2L]], 2L)
+                      begin <- .py_unp_353[[1L]]
+                      end <- .py_unp_353[[2L]]
                       text <- py_add(py_add(py_add(py_add(py_add(py_getitem(text, py_slice(0L, begin, NULL)), "\ue000"), key), py_getitem(text, py_slice(begin, end, NULL))), "\u0001"), py_getitem(text, py_slice(end, NULL, NULL)))
                     }
                     text <- py_getitem(text, py_slice(2L, NULL, NULL))
@@ -1686,16 +1724,16 @@ py_module(converted_stdlib, "difflib", {
                   return(py_tuple(list(py_getitem(num_lines, side), text)))
                 }
               })(), envir = .py_gen_env)
-              py_bounce(.py_k_345)
+              py_bounce(.py_k_346)
             }
             assign("diff_lines_iterator", ndiff(fromlines, tolines, linejunk, charjunk), envir = .py_gen_env)
-            py_bounce(.py_k_353)
+            py_bounce(.py_k_354)
           }
           assign("change_re", py_method(re, "compile")("(\\++|\\-+|\\^+)"), envir = .py_gen_env)
-          py_bounce(.py_k_354)
+          py_bounce(.py_k_355)
         }
         assign("re", py_stdlib("re"), envir = .py_gen_env)
-        py_bounce(.py_k_355)
+        py_bounce(.py_k_356)
       })
     }
   })()
@@ -1704,15 +1742,16 @@ py_module(converted_stdlib, "difflib", {
   `_table_template` <- "\n    <table class=\"diff\" id=\"difflib_chg_%(prefix)s_top\"\n           cellspacing=\"0\" cellpadding=\"0\" rules=\"groups\" >\n        <colgroup></colgroup> <colgroup></colgroup> <colgroup></colgroup>\n        <colgroup></colgroup> <colgroup></colgroup> <colgroup></colgroup>\n        %(header_row)s\n        <tbody>\n%(data_rows)s        </tbody>\n    </table>"
   `_legend` <- "\n    <table class=\"diff\" summary=\"Legends\">\n        <tr> <th colspan=\"2\"> Legends </th> </tr>\n        <tr> <td> <table border=\"\" summary=\"Colors\">\n                      <tr><th> Colors </th> </tr>\n                      <tr><td class=\"diff_add\">&nbsp;Added&nbsp;</td></tr>\n                      <tr><td class=\"diff_chg\">Changed</td> </tr>\n                      <tr><td class=\"diff_sub\">Deleted</td> </tr>\n                  </table></td>\n             <td> <table border=\"\" summary=\"Links\">\n                      <tr><th colspan=\"2\"> Links </th> </tr>\n                      <tr><td>(f)irst change</td> </tr>\n                      <tr><td>(n)ext change</td> </tr>\n                      <tr><td>(t)op</td> </tr>\n                  </table></td> </tr>\n    </table>"
   HtmlDiff <- (function() {
-    .py_cdict_356 <- list()
-    .py_cdict_356["_file_template"] <- list((if ("_file_template" %in% names(.py_cdict_356)) .py_cdict_356[["_file_template"]] else `_file_template`))
-    .py_cdict_356["_styles"] <- list((if ("_styles" %in% names(.py_cdict_356)) .py_cdict_356[["_styles"]] else `_styles`))
-    .py_cdict_356["_table_template"] <- list((if ("_table_template" %in% names(.py_cdict_356)) .py_cdict_356[["_table_template"]] else `_table_template`))
-    .py_cdict_356["_legend"] <- list((if ("_legend" %in% names(.py_cdict_356)) .py_cdict_356[["_legend"]] else `_legend`))
-    .py_cdict_356["_default_prefix"] <- list(0L)
-    .py_cdict_356[["__init__"]] <- (function() {
-      .py_def_358 <- IS_CHARACTER_JUNK
-      function(self, tabsize = 8L, wrapcolumn = py_none(), linejunk = py_none(), charjunk = .py_def_358) {
+    .py_cdict_357 <- list()
+    .py_cdict_357["_file_template"] <- list((if ("_file_template" %in% names(.py_cdict_357)) .py_cdict_357[["_file_template"]] else `_file_template`))
+    .py_cdict_357["_styles"] <- list((if ("_styles" %in% names(.py_cdict_357)) .py_cdict_357[["_styles"]] else `_styles`))
+    .py_cdict_357["_table_template"] <- list((if ("_table_template" %in% names(.py_cdict_357)) .py_cdict_357[["_table_template"]] else `_table_template`))
+    .py_cdict_357["_legend"] <- list((if ("_legend" %in% names(.py_cdict_357)) .py_cdict_357[["_legend"]] else `_legend`))
+    .py_cdict_357["_default_prefix"] <- list(0L)
+    .py_cdict_357[["__init__"]] <- (function() {
+      .py_def_359 <- IS_CHARACTER_JUNK
+      function(self, tabsize = 8L, wrapcolumn = py_none(), linejunk = py_none(), charjunk = .py_def_359) {
+        "HtmlDiff.__init__"
         py_check_args(self, tabsize, wrapcolumn, linejunk, charjunk)
         py_setattr(self, "_tabsize", tabsize)
         py_setattr(self, "_wrapcolumn", wrapcolumn)
@@ -1721,13 +1760,17 @@ py_module(converted_stdlib, "difflib", {
         py_none()
       }
     })()
-    .py_cdict_356[["make_file"]] <- function(self, fromlines, tolines, fromdesc = "", todesc = "", context = FALSE, numlines = 5L, charset = "utf-8") {
+    .py_cdict_357[["make_file"]] <- function(self, fromlines, tolines, fromdesc = "", todesc = "", context = FALSE, numlines = 5L, ..., charset = "utf-8") {
+      "HtmlDiff.make_file"
       py_check_args(self, fromlines, tolines, fromdesc, todesc, context, numlines, charset)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       return(py_method(py_method(py_mod(py_getattr(self, "_file_template"), py_builtin("dict")(styles = py_getattr(self, "_styles"), legend = py_getattr(self, "_legend"), `table` = py_method(self, "make_table")(fromlines, tolines, fromdesc, todesc, context = context, numlines = numlines), charset = charset)), "encode")(charset, "xmlcharrefreplace"), "decode")(charset))
     }
-    .py_cdict_356[["_tab_newline_replace"]] <- function(self, fromlines, tolines) {
+    .py_cdict_357[["_tab_newline_replace"]] <- function(self, fromlines, tolines) {
+      "HtmlDiff._tab_newline_replace"
       py_check_args(self, fromlines, tolines)
       expand_tabs <- function(line) {
+        "HtmlDiff._tab_newline_replace.<locals>.expand_tabs"
         py_check_args(line)
         line <- py_method(line, "replace")(" ", "\ue000")
         line <- py_method(line, "expandtabs")(py_getattr(self, "_tabsize"))
@@ -1735,30 +1778,31 @@ py_module(converted_stdlib, "difflib", {
         return(py_method(py_method(line, "replace")("\ue000", " "), "rstrip")("\n"))
       }
       fromlines <- (function() {
-        .py_comp_359 <- list()
-        .py_it_360 <- py_iter(fromlines)
+        .py_comp_360 <- list()
+        .py_it_361 <- py_iter(fromlines)
         while (TRUE) {
-          .py_step_361 <- py_iter_step(.py_it_360)
-          if (.py_step_361$stopped) break
-          line <- .py_step_361$value
-          .py_comp_359[base::length(.py_comp_359) + 1L] <- list(expand_tabs(line))
+          .py_step_362 <- py_iter_step(.py_it_361)
+          if (.py_step_362$stopped) break
+          line <- .py_step_362$value
+          .py_comp_360[base::length(.py_comp_360) + 1L] <- list(expand_tabs(line))
         }
-        py_list(.py_comp_359)
+        py_list(.py_comp_360)
       })()
       tolines <- (function() {
-        .py_comp_362 <- list()
-        .py_it_363 <- py_iter(tolines)
+        .py_comp_363 <- list()
+        .py_it_364 <- py_iter(tolines)
         while (TRUE) {
-          .py_step_364 <- py_iter_step(.py_it_363)
-          if (.py_step_364$stopped) break
-          line <- .py_step_364$value
-          .py_comp_362[base::length(.py_comp_362) + 1L] <- list(expand_tabs(line))
+          .py_step_365 <- py_iter_step(.py_it_364)
+          if (.py_step_365$stopped) break
+          line <- .py_step_365$value
+          .py_comp_363[base::length(.py_comp_363) + 1L] <- list(expand_tabs(line))
         }
-        py_list(.py_comp_362)
+        py_list(.py_comp_363)
       })()
       return(py_tuple(list(fromlines, tolines)))
     }
-    .py_cdict_356[["_split_line"]] <- function(self, data_list, line_num, text) {
+    .py_cdict_357[["_split_line"]] <- function(self, data_list, line_num, text) {
+      "HtmlDiff._split_line"
       py_check_args(self, data_list, line_num, text)
       if (py_bool((!py_bool(line_num)))) {
         py_method(data_list, "append")(py_tuple(list(line_num, text)))
@@ -1766,14 +1810,14 @@ py_module(converted_stdlib, "difflib", {
       }
       size <- py_builtin("len")(text)
       `max` <- py_getattr(self, "_wrapcolumn")
-      if (py_bool(({ .py_bool_365 <- py_le(size, `max`); if (py_bool(.py_bool_365)) .py_bool_365 else py_le(py_sub(size, py_mul(py_method(text, "count")("\ue000"), 3L)), `max`) }))) {
+      if (py_bool(({ .py_bool_366 <- py_le(size, `max`); if (py_bool(.py_bool_366)) .py_bool_366 else py_le(py_sub(size, py_mul(py_method(text, "count")("\ue000"), 3L)), `max`) }))) {
         py_method(data_list, "append")(py_tuple(list(line_num, text)))
         return(py_none())
       }
       i <- 0L
       n <- 0L
       mark <- ""
-      while (py_bool(({ .py_bool_366 <- py_lt(n, `max`); if (!py_bool(.py_bool_366)) .py_bool_366 else py_lt(i, size) }))) {
+      while (py_bool(({ .py_bool_367 <- py_lt(n, `max`); if (!py_bool(.py_bool_367)) .py_bool_367 else py_lt(i, size) }))) {
         if (py_bool(py_eq(py_getitem(text, i), "\ue000"))) {
           i <- py_inplace("add", i, 1L)
           mark <- py_getitem(text, i)
@@ -1796,132 +1840,136 @@ py_module(converted_stdlib, "difflib", {
       py_method(self, "_split_line")(data_list, ">", line2)
       py_none()
     }
-    .py_cdict_356[["_line_wrapper"]] <- function(self, diffs) {
+    .py_cdict_357[["_line_wrapper"]] <- function(self, diffs) {
+      "HtmlDiff._line_wrapper"
       py_check_args(self, diffs)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        assign(".py_forit_367", py_iter(diffs), envir = .py_gen_env)
-        .py_forloop_368 <- function(.py_sent = NULL) {
-          .py_forstep_369 <- py_iter_step(.py_forit_367)
-          if (.py_forstep_369$stopped) return(py_bounce(function() py_stop_iteration()))
-          .py_unp_370 <- py_unpack(.py_forstep_369$value, 3L)
-          assign("fromdata", .py_unp_370[[1L]], envir = .py_gen_env)
-          assign("todata", .py_unp_370[[2L]], envir = .py_gen_env)
-          assign("flag", .py_unp_370[[3L]], envir = .py_gen_env)
-          .py_k_383 <- function(.py_sent = NULL) {
-            .py_k_379 <- function(.py_sent = NULL) {
-              .py_k_377 <- function(.py_sent = NULL) {
-                .py_k_376 <- function(.py_sent = NULL) {
-                  .py_k_375 <- function(.py_sent = NULL) {
-                    .py_wloop_371 <- function(.py_sent = NULL) {
-                      if (py_bool(({ .py_bool_374 <- fromlist; if (py_bool(.py_bool_374)) .py_bool_374 else tolist }))) {
-                        .py_k_373 <- function(.py_sent = NULL) {
-                          .py_k_372 <- function(.py_sent = NULL) {
-                            py_yield(py_tuple(list(fromdata, todata, flag)), cont = .py_wloop_371)
+        assign(".py_forit_368", py_iter(diffs), envir = .py_gen_env)
+        .py_forloop_369 <- function(.py_sent = NULL) {
+          .py_forstep_370 <- py_iter_step(.py_forit_368)
+          if (.py_forstep_370$stopped) return(py_bounce(function() py_stop_iteration()))
+          .py_unp_371 <- py_unpack(.py_forstep_370$value, 3L)
+          assign("fromdata", .py_unp_371[[1L]], envir = .py_gen_env)
+          assign("todata", .py_unp_371[[2L]], envir = .py_gen_env)
+          assign("flag", .py_unp_371[[3L]], envir = .py_gen_env)
+          .py_k_384 <- function(.py_sent = NULL) {
+            .py_k_380 <- function(.py_sent = NULL) {
+              .py_k_378 <- function(.py_sent = NULL) {
+                .py_k_377 <- function(.py_sent = NULL) {
+                  .py_k_376 <- function(.py_sent = NULL) {
+                    .py_wloop_372 <- function(.py_sent = NULL) {
+                      if (py_bool(({ .py_bool_375 <- fromlist; if (py_bool(.py_bool_375)) .py_bool_375 else tolist }))) {
+                        .py_k_374 <- function(.py_sent = NULL) {
+                          .py_k_373 <- function(.py_sent = NULL) {
+                            py_yield(py_tuple(list(fromdata, todata, flag)), cont = .py_wloop_372)
                           }
                           if (py_bool(tolist)) {
                             assign("todata", py_method(tolist, "pop")(0L), envir = .py_gen_env)
                           } else {
                             assign("todata", py_tuple(list("", " ")), envir = .py_gen_env)
                           }
-                          py_bounce(.py_k_372)
+                          py_bounce(.py_k_373)
                         }
                         if (py_bool(fromlist)) {
                           assign("fromdata", py_method(fromlist, "pop")(0L), envir = .py_gen_env)
                         } else {
                           assign("fromdata", py_tuple(list("", " ")), envir = .py_gen_env)
                         }
-                        py_bounce(.py_k_373)
+                        py_bounce(.py_k_374)
                       } else {
-                        py_bounce(.py_forloop_368)
+                        py_bounce(.py_forloop_369)
                       }
                     }
-                    py_bounce(.py_wloop_371)
+                    py_bounce(.py_wloop_372)
                   }
                   py_method(self, "_split_line")(tolist, toline, totext)
-                  py_bounce(.py_k_375)
+                  py_bounce(.py_k_376)
                 }
                 py_method(self, "_split_line")(fromlist, fromline, fromtext)
-                py_bounce(.py_k_376)
+                py_bounce(.py_k_377)
               }
-              .py_unp_378 <- py_unpack(py_tuple(list(py_list(), py_list())), 2L)
-              assign("fromlist", .py_unp_378[[1L]], envir = .py_gen_env)
-              assign("tolist", .py_unp_378[[2L]], envir = .py_gen_env)
-              py_bounce(.py_k_377)
+              .py_unp_379 <- py_unpack(py_tuple(list(py_list(), py_list())), 2L)
+              assign("fromlist", .py_unp_379[[1L]], envir = .py_gen_env)
+              assign("tolist", .py_unp_379[[2L]], envir = .py_gen_env)
+              py_bounce(.py_k_378)
             }
-            .py_unp_380 <- py_unpack(py_tuple(list(fromdata, todata)), 2L)
-            .py_unp_381 <- py_unpack(.py_unp_380[[1L]], 2L)
-            assign("fromline", .py_unp_381[[1L]], envir = .py_gen_env)
-            assign("fromtext", .py_unp_381[[2L]], envir = .py_gen_env)
-            .py_unp_382 <- py_unpack(.py_unp_380[[2L]], 2L)
-            assign("toline", .py_unp_382[[1L]], envir = .py_gen_env)
-            assign("totext", .py_unp_382[[2L]], envir = .py_gen_env)
-            py_bounce(.py_k_379)
+            .py_unp_381 <- py_unpack(py_tuple(list(fromdata, todata)), 2L)
+            .py_unp_382 <- py_unpack(.py_unp_381[[1L]], 2L)
+            assign("fromline", .py_unp_382[[1L]], envir = .py_gen_env)
+            assign("fromtext", .py_unp_382[[2L]], envir = .py_gen_env)
+            .py_unp_383 <- py_unpack(.py_unp_381[[2L]], 2L)
+            assign("toline", .py_unp_383[[1L]], envir = .py_gen_env)
+            assign("totext", .py_unp_383[[2L]], envir = .py_gen_env)
+            py_bounce(.py_k_380)
           }
           if (py_bool(py_is(flag, py_none()))) {
-            .py_k_384 <- function(.py_sent = NULL) {
-              py_bounce(.py_forloop_368)
+            .py_k_385 <- function(.py_sent = NULL) {
+              py_bounce(.py_forloop_369)
             }
-            py_yield(py_tuple(list(fromdata, todata, flag)), cont = .py_k_384)
+            py_yield(py_tuple(list(fromdata, todata, flag)), cont = .py_k_385)
           } else {
-            py_bounce(.py_k_383)
+            py_bounce(.py_k_384)
           }
         }
-        py_bounce(.py_forloop_368)
+        py_bounce(.py_forloop_369)
       })
     }
-    .py_cdict_356[["_collect_lines"]] <- function(self, diffs) {
+    .py_cdict_357[["_collect_lines"]] <- function(self, diffs) {
+      "HtmlDiff._collect_lines"
       py_check_args(self, diffs)
-      .py_unp_385 <- py_unpack(py_tuple(list(py_list(), py_list(), py_list())), 3L)
-      fromlist <- .py_unp_385[[1L]]
-      tolist <- .py_unp_385[[2L]]
-      flaglist <- .py_unp_385[[3L]]
-      .py_it_386 <- py_iter(diffs)
+      .py_unp_386 <- py_unpack(py_tuple(list(py_list(), py_list(), py_list())), 3L)
+      fromlist <- .py_unp_386[[1L]]
+      tolist <- .py_unp_386[[2L]]
+      flaglist <- .py_unp_386[[3L]]
+      .py_it_387 <- py_iter(diffs)
       while (TRUE) {
-        .py_step_387 <- py_iter_step(.py_it_386)
-        if (.py_step_387$stopped) break
-        .py_unp_388 <- py_unpack(.py_step_387$value, 3L)
-        fromdata <- .py_unp_388[[1L]]
-        todata <- .py_unp_388[[2L]]
-        flag <- .py_unp_388[[3L]]
-        .py_exc_389 <- py_catch({
+        .py_step_388 <- py_iter_step(.py_it_387)
+        if (.py_step_388$stopped) break
+        .py_unp_389 <- py_unpack(.py_step_388$value, 3L)
+        fromdata <- .py_unp_389[[1L]]
+        todata <- .py_unp_389[[2L]]
+        flag <- .py_unp_389[[3L]]
+        .py_exc_390 <- py_catch({
           py_method(fromlist, "append")(py_call(py_method(self, "_format_line"), c(list(0L), list(flag), py_collect(fromdata)), list()))
           py_method(tolist, "append")(py_call(py_method(self, "_format_line"), c(list(1L), list(flag), py_collect(todata)), list()))
         })
-        if (!is.null(.py_exc_389)) {
-          if (py_exc_matches(.py_exc_389, py_builtin("TypeError"))) {
-            py_handle(.py_exc_389, {
+        if (!is.null(.py_exc_390)) {
+          if (py_exc_matches(.py_exc_390, py_builtin("TypeError"))) {
+            py_handle(.py_exc_390, {
               py_method(fromlist, "append")(py_none())
               py_method(tolist, "append")(py_none())
             })
           } else {
-            py_reraise(.py_exc_389)
+            py_reraise(.py_exc_390)
           }
         }
         py_method(flaglist, "append")(flag)
       }
       return(py_tuple(list(fromlist, tolist, flaglist)))
     }
-    .py_cdict_356[["_format_line"]] <- function(self, side, flag, linenum, text) {
+    .py_cdict_357[["_format_line"]] <- function(self, side, flag, linenum, text) {
+      "HtmlDiff._format_line"
       py_check_args(self, side, flag, linenum, text)
-      .py_exc_390 <- py_catch({
+      .py_exc_391 <- py_catch({
         linenum <- py_mod("%d", linenum)
         id <- py_mod(" id=\"%s%s\"", py_tuple(list(py_getitem(py_getattr(self, "_prefix"), side), linenum)))
       })
-      if (!is.null(.py_exc_390)) {
-        if (py_exc_matches(.py_exc_390, py_builtin("TypeError"))) {
-          py_handle(.py_exc_390, {
+      if (!is.null(.py_exc_391)) {
+        if (py_exc_matches(.py_exc_391, py_builtin("TypeError"))) {
+          py_handle(.py_exc_391, {
             id <- ""
           })
         } else {
-          py_reraise(.py_exc_390)
+          py_reraise(.py_exc_391)
         }
       }
       text <- py_method(py_method(py_method(text, "replace")("&", "&amp;"), "replace")(">", "&gt;"), "replace")("<", "&lt;")
       text <- py_method(py_method(text, "replace")(" ", "&nbsp;"), "rstrip")()
       return(py_mod("<td class=\"diff_header\"%s>%s</td><td nowrap=\"nowrap\">%s</td>", py_tuple(list(id, linenum, text))))
     }
-    .py_cdict_356[["_make_prefix"]] <- function(self) {
+    .py_cdict_357[["_make_prefix"]] <- function(self) {
+      "HtmlDiff._make_prefix"
       py_check_args(self)
       fromprefix <- py_mod("from%d_", py_getattr(HtmlDiff, "_default_prefix"))
       toprefix <- py_mod("to%d_", py_getattr(HtmlDiff, "_default_prefix"))
@@ -1929,22 +1977,23 @@ py_module(converted_stdlib, "difflib", {
       py_setattr(self, "_prefix", py_list(list(fromprefix, toprefix)))
       py_none()
     }
-    .py_cdict_356[["_convert_flags"]] <- function(self, fromlist, tolist, flaglist, context, numlines) {
+    .py_cdict_357[["_convert_flags"]] <- function(self, fromlist, tolist, flaglist, context, numlines) {
+      "HtmlDiff._convert_flags"
       py_check_args(self, fromlist, tolist, flaglist, context, numlines)
       toprefix <- py_getitem(py_getattr(self, "_prefix"), 1L)
       next_id <- py_mul(py_list(list("")), py_builtin("len")(flaglist))
       next_href <- py_mul(py_list(list("")), py_builtin("len")(flaglist))
-      .py_unp_391 <- py_unpack(py_tuple(list(0L, FALSE)), 2L)
-      num_chg <- .py_unp_391[[1L]]
-      in_change <- .py_unp_391[[2L]]
+      .py_unp_392 <- py_unpack(py_tuple(list(0L, FALSE)), 2L)
+      num_chg <- .py_unp_392[[1L]]
+      in_change <- .py_unp_392[[2L]]
       last <- 0L
-      .py_it_392 <- py_iter(py_builtin("enumerate")(flaglist))
+      .py_it_393 <- py_iter(py_builtin("enumerate")(flaglist))
       while (TRUE) {
-        .py_step_393 <- py_iter_step(.py_it_392)
-        if (.py_step_393$stopped) break
-        .py_unp_394 <- py_unpack(.py_step_393$value, 2L)
-        i <- .py_unp_394[[1L]]
-        flag <- .py_unp_394[[2L]]
+        .py_step_394 <- py_iter_step(.py_it_393)
+        if (.py_step_394$stopped) break
+        .py_unp_395 <- py_unpack(.py_step_394$value, 2L)
+        i <- .py_unp_395[[1L]]
+        flag <- .py_unp_395[[2L]]
         if (py_bool(flag)) {
           if (py_bool((!py_bool(in_change)))) {
             in_change <- TRUE
@@ -1967,9 +2016,9 @@ py_module(converted_stdlib, "difflib", {
           fromlist <- py_list(list("<td></td><td>&nbsp;No Differences Found&nbsp;</td>"))
           tolist <- fromlist
         } else {
-          .py_rhs_395 <- py_list(list("<td></td><td>&nbsp;Empty File&nbsp;</td>"))
-          fromlist <- .py_rhs_395
-          tolist <- .py_rhs_395
+          .py_rhs_396 <- py_list(list("<td></td><td>&nbsp;Empty File&nbsp;</td>"))
+          fromlist <- .py_rhs_396
+          tolist <- .py_rhs_396
         }
       }
       if (py_bool((!py_bool(py_getitem(flaglist, 0L))))) {
@@ -1978,12 +2027,13 @@ py_module(converted_stdlib, "difflib", {
       py_setitem(next_href, last, py_mod("<a href=\"#difflib_chg_%s_top\">t</a>", toprefix))
       return(py_tuple(list(fromlist, tolist, flaglist, next_href, next_id)))
     }
-    .py_cdict_356[["make_table"]] <- function(self, fromlines, tolines, fromdesc = "", todesc = "", context = FALSE, numlines = 5L) {
+    .py_cdict_357[["make_table"]] <- function(self, fromlines, tolines, fromdesc = "", todesc = "", context = FALSE, numlines = 5L) {
+      "HtmlDiff.make_table"
       py_check_args(self, fromlines, tolines, fromdesc, todesc, context, numlines)
       py_method(self, "_make_prefix")()
-      .py_unp_396 <- py_unpack(py_method(self, "_tab_newline_replace")(fromlines, tolines), 2L)
-      fromlines <- .py_unp_396[[1L]]
-      tolines <- .py_unp_396[[2L]]
+      .py_unp_397 <- py_unpack(py_method(self, "_tab_newline_replace")(fromlines, tolines), 2L)
+      fromlines <- .py_unp_397[[1L]]
+      tolines <- .py_unp_397[[2L]]
       if (py_bool(context)) {
         context_lines <- numlines
       } else {
@@ -1993,19 +2043,20 @@ py_module(converted_stdlib, "difflib", {
       if (py_bool(py_getattr(self, "_wrapcolumn"))) {
         diffs <- py_method(self, "_line_wrapper")(diffs)
       }
-      .py_unp_397 <- py_unpack(py_method(self, "_collect_lines")(diffs), 3L)
-      fromlist <- .py_unp_397[[1L]]
-      tolist <- .py_unp_397[[2L]]
-      flaglist <- .py_unp_397[[3L]]
-      .py_unp_398 <- py_unpack(py_method(self, "_convert_flags")(fromlist, tolist, flaglist, context, numlines), 5L)
+      .py_unp_398 <- py_unpack(py_method(self, "_collect_lines")(diffs), 3L)
       fromlist <- .py_unp_398[[1L]]
       tolist <- .py_unp_398[[2L]]
       flaglist <- .py_unp_398[[3L]]
-      next_href <- .py_unp_398[[4L]]
-      next_id <- .py_unp_398[[5L]]
+      .py_unp_399 <- py_unpack(py_method(self, "_convert_flags")(fromlist, tolist, flaglist, context, numlines), 5L)
+      fromlist <- .py_unp_399[[1L]]
+      tolist <- .py_unp_399[[2L]]
+      flaglist <- .py_unp_399[[3L]]
+      next_href <- .py_unp_399[[4L]]
+      next_id <- .py_unp_399[[5L]]
       s <- py_list()
       fmt <- py_add("            <tr><td class=\"diff_next\"%s>%s</td>%s", "<td class=\"diff_next\">%s</td>%s</tr>\n")
-      for (i in py_range_seq(py_builtin("len")(flaglist))) {
+      for (.py_i_400 in py_range_seq(py_builtin("len")(flaglist))) {
+        i <- .py_i_400
         if (py_bool(py_is(py_getitem(flaglist, i), py_none()))) {
           if (py_bool(py_gt(i, 0L))) {
             py_method(s, "append")("        </tbody>        \n        <tbody>\n")
@@ -2014,7 +2065,7 @@ py_module(converted_stdlib, "difflib", {
           py_method(s, "append")(py_mod(fmt, py_tuple(list(py_getitem(next_id, i), py_getitem(next_href, i), py_getitem(fromlist, i), py_getitem(next_href, i), py_getitem(tolist, i)))))
         }
       }
-      if (py_bool(({ .py_bool_399 <- fromdesc; if (py_bool(.py_bool_399)) .py_bool_399 else todesc }))) {
+      if (py_bool(({ .py_bool_401 <- fromdesc; if (py_bool(.py_bool_401)) .py_bool_401 else todesc }))) {
         header_row <- py_mod("<thead><tr>%s%s%s%s</tr></thead>", py_tuple(list("<th class=\"diff_next\"><br /></th>", py_mod("<th colspan=\"2\" class=\"diff_header\">%s</th>", fromdesc), "<th class=\"diff_next\"><br /></th>", py_mod("<th colspan=\"2\" class=\"diff_header\">%s</th>", todesc))))
       } else {
         header_row <- ""
@@ -2022,44 +2073,45 @@ py_module(converted_stdlib, "difflib", {
       `table` <- py_mod(py_getattr(self, "_table_template"), py_builtin("dict")(data_rows = py_method("", "join")(s), header_row = header_row, prefix = py_getitem(py_getattr(self, "_prefix"), 1L)))
       return(py_method(py_method(py_method(py_method(py_method(`table`, "replace")("\ue000+", "<span class=\"diff_add\">"), "replace")("\ue000-", "<span class=\"diff_sub\">"), "replace")("\ue000^", "<span class=\"diff_chg\">"), "replace")("\u0001", "</span>"), "replace")("\t", "&nbsp;"))
     }
-    .py_cls_357 <- py_class("HtmlDiff", bases = list(py_builtin("object")), dict = .py_cdict_356)
-    .py_cls_357
+    .py_cls_358 <- py_class("HtmlDiff", bases = list(py_builtin("object")), dict = .py_cdict_357)
+    .py_cls_358
   })()
   restore <- function(delta, `which`) {
+    "restore"
     py_check_args(delta, `which`)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
-      .py_k_404 <- function(.py_sent = NULL) {
-        .py_k_403 <- function(.py_sent = NULL) {
-          assign(".py_forit_400", py_iter(delta), envir = .py_gen_env)
-          .py_forloop_401 <- function(.py_sent = NULL) {
-            .py_forstep_402 <- py_iter_step(.py_forit_400)
-            if (.py_forstep_402$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("line", .py_forstep_402$value, envir = .py_gen_env)
+      .py_k_406 <- function(.py_sent = NULL) {
+        .py_k_405 <- function(.py_sent = NULL) {
+          assign(".py_forit_402", py_iter(delta), envir = .py_gen_env)
+          .py_forloop_403 <- function(.py_sent = NULL) {
+            .py_forstep_404 <- py_iter_step(.py_forit_402)
+            if (.py_forstep_404$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("line", .py_forstep_404$value, envir = .py_gen_env)
             if (py_bool(py_in(py_getitem(line, py_slice(NULL, 2L, NULL)), prefixes))) {
-              py_yield(py_getitem(line, py_slice(2L, NULL, NULL)), cont = .py_forloop_401)
+              py_yield(py_getitem(line, py_slice(2L, NULL, NULL)), cont = .py_forloop_403)
             } else {
-              py_bounce(.py_forloop_401)
+              py_bounce(.py_forloop_403)
             }
           }
-          py_bounce(.py_forloop_401)
+          py_bounce(.py_forloop_403)
         }
         assign("prefixes", py_tuple(list("  ", tag)), envir = .py_gen_env)
-        py_bounce(.py_k_403)
+        py_bounce(.py_k_405)
       }
-      .py_exc_405 <- py_catch({
+      .py_exc_407 <- py_catch({
         assign("tag", py_getitem(py_dict(list(list(1L, "- "), list(2L, "+ "))), py_builtin("int")(`which`)), envir = .py_gen_env)
       })
-      if (!is.null(.py_exc_405)) {
-        if (py_exc_matches(.py_exc_405, py_builtin("KeyError"))) {
-          py_handle(.py_exc_405, {
+      if (!is.null(.py_exc_407)) {
+        if (py_exc_matches(.py_exc_407, py_builtin("KeyError"))) {
+          py_handle(.py_exc_407, {
             py_raise("ValueError", py_mod("unknown delta choice (must be 1 or 2): %r", `which`), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_405)
+          py_reraise(.py_exc_407)
         }
       }
-      py_bounce(.py_k_404)
+      py_bounce(.py_k_406)
     })
   }
 })

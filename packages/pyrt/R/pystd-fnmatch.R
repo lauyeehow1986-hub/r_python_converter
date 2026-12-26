@@ -11,12 +11,14 @@ py_module(converted_stdlib, "fnmatch", {
   re <- py_stdlib("re")
   `__all__` <- py_list(list("filter", "filterfalse", "fnmatch", "fnmatchcase", "translate"))
   fnmatch <- function(name, pat) {
+    "fnmatch"
     py_check_args(name, pat)
     name <- py_method(py_getattr(os, "path"), "normcase")(name)
     pat <- py_method(py_getattr(os, "path"), "normcase")(pat)
     return(fnmatchcase(name, pat))
   }
   `_compile_pattern` <- py_callable(py_method(functools, "lru_cache")(maxsize = 32768L, typed = TRUE))(function(pat) {
+    "_compile_pattern"
     py_check_args(pat)
     if (py_bool(py_builtin("isinstance")(pat, py_builtin("bytes")))) {
       pat_str <- py_builtin("str")(pat, "ISO-8859-1")
@@ -28,6 +30,7 @@ py_module(converted_stdlib, "fnmatch", {
     return(py_getattr(py_method(re, "compile")(res), "match"))
   })
   filter <- function(`names`, pat) {
+    "filter"
     py_check_args(`names`, pat)
     result <- py_list()
     pat <- py_method(py_getattr(os, "path"), "normcase")(pat)
@@ -56,6 +59,7 @@ py_module(converted_stdlib, "fnmatch", {
     return(result)
   }
   filterfalse <- function(`names`, pat) {
+    "filterfalse"
     py_check_args(`names`, pat)
     pat <- py_method(py_getattr(os, "path"), "normcase")(pat)
     `match` <- py_callable(`_compile_pattern`)(pat)
@@ -75,11 +79,13 @@ py_module(converted_stdlib, "fnmatch", {
     return(result)
   }
   fnmatchcase <- function(name, pat) {
+    "fnmatchcase"
     py_check_args(name, pat)
     `match` <- py_callable(`_compile_pattern`)(pat)
     return((!py_is(py_callable(`match`)(name), py_none())))
   }
   translate <- function(pat) {
+    "translate"
     py_check_args(pat)
     .py_unp_7 <- py_unpack(`_translate`(pat, "*", "."), 2L)
     parts <- .py_unp_7[[1L]]
@@ -89,6 +95,7 @@ py_module(converted_stdlib, "fnmatch", {
   `_re_setops_sub` <- py_getattr(py_method(re, "compile")("([&~|])"), "sub")
   `_re_escape` <- py_callable(py_method(functools, "lru_cache")(maxsize = 512L))(py_getattr(re, "escape"))
   `_translate` <- function(pat, star, question_mark) {
+    "_translate"
     py_check_args(pat, star, question_mark)
     res <- py_list()
     add <- py_getattr(res, "append")
@@ -143,7 +150,8 @@ py_module(converted_stdlib, "fnmatch", {
               .py_aug_13 <- py_neg(1L)
               py_setitem(chunks, .py_aug_13, py_inplace("add", py_getitem(chunks, .py_aug_13), "-"))
             }
-            for (k in py_range_seq(py_sub(py_builtin("len")(chunks), 1L), 0L, py_neg(1L))) {
+            for (.py_i_14 in py_range_seq(py_sub(py_builtin("len")(chunks), 1L), 0L, py_neg(1L))) {
+              k <- .py_i_14
               if (py_bool(py_gt(py_getitem(py_getitem(chunks, py_sub(k, 1L)), py_neg(1L)), py_getitem(py_getitem(chunks, k), 0L)))) {
                 py_setitem(chunks, py_sub(k, 1L), py_add(py_getitem(py_getitem(chunks, py_sub(k, 1L)), py_slice(NULL, py_neg(1L), NULL)), py_getitem(py_getitem(chunks, k), py_slice(1L, NULL, NULL))))
                 py_delitem(chunks, k)
@@ -153,14 +161,14 @@ py_module(converted_stdlib, "fnmatch", {
               force(.py_source)
               .py_gen_env <- environment()
               py_generator(function(.py_sent = NULL) {
-                assign(".py_forit_14", py_iter(.py_source), envir = .py_gen_env)
-                .py_forloop_15 <- function(.py_sent = NULL) {
-                  .py_forstep_16 <- py_iter_step(.py_forit_14)
-                  if (.py_forstep_16$stopped) return(py_bounce(function() py_stop_iteration()))
-                  assign("s", .py_forstep_16$value, envir = .py_gen_env)
-                  py_yield(py_method(py_method(s, "replace")("\\", ""), "replace")("-", "\\-"), cont = .py_forloop_15)
+                assign(".py_forit_15", py_iter(.py_source), envir = .py_gen_env)
+                .py_forloop_16 <- function(.py_sent = NULL) {
+                  .py_forstep_17 <- py_iter_step(.py_forit_15)
+                  if (.py_forstep_17$stopped) return(py_bounce(function() py_stop_iteration()))
+                  assign("s", .py_forstep_17$value, envir = .py_gen_env)
+                  py_yield(py_method(py_method(s, "replace")("\\", ""), "replace")("-", "\\-"), cont = .py_forloop_16)
                 }
-                py_bounce(.py_forloop_15)
+                py_bounce(.py_forloop_16)
               })
             })(py_iter(chunks)))
           }
@@ -187,6 +195,7 @@ py_module(converted_stdlib, "fnmatch", {
     return(py_tuple(list(res, star_indices)))
   }
   `_join_translated_parts` <- function(parts, star_indices) {
+    "_join_translated_parts"
     py_check_args(parts, star_indices)
     if (py_bool((!py_bool(star_indices)))) {
       return(py_fstring("(?s:", py_format(py_method("", "join")(parts), "", -1L), ")\\z"))
@@ -194,15 +203,15 @@ py_module(converted_stdlib, "fnmatch", {
     iter_star_indices <- py_builtin("iter")(star_indices)
     j <- py_builtin("next")(iter_star_indices)
     buffer <- py_getitem(parts, py_slice(NULL, j, NULL))
-    .py_unp_17 <- py_unpack(py_tuple(list(py_getattr(buffer, "append"), py_getattr(buffer, "extend"))), 2L)
-    `append` <- .py_unp_17[[1L]]
-    extend <- .py_unp_17[[2L]]
+    .py_unp_18 <- py_unpack(py_tuple(list(py_getattr(buffer, "append"), py_getattr(buffer, "extend"))), 2L)
+    `append` <- .py_unp_18[[1L]]
+    extend <- .py_unp_18[[2L]]
     i <- py_add(j, 1L)
-    .py_it_18 <- py_iter(iter_star_indices)
+    .py_it_19 <- py_iter(iter_star_indices)
     while (TRUE) {
-      .py_step_19 <- py_iter_step(.py_it_18)
-      if (.py_step_19$stopped) break
-      j <- .py_step_19$value
+      .py_step_20 <- py_iter_step(.py_it_19)
+      if (.py_step_20$stopped) break
+      j <- .py_step_20$value
       py_callable(`append`)("(?>.*?")
       py_callable(extend)(py_getitem(parts, py_slice(i, j, NULL)))
       py_callable(`append`)(")")

@@ -30,8 +30,7 @@ print.pyrt_unsupported <- function(x, ...) {
 # Classes of which no value can exist in `pyrt`, so that `isinstance()` has a
 # certain answer. Classes that describe built-in values must not be listed.
 never_instantiated <- sprintf("'%s'", c(
-  "uuid.UUID", "ipaddress.IPv4Address", "ipaddress.IPv6Address",
-  paste0("pathlib.", c("Path", "PosixPath", "WindowsPath"))
+  "ipaddress.IPv4Address", "ipaddress.IPv6Address"
 ))
 
 # `chr(0)` can be a member of a set and differs from all other values. R cannot

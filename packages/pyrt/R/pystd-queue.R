@@ -52,6 +52,7 @@ py_module(converted_stdlib, "queue", {
   Queue <- (function() {
     .py_cdict_9 <- list()
     .py_cdict_9[["__init__"]] <- function(self, maxsize = 0L) {
+      "Queue.__init__"
       py_check_args(self, maxsize)
       py_setattr(self, "maxsize", maxsize)
       py_method(self, "_init")(maxsize)
@@ -64,6 +65,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["task_done"]] <- function(self) {
+      "Queue.task_done"
       py_check_args(self)
       .py_mgr_11 <- py_getattr(self, "all_tasks_done")
       py_enter(.py_mgr_11)
@@ -80,6 +82,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["join"]] <- function(self) {
+      "Queue.join"
       py_check_args(self)
       .py_mgr_12 <- py_getattr(self, "all_tasks_done")
       py_enter(.py_mgr_12)
@@ -91,6 +94,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["qsize"]] <- function(self) {
+      "Queue.qsize"
       py_check_args(self)
       .py_mgr_13 <- py_getattr(self, "mutex")
       py_enter(.py_mgr_13)
@@ -100,6 +104,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["empty"]] <- function(self) {
+      "Queue.empty"
       py_check_args(self)
       .py_mgr_14 <- py_getattr(self, "mutex")
       py_enter(.py_mgr_14)
@@ -109,6 +114,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["full"]] <- function(self) {
+      "Queue.full"
       py_check_args(self)
       .py_mgr_18 <- py_getattr(self, "mutex")
       py_enter(.py_mgr_18)
@@ -118,6 +124,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["put"]] <- function(self, item, block = TRUE, timeout = py_none()) {
+      "Queue.put"
       py_check_args(self, item, block, timeout)
       .py_mgr_19 <- py_getattr(self, "not_full")
       py_enter(.py_mgr_19)
@@ -160,6 +167,7 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["get"]] <- function(self, block = TRUE, timeout = py_none()) {
+      "Queue.get"
       py_check_args(self, block, timeout)
       .py_mgr_23 <- py_getattr(self, "not_empty")
       py_enter(.py_mgr_23)
@@ -200,14 +208,17 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["put_nowait"]] <- function(self, item) {
+      "Queue.put_nowait"
       py_check_args(self, item)
       return(py_method(self, "put")(item, block = FALSE))
     }
     .py_cdict_9[["get_nowait"]] <- function(self) {
+      "Queue.get_nowait"
       py_check_args(self)
       return(py_method(self, "get")(block = FALSE))
     }
     .py_cdict_9[["shutdown"]] <- function(self, immediate = FALSE) {
+      "Queue.shutdown"
       py_check_args(self, immediate)
       .py_mgr_24 <- py_getattr(self, "mutex")
       py_enter(.py_mgr_24)
@@ -228,20 +239,24 @@ py_module(converted_stdlib, "queue", {
       py_none()
     }
     .py_cdict_9[["_init"]] <- function(self, maxsize) {
+      "Queue._init"
       py_check_args(self, maxsize)
       py_setattr(self, "queue", deque())
       py_none()
     }
     .py_cdict_9[["_qsize"]] <- function(self) {
+      "Queue._qsize"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "queue")))
     }
     .py_cdict_9[["_put"]] <- function(self, item) {
+      "Queue._put"
       py_check_args(self, item)
       py_method(py_getattr(self, "queue"), "append")(item)
       py_none()
     }
     .py_cdict_9[["_get"]] <- function(self) {
+      "Queue._get"
       py_check_args(self)
       return(py_method(py_getattr(self, "queue"), "popleft")())
     }
@@ -252,20 +267,24 @@ py_module(converted_stdlib, "queue", {
   PriorityQueue <- (function() {
     .py_cdict_25 <- list()
     .py_cdict_25[["_init"]] <- function(self, maxsize) {
+      "PriorityQueue._init"
       py_check_args(self, maxsize)
       py_setattr(self, "queue", py_list())
       py_none()
     }
     .py_cdict_25[["_qsize"]] <- function(self) {
+      "PriorityQueue._qsize"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "queue")))
     }
     .py_cdict_25[["_put"]] <- function(self, item) {
+      "PriorityQueue._put"
       py_check_args(self, item)
       heappush(py_getattr(self, "queue"), item)
       py_none()
     }
     .py_cdict_25[["_get"]] <- function(self) {
+      "PriorityQueue._get"
       py_check_args(self)
       return(heappop(py_getattr(self, "queue")))
     }
@@ -275,20 +294,24 @@ py_module(converted_stdlib, "queue", {
   LifoQueue <- (function() {
     .py_cdict_27 <- list()
     .py_cdict_27[["_init"]] <- function(self, maxsize) {
+      "LifoQueue._init"
       py_check_args(self, maxsize)
       py_setattr(self, "queue", py_list())
       py_none()
     }
     .py_cdict_27[["_qsize"]] <- function(self) {
+      "LifoQueue._qsize"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "queue")))
     }
     .py_cdict_27[["_put"]] <- function(self, item) {
+      "LifoQueue._put"
       py_check_args(self, item)
       py_method(py_getattr(self, "queue"), "append")(item)
       py_none()
     }
     .py_cdict_27[["_get"]] <- function(self) {
+      "LifoQueue._get"
       py_check_args(self)
       return(py_method(py_getattr(self, "queue"), "pop")())
     }
@@ -298,18 +321,21 @@ py_module(converted_stdlib, "queue", {
   `_PySimpleQueue` <- (function() {
     .py_cdict_29 <- list()
     .py_cdict_29[["__init__"]] <- function(self) {
+      "_PySimpleQueue.__init__"
       py_check_args(self)
       py_setattr(self, "_queue", deque())
       py_setattr(self, "_count", py_method(threading, "Semaphore")(0L))
       py_none()
     }
     .py_cdict_29[["put"]] <- function(self, item, block = TRUE, timeout = py_none()) {
+      "_PySimpleQueue.put"
       py_check_args(self, item, block, timeout)
       py_method(py_getattr(self, "_queue"), "append")(item)
       py_method(py_getattr(self, "_count"), "release")()
       py_none()
     }
     .py_cdict_29[["get"]] <- function(self, block = TRUE, timeout = py_none()) {
+      "_PySimpleQueue.get"
       py_check_args(self, block, timeout)
       if (py_bool(({ .py_bool_31 <- (!py_is(timeout, py_none())); if (!py_bool(.py_bool_31)) .py_bool_31 else py_lt(timeout, 0L) }))) {
         py_raise("ValueError", "'timeout' must be a non-negative number", cause = NULL)
@@ -320,18 +346,22 @@ py_module(converted_stdlib, "queue", {
       return(py_method(py_getattr(self, "_queue"), "popleft")())
     }
     .py_cdict_29[["put_nowait"]] <- function(self, item) {
+      "_PySimpleQueue.put_nowait"
       py_check_args(self, item)
       return(py_method(self, "put")(item, block = FALSE))
     }
     .py_cdict_29[["get_nowait"]] <- function(self) {
+      "_PySimpleQueue.get_nowait"
       py_check_args(self)
       return(py_method(self, "get")(block = FALSE))
     }
     .py_cdict_29[["empty"]] <- function(self) {
+      "_PySimpleQueue.empty"
       py_check_args(self)
       return(py_eq(py_builtin("len")(py_getattr(self, "_queue")), 0L))
     }
     .py_cdict_29[["qsize"]] <- function(self) {
+      "_PySimpleQueue.qsize"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "_queue")))
     }

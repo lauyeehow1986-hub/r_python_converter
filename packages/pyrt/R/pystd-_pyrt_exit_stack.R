@@ -4,24 +4,30 @@
 # Transpiled from Python module: Lib/_pyrt_exit_stack.py
 py_module(converted_stdlib, "_pyrt_exit_stack", {
   abc <- py_stdlib("abc")
+  os <- py_stdlib("os")
   sys <- py_stdlib("sys")
   `_collections_abc` <- py_stdlib("_collections_abc")
   deque <- py_import_from(py_stdlib("collections"), "deque")
+  wraps <- py_import_from(py_stdlib("functools"), "wraps")
   GenericAlias <- py_import_from(py_stdlib("types"), "GenericAlias")
   MethodType <- py_import_from(py_stdlib("types"), "MethodType")
   AbstractContextManager <- (function() {
     .py_cdict_1 <- list()
+    .py_cdict_1[["__doc__"]] <- "An abstract base class for context managers."
     .py_cdict_1["__class_getitem__"] <- list(py_builtin("classmethod")(GenericAlias))
     .py_cdict_1["__slots__"] <- list(py_tuple())
     .py_cdict_1[["__enter__"]] <- py_function(function(self) {
+      "AbstractContextManager.__enter__"
       py_check_args(self)
       return(self)
     }, "__enter__", "AbstractContextManager.__enter__", doc = "Return `self` upon entering the runtime context.")
     .py_cdict_1[["__exit__"]] <- py_method(abc, "abstractmethod")(py_function(function(self, exc_type, exc_value, `traceback`) {
+      "AbstractContextManager.__exit__"
       py_check_args(self, exc_type, exc_value, `traceback`)
       return(py_none())
     }, "__exit__", "AbstractContextManager.__exit__", doc = "Raise any exception triggered within the runtime context."))
     .py_cdict_1[["__subclasshook__"]] <- py_classmethod(py_function(function(cls, C) {
+      "AbstractContextManager.__subclasshook__"
       py_check_args(cls, C)
       if (py_bool(py_is(cls, AbstractContextManager))) {
         return(py_method(`_collections_abc`, "_check_methods")(C, "__enter__", "__exit__"))
@@ -33,16 +39,21 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
   })()
   `_BaseExitStack` <- (function() {
     .py_cdict_3 <- list()
+    .py_cdict_3[["__doc__"]] <- "A base class for ExitStack and AsyncExitStack."
     .py_cdict_3[["_create_exit_wrapper"]] <- py_staticmethod(py_function(function(cm, cm_exit) {
+      "_BaseExitStack._create_exit_wrapper"
       py_check_args(cm, cm_exit)
       return(MethodType(cm_exit, cm))
     }, "_create_exit_wrapper", "_BaseExitStack._create_exit_wrapper"))
-    .py_cdict_3[["_create_cb_wrapper"]] <- py_staticmethod(py_function(function(callback, ...) {
-      py_check_args(callback)
+    .py_cdict_3[["_create_cb_wrapper"]] <- py_staticmethod(py_function(function(.pos_callback, ...) {
+      "_BaseExitStack._create_cb_wrapper"
+      py_check_args(.pos_callback)
+      callback <- .pos_callback
       .py_va_5 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_5$args
       kwds <- .py_va_5$kwargs
       `_exit_wrapper` <- py_function(function(exc_type, exc, tb) {
+        "_BaseExitStack._create_cb_wrapper.<locals>._exit_wrapper"
         py_check_args(exc_type, exc, tb)
         py_call(py_callable(callback), c(py_collect(`args`)), c(py_unpack_kwargs(kwds)))
         py_none()
@@ -50,11 +61,13 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       return(`_exit_wrapper`)
     }, "_create_cb_wrapper", "_BaseExitStack._create_cb_wrapper"))
     .py_cdict_3[["__init__"]] <- py_function(function(self) {
+      "_BaseExitStack.__init__"
       py_check_args(self)
       py_setattr(self, "_exit_callbacks", deque())
       py_none()
     }, "__init__", "_BaseExitStack.__init__")
     .py_cdict_3[["pop_all"]] <- py_function(function(self) {
+      "_BaseExitStack.pop_all"
       py_check_args(self)
       new_stack <- py_callable(py_builtin("type")(self))()
       py_setattr(new_stack, "_exit_callbacks", py_getattr(self, "_exit_callbacks"))
@@ -62,6 +75,7 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       return(new_stack)
     }, "pop_all", "_BaseExitStack.pop_all", doc = "Preserve the context stack by transferring it to a new instance.")
     .py_cdict_3[["push"]] <- py_function(function(self, exit) {
+      "_BaseExitStack.push"
       py_check_args(self, exit)
       `_cb_type` <- py_builtin("type")(exit)
       .py_exc_6 <- py_catch({
@@ -81,6 +95,7 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       return(exit)
     }, "push", "_BaseExitStack.push", doc = "Registers a callback with the standard __exit__ method signature.\n\nCan suppress exceptions the same way __exit__ method can.\nAlso accepts any object with an __exit__ method (registering a call\nto the method instead of the object itself).\n")
     .py_cdict_3[["enter_context"]] <- py_function(function(self, cm) {
+      "_BaseExitStack.enter_context"
       py_check_args(self, cm)
       cls <- py_builtin("type")(cm)
       .py_exc_7 <- py_catch({
@@ -100,8 +115,11 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       py_method(self, "_push_cm_exit")(cm, `_exit`)
       return(result)
     }, "enter_context", "_BaseExitStack.enter_context", doc = "Enters the supplied context manager.\n\nIf successful, also pushes its __exit__ method as a callback and\nreturns the result of the __enter__ method.\n")
-    .py_cdict_3[["callback"]] <- py_function(function(self, callback, ...) {
-      py_check_args(self, callback)
+    .py_cdict_3[["callback"]] <- py_function(function(.pos_self, .pos_callback, ...) {
+      "_BaseExitStack.callback"
+      py_check_args(.pos_self, .pos_callback)
+      self <- .pos_self
+      callback <- .pos_callback
       .py_va_8 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_8$args
       kwds <- .py_va_8$kwargs
@@ -111,12 +129,14 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       return(callback)
     }, "callback", "_BaseExitStack.callback", doc = "Registers an arbitrary callback and arguments.\n\nCannot suppress exceptions.\n")
     .py_cdict_3[["_push_cm_exit"]] <- py_function(function(self, cm, cm_exit) {
+      "_BaseExitStack._push_cm_exit"
       py_check_args(self, cm, cm_exit)
       `_exit_wrapper` <- py_method(self, "_create_exit_wrapper")(cm, cm_exit)
       py_method(self, "_push_exit_callback")(`_exit_wrapper`, TRUE)
       py_none()
     }, "_push_cm_exit", "_BaseExitStack._push_cm_exit", doc = "Helper to correctly register callbacks to __exit__ methods.")
     .py_cdict_3[["_push_exit_callback"]] <- py_function(function(self, callback, is_sync = TRUE) {
+      "_BaseExitStack._push_exit_callback"
       py_check_args(self, callback, is_sync)
       py_method(py_getattr(self, "_exit_callbacks"), "append")(py_tuple(list(is_sync, callback)))
       py_none()
@@ -126,18 +146,23 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
   })()
   ExitStack <- (function() {
     .py_cdict_9 <- list()
+    .py_cdict_9[["__doc__"]] <- "Context manager for dynamic management of a stack of exit callbacks.\n\nFor example:\n    with ExitStack() as stack:\n        files = [stack.enter_context(open(fname)) for fname in filenames]\n        # All opened files will automatically be closed at the end of\n        # the with statement, even if attempts to open files later\n        # in the list raise an exception.\n"
     .py_cdict_9[["__enter__"]] <- py_function(function(self) {
+      "ExitStack.__enter__"
       py_check_args(self)
       return(self)
     }, "__enter__", "ExitStack.__enter__")
     .py_cdict_9[["__exit__"]] <- py_function(function(self, ...) {
+      "ExitStack.__exit__"
       py_check_args(self)
       .py_va_11 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       exc_details <- .py_va_11$args
+      .py_env <- environment()
       exc <- py_getitem(exc_details, 1L)
       received_exc <- (!py_is(exc, py_none()))
       frame_exc <- py_method(sys, "exception")()
       `_fix_exception_context` <- py_function(function(new_exc, old_exc) {
+        "ExitStack.__exit__.<locals>._fix_exception_context"
         py_check_args(new_exc, old_exc)
         while (py_bool(1L)) {
           exc_context <- py_getattr(new_exc, "__context__")
@@ -192,7 +217,7 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
         if (!is.null(.py_exc_15)) {
           if (py_exc_matches(.py_exc_15, py_builtin("BaseException"))) {
             py_handle(.py_exc_15, {
-              py_setattr(exc, "__context__", fixed_ctx)
+              py_setattr(exc, "__context__", py_local("fixed_ctx", .py_env))
               py_reraise(.py_exc_15)
             })
           } else {
@@ -203,11 +228,108 @@ py_module(converted_stdlib, "_pyrt_exit_stack", {
       return(({ .py_bool_16 <- received_exc; if (!py_bool(.py_bool_16)) .py_bool_16 else suppressed_exc }))
     }, "__exit__", "ExitStack.__exit__")
     .py_cdict_9[["close"]] <- py_function(function(self) {
+      "ExitStack.close"
       py_check_args(self)
       py_method(self, "__exit__")(py_none(), py_none(), py_none())
       py_none()
     }, "close", "ExitStack.close", doc = "Immediately unwind the context stack.")
     .py_cls_10 <- py_class("ExitStack", bases = list(`_BaseExitStack`, AbstractContextManager), dict = .py_cdict_9)
     .py_cls_10
+  })()
+  ContextDecorator <- (function() {
+    .py_cdict_17 <- list()
+    .py_cdict_17[["__doc__"]] <- "A base class or mixin that enables context managers to work as decorators."
+    .py_cdict_17[["_recreate_cm"]] <- py_function(function(self) {
+      "ContextDecorator._recreate_cm"
+      py_check_args(self)
+      return(self)
+    }, "_recreate_cm", "ContextDecorator._recreate_cm", doc = "Return a recreated instance of self.\n\nAllows an otherwise one-shot context manager like\n_GeneratorContextManager to support use as\na decorator via implicit recreation.\n\nThis is a private interface just for _GeneratorContextManager.\nSee issue #11647 for details.\n")
+    .py_cdict_17[["__call__"]] <- py_function(function(self, func) {
+      "ContextDecorator.__call__"
+      py_check_args(self, func)
+      inner <- py_callable(wraps(func))(py_function(function(...) {
+        "ContextDecorator.__call__.<locals>.inner"
+        .py_va_19 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+        `args` <- .py_va_19$args
+        kwds <- .py_va_19$kwargs
+        .py_mgr_20 <- py_method(self, "_recreate_cm")()
+        py_enter(.py_mgr_20)
+        py_with_block(.py_mgr_20, {
+          return(py_call(py_callable(func), c(py_collect(`args`)), c(py_unpack_kwargs(kwds))))
+        })
+        py_none()
+      }, "inner", "ContextDecorator.__call__.<locals>.inner"))
+      return(inner)
+    }, "__call__", "ContextDecorator.__call__")
+    .py_cls_18 <- py_class("ContextDecorator", bases = list(py_builtin("object")), dict = .py_cdict_17)
+    .py_cls_18
+  })()
+  `_RedirectStream` <- (function() {
+    .py_cdict_21 <- list()
+    .py_cdict_21["_stream"] <- list(py_none())
+    .py_cdict_21[["__init__"]] <- py_function(function(self, new_target) {
+      "_RedirectStream.__init__"
+      py_check_args(self, new_target)
+      py_setattr(self, "_new_target", new_target)
+      py_setattr(self, "_old_targets", py_list())
+      py_none()
+    }, "__init__", "_RedirectStream.__init__")
+    .py_cdict_21[["__enter__"]] <- py_function(function(self) {
+      "_RedirectStream.__enter__"
+      py_check_args(self)
+      py_method(py_getattr(self, "_old_targets"), "append")(py_builtin("getattr")(sys, py_getattr(self, "_stream")))
+      py_builtin("setattr")(sys, py_getattr(self, "_stream"), py_getattr(self, "_new_target"))
+      return(py_getattr(self, "_new_target"))
+    }, "__enter__", "_RedirectStream.__enter__")
+    .py_cdict_21[["__exit__"]] <- py_function(function(self, exctype, excinst, exctb) {
+      "_RedirectStream.__exit__"
+      py_check_args(self, exctype, excinst, exctb)
+      py_builtin("setattr")(sys, py_getattr(self, "_stream"), py_method(py_getattr(self, "_old_targets"), "pop")())
+      py_none()
+    }, "__exit__", "_RedirectStream.__exit__")
+    .py_cls_22 <- py_class("_RedirectStream", bases = list(AbstractContextManager), dict = .py_cdict_21)
+    .py_cls_22
+  })()
+  redirect_stdout <- (function() {
+    .py_cdict_23 <- list()
+    .py_cdict_23[["__doc__"]] <- "Context manager for temporarily redirecting stdout to another file.\n\n# How to send help() to stderr\nwith redirect_stdout(sys.stderr):\n    help(dir)\n\n# How to write help() to a file\nwith open('help.txt', 'w') as f:\n    with redirect_stdout(f):\n        help(pow)\n"
+    .py_cdict_23["_stream"] <- list("stdout")
+    .py_cls_24 <- py_class("redirect_stdout", bases = list(`_RedirectStream`), dict = .py_cdict_23)
+    .py_cls_24
+  })()
+  redirect_stderr <- (function() {
+    .py_cdict_25 <- list()
+    .py_cdict_25[["__doc__"]] <- "Context manager for temporarily redirecting stderr to another file."
+    .py_cdict_25["_stream"] <- list("stderr")
+    .py_cls_26 <- py_class("redirect_stderr", bases = list(`_RedirectStream`), dict = .py_cdict_25)
+    .py_cls_26
+  })()
+  chdir <- (function() {
+    .py_cdict_27 <- list()
+    .py_cdict_27[["__doc__"]] <- "Non thread-safe context manager to change the current working directory."
+    .py_cdict_27[["__init__"]] <- py_function(function(self, path) {
+      "chdir.__init__"
+      py_check_args(self, path)
+      py_setattr(self, "path", path)
+      py_setattr(self, "_old_cwd", py_list())
+      py_none()
+    }, "__init__", "chdir.__init__")
+    .py_cdict_27[["__enter__"]] <- py_function(function(self) {
+      "chdir.__enter__"
+      py_check_args(self)
+      py_method(py_getattr(self, "_old_cwd"), "append")(py_method(os, "getcwd")())
+      py_method(os, "chdir")(py_getattr(self, "path"))
+      py_none()
+    }, "__enter__", "chdir.__enter__")
+    .py_cdict_27[["__exit__"]] <- py_function(function(self, ...) {
+      "chdir.__exit__"
+      py_check_args(self)
+      .py_va_29 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+      excinfo <- .py_va_29$args
+      py_method(os, "chdir")(py_method(py_getattr(self, "_old_cwd"), "pop")())
+      py_none()
+    }, "__exit__", "chdir.__exit__")
+    .py_cls_28 <- py_class("chdir", bases = list(AbstractContextManager), dict = .py_cdict_27)
+    .py_cls_28
   })()
 })

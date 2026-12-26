@@ -43,12 +43,14 @@
         <tbody>
           <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
           <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message</td></tr>
-          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. All 37 pass <code>R CMD check</code> with no notes</td></tr>
+          <tr><td>112 more snippets, written after 0.2.0 and first run on it</td><td>On 0.2.0, 74 gave the same result, 14 gave a <strong>different result without an error</strong>, 24 raised an error. On 0.3.0, after fixing what they showed: 109, 1 and 2. The remaining three are the order of a printed <code>set</code>, <code>asyncio</code> and <code>exec()</code></td></tr>
+          <tr><td>Speed of nine small benchmarks on 0.3.0</td><td>1.2 to 35 times as fast as 0.2.0, but CPython is still about 60 to 1,100 times faster</td></tr>
+          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.3.0 and 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. All 37 pass <code>R CMD check --as-cran</code> with no notes</td></tr>
           <tr><td>Calls to the 22 converted modules, compared with CPython</td><td>21 modules gave the same result for all 94 calls; <code>statistics</code> for 10 of 11 (1 differed in the last digit)</td></tr>
           <tr><td>Calls to 11 of the 15 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code>, <code>distro</code>, <code>idna</code> and <code>packaging</code> gave the same results. <code>requests</code> and <code>urllib3</code> did so with a local HTTPS server, except for the wording of one TLS error and no <code>zstd</code> compression. <code>distlib</code> differed only where it uses <code>importlib.util.cache_from_source()</code>, which is not supported</td></tr>
         </tbody>
       </table>
-      <p>0.2.0 was developed against these snippets and sources, so expect other code to do worse. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>subprocess</code>, starting threads or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <p>0.3.0 was developed against these snippets and sources, so expect other code to do worse. The 112 newer snippets show how much: before any fix for them, one in eight silently gave a wrong result. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>subprocess</code>, starting threads or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
       <h3>Before you convert</h3>
       <ul>
         <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>
@@ -104,7 +106,7 @@ pkgload::load_all(res$path)</code></pre>
           </tr>
           <tr>
             <td><strong>Python Standard Library</strong></td>
-            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>os.path</code>, <code>sys</code> and others</td>
+            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>statistics</code>, <code>inspect</code>, <code>pathlib</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>os.path</code>, <code>sys</code> and others</td>
             <td>Built natively into <code>pyrt::py_stdlib()</code>, running entirely inside R.</td>
           </tr>
           <tr>
@@ -149,8 +151,8 @@ pkgload::load_all(res$path)</code></pre>
 
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>C. Deep Recursion</h3>
-        <p><strong>Limitation:</strong> R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 490. The error is a <code>RecursionError</code>, which converted code can catch.</p>
-        <p><strong>Recommended Solution:</strong> Run <code>options(expressions = 20000)</code> before the call, which allows about 1,400 levels, or rewrite the function as a loop.</p>
+        <p><strong>Limitation:</strong> R stops nested calls much earlier than Python's default limit of 1,000. With R's default settings, a simple recursive function reaches about 700 levels and a recursive method about 600. The error is a <code>RecursionError</code>, which converted code can catch.</p>
+        <p><strong>Recommended Solution:</strong> Run <code>options(expressions = 20000)</code> before the call, which allows about 1,600 levels, or rewrite the function as a loop.</p>
       </div>
 
       <div class="card" style="margin-bottom:1.5rem;">

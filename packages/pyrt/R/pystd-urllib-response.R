@@ -9,16 +9,19 @@ py_module(converted_stdlib, "urllib.response", {
   addbase <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, fp) {
+      "addbase.__init__"
       py_check_args(self, fp)
       py_method(py_super(addbase, self), "__init__")(fp, "<urllib response>", delete = FALSE)
       py_setattr(self, "fp", fp)
       py_none()
     }
     .py_cdict_1[["__repr__"]] <- function(self) {
+      "addbase.__repr__"
       py_check_args(self)
       return(py_mod("<%s at %r whose fp = %r>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("id")(self), py_getattr(self, "file")))))
     }
     .py_cdict_1[["__enter__"]] <- function(self) {
+      "addbase.__enter__"
       py_check_args(self)
       if (py_bool(py_getattr(py_getattr(self, "fp"), "closed"))) {
         py_raise("ValueError", "I/O operation on closed file", cause = NULL)
@@ -26,6 +29,7 @@ py_module(converted_stdlib, "urllib.response", {
       return(self)
     }
     .py_cdict_1[["__exit__"]] <- function(self, type, value, `traceback`) {
+      "addbase.__exit__"
       py_check_args(self, type, value, `traceback`)
       py_method(self, "close")()
       py_none()
@@ -36,6 +40,7 @@ py_module(converted_stdlib, "urllib.response", {
   addclosehook <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["__init__"]] <- function(self, fp, closehook, ...) {
+      "addclosehook.__init__"
       py_check_args(self, fp, closehook)
       .py_va_5 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       hookargs <- .py_va_5$args
@@ -45,6 +50,7 @@ py_module(converted_stdlib, "urllib.response", {
       py_none()
     }
     .py_cdict_3[["close"]] <- function(self) {
+      "addclosehook.close"
       py_check_args(self)
       py_finally({
         closehook <- py_getattr(self, "closehook")
@@ -65,12 +71,14 @@ py_module(converted_stdlib, "urllib.response", {
   addinfo <- (function() {
     .py_cdict_6 <- list()
     .py_cdict_6[["__init__"]] <- function(self, fp, headers) {
+      "addinfo.__init__"
       py_check_args(self, fp, headers)
       py_method(py_super(addinfo, self), "__init__")(fp)
       py_setattr(self, "headers", headers)
       py_none()
     }
     .py_cdict_6[["info"]] <- function(self) {
+      "addinfo.info"
       py_check_args(self)
       return(py_getattr(self, "headers"))
     }
@@ -80,6 +88,7 @@ py_module(converted_stdlib, "urllib.response", {
   addinfourl <- (function() {
     .py_cdict_8 <- list()
     .py_cdict_8[["__init__"]] <- function(self, fp, headers, `url`, code = py_none()) {
+      "addinfourl.__init__"
       py_check_args(self, fp, headers, `url`, code)
       py_method(py_super(addinfourl, self), "__init__")(fp, headers)
       py_setattr(self, "url", `url`)
@@ -87,14 +96,17 @@ py_module(converted_stdlib, "urllib.response", {
       py_none()
     }
     .py_cdict_8[["status"]] <- py_property(function(self) {
+      "addinfourl.status"
       py_check_args(self)
       return(py_getattr(self, "code"))
     })
     .py_cdict_8[["getcode"]] <- function(self) {
+      "addinfourl.getcode"
       py_check_args(self)
       return(py_getattr(self, "code"))
     }
     .py_cdict_8[["geturl"]] <- function(self) {
+      "addinfourl.geturl"
       py_check_args(self)
       return(py_getattr(self, "url"))
     }

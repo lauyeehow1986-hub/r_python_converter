@@ -94,14 +94,17 @@ py_module(converted_stdlib, "token", {
   py_method(`__all__`, "extend")(py_method(tok_name, "values")())
   EXACT_TOKEN_TYPES <- py_dict(list(list("!", EXCLAMATION), list("!=", NOTEQUAL), list("%", PERCENT), list("%=", PERCENTEQUAL), list("&", AMPER), list("&=", AMPEREQUAL), list("(", LPAR), list(")", RPAR), list("*", STAR), list("**", DOUBLESTAR), list("**=", DOUBLESTAREQUAL), list("*=", STAREQUAL), list("+", PLUS), list("+=", PLUSEQUAL), list(",", COMMA), list("-", MINUS), list("-=", MINEQUAL), list("->", RARROW), list(".", DOT), list("...", ELLIPSIS), list("/", SLASH), list("//", DOUBLESLASH), list("//=", DOUBLESLASHEQUAL), list("/=", SLASHEQUAL), list(":", COLON), list(":=", COLONEQUAL), list(";", SEMI), list("<", LESS), list("<<", LEFTSHIFT), list("<<=", LEFTSHIFTEQUAL), list("<=", LESSEQUAL), list("=", EQUAL), list("==", EQEQUAL), list(">", GREATER), list(">=", GREATEREQUAL), list(">>", RIGHTSHIFT), list(">>=", RIGHTSHIFTEQUAL), list("@", AT), list("@=", ATEQUAL), list("[", LSQB), list("]", RSQB), list("^", CIRCUMFLEX), list("^=", CIRCUMFLEXEQUAL), list("{", LBRACE), list("|", VBAR), list("|=", VBAREQUAL), list("}", RBRACE), list("~", TILDE)))
   ISTERMINAL <- function(x) {
+    "ISTERMINAL"
     py_check_args(x)
     return(py_lt(x, NT_OFFSET))
   }
   ISNONTERMINAL <- function(x) {
+    "ISNONTERMINAL"
     py_check_args(x)
     return(py_ge(x, NT_OFFSET))
   }
   ISEOF <- function(x) {
+    "ISEOF"
     py_check_args(x)
     return(py_eq(x, ENDMARKER))
   }

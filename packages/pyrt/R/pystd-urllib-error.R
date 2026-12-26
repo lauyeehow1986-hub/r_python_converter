@@ -10,6 +10,7 @@ py_module(converted_stdlib, "urllib.error", {
   URLError <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, reason, filename = py_none()) {
+      "URLError.__init__"
       py_check_args(self, reason, filename)
       py_setattr(self, "args", py_tuple(list(reason)))
       py_setattr(self, "reason", reason)
@@ -19,6 +20,7 @@ py_module(converted_stdlib, "urllib.error", {
       py_none()
     }
     .py_cdict_1[["__str__"]] <- function(self) {
+      "URLError.__str__"
       py_check_args(self)
       return(py_mod("<urlopen error %s>", py_getattr(self, "reason")))
     }
@@ -29,6 +31,7 @@ py_module(converted_stdlib, "urllib.error", {
     .py_cdict_3 <- list()
     .py_cdict_3["_HTTPError__super_init"] <- list(py_getattr(py_getattr(py_getattr(urllib, "response"), "addinfourl"), "__init__"))
     .py_cdict_3[["__init__"]] <- function(self, `url`, code, msg, hdrs, fp) {
+      "HTTPError.__init__"
       py_check_args(self, `url`, code, msg, hdrs, fp)
       py_setattr(self, "code", code)
       py_setattr(self, "msg", msg)
@@ -42,22 +45,27 @@ py_module(converted_stdlib, "urllib.error", {
       py_none()
     }
     .py_cdict_3[["__str__"]] <- function(self) {
+      "HTTPError.__str__"
       py_check_args(self)
       return(py_mod("HTTP Error %s: %s", py_tuple(list(py_getattr(self, "code"), py_getattr(self, "msg")))))
     }
     .py_cdict_3[["__repr__"]] <- function(self) {
+      "HTTPError.__repr__"
       py_check_args(self)
       return(py_mod("<HTTPError %s: %r>", py_tuple(list(py_getattr(self, "code"), py_getattr(self, "msg")))))
     }
     .py_cdict_3[["reason"]] <- py_property(function(self) {
+      "HTTPError.reason"
       py_check_args(self)
       return(py_getattr(self, "msg"))
     })
     .py_cdict_3[["headers"]] <- py_property(function(self) {
+      "HTTPError.headers"
       py_check_args(self)
       return(py_getattr(self, "hdrs"))
     })
     .py_cdict_3[["headers"]] <- .py_cdict_3[["headers"]]$setter(function(self, headers) {
+      "HTTPError.headers"
       py_check_args(self, headers)
       py_setattr(self, "hdrs", headers)
       py_none()
@@ -68,6 +76,7 @@ py_module(converted_stdlib, "urllib.error", {
   ContentTooShortError <- (function() {
     .py_cdict_5 <- list()
     .py_cdict_5[["__init__"]] <- function(self, `message`, content) {
+      "ContentTooShortError.__init__"
       py_check_args(self, `message`, content)
       py_method(URLError, "__init__")(self, `message`)
       py_setattr(self, "content", content)

@@ -10,6 +10,7 @@ norm_index <- function(i, n, err_msg = "index out of range") {
 
 # An index must be an integer: `x[1.5]` and `x["a"]` are errors, not `x[1]`.
 as_index <- function(key, what) {
+  if (is.integer(key) && !is.object(key) && length(key) == 1L && !is.na(key)) return(key)
   if (is_int_like(key) || (is.logical(key) && length(key) == 1L)) return(as.integer(key))
   if (inherits(key, "pyrt_instance")) {
     fn <- py_getattr_default(key, "__index__", NULL)
@@ -133,14 +134,24 @@ slice_r_positions <- function(sl, n) {
 #' @rdname py_slice
 #' @export
 py_getitem <- function(x, key) {
+  if (inherits(x, "pyrt_dict")) return(.subset2(x, "getitem")(key))
+  if (!is.object(x) && is.character(x) && length(x) == 1L) {
+    chars <- str_chars(x)
+    if (inherits(key, "pyrt_slice")) return(paste0(chars[slice_r_positions(key, length(chars))], collapse = ""))
+    return(chars[[norm_index(as_index(key, "string indices"), length(chars), "string index out of range")]])
+  }
+  if (is.integer(key) && !is.object(key) && length(key) == 1L) {
+    # The usual case of a list or tuple and a valid position.
+    items <- if (inherits(x, "pyrt_list")) .subset2(x, ".items") else if (inherits(x, "pyrt_tuple")) .subset2(x, "items")
+    n <- length(items)
+    position <- if (key < 0L) key + n + 1L else key + 1L
+    if (position > 0L && position <= n) return(items[[position]])
+  }
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") ||
       inherits(x, "pyrt_Series") || inherits(x, "pyrt_DataFrame")) {
     fn <- py_getattr_default(x, "__getitem__", NULL)
     if (!is.null(fn)) return(fn(key))
     py_raise("TypeError", paste0("'", type_label(x), "' object is not subscriptable"))
-  }
-  if (inherits(x, "pyrt_dict")) {
-    return(x$getitem(key))
   }
   if (inherits(x, "pyrt_re_Match")) {
     return(x$group(key))
@@ -154,6 +165,9 @@ py_getitem <- function(x, key) {
     if (!(key %in% names(members))) py_raise("KeyError", key)
     return(members[[key]])
   }
+  if (is_union_form(x)) return(py_type_hint(x, key))
+  # The values of `Literal` are data, which code can read with `get_args()`.
+  if (inherits(x, "pyrt_typing_form") && x$name == "Literal") return(py_type_hint(x, key))
   if (is_generic(x)) return(x)
   if (inherits(x, "pyrt_list")) {
     items <- x$.items
@@ -182,15 +196,6 @@ py_getitem <- function(x, key) {
     }
     r_idx <- norm_index(as_index(key, "tuple indices"), length(items), "tuple index out of range")
     return(items[[r_idx]])
-  }
-  if (is.character(x) && length(x) == 1L) {
-    chars <- str_chars(x)
-    if (inherits(key, "pyrt_slice")) {
-      pos <- slice_r_positions(key, length(chars))
-      return(paste0(chars[pos], collapse = ""))
-    }
-    r_idx <- norm_index(as_index(key, "string indices"), length(chars), "string index out of range")
-    return(chars[[r_idx]])
   }
   if (is_bytes(x)) {
     if (inherits(key, "pyrt_slice")) return(x[slice_r_positions(key, length(x))])
@@ -255,7 +260,12 @@ py_setitem <- function(x, key, value) {
       return(invisible(x))
     }
     r_idx <- norm_index(as_index(key, "list indices"), n, "list assignment index out of range")
-    x$.items[r_idx] <- list(value)
+    force(value)
+    # With a second reference to the items, R would copy them all.
+    items <- .subset2(x, ".items")
+    on.exit(assign(".items", items, envir = x))
+    assign(".items", NULL, envir = x)
+    items[r_idx] <- list(value)
     return(invisible(x))
   }
   if (inherits(x, "pyrt_buffer")) {
@@ -321,7 +331,11 @@ py_unpack <- function(x, n_before, n_after = 0L, has_star = FALSE) {
       py_raise("ValueError", sprintf("not enough values to unpack (expected %d, got %d)", n_before, n))
     }
     if (n > n_before) {
-      py_raise("ValueError", sprintf("too many values to unpack (expected %d)", n_before))
+      # Python knows the length of these types only.
+      sized <- py_isinstance(x, "list") || py_isinstance(x, "tuple") || py_isinstance(x, "dict")
+      py_raise("ValueError", sprintf(
+        "too many values to unpack (expected %d%s)", n_before, if (sized) sprintf(", got %d", n) else ""
+      ))
     }
     return(items)
   }

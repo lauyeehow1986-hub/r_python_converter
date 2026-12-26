@@ -15,10 +15,12 @@ py_module(converted_stdlib, "stat", {
   ST_MTIME <- 8L
   ST_CTIME <- 9L
   S_IMODE <- function(`mode`) {
+    "S_IMODE"
     py_check_args(`mode`)
     return(py_bitand(`mode`, 4095L))
   }
   S_IFMT <- function(`mode`) {
+    "S_IFMT"
     py_check_args(`mode`)
     return(py_bitand(`mode`, 61440L))
   }
@@ -33,42 +35,52 @@ py_module(converted_stdlib, "stat", {
   S_IFPORT <- 0L
   S_IFWHT <- 0L
   S_ISDIR <- function(`mode`) {
+    "S_ISDIR"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFDIR))
   }
   S_ISCHR <- function(`mode`) {
+    "S_ISCHR"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFCHR))
   }
   S_ISBLK <- function(`mode`) {
+    "S_ISBLK"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFBLK))
   }
   S_ISREG <- function(`mode`) {
+    "S_ISREG"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFREG))
   }
   S_ISFIFO <- function(`mode`) {
+    "S_ISFIFO"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFIFO))
   }
   S_ISLNK <- function(`mode`) {
+    "S_ISLNK"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFLNK))
   }
   S_ISSOCK <- function(`mode`) {
+    "S_ISSOCK"
     py_check_args(`mode`)
     return(py_eq(S_IFMT(`mode`), S_IFSOCK))
   }
   S_ISDOOR <- function(`mode`) {
+    "S_ISDOOR"
     py_check_args(`mode`)
     return(FALSE)
   }
   S_ISPORT <- function(`mode`) {
+    "S_ISPORT"
     py_check_args(`mode`)
     return(FALSE)
   }
   S_ISWHT <- function(`mode`) {
+    "S_ISWHT"
     py_check_args(`mode`)
     return(FALSE)
   }
@@ -112,6 +124,7 @@ py_module(converted_stdlib, "stat", {
   SF_DATALESS <- 1073741824L
   `_filemode_table` <- py_tuple(list(py_tuple(list(py_tuple(list(S_IFLNK, "l")), py_tuple(list(S_IFSOCK, "s")), py_tuple(list(S_IFREG, "-")), py_tuple(list(S_IFBLK, "b")), py_tuple(list(S_IFDIR, "d")), py_tuple(list(S_IFCHR, "c")), py_tuple(list(S_IFIFO, "p")))), py_tuple(list(py_tuple(list(S_IRUSR, "r")))), py_tuple(list(py_tuple(list(S_IWUSR, "w")))), py_tuple(list(py_tuple(list(py_bitor(S_IXUSR, S_ISUID), "s")), py_tuple(list(S_ISUID, "S")), py_tuple(list(S_IXUSR, "x")))), py_tuple(list(py_tuple(list(S_IRGRP, "r")))), py_tuple(list(py_tuple(list(S_IWGRP, "w")))), py_tuple(list(py_tuple(list(py_bitor(S_IXGRP, S_ISGID), "s")), py_tuple(list(S_ISGID, "S")), py_tuple(list(S_IXGRP, "x")))), py_tuple(list(py_tuple(list(S_IROTH, "r")))), py_tuple(list(py_tuple(list(S_IWOTH, "w")))), py_tuple(list(py_tuple(list(py_bitor(S_IXOTH, S_ISVTX), "t")), py_tuple(list(S_ISVTX, "T")), py_tuple(list(S_IXOTH, "x"))))))
   filemode <- function(`mode`) {
+    "filemode"
     py_check_args(`mode`)
     perm <- py_list()
     .py_it_1 <- py_iter(py_builtin("enumerate")(`_filemode_table`))

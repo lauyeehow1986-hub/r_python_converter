@@ -18,6 +18,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   `debug` <- FALSE
   logger <- py_none()
   `_debug` <- function(...) {
+    "_debug"
     .py_va_1 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     `args` <- .py_va_1$args
     if (py_bool((!py_bool(`debug`)))) {
@@ -36,6 +37,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   MISSING_FILENAME_TEXT <- "a filename was not supplied (nor was the CookieJar instance initialised with one)"
   NETSCAPE_HEADER_TEXT <- "# Netscape HTTP Cookie File\n# http://curl.haxx.se/rfc/cookie_spec.html\n# This is a generated file!  Do not edit.\n\n"
   `_warn_unhandled_exception` <- function() {
+    "_warn_unhandled_exception"
     io <- py_stdlib("io")
     `warnings` <- py_stdlib("warnings")
     `traceback` <- py_stdlib("traceback")
@@ -47,6 +49,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   }
   EPOCH_YEAR <- 1970L
   `_timegm` <- function(tt) {
+    "_timegm"
     py_check_args(tt)
     .py_unp_2 <- py_unpack(py_getitem(tt, py_slice(NULL, 6L, NULL)), 6L)
     year <- .py_unp_2[[1L]]
@@ -76,6 +79,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     py_list(.py_comp_23)
   })()
   time2isoz <- function(`t` = py_none()) {
+    "time2isoz"
     py_check_args(`t`)
     if (py_bool(py_is(`t`, py_none()))) {
       dt <- py_method(py_getattr(datetime, "datetime"), "now")(tz = py_getattr(datetime, "UTC"))
@@ -85,6 +89,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(py_mod("%04d-%02d-%02d %02d:%02d:%02dZ", py_tuple(list(py_getattr(dt, "year"), py_getattr(dt, "month"), py_getattr(dt, "day"), py_getattr(dt, "hour"), py_getattr(dt, "minute"), py_getattr(dt, "second")))))
   }
   time2netscape <- function(`t` = py_none()) {
+    "time2netscape"
     py_check_args(`t`)
     if (py_bool(py_is(`t`, py_none()))) {
       dt <- py_method(py_getattr(datetime, "datetime"), "now")(tz = py_getattr(datetime, "UTC"))
@@ -96,6 +101,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   UTC_ZONES <- py_dict(list(list("GMT", py_none()), list("UTC", py_none()), list("UT", py_none()), list("Z", py_none())))
   TIMEZONE_RE <- py_method(re, "compile")("^([-+])?(\\d\\d?):?(\\d\\d)?$", py_getattr(re, "ASCII"))
   offset_from_tz_string <- function(tz) {
+    "offset_from_tz_string"
     py_check_args(tz)
     offset <- py_none()
     if (py_bool(py_in(tz, UTC_ZONES))) {
@@ -115,6 +121,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(offset)
   }
   `_str2time` <- function(day, mon, yr, hr, `min`, sec, tz) {
+    "_str2time"
     py_check_args(day, mon, yr, hr, `min`, sec, tz)
     yr <- py_builtin("int")(yr)
     if (py_bool(py_gt(yr, py_getattr(datetime, "MAXYEAR")))) {
@@ -193,6 +200,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   WEEKDAY_RE <- py_method(re, "compile")("^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*,?\\s*", py_bitor(py_getattr(re, "I"), py_getattr(re, "ASCII")))
   LOOSE_HTTP_DATE_RE <- py_method(re, "compile")("^\n    (\\d\\d?)            # day\n       (?:\\s+|[-\\/])\n    (\\w+)              # month\n        (?:\\s+|[-\\/])\n    (\\d+)              # year\n    (?:\n          (?:\\s+|:)    # separator before clock\n       (\\d\\d?):(\\d\\d)  # hour:min\n       (?::(\\d\\d))?    # optional seconds\n    )?                 # optional clock\n       \\s*\n    (?:\n       ([-+]?\\d{2,4}|(?![APap][Mm]\\b)[A-Za-z]+) # timezone\n       \\s*\n    )?\n    (?:\n       \\(\\w+\\)         # ASCII representation of timezone in parens.\n       \\s*\n    )?$", py_bitor(py_getattr(re, "X"), py_getattr(re, "ASCII")))
   http2time <- function(text) {
+    "http2time"
     py_check_args(text)
     m <- py_method(STRICT_DATE_RE, "search")(text)
     if (py_bool(m)) {
@@ -228,6 +236,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   }
   ISO_DATE_RE <- py_method(re, "compile")("^\n    (\\d{4})              # year\n       [-\\/]?\n    (\\d\\d?)              # numerical month\n       [-\\/]?\n    (\\d\\d?)              # day\n   (?:\n         (?:\\s+|[-:Tt])  # separator before clock\n      (\\d\\d?):?(\\d\\d)    # hour:min\n      (?::?(\\d\\d(?:\\.\\d*)?))?  # optional seconds (and fractional)\n   )?                    # optional clock\n      \\s*\n   (?:\n      ([-+]?\\d\\d?:?(:?\\d\\d)?\n       |Z|z)             # timezone  (Z is \"zero meridian\", i.e. GMT)\n      \\s*\n   )?$", py_bitor(py_getattr(re, "X"), py_getattr(re, "ASCII")))
   iso2time <- function(text) {
+    "iso2time"
     py_check_args(text)
     text <- py_method(text, "lstrip")()
     .py_unp_33 <- py_unpack(py_mul(py_list(list(py_none())), 7L), 7L)
@@ -255,6 +264,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(`_str2time`(day, mon, yr, hr, `min`, sec, tz))
   }
   unmatched <- function(`match`) {
+    "unmatched"
     py_check_args(`match`)
     .py_unp_35 <- py_unpack(py_method(`match`, "span")(0L), 2L)
     start <- .py_unp_35[[1L]]
@@ -266,6 +276,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   HEADER_VALUE_RE <- py_method(re, "compile")("^\\s*=\\s*([^\\s;,]*)")
   HEADER_ESCAPE_RE <- py_method(re, "compile")("\\\\(.)")
   split_header_words <- function(header_values) {
+    "split_header_words"
     py_check_args(header_values)
     py_assert((!py_bool(py_builtin("isinstance")(header_values, py_builtin("str")))), NULL)
     result <- py_list()
@@ -320,6 +331,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   HEADER_JOIN_TOKEN_RE <- py_method(re, "compile")("[!#$%&'*+\\-.^_`|~0-9A-Za-z]+")
   HEADER_JOIN_ESCAPE_RE <- py_method(re, "compile")("([\\\"\\\\])")
   join_header_words <- function(lists) {
+    "join_header_words"
     py_check_args(lists)
     headers <- py_list()
     .py_it_39 <- py_iter(lists)
@@ -351,6 +363,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(py_method(", ", "join")(headers))
   }
   strip_quotes <- function(text) {
+    "strip_quotes"
     py_check_args(text)
     if (py_bool(py_method(text, "startswith")("\""))) {
       text <- py_getitem(text, py_slice(1L, NULL, NULL))
@@ -361,6 +374,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(text)
   }
   parse_ns_headers <- function(ns_headers) {
+    "parse_ns_headers"
     py_check_args(ns_headers)
     known_attrs <- py_tuple(list("expires", "domain", "path", "secure", "version", "port", "max-age"))
     result <- py_list()
@@ -421,6 +435,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   }
   IPV4_RE <- py_method(re, "compile")("\\.\\d+$", py_getattr(re, "ASCII"))
   is_HDN <- function(text) {
+    "is_HDN"
     py_check_args(text)
     if (py_bool(py_method(IPV4_RE, "search")(text))) {
       return(FALSE)
@@ -434,6 +449,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(TRUE)
   }
   domain_match <- function(A, B) {
+    "domain_match"
     py_check_args(A, B)
     A <- py_method(A, "lower")()
     B <- py_method(B, "lower")()
@@ -456,6 +472,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(TRUE)
   }
   liberal_is_HDN <- function(text) {
+    "liberal_is_HDN"
     py_check_args(text)
     if (py_bool(py_method(IPV4_RE, "search")(text))) {
       return(FALSE)
@@ -463,6 +480,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(TRUE)
   }
   user_domain_match <- function(A, B) {
+    "user_domain_match"
     py_check_args(A, B)
     A <- py_method(A, "lower")()
     B <- py_method(B, "lower")()
@@ -483,6 +501,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   }
   cut_port_re <- py_method(re, "compile")(":\\d+$", py_getattr(re, "ASCII"))
   request_host <- function(request) {
+    "request_host"
     py_check_args(request)
     `url` <- py_method(request, "get_full_url")()
     host <- py_getitem(py_method(py_getattr(urllib, "parse"), "urlparse")(`url`), 1L)
@@ -493,6 +512,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(py_method(host, "lower")())
   }
   eff_request_host <- function(request) {
+    "eff_request_host"
     py_check_args(request)
     .py_rhs_55 <- request_host(request)
     erhn <- .py_rhs_55
@@ -503,6 +523,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(py_tuple(list(req_host, erhn)))
   }
   request_path <- function(request) {
+    "request_path"
     py_check_args(request)
     `url` <- py_method(request, "get_full_url")()
     parts <- py_method(py_getattr(urllib, "parse"), "urlsplit")(`url`)
@@ -513,6 +534,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(path)
   }
   request_port <- function(request) {
+    "request_port"
     py_check_args(request)
     host <- py_getattr(request, "host")
     i <- py_method(host, "find")(":")
@@ -539,16 +561,19 @@ py_module(converted_stdlib, "http.cookiejar", {
   HTTP_PATH_SAFE <- "%/;:@&=+$,!~*'()"
   ESCAPED_CHAR_RE <- py_method(re, "compile")("%([0-9a-fA-F][0-9a-fA-F])")
   uppercase_escaped_char <- function(`match`) {
+    "uppercase_escaped_char"
     py_check_args(`match`)
     return(py_mod("%%%s", py_method(py_method(`match`, "group")(1L), "upper")()))
   }
   escape_path <- function(path) {
+    "escape_path"
     py_check_args(path)
     path <- py_method(py_getattr(urllib, "parse"), "quote")(path, HTTP_PATH_SAFE)
     path <- py_method(ESCAPED_CHAR_RE, "sub")(uppercase_escaped_char, path)
     return(path)
   }
   reach <- function(h) {
+    "reach"
     py_check_args(h)
     i <- py_method(h, "find")(".")
     if (py_bool(py_ge(i, 0L))) {
@@ -561,6 +586,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     return(h)
   }
   is_third_party <- function(request) {
+    "is_third_party"
     py_check_args(request)
     req_host <- request_host(request)
     if (py_bool((!py_bool(domain_match(req_host, reach(py_getattr(request, "origin_req_host"))))))) {
@@ -573,6 +599,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   Cookie <- (function() {
     .py_cdict_59 <- list()
     .py_cdict_59[["__init__"]] <- function(self, version, name, value, port, port_specified, domain, domain_specified, domain_initial_dot, path, path_specified, secure, expires, discard, `comment`, comment_url, rest, rfc2109 = FALSE) {
+      "Cookie.__init__"
       py_check_args(self, version, name, value, port, port_specified, domain, domain_specified, domain_initial_dot, path, path_specified, secure, expires, discard, `comment`, comment_url, rest, rfc2109)
       if (py_bool((!py_is(version, py_none())))) {
         version <- py_builtin("int")(version)
@@ -603,19 +630,23 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_59[["has_nonstandard_attr"]] <- function(self, name) {
+      "Cookie.has_nonstandard_attr"
       py_check_args(self, name)
       return(py_in(name, py_getattr(self, "_rest")))
     }
     .py_cdict_59[["get_nonstandard_attr"]] <- function(self, name, default = py_none()) {
+      "Cookie.get_nonstandard_attr"
       py_check_args(self, name, default)
       return(py_method(py_getattr(self, "_rest"), "get")(name, default))
     }
     .py_cdict_59[["set_nonstandard_attr"]] <- function(self, name, value) {
+      "Cookie.set_nonstandard_attr"
       py_check_args(self, name, value)
       py_setitem(py_getattr(self, "_rest"), name, value)
       py_none()
     }
     .py_cdict_59[["is_expired"]] <- function(self, now = py_none()) {
+      "Cookie.is_expired"
       py_check_args(self, now)
       if (py_bool(py_is(now, py_none()))) {
         now <- py_method(time, "time")()
@@ -626,6 +657,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(FALSE)
     }
     .py_cdict_59[["__str__"]] <- function(self) {
+      "Cookie.__str__"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "port"), py_none()))) {
         p <- ""
@@ -641,6 +673,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(py_mod("<Cookie %s for %s>", py_tuple(list(namevalue, limit))))
     }
     .py_cdict_59[["__repr__"]] <- function(self) {
+      "Cookie.__repr__"
       py_check_args(self)
       `args` <- py_list()
       .py_it_63 <- py_iter(py_tuple(list("version", "name", "value", "port", "port_specified", "domain", "domain_specified", "domain_initial_dot", "path", "path_specified", "secure", "expires", "discard", "comment", "comment_url")))
@@ -661,18 +694,22 @@ py_module(converted_stdlib, "http.cookiejar", {
   CookiePolicy <- (function() {
     .py_cdict_65 <- list()
     .py_cdict_65[["set_ok"]] <- function(self, cookie, request) {
+      "CookiePolicy.set_ok"
       py_check_args(self, cookie, request)
       py_raise(py_builtin("NotImplementedError")(), cause = NULL)
     }
     .py_cdict_65[["return_ok"]] <- function(self, cookie, request) {
+      "CookiePolicy.return_ok"
       py_check_args(self, cookie, request)
       py_raise(py_builtin("NotImplementedError")(), cause = NULL)
     }
     .py_cdict_65[["domain_return_ok"]] <- function(self, domain, request) {
+      "CookiePolicy.domain_return_ok"
       py_check_args(self, domain, request)
       return(TRUE)
     }
     .py_cdict_65[["path_return_ok"]] <- function(self, path, request) {
+      "CookiePolicy.path_return_ok"
       py_check_args(self, path, request)
       return(TRUE)
     }
@@ -690,6 +727,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       .py_def_69 <- .py_cdict_67[["DomainLiberal"]]
       .py_def_70 <- py_tuple(list("https", "wss"))
       function(self, blocked_domains = py_none(), allowed_domains = py_none(), netscape = TRUE, rfc2965 = FALSE, rfc2109_as_netscape = py_none(), hide_cookie2 = FALSE, strict_domain = FALSE, strict_rfc2965_unverifiable = TRUE, strict_ns_unverifiable = FALSE, strict_ns_domain = .py_def_69, strict_ns_set_initial_dollar = FALSE, strict_ns_set_path = FALSE, secure_protocols = .py_def_70) {
+        "DefaultCookiePolicy.__init__"
         py_check_args(self, blocked_domains, allowed_domains, netscape, rfc2965, rfc2109_as_netscape, hide_cookie2, strict_domain, strict_rfc2965_unverifiable, strict_ns_unverifiable, strict_ns_domain, strict_ns_set_initial_dollar, strict_ns_set_path, secure_protocols)
         py_setattr(self, "netscape", netscape)
         py_setattr(self, "rfc2965", rfc2965)
@@ -715,15 +753,18 @@ py_module(converted_stdlib, "http.cookiejar", {
       }
     })()
     .py_cdict_67[["blocked_domains"]] <- function(self) {
+      "DefaultCookiePolicy.blocked_domains"
       py_check_args(self)
       return(py_getattr(self, "_blocked_domains"))
     }
     .py_cdict_67[["set_blocked_domains"]] <- function(self, blocked_domains) {
+      "DefaultCookiePolicy.set_blocked_domains"
       py_check_args(self, blocked_domains)
       py_setattr(self, "_blocked_domains", py_builtin("tuple")(blocked_domains))
       py_none()
     }
     .py_cdict_67[["is_blocked"]] <- function(self, domain) {
+      "DefaultCookiePolicy.is_blocked"
       py_check_args(self, domain)
       .py_it_71 <- py_iter(py_getattr(self, "_blocked_domains"))
       while (TRUE) {
@@ -737,10 +778,12 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(FALSE)
     }
     .py_cdict_67[["allowed_domains"]] <- function(self) {
+      "DefaultCookiePolicy.allowed_domains"
       py_check_args(self)
       return(py_getattr(self, "_allowed_domains"))
     }
     .py_cdict_67[["set_allowed_domains"]] <- function(self, allowed_domains) {
+      "DefaultCookiePolicy.set_allowed_domains"
       py_check_args(self, allowed_domains)
       if (py_bool((!py_is(allowed_domains, py_none())))) {
         allowed_domains <- py_builtin("tuple")(allowed_domains)
@@ -749,6 +792,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_67[["is_not_allowed"]] <- function(self, domain) {
+      "DefaultCookiePolicy.is_not_allowed"
       py_check_args(self, domain)
       if (py_bool(py_is(py_getattr(self, "_allowed_domains"), py_none()))) {
         return(FALSE)
@@ -765,6 +809,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok"
       py_check_args(self, cookie, request)
       `_debug`(" - checking cookie %s=%s", py_getattr(cookie, "name"), py_getattr(cookie, "value"))
       py_assert((!py_is(py_getattr(cookie, "name"), py_none())), NULL)
@@ -782,6 +827,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_version"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_version"
       py_check_args(self, cookie, request)
       if (py_bool(py_is(py_getattr(cookie, "version"), py_none()))) {
         `_debug`("   Set-Cookie2 without version attribute (%s=%s)", py_getattr(cookie, "name"), py_getattr(cookie, "value"))
@@ -797,6 +843,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_verifiability"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_verifiability"
       py_check_args(self, cookie, request)
       if (py_bool(({ .py_bool_79 <- py_getattr(request, "unverifiable"); if (!py_bool(.py_bool_79)) .py_bool_79 else is_third_party(request) }))) {
         if (py_bool(({ .py_bool_80 <- py_gt(py_getattr(cookie, "version"), 0L); if (!py_bool(.py_bool_80)) .py_bool_80 else py_getattr(self, "strict_rfc2965_unverifiable") }))) {
@@ -810,6 +857,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_name"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_name"
       py_check_args(self, cookie, request)
       if (py_bool(({ .py_bool_83 <- py_eq(py_getattr(cookie, "version"), 0L); if (!py_bool(.py_bool_83)) .py_bool_83 else { .py_bool_82 <- py_getattr(self, "strict_ns_set_initial_dollar"); if (!py_bool(.py_bool_82)) .py_bool_82 else py_method(py_getattr(cookie, "name"), "startswith")("$") } }))) {
         `_debug`("   illegal name (starts with '$'): '%s'", py_getattr(cookie, "name"))
@@ -818,6 +866,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_path"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_path"
       py_check_args(self, cookie, request)
       if (py_bool(py_getattr(cookie, "path_specified"))) {
         req_path <- request_path(request)
@@ -829,6 +878,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_domain"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_domain"
       py_check_args(self, cookie, request)
       if (py_bool(py_method(self, "is_blocked")(py_getattr(cookie, "domain")))) {
         `_debug`("   domain %s is in user block-list", py_getattr(cookie, "domain"))
@@ -888,6 +938,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["set_ok_port"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.set_ok_port"
       py_check_args(self, cookie, request)
       if (py_bool(py_getattr(cookie, "port_specified"))) {
         req_port <- request_port(request)
@@ -927,6 +978,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok"
       py_check_args(self, cookie, request)
       `_debug`(" - checking cookie %s=%s", py_getattr(cookie, "name"), py_getattr(cookie, "value"))
       .py_it_101 <- py_iter(py_tuple(list("version", "verifiability", "secure", "expires", "port", "domain")))
@@ -943,6 +995,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_version"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_version"
       py_check_args(self, cookie, request)
       if (py_bool(({ .py_bool_103 <- py_gt(py_getattr(cookie, "version"), 0L); if (!py_bool(.py_bool_103)) .py_bool_103 else (!py_bool(py_getattr(self, "rfc2965"))) }))) {
         `_debug`("   RFC 2965 cookies are switched off")
@@ -954,6 +1007,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_verifiability"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_verifiability"
       py_check_args(self, cookie, request)
       if (py_bool(({ .py_bool_105 <- py_getattr(request, "unverifiable"); if (!py_bool(.py_bool_105)) .py_bool_105 else is_third_party(request) }))) {
         if (py_bool(({ .py_bool_106 <- py_gt(py_getattr(cookie, "version"), 0L); if (!py_bool(.py_bool_106)) .py_bool_106 else py_getattr(self, "strict_rfc2965_unverifiable") }))) {
@@ -967,6 +1021,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_secure"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_secure"
       py_check_args(self, cookie, request)
       if (py_bool(({ .py_bool_108 <- py_getattr(cookie, "secure"); if (!py_bool(.py_bool_108)) .py_bool_108 else (!py_in(py_getattr(request, "type"), py_getattr(self, "secure_protocols"))) }))) {
         `_debug`("   secure cookie with non-secure request")
@@ -975,6 +1030,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_expires"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_expires"
       py_check_args(self, cookie, request)
       if (py_bool(py_method(cookie, "is_expired")(py_getattr(self, "_now")))) {
         `_debug`("   cookie expired")
@@ -983,6 +1039,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_port"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_port"
       py_check_args(self, cookie, request)
       if (py_bool(py_getattr(cookie, "port"))) {
         req_port <- request_port(request)
@@ -1007,6 +1064,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["return_ok_domain"]] <- function(self, cookie, request) {
+      "DefaultCookiePolicy.return_ok_domain"
       py_check_args(self, cookie, request)
       .py_unp_112 <- py_unpack(eff_request_host(request), 2L)
       req_host <- .py_unp_112[[1L]]
@@ -1032,6 +1090,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["domain_return_ok"]] <- function(self, domain, request) {
+      "DefaultCookiePolicy.domain_return_ok"
       py_check_args(self, domain, request)
       .py_unp_119 <- py_unpack(eff_request_host(request), 2L)
       req_host <- .py_unp_119[[1L]]
@@ -1061,6 +1120,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(TRUE)
     }
     .py_cdict_67[["path_return_ok"]] <- function(self, path, request) {
+      "DefaultCookiePolicy.path_return_ok"
       py_check_args(self, path, request)
       `_debug`("- checking cookie path=%s", path)
       req_path <- request_path(request)
@@ -1077,6 +1137,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     .py_cls_68
   })()
   deepvalues <- function(mapping) {
+    "deepvalues"
     py_check_args(mapping)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -1135,6 +1196,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     .py_cdict_134["dots_re"] <- list(py_method(re, "compile")("^\\.+"))
     .py_cdict_134["magic_re"] <- list(py_method(re, "compile")("^\\#LWP-Cookies-(\\d+\\.\\d+)", py_getattr(re, "ASCII")))
     .py_cdict_134[["__init__"]] <- function(self, policy = py_none()) {
+      "CookieJar.__init__"
       py_check_args(self, policy)
       if (py_bool(py_is(policy, py_none()))) {
         policy <- DefaultCookiePolicy()
@@ -1145,11 +1207,13 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["set_policy"]] <- function(self, policy) {
+      "CookieJar.set_policy"
       py_check_args(self, policy)
       py_setattr(self, "_policy", policy)
       py_none()
     }
     .py_cdict_134[["_cookies_for_domain"]] <- function(self, domain, request) {
+      "CookieJar._cookies_for_domain"
       py_check_args(self, domain, request)
       cookies <- py_list()
       if (py_bool((!py_bool(py_method(py_getattr(self, "_policy"), "domain_return_ok")(domain, request))))) {
@@ -1182,6 +1246,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(cookies)
     }
     .py_cdict_134[["_cookies_for_request"]] <- function(self, request) {
+      "CookieJar._cookies_for_request"
       py_check_args(self, request)
       cookies <- py_list()
       .py_it_140 <- py_iter(py_method(py_getattr(self, "_cookies"), "keys")())
@@ -1194,6 +1259,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(cookies)
     }
     .py_cdict_134[["_cookie_attrs"]] <- function(self, cookies) {
+      "CookieJar._cookie_attrs"
       py_check_args(self, cookies)
       py_method(cookies, "sort")(key = function(a) { py_check_args(a); py_builtin("len")(py_getattr(a, "path")) }, reverse = TRUE)
       version_set <- FALSE
@@ -1243,6 +1309,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(attrs)
     }
     .py_cdict_134[["add_cookie_header"]] <- function(self, request) {
+      "CookieJar.add_cookie_header"
       py_check_args(self, request)
       `_debug`("add_cookie_header")
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
@@ -1276,6 +1343,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["_normalized_cookie_tuples"]] <- function(self, attrs_set) {
+      "CookieJar._normalized_cookie_tuples"
       py_check_args(self, attrs_set)
       cookie_tuples <- py_list()
       boolean_attrs <- py_tuple(list("discard", "secure"))
@@ -1364,6 +1432,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(cookie_tuples)
     }
     .py_cdict_134[["_cookie_from_cookie_tuple"]] <- function(self, tup, request) {
+      "CookieJar._cookie_from_cookie_tuple"
       py_check_args(self, tup, request)
       .py_unp_163 <- py_unpack(tup, 4L)
       name <- .py_unp_163[[1L]]
@@ -1457,6 +1526,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(Cookie(version, name, value, port, port_specified, domain, domain_specified, domain_initial_dot, path, path_specified, secure, expires, discard, `comment`, comment_url, rest))
     }
     .py_cdict_134[["_cookies_from_attrs_set"]] <- function(self, attrs_set, request) {
+      "CookieJar._cookies_from_attrs_set"
       py_check_args(self, attrs_set, request)
       cookie_tuples <- py_method(self, "_normalized_cookie_tuples")(attrs_set)
       cookies <- py_list()
@@ -1473,6 +1543,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(cookies)
     }
     .py_cdict_134[["_process_rfc2109_cookies"]] <- function(self, cookies) {
+      "CookieJar._process_rfc2109_cookies"
       py_check_args(self, cookies)
       rfc2109_as_ns <- py_builtin("getattr")(py_getattr(self, "_policy"), "rfc2109_as_netscape", py_none())
       if (py_bool(py_is(rfc2109_as_ns, py_none()))) {
@@ -1493,6 +1564,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["make_cookies"]] <- function(self, response, request) {
+      "CookieJar.make_cookies"
       py_check_args(self, response, request)
       headers <- py_method(response, "info")()
       rfc2965_hdrs <- py_method(headers, "get_all")("Set-Cookie2", py_list())
@@ -1545,6 +1617,7 @@ py_module(converted_stdlib, "http.cookiejar", {
           no_matching_rfc2965 <- (function() {
             .py_def_185 <- lookup
             function(ns_cookie, lookup = .py_def_185) {
+              "CookieJar.make_cookies.<locals>.no_matching_rfc2965"
               py_check_args(ns_cookie, lookup)
               key <- py_tuple(list(py_getattr(ns_cookie, "domain"), py_getattr(ns_cookie, "path"), py_getattr(ns_cookie, "name")))
               return((!py_in(key, lookup)))
@@ -1559,6 +1632,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(cookies)
     }
     .py_cdict_134[["set_cookie_if_ok"]] <- function(self, cookie, request) {
+      "CookieJar.set_cookie_if_ok"
       py_check_args(self, cookie, request)
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
       py_finally({
@@ -1574,6 +1648,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["set_cookie"]] <- function(self, cookie) {
+      "CookieJar.set_cookie"
       py_check_args(self, cookie)
       `c` <- py_getattr(self, "_cookies")
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
@@ -1593,6 +1668,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["extract_cookies"]] <- function(self, response, request) {
+      "CookieJar.extract_cookies"
       py_check_args(self, response, request)
       `_debug`("extract_cookies: %s", py_method(response, "info")())
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
@@ -1613,6 +1689,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["clear"]] <- function(self, domain = py_none(), path = py_none(), name = py_none()) {
+      "CookieJar.clear"
       py_check_args(self, domain, path, name)
       if (py_bool((!py_is(name, py_none())))) {
         if (py_bool(({ .py_bool_189 <- py_is(domain, py_none()); if (py_bool(.py_bool_189)) .py_bool_189 else py_is(path, py_none()) }))) {
@@ -1632,6 +1709,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["clear_session_cookies"]] <- function(self) {
+      "CookieJar.clear_session_cookies"
       py_check_args(self)
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
       py_finally({
@@ -1650,6 +1728,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["clear_expired_cookies"]] <- function(self) {
+      "CookieJar.clear_expired_cookies"
       py_check_args(self)
       py_method(py_getattr(self, "_cookies_lock"), "acquire")()
       py_finally({
@@ -1669,10 +1748,12 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_134[["__iter__"]] <- function(self) {
+      "CookieJar.__iter__"
       py_check_args(self)
       return(deepvalues(py_getattr(self, "_cookies")))
     }
     .py_cdict_134[["__len__"]] <- function(self) {
+      "CookieJar.__len__"
       py_check_args(self)
       i <- 0L
       .py_it_194 <- py_iter(self)
@@ -1685,6 +1766,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(i)
     }
     .py_cdict_134[["__repr__"]] <- function(self) {
+      "CookieJar.__repr__"
       py_check_args(self)
       r <- py_list()
       .py_it_196 <- py_iter(self)
@@ -1697,6 +1779,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(py_mod("<%s[%s]>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_method(", ", "join")(r)))))
     }
     .py_cdict_134[["__str__"]] <- function(self) {
+      "CookieJar.__str__"
       py_check_args(self)
       r <- py_list()
       .py_it_198 <- py_iter(self)
@@ -1719,6 +1802,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   FileCookieJar <- (function() {
     .py_cdict_202 <- list()
     .py_cdict_202[["__init__"]] <- function(self, filename = py_none(), delayload = FALSE, policy = py_none()) {
+      "FileCookieJar.__init__"
       py_check_args(self, filename, delayload, policy)
       py_method(CookieJar, "__init__")(self, policy)
       if (py_bool((!py_is(filename, py_none())))) {
@@ -1729,10 +1813,12 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_202[["save"]] <- function(self, filename = py_none(), ignore_discard = FALSE, ignore_expires = FALSE) {
+      "FileCookieJar.save"
       py_check_args(self, filename, ignore_discard, ignore_expires)
       py_raise(py_builtin("NotImplementedError")(), cause = NULL)
     }
     .py_cdict_202[["load"]] <- function(self, filename = py_none(), ignore_discard = FALSE, ignore_expires = FALSE) {
+      "FileCookieJar.load"
       py_check_args(self, filename, ignore_discard, ignore_expires)
       if (py_bool(py_is(filename, py_none()))) {
         if (py_bool((!py_is(py_getattr(self, "filename"), py_none())))) {
@@ -1749,6 +1835,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_202[["revert"]] <- function(self, filename = py_none(), ignore_discard = FALSE, ignore_expires = FALSE) {
+      "FileCookieJar.revert"
       py_check_args(self, filename, ignore_discard, ignore_expires)
       if (py_bool(py_is(filename, py_none()))) {
         if (py_bool((!py_is(py_getattr(self, "filename"), py_none())))) {
@@ -1783,6 +1870,7 @@ py_module(converted_stdlib, "http.cookiejar", {
     .py_cls_203
   })()
   lwp_cookie_str <- function(cookie) {
+    "lwp_cookie_str"
     py_check_args(cookie)
     h <- py_list(list(py_tuple(list(py_getattr(cookie, "name"), py_getattr(cookie, "value"))), py_tuple(list("path", py_getattr(cookie, "path"))), py_tuple(list("domain", py_getattr(cookie, "domain")))))
     if (py_bool((!py_is(py_getattr(cookie, "port"), py_none())))) {
@@ -1826,6 +1914,7 @@ py_module(converted_stdlib, "http.cookiejar", {
   LWPCookieJar <- (function() {
     .py_cdict_208 <- list()
     .py_cdict_208[["as_lwp_str"]] <- function(self, ignore_discard = TRUE, ignore_expires = TRUE) {
+      "LWPCookieJar.as_lwp_str"
       py_check_args(self, ignore_discard, ignore_expires)
       now <- py_method(time, "time")()
       r <- py_list()
@@ -1845,6 +1934,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       return(py_method("\n", "join")(py_add(r, py_list(list("")))))
     }
     .py_cdict_208[["save"]] <- function(self, filename = py_none(), ignore_discard = FALSE, ignore_expires = FALSE) {
+      "LWPCookieJar.save"
       py_check_args(self, filename, ignore_discard, ignore_expires)
       if (py_bool(py_is(filename, py_none()))) {
         if (py_bool((!py_is(py_getattr(self, "filename"), py_none())))) {
@@ -1862,7 +1952,9 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_208[["_really_load"]] <- function(self, f, filename, ignore_discard, ignore_expires) {
+      "LWPCookieJar._really_load"
       py_check_args(self, f, filename, ignore_discard, ignore_expires)
+      .py_env <- environment()
       magic <- py_method(f, "readline")()
       if (py_bool((!py_bool(py_method(py_getattr(self, "magic_re"), "search")(magic))))) {
         msg <- py_mod("%r does not look like a Set-Cookie3 (LWP) format file", filename)
@@ -1952,7 +2044,7 @@ py_module(converted_stdlib, "http.cookiejar", {
           if (py_exc_matches(.py_exc_226, py_builtin("Exception"))) {
             py_handle(.py_exc_226, {
               `_warn_unhandled_exception`()
-              py_raise(LoadError(py_mod("invalid Set-Cookie3 format file %r: %r", py_tuple(list(filename, line)))), cause = NULL)
+              py_raise(LoadError(py_mod("invalid Set-Cookie3 format file %r: %r", py_tuple(list(filename, py_local("line", .py_env))))), cause = NULL)
             })
           } else {
             py_reraise(.py_exc_226)
@@ -1967,7 +2059,9 @@ py_module(converted_stdlib, "http.cookiejar", {
   MozillaCookieJar <- (function() {
     .py_cdict_227 <- list()
     .py_cdict_227[["_really_load"]] <- function(self, f, filename, ignore_discard, ignore_expires) {
+      "MozillaCookieJar._really_load"
       py_check_args(self, f, filename, ignore_discard, ignore_expires)
+      .py_env <- environment()
       now <- py_method(time, "time")()
       if (py_bool((!py_bool(py_method(NETSCAPE_MAGIC_RGX, "match")(py_method(f, "readline")()))))) {
         py_raise(LoadError(py_mod("%r does not look like a Netscape format cookies file", filename)), cause = NULL)
@@ -2025,7 +2119,7 @@ py_module(converted_stdlib, "http.cookiejar", {
           if (py_exc_matches(.py_exc_233, py_builtin("Exception"))) {
             py_handle(.py_exc_233, {
               `_warn_unhandled_exception`()
-              py_raise(LoadError(py_mod("invalid Netscape format cookies file %r: %r", py_tuple(list(filename, line)))), cause = NULL)
+              py_raise(LoadError(py_mod("invalid Netscape format cookies file %r: %r", py_tuple(list(filename, py_local("line", .py_env))))), cause = NULL)
             })
           } else {
             py_reraise(.py_exc_233)
@@ -2035,6 +2129,7 @@ py_module(converted_stdlib, "http.cookiejar", {
       py_none()
     }
     .py_cdict_227[["save"]] <- function(self, filename = py_none(), ignore_discard = FALSE, ignore_expires = FALSE) {
+      "MozillaCookieJar.save"
       py_check_args(self, filename, ignore_discard, ignore_expires)
       if (py_bool(py_is(filename, py_none()))) {
         if (py_bool((!py_is(py_getattr(self, "filename"), py_none())))) {

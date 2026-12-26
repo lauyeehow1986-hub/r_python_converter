@@ -93,6 +93,7 @@ py_module(converted_stdlib, "ssl", {
   })())
   `_TLSContentType` <- py_callable(`_simple_enum`(`_IntEnum`))((function() {
     .py_cdict_10 <- list()
+    .py_cdict_10[["__doc__"]] <- "Content types (record layer)\n\nSee RFC 8446, section B.1\n"
     .py_cdict_10["CHANGE_CIPHER_SPEC"] <- list(20L)
     .py_cdict_10["ALERT"] <- list(21L)
     .py_cdict_10["HANDSHAKE"] <- list(22L)
@@ -104,6 +105,7 @@ py_module(converted_stdlib, "ssl", {
   })())
   `_TLSAlertType` <- py_callable(`_simple_enum`(`_IntEnum`))((function() {
     .py_cdict_12 <- list()
+    .py_cdict_12[["__doc__"]] <- "Alert types for TLSContentType.ALERT messages\n\nSee RFC 8446, section B.2\n"
     .py_cdict_12["CLOSE_NOTIFY"] <- list(0L)
     .py_cdict_12["UNEXPECTED_MESSAGE"] <- list(10L)
     .py_cdict_12["BAD_RECORD_MAC"] <- list(20L)
@@ -143,6 +145,7 @@ py_module(converted_stdlib, "ssl", {
   })())
   `_TLSMessageType` <- py_callable(`_simple_enum`(`_IntEnum`))((function() {
     .py_cdict_14 <- list()
+    .py_cdict_14[["__doc__"]] <- "Message types (handshake protocol)\n\nSee RFC 8446, section B.3\n"
     .py_cdict_14["HELLO_REQUEST"] <- list(0L)
     .py_cdict_14["CLIENT_HELLO"] <- list(1L)
     .py_cdict_14["SERVER_HELLO"] <- list(2L)
@@ -188,6 +191,7 @@ py_module(converted_stdlib, "ssl", {
   `_RESTRICTED_SERVER_CIPHERS` <- `_DEFAULT_CIPHERS`
   CertificateError <- SSLCertVerificationError
   `_dnsname_match` <- py_function(function(dn, hostname) {
+    "_dnsname_match"
     py_check_args(dn, hostname)
     if (py_bool((!py_bool(dn)))) {
       return(FALSE)
@@ -222,6 +226,7 @@ py_module(converted_stdlib, "ssl", {
     return(py_eq(py_method(dn_remainder, "lower")(), py_method(hostname_remainder, "lower")()))
   }, "_dnsname_match", doc = "Matching according to RFC 6125, section 6.4.3\n\n- Hostnames are compared lower-case.\n- For IDNA, both dn and hostname must be encoded as IDN A-label (ACE).\n- Partial wildcards like 'www*.example.org', multiple wildcards, sole\n  wildcard or wildcards in labels other then the left-most label are not\n  supported and a CertificateError is raised.\n- A wildcard must match at least one character.\n")
   `_inet_paton` <- py_function(function(ipname) {
+    "_inet_paton"
     py_check_args(ipname)
     .py_exc_19 <- py_catch({
       addr <- py_method(`_socket`, "inet_aton")(ipname)
@@ -262,12 +267,14 @@ py_module(converted_stdlib, "ssl", {
     py_raise("ValueError", py_method("{!r} is not an IPv4 address.", "format")(ipname), cause = NULL)
   }, "_inet_paton", doc = "Try to convert an IP address to packed binary form\n\nSupports IPv4 addresses on all platforms and IPv6 on platforms with IPv6\nsupport.\n")
   `_ipaddress_match` <- py_function(function(cert_ipaddress, host_ip) {
+    "_ipaddress_match"
     py_check_args(cert_ipaddress, host_ip)
     ip <- `_inet_paton`(py_method(cert_ipaddress, "rstrip")())
     return(py_eq(ip, host_ip))
   }, "_ipaddress_match", doc = "Exact matching of IP addresses.\n\nRFC 6125 explicitly doesn't define an algorithm for this\n(section 1.7.2 - \"Out of Scope\").\n")
   DefaultVerifyPaths <- namedtuple("DefaultVerifyPaths", "cafile capath openssl_cafile_env openssl_cafile openssl_capath_env openssl_capath")
   get_default_verify_paths <- py_function(function() {
+    "get_default_verify_paths"
     parts <- py_method(`_ssl`, "get_default_verify_paths")()
     cafile <- py_method(py_getattr(os, "environ"), "get")(py_getitem(parts, 0L), py_getitem(parts, 1L))
     capath <- py_method(py_getattr(os, "environ"), "get")(py_getitem(parts, 2L), py_getitem(parts, 3L))
@@ -275,16 +282,20 @@ py_module(converted_stdlib, "ssl", {
   }, "get_default_verify_paths", doc = "Return paths to default cafile and capath.\n    ")
   `_ASN1Object` <- (function() {
     .py_cdict_21 <- list()
+    .py_cdict_21[["__doc__"]] <- "ASN.1 object identifier lookup\n    "
     .py_cdict_21["__slots__"] <- list(py_tuple())
     .py_cdict_21[["__new__"]] <- py_function(function(cls, oid) {
+      "_ASN1Object.__new__"
       py_check_args(cls, oid)
       return(py_call(py_method(py_super(.py_cls_22, cls), "__new__"), c(list(cls), py_collect(`_txt2obj`(oid, name = FALSE))), list()))
     }, "__new__", "_ASN1Object.__new__")
     .py_cdict_21[["fromnid"]] <- py_classmethod(py_function(function(cls, nid) {
+      "_ASN1Object.fromnid"
       py_check_args(cls, nid)
       return(py_call(py_method(py_super(.py_cls_22, cls), "__new__"), c(list(cls), py_collect(`_nid2obj`(nid))), list()))
     }, "fromnid", "_ASN1Object.fromnid", doc = "Create _ASN1Object from OpenSSL numeric ID\n        "))
     .py_cdict_21[["fromname"]] <- py_classmethod(py_function(function(cls, name) {
+      "_ASN1Object.fromname"
       py_check_args(cls, name)
       return(py_call(py_method(py_super(.py_cls_22, cls), "__new__"), c(list(cls), py_collect(`_txt2obj`(name, name = TRUE))), list()))
     }, "fromname", "_ASN1Object.fromname", doc = "Create _ASN1Object from short name, long name or OID\n        "))
@@ -293,6 +304,7 @@ py_module(converted_stdlib, "ssl", {
   })()
   Purpose <- (function() {
     .py_cdict_23 <- list()
+    .py_cdict_23[["__doc__"]] <- "SSLContext purpose flags with X509v3 Extended Key Usage objects\n    "
     .py_cdict_23["SERVER_AUTH"] <- list("1.3.6.1.5.5.7.3.1")
     .py_cdict_23["CLIENT_AUTH"] <- list("1.3.6.1.5.5.7.3.2")
     .py_cls_24 <- py_class("Purpose", bases = list(`_ASN1Object`, `_Enum`), dict = .py_cdict_23)
@@ -300,10 +312,12 @@ py_module(converted_stdlib, "ssl", {
   })()
   SSLContext <- (function() {
     .py_cdict_25 <- list()
+    .py_cdict_25[["__doc__"]] <- "An SSLContext holds various SSL-related configuration options and\ndata, such as certificates and possibly a private key."
     .py_cdict_25["_windows_cert_stores"] <- list(py_tuple(list("CA", "ROOT")))
     .py_cdict_25["sslsocket_class"] <- list(py_none())
     .py_cdict_25["sslobject_class"] <- list(py_none())
     .py_cdict_25[["__new__"]] <- py_function(function(cls, protocol = py_none(), ...) {
+      "SSLContext.__new__"
       py_check_args(cls, protocol)
       .py_va_27 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_27$args
@@ -316,6 +330,7 @@ py_module(converted_stdlib, "ssl", {
       return(self)
     }, "__new__", "SSLContext.__new__")
     .py_cdict_25[["_encode_hostname"]] <- py_function(function(self, hostname) {
+      "SSLContext._encode_hostname"
       py_check_args(self, hostname)
       if (py_bool(py_is(hostname, py_none()))) {
         return(py_none())
@@ -327,14 +342,17 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "_encode_hostname", "SSLContext._encode_hostname")
     .py_cdict_25[["wrap_socket"]] <- py_function(function(self, sock, server_side = FALSE, do_handshake_on_connect = TRUE, suppress_ragged_eofs = TRUE, server_hostname = py_none(), session = py_none()) {
+      "SSLContext.wrap_socket"
       py_check_args(self, sock, server_side, do_handshake_on_connect, suppress_ragged_eofs, server_hostname, session)
       return(py_method(py_getattr(self, "sslsocket_class"), "_create")(sock = sock, server_side = server_side, do_handshake_on_connect = do_handshake_on_connect, suppress_ragged_eofs = suppress_ragged_eofs, server_hostname = server_hostname, context = self, session = session))
     }, "wrap_socket", "SSLContext.wrap_socket")
     .py_cdict_25[["wrap_bio"]] <- py_function(function(self, incoming, outgoing, server_side = FALSE, server_hostname = py_none(), session = py_none()) {
+      "SSLContext.wrap_bio"
       py_check_args(self, incoming, outgoing, server_side, server_hostname, session)
       return(py_method(py_getattr(self, "sslobject_class"), "_create")(incoming, outgoing, server_side = server_side, server_hostname = py_method(self, "_encode_hostname")(server_hostname), session = session, context = self))
     }, "wrap_bio", "SSLContext.wrap_bio")
     .py_cdict_25[["set_npn_protocols"]] <- py_function(function(self, npn_protocols) {
+      "SSLContext.set_npn_protocols"
       py_check_args(self, npn_protocols)
       py_method(`warnings`, "warn")("ssl NPN is deprecated, use ALPN instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
       protos <- py_builtin("bytearray")()
@@ -354,6 +372,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "set_npn_protocols", "SSLContext.set_npn_protocols")
     .py_cdict_25[["set_servername_callback"]] <- py_function(function(self, server_name_callback) {
+      "SSLContext.set_servername_callback"
       py_check_args(self, server_name_callback)
       if (py_bool(py_is(server_name_callback, py_none()))) {
         py_setattr(self, "sni_callback", py_none())
@@ -362,6 +381,7 @@ py_module(converted_stdlib, "ssl", {
           py_raise("TypeError", "not a callable object", cause = NULL)
         }
         shim_cb <- py_function(function(sslobj, servername, sslctx) {
+          "SSLContext.set_servername_callback.<locals>.shim_cb"
           py_check_args(sslobj, servername, sslctx)
           servername <- py_method(self, "_encode_hostname")(servername)
           return(py_callable(server_name_callback)(sslobj, servername, sslctx))
@@ -371,6 +391,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "set_servername_callback", "SSLContext.set_servername_callback")
     .py_cdict_25[["set_alpn_protocols"]] <- py_function(function(self, alpn_protocols) {
+      "SSLContext.set_alpn_protocols"
       py_check_args(self, alpn_protocols)
       protos <- py_builtin("bytearray")()
       .py_it_31 <- py_iter(alpn_protocols)
@@ -389,6 +410,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "set_alpn_protocols", "SSLContext.set_alpn_protocols")
     .py_cdict_25[["_load_windows_store_certs"]] <- py_function(function(self, storename, purpose) {
+      "SSLContext._load_windows_store_certs"
       py_check_args(self, storename, purpose)
       .py_exc_39 <- py_catch({
         .py_it_34 <- py_iter(enum_certificates(storename))
@@ -432,6 +454,7 @@ py_module(converted_stdlib, "ssl", {
     .py_cdict_25[["load_default_certs"]] <- py_function((function() {
       .py_def_40 <- py_getattr(Purpose, "SERVER_AUTH")
       function(self, purpose = .py_def_40) {
+        "SSLContext.load_default_certs"
         py_check_args(self, purpose)
         if (py_bool((!py_bool(py_builtin("isinstance")(purpose, `_ASN1Object`))))) {
           py_raise("TypeError", purpose, cause = NULL)
@@ -451,10 +474,12 @@ py_module(converted_stdlib, "ssl", {
     })(), "load_default_certs", "SSLContext.load_default_certs")
     if (py_bool(py_builtin("hasattr")(`_SSLContext`, "minimum_version"))) {
       .py_cdict_25[["minimum_version"]] <- py_property(py_function(function(self) {
+        "SSLContext.minimum_version"
         py_check_args(self)
         return(TLSVersion(py_getattr(py_super(.py_cls_26, self), "minimum_version")))
       }, "minimum_version", "SSLContext.minimum_version"))
       .py_cdict_25[["minimum_version"]] <- .py_cdict_25[["minimum_version"]]$setter(py_function(function(self, value) {
+        "SSLContext.minimum_version"
         py_check_args(self, value)
         if (py_bool(py_eq(value, py_getattr(TLSVersion, "SSLv3")))) {
           py_setattr(self, "options", py_inplace("and", py_getattr(self, "options"), py_invert(py_getattr(py_global("Options", .py_mod_env), "OP_NO_SSLv3"))))
@@ -463,31 +488,37 @@ py_module(converted_stdlib, "ssl", {
         py_none()
       }, "minimum_version", "SSLContext.minimum_version"))
       .py_cdict_25[["maximum_version"]] <- py_property(py_function(function(self) {
+        "SSLContext.maximum_version"
         py_check_args(self)
         return(TLSVersion(py_getattr(py_super(.py_cls_26, self), "maximum_version")))
       }, "maximum_version", "SSLContext.maximum_version"))
       .py_cdict_25[["maximum_version"]] <- .py_cdict_25[["maximum_version"]]$setter(py_function(function(self, value) {
+        "SSLContext.maximum_version"
         py_check_args(self, value)
         py_method(py_getattr(py_super(SSLContext, SSLContext), "maximum_version"), "__set__")(self, value)
         py_none()
       }, "maximum_version", "SSLContext.maximum_version"))
     }
     .py_cdict_25[["options"]] <- py_property(py_function(function(self) {
+      "SSLContext.options"
       py_check_args(self)
       return(py_global("Options", .py_mod_env)(py_getattr(py_super(.py_cls_26, self), "options")))
     }, "options", "SSLContext.options"))
     .py_cdict_25[["options"]] <- .py_cdict_25[["options"]]$setter(py_function(function(self, value) {
+      "SSLContext.options"
       py_check_args(self, value)
       py_method(py_getattr(py_super(SSLContext, SSLContext), "options"), "__set__")(self, value)
       py_none()
     }, "options", "SSLContext.options"))
     if (py_bool(py_builtin("hasattr")(`_ssl`, "HOSTFLAG_NEVER_CHECK_SUBJECT"))) {
       .py_cdict_25[["hostname_checks_common_name"]] <- py_property(py_function(function(self) {
+        "SSLContext.hostname_checks_common_name"
         py_check_args(self)
         ncs <- py_bitand(py_getattr(self, "_host_flags"), py_getattr(`_ssl`, "HOSTFLAG_NEVER_CHECK_SUBJECT"))
         return(py_ne(ncs, py_getattr(`_ssl`, "HOSTFLAG_NEVER_CHECK_SUBJECT")))
       }, "hostname_checks_common_name", "SSLContext.hostname_checks_common_name"))
       .py_cdict_25[["hostname_checks_common_name"]] <- .py_cdict_25[["hostname_checks_common_name"]]$setter(py_function(function(self, value) {
+        "SSLContext.hostname_checks_common_name"
         py_check_args(self, value)
         if (py_bool(value)) {
           py_setattr(self, "_host_flags", py_inplace("and", py_getattr(self, "_host_flags"), py_invert(py_getattr(`_ssl`, "HOSTFLAG_NEVER_CHECK_SUBJECT"))))
@@ -498,11 +529,13 @@ py_module(converted_stdlib, "ssl", {
       }, "hostname_checks_common_name", "SSLContext.hostname_checks_common_name"))
     } else {
       .py_cdict_25[["hostname_checks_common_name"]] <- py_property(py_function(function(self) {
+        "SSLContext.hostname_checks_common_name"
         py_check_args(self)
         return(TRUE)
       }, "hostname_checks_common_name", "SSLContext.hostname_checks_common_name"))
     }
     .py_cdict_25[["_msg_callback"]] <- py_property(py_function(function(self) {
+      "SSLContext._msg_callback"
       py_check_args(self)
       inner <- py_getattr(py_super(.py_cls_26, self), "_msg_callback")
       if (py_bool((!py_is(inner, py_none())))) {
@@ -513,6 +546,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "_msg_callback", "SSLContext._msg_callback", doc = "TLS message callback\n\nThe message callback provides a debugging hook to analyze TLS\nconnections. The callback is called for any TLS protocol message\n(header, handshake, alert, and more), but not for application data.\nDue to technical  limitations, the callback can't be used to filter\ntraffic or to abort a connection. Any exception raised in the\ncallback is delayed until the handshake, read, or write operation\nhas been performed.\n\ndef msg_cb(conn, direction, version, content_type, msg_type, data):\n    pass\n\nconn\n    :class:`SSLSocket` or :class:`SSLObject` instance\ndirection\n    ``read`` or ``write``\nversion\n    :class:`TLSVersion` enum member or int for unknown version. For a\n    frame header, it's the header version.\ncontent_type\n    :class:`_TLSContentType` enum member or int for unsupported\n    content type.\nmsg_type\n    Either a :class:`_TLSContentType` enum number for a header\n    message, a :class:`_TLSAlertType` enum member for an alert\n    message, a :class:`_TLSMessageType` enum member for other\n    messages, or int for unsupported message types.\ndata\n    Raw, decrypted message content as bytes\n"))
     .py_cdict_25[["_msg_callback"]] <- .py_cdict_25[["_msg_callback"]]$setter(py_function(function(self, callback) {
+      "SSLContext._msg_callback"
       py_check_args(self, callback)
       if (py_bool(py_is(callback, py_none()))) {
         py_method(py_getattr(py_super(SSLContext, SSLContext), "_msg_callback"), "__set__")(self, py_none())
@@ -522,6 +556,7 @@ py_module(converted_stdlib, "ssl", {
         py_raise("TypeError", py_fstring(py_format(callback, "", -1L), " is not callable."), cause = NULL)
       }
       inner <- py_function(function(conn, direction, version, content_type, msg_type, data) {
+        "SSLContext._msg_callback.<locals>.inner"
         py_check_args(conn, direction, version, content_type, msg_type, data)
         .py_exc_43 <- py_catch({
           version <- TLSVersion(version)
@@ -573,19 +608,23 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "_msg_callback", "SSLContext._msg_callback"))
     .py_cdict_25[["protocol"]] <- py_property(py_function(function(self) {
+      "SSLContext.protocol"
       py_check_args(self)
       return(py_global("_SSLMethod", .py_mod_env)(py_getattr(py_super(.py_cls_26, self), "protocol")))
     }, "protocol", "SSLContext.protocol"))
     .py_cdict_25[["verify_flags"]] <- py_property(py_function(function(self) {
+      "SSLContext.verify_flags"
       py_check_args(self)
       return(py_global("VerifyFlags", .py_mod_env)(py_getattr(py_super(.py_cls_26, self), "verify_flags")))
     }, "verify_flags", "SSLContext.verify_flags"))
     .py_cdict_25[["verify_flags"]] <- .py_cdict_25[["verify_flags"]]$setter(py_function(function(self, value) {
+      "SSLContext.verify_flags"
       py_check_args(self, value)
       py_method(py_getattr(py_super(SSLContext, SSLContext), "verify_flags"), "__set__")(self, value)
       py_none()
     }, "verify_flags", "SSLContext.verify_flags"))
     .py_cdict_25[["verify_mode"]] <- py_property(py_function(function(self) {
+      "SSLContext.verify_mode"
       py_check_args(self)
       value <- py_getattr(py_super(.py_cls_26, self), "verify_mode")
       .py_exc_46 <- py_catch({
@@ -603,6 +642,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "verify_mode", "SSLContext.verify_mode"))
     .py_cdict_25[["verify_mode"]] <- .py_cdict_25[["verify_mode"]]$setter(py_function(function(self, value) {
+      "SSLContext.verify_mode"
       py_check_args(self, value)
       py_method(py_getattr(py_super(SSLContext, SSLContext), "verify_mode"), "__set__")(self, value)
       py_none()
@@ -612,8 +652,10 @@ py_module(converted_stdlib, "ssl", {
   })()
   create_default_context <- py_function((function() {
     .py_def_47 <- py_getattr(Purpose, "SERVER_AUTH")
-    function(purpose = .py_def_47, cafile = py_none(), capath = py_none(), cadata = py_none()) {
+    function(purpose = .py_def_47, ..., cafile = py_none(), capath = py_none(), cadata = py_none()) {
+      "create_default_context"
       py_check_args(purpose, cafile, capath, cadata)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool((!py_bool(py_builtin("isinstance")(purpose, `_ASN1Object`))))) {
         py_raise("TypeError", purpose, cause = NULL)
       }
@@ -644,8 +686,10 @@ py_module(converted_stdlib, "ssl", {
   `_create_unverified_context` <- py_function((function() {
     .py_def_51 <- py_global("CERT_NONE", .py_mod_env)
     .py_def_52 <- py_getattr(Purpose, "SERVER_AUTH")
-    function(protocol = py_none(), cert_reqs = .py_def_51, check_hostname = FALSE, purpose = .py_def_52, certfile = py_none(), keyfile = py_none(), cafile = py_none(), capath = py_none(), cadata = py_none()) {
+    function(protocol = py_none(), ..., cert_reqs = .py_def_51, check_hostname = FALSE, purpose = .py_def_52, certfile = py_none(), keyfile = py_none(), cafile = py_none(), capath = py_none(), cadata = py_none()) {
+      "_create_unverified_context"
       py_check_args(protocol, cert_reqs, check_hostname, purpose, certfile, keyfile, cafile, capath, cadata)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool((!py_bool(py_builtin("isinstance")(purpose, `_ASN1Object`))))) {
         py_raise("TypeError", purpose, cause = NULL)
       }
@@ -692,7 +736,9 @@ py_module(converted_stdlib, "ssl", {
   `_create_stdlib_context` <- `_create_unverified_context`
   SSLObject <- (function() {
     .py_cdict_58 <- list()
+    .py_cdict_58[["__doc__"]] <- "This class implements an interface on top of a low-level SSL object as\nimplemented by OpenSSL. This object captures the state of an SSL connection\nbut does not provide any network IO itself. IO needs to be performed\nthrough separate \"BIO\" objects which are OpenSSL's IO abstraction layer.\n\nThis class does not have a public constructor. Instances are returned by\n``SSLContext.wrap_bio``. This class is typically used by framework authors\nthat want to implement asynchronous IO for SSL through memory buffers.\n\nWhen compared to ``SSLSocket``, this object lacks the following features:\n\n * Any form of network IO, including methods such as ``recv`` and ``send``.\n * The ``do_handshake_on_connect`` and ``suppress_ragged_eofs`` machinery.\n"
     .py_cdict_58[["__init__"]] <- py_function(function(self, ...) {
+      "SSLObject.__init__"
       py_check_args(self)
       .py_va_60 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_60$args
@@ -700,6 +746,7 @@ py_module(converted_stdlib, "ssl", {
       py_raise("TypeError", py_fstring(py_format(py_getattr(py_getattr(self, "__class__"), "__name__"), "", -1L), " does not have a public constructor. Instances are returned by SSLContext.wrap_bio()."), cause = NULL)
     }, "__init__", "SSLObject.__init__")
     .py_cdict_58[["_create"]] <- py_classmethod(py_function(function(cls, incoming, outgoing, server_side = FALSE, server_hostname = py_none(), session = py_none(), context = py_none()) {
+      "SSLObject._create"
       py_check_args(cls, incoming, outgoing, server_side, server_hostname, session, context)
       self <- py_method(cls, "__new__")(cls)
       sslobj <- py_method(context, "_wrap_bio")(incoming, outgoing, server_side = server_side, server_hostname = server_hostname, owner = self, session = session)
@@ -707,36 +754,44 @@ py_module(converted_stdlib, "ssl", {
       return(self)
     }, "_create", "SSLObject._create"))
     .py_cdict_58[["context"]] <- py_property(py_function(function(self) {
+      "SSLObject.context"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_sslobj"), "context"))
     }, "context", "SSLObject.context", doc = "The SSLContext that is currently in use."))
     .py_cdict_58[["context"]] <- .py_cdict_58[["context"]]$setter(py_function(function(self, ctx) {
+      "SSLObject.context"
       py_check_args(self, ctx)
       py_setattr(py_getattr(self, "_sslobj"), "context", ctx)
       py_none()
     }, "context", "SSLObject.context"))
     .py_cdict_58[["session"]] <- py_property(py_function(function(self) {
+      "SSLObject.session"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_sslobj"), "session"))
     }, "session", "SSLObject.session", doc = "The SSLSession for client socket."))
     .py_cdict_58[["session"]] <- .py_cdict_58[["session"]]$setter(py_function(function(self, session) {
+      "SSLObject.session"
       py_check_args(self, session)
       py_setattr(py_getattr(self, "_sslobj"), "session", session)
       py_none()
     }, "session", "SSLObject.session"))
     .py_cdict_58[["session_reused"]] <- py_property(py_function(function(self) {
+      "SSLObject.session_reused"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_sslobj"), "session_reused"))
     }, "session_reused", "SSLObject.session_reused", doc = "Was the client session reused during handshake"))
     .py_cdict_58[["server_side"]] <- py_property(py_function(function(self) {
+      "SSLObject.server_side"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_sslobj"), "server_side"))
     }, "server_side", "SSLObject.server_side", doc = "Whether this is a server-side socket."))
     .py_cdict_58[["server_hostname"]] <- py_property(py_function(function(self) {
+      "SSLObject.server_hostname"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_sslobj"), "server_hostname"))
     }, "server_hostname", "SSLObject.server_hostname", doc = "The currently set server hostname (for SNI), or ``None`` if no\nserver hostname is set."))
     .py_cdict_58[["read"]] <- py_function(function(self, len = 1024L, buffer = py_none()) {
+      "SSLObject.read"
       py_check_args(self, len, buffer)
       if (py_bool((!py_is(buffer, py_none())))) {
         v <- py_method(py_getattr(self, "_sslobj"), "read")(len, buffer)
@@ -746,14 +801,17 @@ py_module(converted_stdlib, "ssl", {
       return(v)
     }, "read", "SSLObject.read", doc = "Read up to 'len' bytes from the SSL object and return them.\n\nIf 'buffer' is provided, read into this buffer and return the number of\nbytes read.\n")
     .py_cdict_58[["write"]] <- py_function(function(self, data) {
+      "SSLObject.write"
       py_check_args(self, data)
       return(py_method(py_getattr(self, "_sslobj"), "write")(data))
     }, "write", "SSLObject.write", doc = "Write 'data' to the SSL object and return the number of bytes\nwritten.\n\nThe 'data' argument must support the buffer interface.\n")
     .py_cdict_58[["getpeercert"]] <- py_function(function(self, binary_form = FALSE) {
+      "SSLObject.getpeercert"
       py_check_args(self, binary_form)
       return(py_method(py_getattr(self, "_sslobj"), "getpeercert")(binary_form))
     }, "getpeercert", "SSLObject.getpeercert", doc = "Returns a formatted version of the data in the certificate provided\nby the other end of the SSL channel.\n\nReturn None if no certificate was provided, {} if a certificate was\nprovided, but not validated.\n")
     .py_cdict_58[["get_verified_chain"]] <- py_function(function(self) {
+      "SSLObject.get_verified_chain"
       py_check_args(self)
       chain <- py_method(py_getattr(self, "_sslobj"), "get_verified_chain")()
       if (py_bool(py_is(chain, py_none()))) {
@@ -772,6 +830,7 @@ py_module(converted_stdlib, "ssl", {
       })())
     }, "get_verified_chain", "SSLObject.get_verified_chain", doc = "Returns verified certificate chain provided by the other\nend of the SSL channel as a list of DER-encoded bytes.\n\nIf certificate verification was disabled method acts the same as\n``SSLSocket.get_unverified_chain``.\n")
     .py_cdict_58[["get_unverified_chain"]] <- py_function(function(self) {
+      "SSLObject.get_unverified_chain"
       py_check_args(self)
       chain <- py_method(py_getattr(self, "_sslobj"), "get_unverified_chain")()
       if (py_bool(py_is(chain, py_none()))) {
@@ -790,48 +849,59 @@ py_module(converted_stdlib, "ssl", {
       })())
     }, "get_unverified_chain", "SSLObject.get_unverified_chain", doc = "Returns raw certificate chain provided by the other\nend of the SSL channel as a list of DER-encoded bytes.\n")
     .py_cdict_58[["selected_npn_protocol"]] <- py_function(function(self) {
+      "SSLObject.selected_npn_protocol"
       py_check_args(self)
       py_method(`warnings`, "warn")("ssl NPN is deprecated, use ALPN instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
       py_none()
     }, "selected_npn_protocol", "SSLObject.selected_npn_protocol", doc = "Return the currently selected NPN protocol as a string, or ``None``\nif a next protocol was not negotiated or if NPN is not supported by one\nof the peers.")
     .py_cdict_58[["selected_alpn_protocol"]] <- py_function(function(self) {
+      "SSLObject.selected_alpn_protocol"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "selected_alpn_protocol")())
     }, "selected_alpn_protocol", "SSLObject.selected_alpn_protocol", doc = "Return the currently selected ALPN protocol as a string, or ``None``\nif a next protocol was not negotiated or if ALPN is not supported by one\nof the peers.")
     .py_cdict_58[["cipher"]] <- py_function(function(self) {
+      "SSLObject.cipher"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "cipher")())
     }, "cipher", "SSLObject.cipher", doc = "Return the currently selected cipher as a 3-tuple ``(name,\nssl_version, secret_bits)``.")
     .py_cdict_58[["shared_ciphers"]] <- py_function(function(self) {
+      "SSLObject.shared_ciphers"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "shared_ciphers")())
     }, "shared_ciphers", "SSLObject.shared_ciphers", doc = "Return a list of ciphers shared by the client during the handshake or\nNone if this is not a valid server connection.\n")
     .py_cdict_58[["compression"]] <- py_function(function(self) {
+      "SSLObject.compression"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "compression")())
     }, "compression", "SSLObject.compression", doc = "Return the current compression algorithm in use, or ``None`` if\ncompression was not negotiated or not supported by one of the peers.")
     .py_cdict_58[["pending"]] <- py_function(function(self) {
+      "SSLObject.pending"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "pending")())
     }, "pending", "SSLObject.pending", doc = "Return the number of bytes that can be read immediately.")
     .py_cdict_58[["do_handshake"]] <- py_function(function(self) {
+      "SSLObject.do_handshake"
       py_check_args(self)
       py_method(py_getattr(self, "_sslobj"), "do_handshake")()
       py_none()
     }, "do_handshake", "SSLObject.do_handshake", doc = "Start the SSL/TLS handshake.")
     .py_cdict_58[["unwrap"]] <- py_function(function(self) {
+      "SSLObject.unwrap"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "shutdown")())
     }, "unwrap", "SSLObject.unwrap", doc = "Start the SSL shutdown handshake.")
     .py_cdict_58[["get_channel_binding"]] <- py_function(function(self, cb_type = "tls-unique") {
+      "SSLObject.get_channel_binding"
       py_check_args(self, cb_type)
       return(py_method(py_getattr(self, "_sslobj"), "get_channel_binding")(cb_type))
     }, "get_channel_binding", "SSLObject.get_channel_binding", doc = "Get channel binding data for current connection.  Raise ValueError\nif the requested `cb_type` is not supported.  Return bytes of the data\nor None if the data is not available (e.g. before the handshake).")
     .py_cdict_58[["version"]] <- py_function(function(self) {
+      "SSLObject.version"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "version")())
     }, "version", "SSLObject.version", doc = "Return a string identifying the protocol version used by the\ncurrent SSL channel. ")
     .py_cdict_58[["verify_client_post_handshake"]] <- py_function(function(self) {
+      "SSLObject.verify_client_post_handshake"
       py_check_args(self)
       return(py_method(py_getattr(self, "_sslobj"), "verify_client_post_handshake")())
     }, "verify_client_post_handshake", "SSLObject.verify_client_post_handshake")
@@ -839,13 +909,16 @@ py_module(converted_stdlib, "ssl", {
     .py_cls_59
   })()
   `_sslcopydoc` <- py_function(function(func) {
+    "_sslcopydoc"
     py_check_args(func)
     py_setattr(func, "__doc__", py_getattr(py_builtin("getattr")(SSLObject, py_getattr(func, "__name__")), "__doc__"))
     return(func)
   }, "_sslcopydoc", doc = "Copy docstring from SSLObject to SSLSocket")
   SSLSocket <- (function() {
     .py_cdict_67 <- list()
+    .py_cdict_67[["__doc__"]] <- "This class implements a subtype of socket.socket that wraps\nthe underlying OS socket in an SSL context when necessary, and\nprovides read and write methods over that channel. "
     .py_cdict_67[["__init__"]] <- py_function(function(self, ...) {
+      "SSLSocket.__init__"
       py_check_args(self)
       .py_va_69 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_69$args
@@ -853,7 +926,9 @@ py_module(converted_stdlib, "ssl", {
       py_raise("TypeError", py_fstring(py_format(py_getattr(py_getattr(self, "__class__"), "__name__"), "", -1L), " does not have a public constructor. Instances are returned by SSLContext.wrap_socket()."), cause = NULL)
     }, "__init__", "SSLSocket.__init__")
     .py_cdict_67[["_create"]] <- py_classmethod(py_function(function(cls, sock, server_side = FALSE, do_handshake_on_connect = TRUE, suppress_ragged_eofs = TRUE, server_hostname = py_none(), context = py_none(), session = py_none()) {
+      "SSLSocket._create"
       py_check_args(cls, sock, server_side, do_handshake_on_connect, suppress_ragged_eofs, server_hostname, context, session)
+      .py_env <- environment()
       if (py_bool(py_ne(py_method(sock, "getsockopt")(SOL_SOCKET, SO_TYPE), SOCK_STREAM))) {
         py_raise("NotImplementedError", "only stream sockets are supported", cause = NULL)
       }
@@ -914,7 +989,7 @@ py_module(converted_stdlib, "ssl", {
               py_method(self, "setblocking")(blocking)
               if (py_bool(notconn_pre_handshake_data)) {
                 reason <- "Closed before TLS handshake with data in recv buffer."
-                notconn_pre_handshake_data_error <- SSLError(py_getattr(e, "errno"), reason)
+                notconn_pre_handshake_data_error <- SSLError(py_getattr(py_local("e", .py_env), "errno"), reason)
                 py_setattr(notconn_pre_handshake_data_error, "reason", reason)
                 py_setattr(notconn_pre_handshake_data_error, "library", py_none())
                 py_finally({
@@ -963,16 +1038,19 @@ py_module(converted_stdlib, "ssl", {
       return(self)
     }, "_create", "SSLSocket._create"))
     .py_cdict_67[["context"]] <- py_property(`_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.context"
       py_check_args(self)
       return(py_getattr(self, "_context"))
     }, "context", "SSLSocket.context")))
     .py_cdict_67[["context"]] <- .py_cdict_67[["context"]]$setter(py_function(function(self, ctx) {
+      "SSLSocket.context"
       py_check_args(self, ctx)
       py_setattr(self, "_context", ctx)
       py_setattr(py_getattr(self, "_sslobj"), "context", ctx)
       py_none()
     }, "context", "SSLSocket.context"))
     .py_cdict_67[["session"]] <- py_property(`_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.session"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
         return(py_getattr(py_getattr(self, "_sslobj"), "session"))
@@ -980,6 +1058,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "session", "SSLSocket.session")))
     .py_cdict_67[["session"]] <- .py_cdict_67[["session"]]$setter(py_function(function(self, session) {
+      "SSLSocket.session"
       py_check_args(self, session)
       py_setattr(self, "_session", session)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -988,6 +1067,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "session", "SSLSocket.session"))
     .py_cdict_67[["session_reused"]] <- py_property(`_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.session_reused"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
         return(py_getattr(py_getattr(self, "_sslobj"), "session_reused"))
@@ -995,15 +1075,18 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "session_reused", "SSLSocket.session_reused")))
     .py_cdict_67[["dup"]] <- py_function(function(self) {
+      "SSLSocket.dup"
       py_check_args(self)
       py_raise("NotImplementedError", py_mod("Can't dup() %s instances", py_getattr(py_getattr(self, "__class__"), "__name__")), cause = NULL)
     }, "dup", "SSLSocket.dup")
     .py_cdict_67[["_checkClosed"]] <- py_function(function(self, msg = py_none()) {
+      "SSLSocket._checkClosed"
       py_check_args(self, msg)
       invisible(NULL)
       py_none()
     }, "_checkClosed", "SSLSocket._checkClosed")
     .py_cdict_67[["_check_connected"]] <- py_function(function(self) {
+      "SSLSocket._check_connected"
       py_check_args(self)
       if (py_bool((!py_bool(py_getattr(self, "_connected"))))) {
         py_method(self, "getpeername")()
@@ -1011,6 +1094,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "_check_connected", "SSLSocket._check_connected")
     .py_cdict_67[["read"]] <- py_function(function(self, len = 1024L, buffer = py_none()) {
+      "SSLSocket.read"
       py_check_args(self, len, buffer)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(py_getattr(self, "_sslobj"), py_none()))) {
@@ -1044,6 +1128,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "read", "SSLSocket.read", doc = "Read up to LEN bytes and return them.\nReturn zero-length string on EOF.")
     .py_cdict_67[["write"]] <- py_function(function(self, data) {
+      "SSLSocket.write"
       py_check_args(self, data)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(py_getattr(self, "_sslobj"), py_none()))) {
@@ -1052,12 +1137,14 @@ py_module(converted_stdlib, "ssl", {
       return(py_method(py_getattr(self, "_sslobj"), "write")(data))
     }, "write", "SSLSocket.write", doc = "Write DATA to the underlying SSL channel.  Returns\nnumber of bytes of DATA actually transmitted.")
     .py_cdict_67[["getpeercert"]] <- `_sslcopydoc`(py_function(function(self, binary_form = FALSE) {
+      "SSLSocket.getpeercert"
       py_check_args(self, binary_form)
       py_method(self, "_checkClosed")()
       py_method(self, "_check_connected")()
       return(py_method(py_getattr(self, "_sslobj"), "getpeercert")(binary_form))
     }, "getpeercert", "SSLSocket.getpeercert"))
     .py_cdict_67[["get_verified_chain"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.get_verified_chain"
       py_check_args(self)
       chain <- py_method(py_getattr(self, "_sslobj"), "get_verified_chain")()
       if (py_bool(py_is(chain, py_none()))) {
@@ -1076,6 +1163,7 @@ py_module(converted_stdlib, "ssl", {
       })())
     }, "get_verified_chain", "SSLSocket.get_verified_chain"))
     .py_cdict_67[["get_unverified_chain"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.get_unverified_chain"
       py_check_args(self)
       chain <- py_method(py_getattr(self, "_sslobj"), "get_unverified_chain")()
       if (py_bool(py_is(chain, py_none()))) {
@@ -1094,12 +1182,14 @@ py_module(converted_stdlib, "ssl", {
       })())
     }, "get_unverified_chain", "SSLSocket.get_unverified_chain"))
     .py_cdict_67[["selected_npn_protocol"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.selected_npn_protocol"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       py_method(`warnings`, "warn")("ssl NPN is deprecated, use ALPN instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
       return(py_none())
     }, "selected_npn_protocol", "SSLSocket.selected_npn_protocol"))
     .py_cdict_67[["selected_alpn_protocol"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.selected_alpn_protocol"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       if (py_bool(({ .py_bool_83 <- py_is(py_getattr(self, "_sslobj"), py_none()); if (py_bool(.py_bool_83)) .py_bool_83 else (!py_bool(py_getattr(`_ssl`, "HAS_ALPN"))) }))) {
@@ -1110,6 +1200,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "selected_alpn_protocol", "SSLSocket.selected_alpn_protocol"))
     .py_cdict_67[["cipher"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.cipher"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(py_getattr(self, "_sslobj"), py_none()))) {
@@ -1120,6 +1211,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "cipher", "SSLSocket.cipher"))
     .py_cdict_67[["shared_ciphers"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.shared_ciphers"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(py_getattr(self, "_sslobj"), py_none()))) {
@@ -1130,6 +1222,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "shared_ciphers", "SSLSocket.shared_ciphers"))
     .py_cdict_67[["compression"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.compression"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(py_getattr(self, "_sslobj"), py_none()))) {
@@ -1140,6 +1233,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "compression", "SSLSocket.compression"))
     .py_cdict_67[["send"]] <- py_function(function(self, data, flags = 0L) {
+      "SSLSocket.send"
       py_check_args(self, data, flags)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1153,6 +1247,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "send", "SSLSocket.send")
     .py_cdict_67[["sendto"]] <- py_function(function(self, data, flags_or_addr, addr = py_none()) {
+      "SSLSocket.sendto"
       py_check_args(self, data, flags_or_addr, addr)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1165,6 +1260,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "sendto", "SSLSocket.sendto")
     .py_cdict_67[["sendmsg"]] <- py_function(function(self, ...) {
+      "SSLSocket.sendmsg"
       py_check_args(self)
       .py_va_84 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_84$args
@@ -1172,6 +1268,7 @@ py_module(converted_stdlib, "ssl", {
       py_raise("NotImplementedError", py_mod("sendmsg not allowed on instances of %s", py_getattr(self, "__class__")), cause = NULL)
     }, "sendmsg", "SSLSocket.sendmsg")
     .py_cdict_67[["sendall"]] <- py_function(function(self, data, flags = 0L) {
+      "SSLSocket.sendall"
       py_check_args(self, data, flags)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1198,6 +1295,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "sendall", "SSLSocket.sendall")
     .py_cdict_67[["sendfile"]] <- py_function(function(self, `file`, offset = 0L, count = py_none()) {
+      "SSLSocket.sendfile"
       py_check_args(self, `file`, offset, count)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
         return(py_method(self, "_sendfile_use_send")(`file`, offset, count))
@@ -1207,6 +1305,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "sendfile", "SSLSocket.sendfile", doc = "Send a file, possibly by using os.sendfile() if this is a\nclear-text socket.  Return the total number of bytes sent.\n")
     .py_cdict_67[["recv"]] <- py_function(function(self, buflen = 1024L, flags = 0L) {
+      "SSLSocket.recv"
       py_check_args(self, buflen, flags)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1220,6 +1319,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "recv", "SSLSocket.recv")
     .py_cdict_67[["recv_into"]] <- py_function(function(self, buffer, nbytes = py_none(), flags = 0L) {
+      "SSLSocket.recv_into"
       py_check_args(self, buffer, nbytes, flags)
       py_method(self, "_checkClosed")()
       if (py_bool(py_is(nbytes, py_none()))) {
@@ -1247,6 +1347,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "recv_into", "SSLSocket.recv_into")
     .py_cdict_67[["recvfrom"]] <- py_function(function(self, buflen = 1024L, flags = 0L) {
+      "SSLSocket.recvfrom"
       py_check_args(self, buflen, flags)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1257,6 +1358,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "recvfrom", "SSLSocket.recvfrom")
     .py_cdict_67[["recvfrom_into"]] <- py_function(function(self, buffer, nbytes = py_none(), flags = 0L) {
+      "SSLSocket.recvfrom_into"
       py_check_args(self, buffer, nbytes, flags)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1267,6 +1369,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "recvfrom_into", "SSLSocket.recvfrom_into")
     .py_cdict_67[["recvmsg"]] <- py_function(function(self, ...) {
+      "SSLSocket.recvmsg"
       py_check_args(self)
       .py_va_88 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_88$args
@@ -1274,6 +1377,7 @@ py_module(converted_stdlib, "ssl", {
       py_raise("NotImplementedError", py_mod("recvmsg not allowed on instances of %s", py_getattr(self, "__class__")), cause = NULL)
     }, "recvmsg", "SSLSocket.recvmsg")
     .py_cdict_67[["recvmsg_into"]] <- py_function(function(self, ...) {
+      "SSLSocket.recvmsg_into"
       py_check_args(self)
       .py_va_89 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_89$args
@@ -1281,6 +1385,7 @@ py_module(converted_stdlib, "ssl", {
       py_raise("NotImplementedError", py_mod("recvmsg_into not allowed on instances of %s", py_getattr(self, "__class__")), cause = NULL)
     }, "recvmsg_into", "SSLSocket.recvmsg_into")
     .py_cdict_67[["pending"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.pending"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
@@ -1291,6 +1396,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "pending", "SSLSocket.pending"))
     .py_cdict_67[["shutdown"]] <- py_function(function(self, how) {
+      "SSLSocket.shutdown"
       py_check_args(self, how)
       py_method(self, "_checkClosed")()
       py_setattr(self, "_sslobj", py_none())
@@ -1298,6 +1404,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "shutdown", "SSLSocket.shutdown")
     .py_cdict_67[["unwrap"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.unwrap"
       py_check_args(self)
       if (py_bool(py_getattr(self, "_sslobj"))) {
         s <- py_method(py_getattr(self, "_sslobj"), "shutdown")()
@@ -1309,6 +1416,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "unwrap", "SSLSocket.unwrap"))
     .py_cdict_67[["verify_client_post_handshake"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.verify_client_post_handshake"
       py_check_args(self)
       if (py_bool(py_getattr(self, "_sslobj"))) {
         return(py_method(py_getattr(self, "_sslobj"), "verify_client_post_handshake")())
@@ -1318,12 +1426,14 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "verify_client_post_handshake", "SSLSocket.verify_client_post_handshake"))
     .py_cdict_67[["_real_close"]] <- py_function(function(self) {
+      "SSLSocket._real_close"
       py_check_args(self)
       py_setattr(self, "_sslobj", py_none())
       py_method(py_super(.py_cls_68, self), "_real_close")()
       py_none()
     }, "_real_close", "SSLSocket._real_close")
     .py_cdict_67[["do_handshake"]] <- `_sslcopydoc`(py_function(function(self, block = FALSE) {
+      "SSLSocket.do_handshake"
       py_check_args(self, block)
       py_method(self, "_check_connected")()
       timeout <- py_method(self, "gettimeout")()
@@ -1338,6 +1448,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "do_handshake", "SSLSocket.do_handshake"))
     .py_cdict_67[["_real_connect"]] <- py_function(function(self, addr, connect_ex) {
+      "SSLSocket._real_connect"
       py_check_args(self, addr, connect_ex)
       if (py_bool(py_getattr(self, "server_side"))) {
         py_raise("ValueError", "can't connect in server-side mode", cause = NULL)
@@ -1374,15 +1485,18 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "_real_connect", "SSLSocket._real_connect")
     .py_cdict_67[["connect"]] <- py_function(function(self, addr) {
+      "SSLSocket.connect"
       py_check_args(self, addr)
       py_method(self, "_real_connect")(addr, FALSE)
       py_none()
     }, "connect", "SSLSocket.connect", doc = "Connects to remote ADDR, and then wraps the connection in\nan SSL channel.")
     .py_cdict_67[["connect_ex"]] <- py_function(function(self, addr) {
+      "SSLSocket.connect_ex"
       py_check_args(self, addr)
       return(py_method(self, "_real_connect")(addr, TRUE))
     }, "connect_ex", "SSLSocket.connect_ex", doc = "Connects to remote ADDR, and then wraps the connection in\nan SSL channel.")
     .py_cdict_67[["accept"]] <- py_function(function(self) {
+      "SSLSocket.accept"
       py_check_args(self)
       .py_unp_93 <- py_unpack(py_method(py_super(.py_cls_68, self), "accept")(), 2L)
       newsock <- .py_unp_93[[1L]]
@@ -1391,6 +1505,7 @@ py_module(converted_stdlib, "ssl", {
       return(py_tuple(list(newsock, addr)))
     }, "accept", "SSLSocket.accept", doc = "Accepts a new connection from a remote client, and returns\na tuple containing that new connection wrapped with a server-side\nSSL channel, and the address of the remote client.")
     .py_cdict_67[["get_channel_binding"]] <- `_sslcopydoc`(py_function(function(self, cb_type = "tls-unique") {
+      "SSLSocket.get_channel_binding"
       py_check_args(self, cb_type)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
         return(py_method(py_getattr(self, "_sslobj"), "get_channel_binding")(cb_type))
@@ -1403,6 +1518,7 @@ py_module(converted_stdlib, "ssl", {
       py_none()
     }, "get_channel_binding", "SSLSocket.get_channel_binding"))
     .py_cdict_67[["version"]] <- `_sslcopydoc`(py_function(function(self) {
+      "SSLSocket.version"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "_sslobj"), py_none())))) {
         return(py_method(py_getattr(self, "_sslobj"), "version")())
@@ -1417,6 +1533,7 @@ py_module(converted_stdlib, "ssl", {
   py_setattr(SSLContext, "sslsocket_class", SSLSocket)
   py_setattr(SSLContext, "sslobject_class", SSLObject)
   cert_time_to_seconds <- py_function(function(cert_time) {
+    "cert_time_to_seconds"
     py_check_args(cert_time)
     `strptime` <- py_import_from(py_stdlib("time"), "strptime")
     timegm <- py_import_from(py_stdlib("calendar"), "timegm")
@@ -1442,16 +1559,14 @@ py_module(converted_stdlib, "ssl", {
   PEM_HEADER <- "-----BEGIN CERTIFICATE-----"
   PEM_FOOTER <- "-----END CERTIFICATE-----"
   DER_cert_to_PEM_cert <- py_function(function(der_cert_bytes) {
+    "DER_cert_to_PEM_cert"
     py_check_args(der_cert_bytes)
     f <- py_builtin("str")(py_method(base64, "standard_b64encode")(der_cert_bytes), "ASCII", "strict")
     ss <- py_list(list(PEM_HEADER))
     ss <- py_inplace("add", ss, (function() {
       .py_comp_95 <- list()
-      .py_it_96 <- py_iter(py_builtin("range")(0L, py_builtin("len")(f), 64L))
-      while (TRUE) {
-        .py_step_97 <- py_iter_step(.py_it_96)
-        if (.py_step_97$stopped) break
-        i <- .py_step_97$value
+      for (.py_step_97 in py_range_seq(0L, py_builtin("len")(f), 64L)) {
+        i <- .py_step_97
         .py_comp_95[length(.py_comp_95) + 1L] <- list(py_getitem(f, py_slice(i, py_add(i, 64L), NULL)))
       }
       py_list(.py_comp_95)
@@ -1460,6 +1575,7 @@ py_module(converted_stdlib, "ssl", {
     return(py_method("\n", "join")(ss))
   }, "DER_cert_to_PEM_cert", doc = "Takes a certificate in binary DER format and returns the\nPEM version of it as a string.")
   PEM_cert_to_DER_cert <- py_function(function(pem_cert_string) {
+    "PEM_cert_to_DER_cert"
     py_check_args(pem_cert_string)
     if (py_bool((!py_bool(py_method(pem_cert_string, "startswith")(PEM_HEADER))))) {
       py_raise("ValueError", py_mod("Invalid PEM encoding; must start with %s", PEM_HEADER), cause = NULL)
@@ -1474,7 +1590,9 @@ py_module(converted_stdlib, "ssl", {
     .py_def_98 <- py_global("PROTOCOL_TLS_CLIENT", .py_mod_env)
     .py_def_99 <- `_GLOBAL_DEFAULT_TIMEOUT`
     function(addr, ssl_version = .py_def_98, ca_certs = py_none(), timeout = .py_def_99) {
+      "get_server_certificate"
       py_check_args(addr, ssl_version, ca_certs, timeout)
+      .py_env <- environment()
       .py_unp_100 <- py_unpack(addr, 2L)
       host <- .py_unp_100[[1L]]
       port <- .py_unp_100[[2L]]
@@ -1493,10 +1611,11 @@ py_module(converted_stdlib, "ssl", {
           dercert <- py_method(sslsock, "getpeercert")(TRUE)
         })
       })
-      return(DER_cert_to_PEM_cert(dercert))
+      return(DER_cert_to_PEM_cert(py_local("dercert", .py_env)))
     }
   })(), "get_server_certificate", doc = "Retrieve the certificate from the server at the specified address,\nand return it as a PEM-encoded string.\nIf 'ca_certs' is specified, validate the server cert against it.\nIf 'ssl_version' is specified, use it in the connection attempt.\nIf 'timeout' is specified, use it in the connection attempt.\n")
   get_protocol_name <- py_function(function(protocol_code) {
+    "get_protocol_name"
     py_check_args(protocol_code)
     return(py_method(`_PROTOCOL_NAMES`, "get")(protocol_code, "<unknown>"))
   }, "get_protocol_name")

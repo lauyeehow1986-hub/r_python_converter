@@ -69,3 +69,26 @@ for i, c in enumerate(ALL):
         pairs.append(f"{int(parts[0], 16)}\t{int(parts[1], 16)}\t{i}")
 write("compositions", pairs)
 write("version", [u.unidata_version])
+
+
+# What the methods of `str` need beyond the properties above. A letter of
+# `flags` stands for a test that holds for the character.
+def flags(c):
+    sigma_is_final = (c + "\u03a3").lower()[-1] == "\u03c2"
+    return "".join(letter for letter, holds in [
+        ("s", c.isspace()),
+        ("u", c.isupper()),
+        ("l", c.islower()),
+        ("i", c.isidentifier()),
+        ("c", ("a" + c).isidentifier()),
+        # Before a final sigma: a cased letter, or a character to look past.
+        ("k", sigma_is_final),
+        ("x", not sigma_is_final and ("A" + c + "\u03a3").lower()[-1] == "\u03c2"),
+    ] if holds)
+
+
+SURROGATES = range(0xd800, 0xe000)
+runs("flags", lambda c: "" if ord(c) in SURROGATES else flags(c))
+for case in ("upper", "lower", "title", "casefold"):
+    changed = [(i, getattr(c, case)()) for i, c in enumerate(ALL)]
+    write(case, [f"{i}\t{' '.join(str(ord(d)) for d in t)}" for i, t in changed if t != ALL[i]])

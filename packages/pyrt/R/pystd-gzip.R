@@ -30,6 +30,7 @@ py_module(converted_stdlib, "gzip", {
   `open` <- (function() {
     .py_def_2 <- `_COMPRESS_LEVEL_BEST`
     function(filename, `mode` = "rb", compresslevel = .py_def_2, encoding = py_none(), errors = py_none(), newline = py_none()) {
+      "open"
       py_check_args(filename, `mode`, compresslevel, encoding, errors, newline)
       if (py_bool(py_in("t", `mode`))) {
         if (py_bool(py_in("b", `mode`))) {
@@ -64,6 +65,7 @@ py_module(converted_stdlib, "gzip", {
     }
   })()
   write32u <- function(output, value) {
+    "write32u"
     py_check_args(output, value)
     py_method(output, "write")(py_method(struct, "pack")("<L", value))
     py_none()
@@ -71,6 +73,7 @@ py_module(converted_stdlib, "gzip", {
   `_PaddedFile` <- (function() {
     .py_cdict_4 <- list()
     .py_cdict_4[["__init__"]] <- function(self, f, prepend = base::raw(0L)) {
+      "_PaddedFile.__init__"
       py_check_args(self, f, prepend)
       py_setattr(self, "_buffer", prepend)
       py_setattr(self, "_length", py_builtin("len")(prepend))
@@ -79,6 +82,7 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_4[["read"]] <- function(self, size) {
+      "_PaddedFile.read"
       py_check_args(self, size)
       if (py_bool(py_is(py_getattr(self, "_read"), py_none()))) {
         return(py_method(py_getattr(self, "file"), "read")(size))
@@ -95,6 +99,7 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_4[["prepend"]] <- function(self, prepend = base::raw(0L)) {
+      "_PaddedFile.prepend"
       py_check_args(self, prepend)
       if (py_bool(py_is(py_getattr(self, "_read"), py_none()))) {
         py_setattr(self, "_buffer", prepend)
@@ -107,12 +112,14 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_4[["seek"]] <- function(self, off) {
+      "_PaddedFile.seek"
       py_check_args(self, off)
       py_setattr(self, "_read", py_none())
       py_setattr(self, "_buffer", py_none())
       return(py_method(py_getattr(self, "file"), "seek")(off))
     }
     .py_cdict_4[["seekable"]] <- function(self) {
+      "_PaddedFile.seekable"
       py_check_args(self)
       return(TRUE)
     }
@@ -127,11 +134,13 @@ py_module(converted_stdlib, "gzip", {
   `_WriteBufferStream` <- (function() {
     .py_cdict_8 <- list()
     .py_cdict_8[["__init__"]] <- function(self, gzip_file) {
+      "_WriteBufferStream.__init__"
       py_check_args(self, gzip_file)
       py_setattr(self, "gzip_file", py_method(weakref, "ref")(gzip_file))
       py_none()
     }
     .py_cdict_8[["write"]] <- function(self, data) {
+      "_WriteBufferStream.write"
       py_check_args(self, data)
       gzip_file <- py_method(self, "gzip_file")()
       if (py_bool(py_is(gzip_file, py_none()))) {
@@ -140,10 +149,12 @@ py_module(converted_stdlib, "gzip", {
       return(py_method(gzip_file, "_write_raw")(data))
     }
     .py_cdict_8[["seekable"]] <- function(self) {
+      "_WriteBufferStream.seekable"
       py_check_args(self)
       return(FALSE)
     }
     .py_cdict_8[["writable"]] <- function(self) {
+      "_WriteBufferStream.writable"
       py_check_args(self)
       return(TRUE)
     }
@@ -156,6 +167,7 @@ py_module(converted_stdlib, "gzip", {
     .py_cdict_10[["__init__"]] <- (function() {
       .py_def_12 <- `_COMPRESS_LEVEL_BEST`
       function(self, filename = py_none(), `mode` = py_none(), compresslevel = .py_def_12, fileobj = py_none(), mtime = py_none()) {
+        "GzipFile.__init__"
         py_check_args(self, filename, `mode`, compresslevel, fileobj, mtime)
         py_setattr(self, "mode", py_none())
         py_setattr(self, "fileobj", py_none())
@@ -218,15 +230,18 @@ py_module(converted_stdlib, "gzip", {
       }
     })()
     .py_cdict_10[["mtime"]] <- py_property(function(self) {
+      "GzipFile.mtime"
       py_check_args(self)
       return(py_getattr(py_getattr(py_getattr(self, "_buffer"), "raw"), "_last_mtime"))
     })
     .py_cdict_10[["__repr__"]] <- function(self) {
+      "GzipFile.__repr__"
       py_check_args(self)
       s <- py_builtin("repr")(py_getattr(self, "fileobj"))
       return(py_add(py_add(py_add(py_add("<gzip ", py_getitem(s, py_slice(1L, py_neg(1L), NULL))), " "), py_builtin("hex")(py_builtin("id")(self))), ">"))
     }
     .py_cdict_10[["_init_write"]] <- function(self, filename) {
+      "GzipFile._init_write"
       py_check_args(self, filename)
       py_setattr(self, "name", filename)
       py_setattr(self, "crc", py_method(zlib, "crc32")(base::raw(0L)))
@@ -237,12 +252,14 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_10[["tell"]] <- function(self) {
+      "GzipFile.tell"
       py_check_args(self)
       py_method(self, "_check_not_closed")()
       py_method(py_getattr(self, "_buffer"), "flush")()
       return(py_method(py_super(.py_cls_11, self), "tell")())
     }
     .py_cdict_10[["_write_gzip_header"]] <- function(self, compresslevel) {
+      "GzipFile._write_gzip_header"
       py_check_args(self, compresslevel)
       py_method(py_getattr(self, "fileobj"), "write")(as.raw(base::c(0x1fL, 0x8bL)))
       py_method(py_getattr(self, "fileobj"), "write")(as.raw(base::c(0x08L)))
@@ -289,6 +306,7 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_10[["write"]] <- function(self, data) {
+      "GzipFile.write"
       py_check_args(self, data)
       py_method(self, "_check_not_closed")()
       if (py_bool(py_ne(py_getattr(self, "mode"), WRITE))) {
@@ -301,6 +319,7 @@ py_module(converted_stdlib, "gzip", {
       return(py_method(py_getattr(self, "_buffer"), "write")(data))
     }
     .py_cdict_10[["_write_raw"]] <- function(self, data) {
+      "GzipFile._write_raw"
       py_check_args(self, data)
       if (py_bool(py_builtin("isinstance")(data, py_tuple(list(py_builtin("bytes"), py_builtin("bytearray")))))) {
         `length` <- py_builtin("len")(data)
@@ -317,6 +336,7 @@ py_module(converted_stdlib, "gzip", {
       return(`length`)
     }
     .py_cdict_10[["_check_read"]] <- function(self, caller) {
+      "GzipFile._check_read"
       py_check_args(self, caller)
       if (py_bool(py_ne(py_getattr(self, "mode"), READ))) {
         errno <- py_stdlib("errno")
@@ -326,12 +346,14 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_10[["read"]] <- function(self, size = py_neg(1L)) {
+      "GzipFile.read"
       py_check_args(self, size)
       py_method(self, "_check_not_closed")()
       py_method(self, "_check_read")("read")
       return(py_method(py_getattr(self, "_buffer"), "read")(size))
     }
     .py_cdict_10[["read1"]] <- function(self, size = py_neg(1L)) {
+      "GzipFile.read1"
       py_check_args(self, size)
       py_method(self, "_check_not_closed")()
       py_method(self, "_check_read")("read1")
@@ -341,28 +363,33 @@ py_module(converted_stdlib, "gzip", {
       return(py_method(py_getattr(self, "_buffer"), "read1")(size))
     }
     .py_cdict_10[["readinto"]] <- function(self, b) {
+      "GzipFile.readinto"
       py_check_args(self, b)
       py_method(self, "_check_not_closed")()
       py_method(self, "_check_read")("readinto")
       return(py_method(py_getattr(self, "_buffer"), "readinto")(b))
     }
     .py_cdict_10[["readinto1"]] <- function(self, b) {
+      "GzipFile.readinto1"
       py_check_args(self, b)
       py_method(self, "_check_not_closed")()
       py_method(self, "_check_read")("readinto1")
       return(py_method(py_getattr(self, "_buffer"), "readinto1")(b))
     }
     .py_cdict_10[["peek"]] <- function(self, n) {
+      "GzipFile.peek"
       py_check_args(self, n)
       py_method(self, "_check_not_closed")()
       py_method(self, "_check_read")("peek")
       return(py_method(py_getattr(self, "_buffer"), "peek")(n))
     }
     .py_cdict_10[["closed"]] <- py_property(function(self) {
+      "GzipFile.closed"
       py_check_args(self)
       return(py_is(py_getattr(self, "fileobj"), py_none()))
     })
     .py_cdict_10[["close"]] <- function(self) {
+      "GzipFile.close"
       py_check_args(self)
       fileobj <- py_getattr(self, "fileobj")
       if (py_bool(py_is(fileobj, py_none()))) {
@@ -386,6 +413,7 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_10[["_close"]] <- function(self) {
+      "GzipFile._close"
       py_check_args(self)
       py_setattr(self, "fileobj", py_none())
       myfileobj <- py_getattr(self, "myfileobj")
@@ -398,6 +426,7 @@ py_module(converted_stdlib, "gzip", {
     .py_cdict_10[["flush"]] <- (function() {
       .py_def_21 <- py_getattr(zlib, "Z_SYNC_FLUSH")
       function(self, zlib_mode = .py_def_21) {
+        "GzipFile.flush"
         py_check_args(self, zlib_mode)
         py_method(self, "_check_not_closed")()
         if (py_bool(py_eq(py_getattr(self, "mode"), WRITE))) {
@@ -409,10 +438,12 @@ py_module(converted_stdlib, "gzip", {
       }
     })()
     .py_cdict_10[["fileno"]] <- function(self) {
+      "GzipFile.fileno"
       py_check_args(self)
       return(py_method(py_getattr(self, "fileobj"), "fileno")())
     }
     .py_cdict_10[["rewind"]] <- function(self) {
+      "GzipFile.rewind"
       py_check_args(self)
       if (py_bool(py_ne(py_getattr(self, "mode"), READ))) {
         py_raise("OSError", "Can't rewind in write mode", cause = NULL)
@@ -421,20 +452,24 @@ py_module(converted_stdlib, "gzip", {
       py_none()
     }
     .py_cdict_10[["readable"]] <- function(self) {
+      "GzipFile.readable"
       py_check_args(self)
       return(py_eq(py_getattr(self, "mode"), READ))
     }
     .py_cdict_10[["writable"]] <- function(self) {
+      "GzipFile.writable"
       py_check_args(self)
       return(py_eq(py_getattr(self, "mode"), WRITE))
     }
     .py_cdict_10[["seekable"]] <- function(self) {
+      "GzipFile.seekable"
       py_check_args(self)
       return(TRUE)
     }
     .py_cdict_10[["seek"]] <- (function() {
       .py_def_22 <- py_getattr(io, "SEEK_SET")
       function(self, offset, whence = .py_def_22) {
+        "GzipFile.seek"
         py_check_args(self, offset, whence)
         if (py_bool(py_eq(py_getattr(self, "mode"), WRITE))) {
           py_method(self, "_check_not_closed")()
@@ -451,7 +486,8 @@ py_module(converted_stdlib, "gzip", {
           }
           count <- py_sub(offset, py_getattr(self, "offset"))
           chunk <- py_mul(as.raw(base::c(0x00L)), py_getattr(self, "_buffer_size"))
-          for (i in py_range_seq(py_floordiv(count, py_getattr(self, "_buffer_size")))) {
+          for (.py_i_23 in py_range_seq(py_floordiv(count, py_getattr(self, "_buffer_size")))) {
+            i <- .py_i_23
             py_method(self, "write")(chunk)
           }
           py_method(self, "write")(py_mul(as.raw(base::c(0x00L)), py_mod(count, py_getattr(self, "_buffer_size"))))
@@ -463,13 +499,15 @@ py_module(converted_stdlib, "gzip", {
       }
     })()
     .py_cdict_10[["readline"]] <- function(self, size = py_neg(1L)) {
+      "GzipFile.readline"
       py_check_args(self, size)
       py_method(self, "_check_not_closed")()
       return(py_method(py_getattr(self, "_buffer"), "readline")(size))
     }
     .py_cdict_10[["__del__"]] <- function(self) {
+      "GzipFile.__del__"
       py_check_args(self)
-      if (py_bool(({ .py_bool_23 <- py_eq(py_getattr(self, "mode"), WRITE); if (!py_bool(.py_bool_23)) .py_bool_23 else (!py_bool(py_getattr(self, "closed"))) }))) {
+      if (py_bool(({ .py_bool_24 <- py_eq(py_getattr(self, "mode"), WRITE); if (!py_bool(.py_bool_24)) .py_bool_24 else (!py_bool(py_getattr(self, "closed"))) }))) {
         `warnings` <- py_stdlib("warnings")
         py_method(`warnings`, "warn")("unclosed GzipFile", py_builtin("ResourceWarning"), source = self, stacklevel = 2L)
       }
@@ -480,6 +518,7 @@ py_module(converted_stdlib, "gzip", {
     .py_cls_11
   })()
   `_read_exact` <- function(fp, n) {
+    "_read_exact"
     py_check_args(fp, n)
     data <- py_method(fp, "read")(n)
     while (py_bool(py_lt(py_builtin("len")(data), n))) {
@@ -492,6 +531,7 @@ py_module(converted_stdlib, "gzip", {
     return(data)
   }
   `_read_gzip_header` <- function(fp) {
+    "_read_gzip_header"
     py_check_args(fp)
     magic <- py_method(fp, "read")(2L)
     if (py_bool(py_eq(magic, base::raw(0L)))) {
@@ -500,22 +540,22 @@ py_module(converted_stdlib, "gzip", {
     if (py_bool(py_ne(magic, as.raw(base::c(0x1fL, 0x8bL))))) {
       py_raise(BadGzipFile(py_mod("Not a gzipped file (%r)", magic)), cause = NULL)
     }
-    .py_unp_24 <- py_unpack(py_method(struct, "unpack")("<BBIxx", `_read_exact`(fp, 8L)), 3L)
-    method <- .py_unp_24[[1L]]
-    flag <- .py_unp_24[[2L]]
-    last_mtime <- .py_unp_24[[3L]]
+    .py_unp_25 <- py_unpack(py_method(struct, "unpack")("<BBIxx", `_read_exact`(fp, 8L)), 3L)
+    method <- .py_unp_25[[1L]]
+    flag <- .py_unp_25[[2L]]
+    last_mtime <- .py_unp_25[[3L]]
     if (py_bool(py_ne(method, 8L))) {
       py_raise(BadGzipFile("Unknown compression method"), cause = NULL)
     }
     if (py_bool(py_bitand(flag, FEXTRA))) {
-      .py_unp_25 <- py_unpack(py_method(struct, "unpack")("<H", `_read_exact`(fp, 2L)), 1L)
-      extra_len <- .py_unp_25[[1L]]
+      .py_unp_26 <- py_unpack(py_method(struct, "unpack")("<H", `_read_exact`(fp, 2L)), 1L)
+      extra_len <- .py_unp_26[[1L]]
       `_read_exact`(fp, extra_len)
     }
     if (py_bool(py_bitand(flag, FNAME))) {
       while (py_bool(TRUE)) {
         s <- py_method(fp, "read")(1L)
-        if (py_bool(({ .py_bool_26 <- (!py_bool(s)); if (py_bool(.py_bool_26)) .py_bool_26 else py_eq(s, as.raw(base::c(0x00L))) }))) {
+        if (py_bool(({ .py_bool_27 <- (!py_bool(s)); if (py_bool(.py_bool_27)) .py_bool_27 else py_eq(s, as.raw(base::c(0x00L))) }))) {
           break
         }
       }
@@ -523,7 +563,7 @@ py_module(converted_stdlib, "gzip", {
     if (py_bool(py_bitand(flag, FCOMMENT))) {
       while (py_bool(TRUE)) {
         s <- py_method(fp, "read")(1L)
-        if (py_bool(({ .py_bool_27 <- (!py_bool(s)); if (py_bool(.py_bool_27)) .py_bool_27 else py_eq(s, as.raw(base::c(0x00L))) }))) {
+        if (py_bool(({ .py_bool_28 <- (!py_bool(s)); if (py_bool(.py_bool_28)) .py_bool_28 else py_eq(s, as.raw(base::c(0x00L))) }))) {
           break
         }
       }
@@ -534,21 +574,24 @@ py_module(converted_stdlib, "gzip", {
     return(last_mtime)
   }
   `_GzipReader` <- (function() {
-    .py_cdict_28 <- list()
-    .py_cdict_28[["__init__"]] <- function(self, fp) {
+    .py_cdict_29 <- list()
+    .py_cdict_29[["__init__"]] <- function(self, fp) {
+      "_GzipReader.__init__"
       py_check_args(self, fp)
-      py_method(py_super(.py_cls_29, self), "__init__")(`_PaddedFile`(fp), py_getattr(zlib, "_ZlibDecompressor"), wbits = py_neg(py_getattr(zlib, "MAX_WBITS")))
+      py_method(py_super(.py_cls_30, self), "__init__")(`_PaddedFile`(fp), py_getattr(zlib, "_ZlibDecompressor"), wbits = py_neg(py_getattr(zlib, "MAX_WBITS")))
       py_setattr(self, "_new_member", TRUE)
       py_setattr(self, "_last_mtime", py_none())
       py_none()
     }
-    .py_cdict_28[["_init_read"]] <- function(self) {
+    .py_cdict_29[["_init_read"]] <- function(self) {
+      "_GzipReader._init_read"
       py_check_args(self)
       py_setattr(self, "_crc", py_method(zlib, "crc32")(base::raw(0L)))
       py_setattr(self, "_stream_size", 0L)
       py_none()
     }
-    .py_cdict_28[["_read_gzip_header"]] <- function(self) {
+    .py_cdict_29[["_read_gzip_header"]] <- function(self) {
+      "_GzipReader._read_gzip_header"
       py_check_args(self)
       last_mtime <- `_read_gzip_header`(py_getattr(self, "_fp"))
       if (py_bool(py_is(last_mtime, py_none()))) {
@@ -557,7 +600,8 @@ py_module(converted_stdlib, "gzip", {
       py_setattr(self, "_last_mtime", last_mtime)
       return(TRUE)
     }
-    .py_cdict_28[["read"]] <- function(self, size = py_neg(1L)) {
+    .py_cdict_29[["read"]] <- function(self, size = py_neg(1L)) {
+      "_GzipReader.read"
       py_check_args(self, size)
       if (py_bool(py_lt(size, 0L))) {
         return(py_method(self, "readall")())
@@ -600,11 +644,12 @@ py_module(converted_stdlib, "gzip", {
       py_setattr(self, "_pos", py_inplace("add", py_getattr(self, "_pos"), py_builtin("len")(uncompress)))
       return(uncompress)
     }
-    .py_cdict_28[["_read_eof"]] <- function(self) {
+    .py_cdict_29[["_read_eof"]] <- function(self) {
+      "_GzipReader._read_eof"
       py_check_args(self)
-      .py_unp_30 <- py_unpack(py_method(struct, "unpack")("<II", `_read_exact`(py_getattr(self, "_fp"), 8L)), 2L)
-      crc32 <- .py_unp_30[[1L]]
-      isize <- .py_unp_30[[2L]]
+      .py_unp_31 <- py_unpack(py_method(struct, "unpack")("<II", `_read_exact`(py_getattr(self, "_fp"), 8L)), 2L)
+      crc32 <- .py_unp_31[[1L]]
+      isize <- .py_unp_31[[2L]]
       if (py_bool(py_ne(crc32, py_getattr(self, "_crc")))) {
         py_raise(BadGzipFile(py_mod("CRC check failed %s != %s", py_tuple(list(py_builtin("hex")(crc32), py_builtin("hex")(py_getattr(self, "_crc")))))), cause = NULL)
       } else if (py_bool(py_ne(isize, py_bitand(py_getattr(self, "_stream_size"), gmp::as.bigz("4294967295"))))) {
@@ -619,19 +664,22 @@ py_module(converted_stdlib, "gzip", {
       }
       py_none()
     }
-    .py_cdict_28[["_rewind"]] <- function(self) {
+    .py_cdict_29[["_rewind"]] <- function(self) {
+      "_GzipReader._rewind"
       py_check_args(self)
-      py_method(py_super(.py_cls_29, self), "_rewind")()
+      py_method(py_super(.py_cls_30, self), "_rewind")()
       py_setattr(self, "_new_member", TRUE)
       py_none()
     }
-    .py_cls_29 <- py_class("_GzipReader", bases = list(py_getattr(`_streams`, "DecompressReader")), dict = .py_cdict_28)
-    .py_cls_29
+    .py_cls_30 <- py_class("_GzipReader", bases = list(py_getattr(`_streams`, "DecompressReader")), dict = .py_cdict_29)
+    .py_cls_30
   })()
   compress <- (function() {
-    .py_def_31 <- `_COMPRESS_LEVEL_BEST`
-    function(data, compresslevel = .py_def_31, mtime = 0L) {
+    .py_def_32 <- `_COMPRESS_LEVEL_BEST`
+    function(data, compresslevel = .py_def_32, ..., mtime = 0L) {
+      "compress"
       py_check_args(data, compresslevel, mtime)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       gzip_data <- py_method(zlib, "compress")(data, level = compresslevel, wbits = 31L)
       if (py_bool(py_is(mtime, py_none()))) {
         mtime <- py_method(time, "time")()
@@ -641,6 +689,7 @@ py_module(converted_stdlib, "gzip", {
     }
   })()
   decompress <- function(data) {
+    "decompress"
     py_check_args(data)
     decompressed_members <- py_list()
     while (py_bool(TRUE)) {
@@ -650,12 +699,12 @@ py_module(converted_stdlib, "gzip", {
       }
       do <- py_method(zlib, "decompressobj")(wbits = py_neg(py_getattr(zlib, "MAX_WBITS")))
       decompressed <- py_method(do, "decompress")(py_getitem(data, py_slice(py_method(fp, "tell")(), NULL, NULL)))
-      if (py_bool(({ .py_bool_32 <- (!py_bool(py_getattr(do, "eof"))); if (py_bool(.py_bool_32)) .py_bool_32 else py_lt(py_builtin("len")(py_getattr(do, "unused_data")), 8L) }))) {
+      if (py_bool(({ .py_bool_33 <- (!py_bool(py_getattr(do, "eof"))); if (py_bool(.py_bool_33)) .py_bool_33 else py_lt(py_builtin("len")(py_getattr(do, "unused_data")), 8L) }))) {
         py_raise("EOFError", "Compressed file ended before the end-of-stream marker was reached", cause = NULL)
       }
-      .py_unp_33 <- py_unpack(py_method(struct, "unpack")("<II", py_getitem(py_getattr(do, "unused_data"), py_slice(NULL, 8L, NULL))), 2L)
-      crc <- .py_unp_33[[1L]]
-      `length` <- .py_unp_33[[2L]]
+      .py_unp_34 <- py_unpack(py_method(struct, "unpack")("<II", py_getitem(py_getattr(do, "unused_data"), py_slice(NULL, 8L, NULL))), 2L)
+      crc <- .py_unp_34[[1L]]
+      `length` <- .py_unp_34[[2L]]
       if (py_bool(py_ne(crc, py_method(zlib, "crc32")(decompressed)))) {
         py_raise(BadGzipFile("CRC check failed"), cause = NULL)
       }
@@ -668,6 +717,7 @@ py_module(converted_stdlib, "gzip", {
     py_none()
   }
   main <- function() {
+    "main"
     ArgumentParser <- py_import_from(py_stdlib("argparse"), "ArgumentParser")
     parser <- ArgumentParser(description = "A simple command line interface for the gzip module: act like gzip, but do not delete the input file.", color = TRUE)
     group <- py_method(parser, "add_mutually_exclusive_group")()
@@ -682,11 +732,11 @@ py_module(converted_stdlib, "gzip", {
     } else if (py_bool(py_getattr(`args`, "best"))) {
       compresslevel <- `_COMPRESS_LEVEL_BEST`
     }
-    .py_it_34 <- py_iter(py_getattr(`args`, "args"))
+    .py_it_35 <- py_iter(py_getattr(`args`, "args"))
     while (TRUE) {
-      .py_step_35 <- py_iter_step(.py_it_34)
-      if (.py_step_35$stopped) break
-      arg <- .py_step_35$value
+      .py_step_36 <- py_iter_step(.py_it_35)
+      if (.py_step_36$stopped) break
+      arg <- .py_step_36$value
       if (py_bool(py_getattr(`args`, "decompress"))) {
         if (py_bool(py_eq(arg, "-"))) {
           f <- GzipFile(filename = "", `mode` = "rb", fileobj = py_getattr(py_getattr(sys, "stdin"), "buffer"))

@@ -12,15 +12,18 @@
 #' @param fn A function.
 #' @param name,qualname Values for `__name__` and `__qualname__`.
 #' @param doc The docstring, or `NULL`.
+#' @param annotate `NULL`, or a function that gives the annotations as a `dict`.
+#'   Its argument tells whether annotations in quotes are wanted as types.
 #' @returns `fn` with these attributes.
 #' @examples
 #' f <- py_function(function(x) x, "f", doc = "Return x.")
 #' py_getattr(f, "__name__")
 #' @export
-py_function <- function(fn, name, qualname = name, doc = NULL) {
+py_function <- function(fn, name, qualname = name, doc = NULL, annotate = NULL) {
   attr(fn, "__name__") <- name
   attr(fn, "__qualname__") <- qualname
   attr(fn, "__doc__") <- doc
+  attr(fn, ".py_annotate") <- remember_annotations(annotate)
   fn
 }
 
@@ -64,6 +67,9 @@ mark_c_functions <- function(module, name) {
   invisible(module)
 }
 
+# A callable object that does not become a method.
+c_callable <- function(fn) structure(fn, py_c_function = TRUE)
+
 package_env <- topenv()
 
 # As in Python, a class does not turn C functions or bound methods into methods.
@@ -105,7 +111,7 @@ function_getattr <- function(fn, name) {
   hit <- function(value) list(found = TRUE, value = value)
   store <- function_store(fn)
   if (!is.null(store) && exists(name, envir = store, inherits = FALSE)) return(hit(get(name, envir = store)))
-  if (name == "py_attrs") return(list(found = FALSE, value = NULL))
+  if (name %in% c("py_attrs", ".py_annotate")) return(list(found = FALSE, value = NULL))
   value <- attr(fn, name, exact = TRUE)
   if (!is.null(value)) return(hit(value))
   if (is_bound_method(fn)) {
@@ -127,7 +133,23 @@ function_getattr <- function(fn, name) {
     `__get__` = if (!is_builtin_function(fn)) {
       return(hit(function(instance, owner = NULL) if (is.null(instance)) fn else bound_method(fn, instance)))
     },
-    `__qualname__` = return(function_getattr(fn, "__name__"))
+    `__qualname__` = return(function_getattr(fn, "__name__")),
+    `__annotations__` = if (!is_builtin_function(fn)) return(hit(annotations_of(fn))),
+    `__defaults__` = ,
+    `__kwdefaults__` = ,
+    `__code__` = if (!is_builtin_function(fn) && !is.null(sig <- python_signature(fn, lambda = TRUE))) {
+      return(hit(switch(name,
+        `__defaults__` = {
+          given <- sig$names[sig$has_default]
+          if (length(given) > 0L) py_tuple(lapply(given, sig$default))
+        },
+        `__kwdefaults__` = {
+          given <- sig$keyword_only[sig$keyword_has_default]
+          if (length(given) > 0L) py_dict(lapply(given, function(key) list(key, sig$default(key))))
+        },
+        `__code__` = code_object(fn, sig)
+      )))
+    }
   )
   list(found = FALSE, value = NULL)
 }
@@ -218,6 +240,8 @@ update_wrapper <- function(fn, wrapped, expr = NULL, env = NULL) {
     value <- py_getattr(wrapped, name, missing_sentinel_import)
     if (!identical(value, missing_sentinel_import)) assign(name, value, envir = store)
   }
+  annotate <- annotate_of(wrapped)
+  if (!is.null(annotate)) attr(fn, ".py_annotate") <- annotate
   if (is.function(wrapped)) {
     own <- function_dict(wrapped)
     for (key in own$.keys) assign(key, own$get(key), envir = store)
@@ -231,6 +255,11 @@ update_wrapper <- function(fn, wrapped, expr = NULL, env = NULL) {
 descriptor_type_name <- function(x) {
   for (name in descriptor_types) if (inherits(x, paste0("pyrt_", name))) return(name)
   NULL
+}
+
+# `property.__doc__` is the documentation of the getter by default.
+property_doc <- function(fget, doc = NULL) {
+  if (is.null(doc) && is.function(fget)) attr(fget, "__doc__", exact = TRUE) else doc
 }
 
 is_abstract_member <- function(x) {

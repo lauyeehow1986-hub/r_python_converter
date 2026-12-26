@@ -20,7 +20,9 @@ py_module(converted_stdlib, "argparse", {
   `_UNRECOGNIZED_ARGS_ATTR` <- "_unrecognized_args"
   `_AttributeHolder` <- (function() {
     .py_cdict_1 <- list()
+    .py_cdict_1[["__doc__"]] <- "Abstract base class that provides __repr__.\n\nThe __repr__ method returns a string in the format::\n    ClassName(attr=name, attr=name, ...)\nThe attributes are determined either by a class-level attribute,\n'_kwarg_names', or by inspecting the instance __dict__.\n"
     .py_cdict_1[["__repr__"]] <- py_function(function(self) {
+      "_AttributeHolder.__repr__"
       py_check_args(self)
       type_name <- py_getattr(py_builtin("type")(self), "__name__")
       arg_strings <- py_list()
@@ -51,10 +53,12 @@ py_module(converted_stdlib, "argparse", {
       return(py_mod("%s(%s)", py_tuple(list(type_name, py_method(", ", "join")(arg_strings)))))
     }, "__repr__", "_AttributeHolder.__repr__")
     .py_cdict_1[["_get_kwargs"]] <- py_function(function(self) {
+      "_AttributeHolder._get_kwargs"
       py_check_args(self)
       return(py_builtin("list")(py_method(py_getattr(self, "__dict__"), "items")()))
     }, "_get_kwargs", "_AttributeHolder._get_kwargs")
     .py_cdict_1[["_get_args"]] <- py_function(function(self) {
+      "_AttributeHolder._get_args"
       py_check_args(self)
       return(py_list())
     }, "_get_args", "_AttributeHolder._get_args")
@@ -62,6 +66,7 @@ py_module(converted_stdlib, "argparse", {
     .py_cls_2
   })()
   `_copy_items` <- py_function(function(items) {
+    "_copy_items"
     py_check_args(items)
     if (py_bool(py_is(items, py_none()))) {
       return(py_list())
@@ -73,12 +78,15 @@ py_module(converted_stdlib, "argparse", {
     return(py_method(copy, "copy")(items))
   }, "_copy_items")
   `_identity` <- py_function(function(value) {
+    "_identity"
     py_check_args(value)
     return(value)
   }, "_identity")
   HelpFormatter <- (function() {
     .py_cdict_8 <- list()
+    .py_cdict_8[["__doc__"]] <- "Formatter for generating usage messages and argument help strings.\n\nOnly the name of this class is considered a public API. All the methods\nprovided by the class are considered an implementation detail.\n"
     .py_cdict_8[["__init__"]] <- py_function(function(self, prog, indent_increment = 2L, max_help_position = 24L, width = py_none(), color = TRUE) {
+      "HelpFormatter.__init__"
       py_check_args(self, prog, indent_increment, max_help_position, width, color)
       if (py_bool(py_is(width, py_none()))) {
         shutil <- py_stdlib("shutil")
@@ -100,6 +108,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "__init__", "HelpFormatter.__init__")
     .py_cdict_8[["_set_color"]] <- py_function(function(self, color) {
+      "HelpFormatter._set_color"
       py_check_args(self, color)
       can_colorize <- py_import_from(py_stdlib("_colorize"), "can_colorize")
       decolor <- py_import_from(py_stdlib("_colorize"), "decolor")
@@ -114,12 +123,14 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "_set_color", "HelpFormatter._set_color")
     .py_cdict_8[["_indent"]] <- py_function(function(self) {
+      "HelpFormatter._indent"
       py_check_args(self)
       py_setattr(self, "_current_indent", py_inplace("add", py_getattr(self, "_current_indent"), py_getattr(self, "_indent_increment")))
       py_setattr(self, "_level", py_inplace("add", py_getattr(self, "_level"), 1L))
       py_none()
     }, "_indent", "HelpFormatter._indent")
     .py_cdict_8[["_dedent"]] <- py_function(function(self) {
+      "HelpFormatter._dedent"
       py_check_args(self)
       py_setattr(self, "_current_indent", py_inplace("sub", py_getattr(self, "_current_indent"), py_getattr(self, "_indent_increment")))
       py_assert(py_ge(py_getattr(self, "_current_indent"), 0L), "Indent decreased below 0.")
@@ -129,6 +140,7 @@ py_module(converted_stdlib, "argparse", {
     .py_cdict_8["_Section"] <- list((function() {
       .py_cdict_11 <- list()
       .py_cdict_11[["__init__"]] <- py_function(function(self, formatter, parent, heading = py_none()) {
+        "HelpFormatter._Section.__init__"
         py_check_args(self, formatter, parent, heading)
         py_setattr(self, "formatter", formatter)
         py_setattr(self, "parent", parent)
@@ -137,6 +149,7 @@ py_module(converted_stdlib, "argparse", {
         py_none()
       }, "__init__", "HelpFormatter._Section.__init__")
       .py_cdict_11[["format_help"]] <- py_function(function(self) {
+        "HelpFormatter._Section.format_help"
         py_check_args(self)
         if (py_bool((!py_is(py_getattr(self, "parent"), py_none())))) {
           py_method(py_getattr(self, "formatter"), "_indent")()
@@ -175,11 +188,13 @@ py_module(converted_stdlib, "argparse", {
       .py_cls_12
     })())
     .py_cdict_8[["_add_item"]] <- py_function(function(self, func, `args`) {
+      "HelpFormatter._add_item"
       py_check_args(self, func, `args`)
       py_method(py_getattr(py_getattr(self, "_current_section"), "items"), "append")(py_tuple(list(func, `args`)))
       py_none()
     }, "_add_item", "HelpFormatter._add_item")
     .py_cdict_8[["start_section"]] <- py_function(function(self, heading) {
+      "HelpFormatter.start_section"
       py_check_args(self, heading)
       py_method(self, "_indent")()
       section <- py_method(self, "_Section")(self, py_getattr(self, "_current_section"), heading)
@@ -188,12 +203,14 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "start_section", "HelpFormatter.start_section")
     .py_cdict_8[["end_section"]] <- py_function(function(self) {
+      "HelpFormatter.end_section"
       py_check_args(self)
       py_setattr(self, "_current_section", py_getattr(py_getattr(self, "_current_section"), "parent"))
       py_method(self, "_dedent")()
       py_none()
     }, "end_section", "HelpFormatter.end_section")
     .py_cdict_8[["add_text"]] <- py_function(function(self, text) {
+      "HelpFormatter.add_text"
       py_check_args(self, text)
       if (py_bool(({ .py_bool_18 <- (!py_is(text, SUPPRESS)); if (!py_bool(.py_bool_18)) .py_bool_18 else (!py_is(text, py_none())) }))) {
         py_method(self, "_add_item")(py_getattr(self, "_format_text"), py_list(list(text)))
@@ -201,6 +218,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "add_text", "HelpFormatter.add_text")
     .py_cdict_8[["add_usage"]] <- py_function(function(self, usage, actions, groups, prefix = py_none()) {
+      "HelpFormatter.add_usage"
       py_check_args(self, usage, actions, groups, prefix)
       if (py_bool((!py_is(usage, SUPPRESS)))) {
         `args` <- py_tuple(list(usage, actions, groups, prefix))
@@ -209,6 +227,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "add_usage", "HelpFormatter.add_usage")
     .py_cdict_8[["add_argument"]] <- py_function(function(self, action) {
+      "HelpFormatter.add_argument"
       py_check_args(self, action)
       if (py_bool((!py_is(py_getattr(action, "help"), SUPPRESS)))) {
         get_invocation <- function(x) { py_check_args(x); py_method(self, "_decolor")(py_method(self, "_format_action_invocation")(x)) }
@@ -227,6 +246,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "add_argument", "HelpFormatter.add_argument")
     .py_cdict_8[["add_arguments"]] <- py_function(function(self, actions) {
+      "HelpFormatter.add_arguments"
       py_check_args(self, actions)
       .py_it_21 <- py_iter(actions)
       while (TRUE) {
@@ -238,6 +258,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "add_arguments", "HelpFormatter.add_arguments")
     .py_cdict_8[["format_help"]] <- py_function(function(self) {
+      "HelpFormatter.format_help"
       py_check_args(self)
       help <- py_method(py_getattr(self, "_root_section"), "format_help")()
       if (py_bool(help)) {
@@ -247,6 +268,7 @@ py_module(converted_stdlib, "argparse", {
       return(help)
     }, "format_help", "HelpFormatter.format_help")
     .py_cdict_8[["_join_parts"]] <- py_function(function(self, part_strings) {
+      "HelpFormatter._join_parts"
       py_check_args(self, part_strings)
       return(py_method("", "join")((function() {
         .py_comp_23 <- list()
@@ -263,6 +285,7 @@ py_module(converted_stdlib, "argparse", {
       })()))
     }, "_join_parts", "HelpFormatter._join_parts")
     .py_cdict_8[["_format_usage"]] <- py_function(function(self, usage, actions, groups, prefix) {
+      "HelpFormatter._format_usage"
       py_check_args(self, usage, actions, groups, prefix)
       `t` <- py_getattr(self, "_theme")
       if (py_bool(py_is(prefix, py_none()))) {
@@ -283,6 +306,7 @@ py_module(converted_stdlib, "argparse", {
           opt_parts <- py_getitem(parts, py_slice(NULL, pos_start, NULL))
           pos_parts <- py_getitem(parts, py_slice(pos_start, NULL, NULL))
           get_lines <- py_function(function(parts, indent, prefix = py_none()) {
+            "HelpFormatter._format_usage.<locals>.get_lines"
             py_check_args(parts, indent, prefix)
             lines <- py_list()
             line <- py_list()
@@ -344,10 +368,12 @@ py_module(converted_stdlib, "argparse", {
       return(py_fstring(py_format(py_getattr(`t`, "usage"), "", -1L), py_format(prefix, "", -1L), py_format(py_getattr(`t`, "reset"), "", -1L), py_format(usage, "", -1L), "\n\n"))
     }, "_format_usage", "HelpFormatter._format_usage")
     .py_cdict_8[["_is_long_option"]] <- py_function(function(self, string) {
+      "HelpFormatter._is_long_option"
       py_check_args(self, string)
       return(py_gt(py_builtin("len")(string), 2L))
     }, "_is_long_option", "HelpFormatter._is_long_option")
     .py_cdict_8[["_get_actions_usage_parts"]] <- py_function(function(self, actions, groups) {
+      "HelpFormatter._get_actions_usage_parts"
       py_check_args(self, actions, groups)
       actions <- (function() {
         .py_comp_32 <- list()
@@ -488,11 +514,12 @@ py_module(converted_stdlib, "argparse", {
         }
         if (py_bool(in_group)) {
           py_setitem(parts, start, py_add((if (py_bool(required)) "(" else "["), py_getitem(parts, start)))
-          for (i in py_range_seq(start, py_sub(py_builtin("len")(parts), 1L))) {
+          for (.py_i_61 in py_range_seq(start, py_sub(py_builtin("len")(parts), 1L))) {
+            i <- .py_i_61
             py_setitem(parts, i, py_inplace("add", py_getitem(parts, i), " |"))
           }
-          .py_aug_61 <- py_neg(1L)
-          py_setitem(parts, .py_aug_61, py_inplace("add", py_getitem(parts, .py_aug_61), (if (py_bool(required)) ")" else "]")))
+          .py_aug_62 <- py_neg(1L)
+          py_setitem(parts, .py_aug_62, py_inplace("add", py_getitem(parts, .py_aug_62), (if (py_bool(required)) ")" else "]")))
         }
       }
       if (py_bool(py_is(pos_start, py_none()))) {
@@ -501,6 +528,7 @@ py_module(converted_stdlib, "argparse", {
       return(py_tuple(list(parts, pos_start)))
     }, "_get_actions_usage_parts", "HelpFormatter._get_actions_usage_parts", doc = "Get usage parts with split index for optionals/positionals.\n\nReturns (parts, pos_start) where pos_start is the index in parts\nwhere positionals begin.\nThis preserves mutually exclusive group formatting across the\noptionals/positionals boundary (gh-75949).\n")
     .py_cdict_8[["_format_text"]] <- py_function(function(self, text) {
+      "HelpFormatter._format_text"
       py_check_args(self, text)
       if (py_bool(py_in("%(prog)", text))) {
         text <- py_mod(text, py_builtin("dict")(prog = py_getattr(self, "_prog")))
@@ -510,7 +538,9 @@ py_module(converted_stdlib, "argparse", {
       return(py_add(py_method(self, "_fill_text")(text, text_width, indent), "\n\n"))
     }, "_format_text", "HelpFormatter._format_text")
     .py_cdict_8[["_format_action"]] <- py_function(function(self, action) {
+      "HelpFormatter._format_action"
       py_check_args(self, action)
+      .py_env <- environment()
       help_position <- py_builtin("min")(py_add(py_getattr(self, "_action_max_length"), 2L), py_getattr(self, "_max_help_position"))
       help_width <- py_builtin("max")(py_sub(py_getattr(self, "_width"), help_position), 11L)
       action_width <- py_sub(py_sub(help_position, py_getattr(self, "_current_indent")), 2L)
@@ -531,32 +561,33 @@ py_module(converted_stdlib, "argparse", {
         indent_first <- help_position
       }
       parts <- py_list(list(action_header))
-      if (py_bool(({ .py_bool_62 <- py_getattr(action, "help"); if (!py_bool(.py_bool_62)) .py_bool_62 else py_method(py_getattr(action, "help"), "strip")() }))) {
+      if (py_bool(({ .py_bool_63 <- py_getattr(action, "help"); if (!py_bool(.py_bool_63)) .py_bool_63 else py_method(py_getattr(action, "help"), "strip")() }))) {
         help_text <- py_method(self, "_expand_help")(action)
         if (py_bool(help_text)) {
           help_lines <- py_method(self, "_split_lines")(help_text, help_width)
-          py_method(parts, "append")(py_mod("%*s%s\n", py_tuple(list(indent_first, "", py_getitem(help_lines, 0L)))))
-          .py_it_63 <- py_iter(py_getitem(help_lines, py_slice(1L, NULL, NULL)))
+          py_method(parts, "append")(py_mod("%*s%s\n", py_tuple(list(py_local("indent_first", .py_env), "", py_getitem(help_lines, 0L)))))
+          .py_it_64 <- py_iter(py_getitem(help_lines, py_slice(1L, NULL, NULL)))
           while (TRUE) {
-            .py_step_64 <- py_iter_step(.py_it_63)
-            if (.py_step_64$stopped) break
-            line <- .py_step_64$value
+            .py_step_65 <- py_iter_step(.py_it_64)
+            if (.py_step_65$stopped) break
+            line <- .py_step_65$value
             py_method(parts, "append")(py_mod("%*s%s\n", py_tuple(list(help_position, "", line))))
           }
         }
       } else if (py_bool((!py_bool(py_method(action_header, "endswith")("\n"))))) {
         py_method(parts, "append")("\n")
       }
-      .py_it_65 <- py_iter(py_method(self, "_iter_indented_subactions")(action))
+      .py_it_66 <- py_iter(py_method(self, "_iter_indented_subactions")(action))
       while (TRUE) {
-        .py_step_66 <- py_iter_step(.py_it_65)
-        if (.py_step_66$stopped) break
-        subaction <- .py_step_66$value
+        .py_step_67 <- py_iter_step(.py_it_66)
+        if (.py_step_67$stopped) break
+        subaction <- .py_step_67$value
         py_method(parts, "append")(py_method(self, "_format_action")(subaction))
       }
       return(py_method(self, "_join_parts")(parts))
     }, "_format_action", "HelpFormatter._format_action")
     .py_cdict_8[["_format_action_invocation"]] <- py_function(function(self, action) {
+      "HelpFormatter._format_action_invocation"
       py_check_args(self, action)
       `t` <- py_getattr(self, "_theme")
       if (py_bool((!py_bool(py_getattr(action, "option_strings"))))) {
@@ -564,13 +595,14 @@ py_module(converted_stdlib, "argparse", {
         return(py_add(py_add(py_getattr(`t`, "action"), py_method(" ", "join")(py_callable(py_method(self, "_metavar_formatter")(action, default))(1L))), py_getattr(`t`, "reset")))
       } else {
         color_option_strings <- py_function(function(strings) {
+          "HelpFormatter._format_action_invocation.<locals>.color_option_strings"
           py_check_args(strings)
           parts <- py_list()
-          .py_it_67 <- py_iter(strings)
+          .py_it_68 <- py_iter(strings)
           while (TRUE) {
-            .py_step_68 <- py_iter_step(.py_it_67)
-            if (.py_step_68$stopped) break
-            s <- .py_step_68$value
+            .py_step_69 <- py_iter_step(.py_it_68)
+            if (.py_step_69$stopped) break
+            s <- .py_step_69$value
             if (py_bool(py_method(self, "_is_long_option")(s))) {
               py_method(parts, "append")(py_fstring(py_format(py_getattr(`t`, "long_option"), "", -1L), py_format(s, "", -1L), py_format(py_getattr(`t`, "reset"), "", -1L)))
             } else {
@@ -592,6 +624,7 @@ py_module(converted_stdlib, "argparse", {
       py_none()
     }, "_format_action_invocation", "HelpFormatter._format_action_invocation")
     .py_cdict_8[["_metavar_formatter"]] <- py_function(function(self, action, default_metavar) {
+      "HelpFormatter._metavar_formatter"
       py_check_args(self, action, default_metavar)
       if (py_bool((!py_is(py_getattr(action, "metavar"), py_none())))) {
         result <- py_getattr(action, "metavar")
@@ -601,6 +634,7 @@ py_module(converted_stdlib, "argparse", {
         result <- default_metavar
       }
       `format` <- py_function(function(tuple_size) {
+        "HelpFormatter._metavar_formatter.<locals>.format"
         py_check_args(tuple_size)
         if (py_bool(py_builtin("isinstance")(result, py_builtin("tuple")))) {
           return(result)
@@ -612,6 +646,7 @@ py_module(converted_stdlib, "argparse", {
       return(`format`)
     }, "_metavar_formatter", "HelpFormatter._metavar_formatter")
     .py_cdict_8[["_format_args"]] <- py_function(function(self, action, default_metavar) {
+      "HelpFormatter._format_args"
       py_check_args(self, action, default_metavar)
       get_metavar <- py_method(self, "_metavar_formatter")(action, default_metavar)
       if (py_bool(py_is(py_getattr(action, "nargs"), py_none()))) {
@@ -634,26 +669,23 @@ py_module(converted_stdlib, "argparse", {
       } else if (py_bool(py_eq(py_getattr(action, "nargs"), SUPPRESS))) {
         result <- ""
       } else {
-        .py_exc_72 <- py_catch({
+        .py_exc_73 <- py_catch({
           formats <- (function() {
-            .py_comp_69 <- list()
-            .py_it_70 <- py_iter(py_builtin("range")(py_getattr(action, "nargs")))
-            while (TRUE) {
-              .py_step_71 <- py_iter_step(.py_it_70)
-              if (.py_step_71$stopped) break
-              `_` <- .py_step_71$value
-              .py_comp_69[length(.py_comp_69) + 1L] <- list("%s")
+            .py_comp_70 <- list()
+            for (.py_step_72 in py_range_seq(py_getattr(action, "nargs"))) {
+              `_` <- .py_step_72
+              .py_comp_70[length(.py_comp_70) + 1L] <- list("%s")
             }
-            py_list(.py_comp_69)
+            py_list(.py_comp_70)
           })()
         })
-        if (!is.null(.py_exc_72)) {
-          if (py_exc_matches(.py_exc_72, py_builtin("TypeError"))) {
-            py_handle(.py_exc_72, {
+        if (!is.null(.py_exc_73)) {
+          if (py_exc_matches(.py_exc_73, py_builtin("TypeError"))) {
+            py_handle(.py_exc_73, {
               py_raise("ValueError", "invalid nargs value", cause = py_none())
             })
           } else {
-            py_reraise(.py_exc_72)
+            py_reraise(.py_exc_73)
           }
         }
         result <- py_mod(py_method(" ", "join")(formats), py_callable(get_metavar)(py_getattr(action, "nargs")))
@@ -661,17 +693,18 @@ py_module(converted_stdlib, "argparse", {
       return(result)
     }, "_format_args", "HelpFormatter._format_args")
     .py_cdict_8[["_expand_help"]] <- py_function(function(self, action) {
+      "HelpFormatter._expand_help"
       py_check_args(self, action)
       help_string <- py_method(self, "_get_help_string")(action)
       if (py_bool((!py_in("%", help_string)))) {
         return(help_string)
       }
       params <- py_builtin("dict")(py_builtin("vars")(action), prog = py_getattr(self, "_prog"))
-      .py_it_73 <- py_iter(py_builtin("list")(params))
+      .py_it_74 <- py_iter(py_builtin("list")(params))
       while (TRUE) {
-        .py_step_74 <- py_iter_step(.py_it_73)
-        if (.py_step_74$stopped) break
-        name <- .py_step_74$value
+        .py_step_75 <- py_iter_step(.py_it_74)
+        if (.py_step_75$stopped) break
+        name <- .py_step_75$value
         value <- py_getitem(params, name)
         if (py_bool(py_is(value, SUPPRESS))) {
           py_delitem(params, name)
@@ -685,57 +718,63 @@ py_module(converted_stdlib, "argparse", {
       return(py_mod(help_string, params))
     }, "_expand_help", "HelpFormatter._expand_help")
     .py_cdict_8[["_iter_indented_subactions"]] <- py_function(function(self, action) {
+      "HelpFormatter._iter_indented_subactions"
       py_check_args(self, action)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_else_75 <- function(.py_sent = NULL) {
-          .py_k_77 <- function(.py_sent = NULL) {
-            .py_k_76 <- function(.py_sent = NULL) {
+        .py_else_76 <- function(.py_sent = NULL) {
+          .py_k_78 <- function(.py_sent = NULL) {
+            .py_k_77 <- function(.py_sent = NULL) {
               py_method(self, "_dedent")()
               py_bounce(function() py_stop_iteration())
             }
-            py_yield_from(py_callable(get_subactions)(), function(.py_sent) py_bounce(.py_k_76))
+            py_yield_from(py_callable(get_subactions)(), function(.py_sent) py_bounce(.py_k_77))
           }
           py_method(self, "_indent")()
-          py_bounce(.py_k_77)
+          py_bounce(.py_k_78)
         }
         py_gen_block(
           function() {
             assign("get_subactions", py_getattr(action, "_get_subactions"), envir = .py_gen_env)
-            py_bounce(py_leave(.py_else_75))
+            py_bounce(py_leave(.py_else_76))
           },
-          on_exc = function(.py_exc_78) {
-            if (py_exc_matches(.py_exc_78, py_builtin("AttributeError"))) {
+          on_exc = function(.py_exc_79) {
+            if (py_exc_matches(.py_exc_79, py_builtin("AttributeError"))) {
               invisible(NULL)
               py_bounce(function() py_stop_iteration())
             } else {
-              py_reraise(.py_exc_78)
+              py_reraise(.py_exc_79)
             }
           }
         )
       })
     }, "_iter_indented_subactions", "HelpFormatter._iter_indented_subactions")
     .py_cdict_8[["_split_lines"]] <- py_function(function(self, text, width) {
+      "HelpFormatter._split_lines"
       py_check_args(self, text, width)
       text <- py_method(py_method(py_getattr(self, "_whitespace_matcher"), "sub")(" ", text), "strip")()
       textwrap <- py_stdlib("textwrap")
       return(py_method(textwrap, "wrap")(text, width))
     }, "_split_lines", "HelpFormatter._split_lines")
     .py_cdict_8[["_fill_text"]] <- py_function(function(self, text, width, indent) {
+      "HelpFormatter._fill_text"
       py_check_args(self, text, width, indent)
       text <- py_method(py_method(py_getattr(self, "_whitespace_matcher"), "sub")(" ", text), "strip")()
       textwrap <- py_stdlib("textwrap")
       return(py_method(textwrap, "fill")(text, width, initial_indent = indent, subsequent_indent = indent))
     }, "_fill_text", "HelpFormatter._fill_text")
     .py_cdict_8[["_get_help_string"]] <- py_function(function(self, action) {
+      "HelpFormatter._get_help_string"
       py_check_args(self, action)
       return(py_getattr(action, "help"))
     }, "_get_help_string", "HelpFormatter._get_help_string")
     .py_cdict_8[["_get_default_metavar_for_optional"]] <- py_function(function(self, action) {
+      "HelpFormatter._get_default_metavar_for_optional"
       py_check_args(self, action)
       return(py_method(py_getattr(action, "dest"), "upper")())
     }, "_get_default_metavar_for_optional", "HelpFormatter._get_default_metavar_for_optional")
     .py_cdict_8[["_get_default_metavar_for_positional"]] <- py_function(function(self, action) {
+      "HelpFormatter._get_default_metavar_for_positional"
       py_check_args(self, action)
       return(py_getattr(action, "dest"))
     }, "_get_default_metavar_for_positional", "HelpFormatter._get_default_metavar_for_positional")
@@ -743,69 +782,79 @@ py_module(converted_stdlib, "argparse", {
     .py_cls_9
   })()
   RawDescriptionHelpFormatter <- (function() {
-    .py_cdict_79 <- list()
-    .py_cdict_79[["_fill_text"]] <- py_function(function(self, text, width, indent) {
+    .py_cdict_80 <- list()
+    .py_cdict_80[["__doc__"]] <- "Help message formatter which retains any formatting in descriptions.\n\nOnly the name of this class is considered a public API. All the methods\nprovided by the class are considered an implementation detail.\n"
+    .py_cdict_80[["_fill_text"]] <- py_function(function(self, text, width, indent) {
+      "RawDescriptionHelpFormatter._fill_text"
       py_check_args(self, text, width, indent)
       return(py_method("", "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_81", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_82 <- function(.py_sent = NULL) {
-            .py_forstep_83 <- py_iter_step(.py_forit_81)
-            if (.py_forstep_83$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("line", .py_forstep_83$value, envir = .py_gen_env)
-            py_yield(py_add(indent, line), cont = .py_forloop_82)
+          assign(".py_forit_82", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_83 <- function(.py_sent = NULL) {
+            .py_forstep_84 <- py_iter_step(.py_forit_82)
+            if (.py_forstep_84$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("line", .py_forstep_84$value, envir = .py_gen_env)
+            py_yield(py_add(indent, line), cont = .py_forloop_83)
           }
-          py_bounce(.py_forloop_82)
+          py_bounce(.py_forloop_83)
         })
       })(py_iter(py_method(text, "splitlines")(keepends = TRUE)))))
     }, "_fill_text", "RawDescriptionHelpFormatter._fill_text")
-    .py_cls_80 <- py_class("RawDescriptionHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_79)
-    .py_cls_80
+    .py_cls_81 <- py_class("RawDescriptionHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_80)
+    .py_cls_81
   })()
   RawTextHelpFormatter <- (function() {
-    .py_cdict_84 <- list()
-    .py_cdict_84[["_split_lines"]] <- py_function(function(self, text, width) {
+    .py_cdict_85 <- list()
+    .py_cdict_85[["__doc__"]] <- "Help message formatter which retains formatting of all help text.\n\nOnly the name of this class is considered a public API. All the methods\nprovided by the class are considered an implementation detail.\n"
+    .py_cdict_85[["_split_lines"]] <- py_function(function(self, text, width) {
+      "RawTextHelpFormatter._split_lines"
       py_check_args(self, text, width)
       return(py_method(text, "splitlines")())
     }, "_split_lines", "RawTextHelpFormatter._split_lines")
-    .py_cls_85 <- py_class("RawTextHelpFormatter", bases = list(RawDescriptionHelpFormatter), dict = .py_cdict_84)
-    .py_cls_85
+    .py_cls_86 <- py_class("RawTextHelpFormatter", bases = list(RawDescriptionHelpFormatter), dict = .py_cdict_85)
+    .py_cls_86
   })()
   ArgumentDefaultsHelpFormatter <- (function() {
-    .py_cdict_86 <- list()
-    .py_cdict_86[["_get_help_string"]] <- py_function(function(self, action) {
+    .py_cdict_87 <- list()
+    .py_cdict_87[["__doc__"]] <- "Help message formatter which adds default values to argument help.\n\nOnly the name of this class is considered a public API. All the methods\nprovided by the class are considered an implementation detail.\n"
+    .py_cdict_87[["_get_help_string"]] <- py_function(function(self, action) {
+      "ArgumentDefaultsHelpFormatter._get_help_string"
       py_check_args(self, action)
       help <- py_getattr(action, "help")
       if (py_bool(py_is(help, py_none()))) {
         help <- ""
       }
-      if (py_bool(({ .py_bool_89 <- (!py_in("%(default)", help)); if (!py_bool(.py_bool_89)) .py_bool_89 else { .py_bool_88 <- (!py_is(py_getattr(action, "default"), SUPPRESS)); if (!py_bool(.py_bool_88)) .py_bool_88 else (!py_bool(py_getattr(action, "required"))) } }))) {
+      if (py_bool(({ .py_bool_90 <- (!py_in("%(default)", help)); if (!py_bool(.py_bool_90)) .py_bool_90 else { .py_bool_89 <- (!py_is(py_getattr(action, "default"), SUPPRESS)); if (!py_bool(.py_bool_89)) .py_bool_89 else (!py_bool(py_getattr(action, "required"))) } }))) {
         defaulting_nargs <- py_tuple(list(OPTIONAL, ZERO_OR_MORE))
-        if (py_bool(({ .py_bool_90 <- py_getattr(action, "option_strings"); if (py_bool(.py_bool_90)) .py_bool_90 else py_in(py_getattr(action, "nargs"), defaulting_nargs) }))) {
+        if (py_bool(({ .py_bool_91 <- py_getattr(action, "option_strings"); if (py_bool(.py_bool_91)) .py_bool_91 else py_in(py_getattr(action, "nargs"), defaulting_nargs) }))) {
           help <- py_inplace("add", help, py_callable(`_`)(" (default: %(default)s)"))
         }
       }
       return(help)
     }, "_get_help_string", "ArgumentDefaultsHelpFormatter._get_help_string")
-    .py_cls_87 <- py_class("ArgumentDefaultsHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_86)
-    .py_cls_87
+    .py_cls_88 <- py_class("ArgumentDefaultsHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_87)
+    .py_cls_88
   })()
   MetavarTypeHelpFormatter <- (function() {
-    .py_cdict_91 <- list()
-    .py_cdict_91[["_get_default_metavar_for_optional"]] <- py_function(function(self, action) {
+    .py_cdict_92 <- list()
+    .py_cdict_92[["__doc__"]] <- "Help message formatter which uses the argument 'type' as the default\nmetavar value (instead of the argument 'dest')\n\nOnly the name of this class is considered a public API. All the methods\nprovided by the class are considered an implementation detail.\n"
+    .py_cdict_92[["_get_default_metavar_for_optional"]] <- py_function(function(self, action) {
+      "MetavarTypeHelpFormatter._get_default_metavar_for_optional"
       py_check_args(self, action)
       return(py_getattr(py_getattr(action, "type"), "__name__"))
     }, "_get_default_metavar_for_optional", "MetavarTypeHelpFormatter._get_default_metavar_for_optional")
-    .py_cdict_91[["_get_default_metavar_for_positional"]] <- py_function(function(self, action) {
+    .py_cdict_92[["_get_default_metavar_for_positional"]] <- py_function(function(self, action) {
+      "MetavarTypeHelpFormatter._get_default_metavar_for_positional"
       py_check_args(self, action)
       return(py_getattr(py_getattr(action, "type"), "__name__"))
     }, "_get_default_metavar_for_positional", "MetavarTypeHelpFormatter._get_default_metavar_for_positional")
-    .py_cls_92 <- py_class("MetavarTypeHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_91)
-    .py_cls_92
+    .py_cls_93 <- py_class("MetavarTypeHelpFormatter", bases = list(HelpFormatter), dict = .py_cdict_92)
+    .py_cls_93
   })()
   `_get_action_name` <- py_function(function(argument) {
+    "_get_action_name"
     py_check_args(argument)
     if (py_bool(py_is(argument, py_none()))) {
       return(py_none())
@@ -816,7 +865,7 @@ py_module(converted_stdlib, "argparse", {
       if (py_bool((!py_bool(py_builtin("isinstance")(metavar, py_builtin("tuple")))))) {
         return(metavar)
       }
-      if (py_bool(({ .py_bool_93 <- py_eq(py_getattr(argument, "nargs"), ZERO_OR_MORE); if (!py_bool(.py_bool_93)) .py_bool_93 else py_eq(py_builtin("len")(metavar), 2L) }))) {
+      if (py_bool(({ .py_bool_94 <- py_eq(py_getattr(argument, "nargs"), ZERO_OR_MORE); if (!py_bool(.py_bool_94)) .py_bool_94 else py_eq(py_builtin("len")(metavar), 2L) }))) {
         return(py_mod("%s[, %s]", metavar))
       } else if (py_bool(py_eq(py_getattr(argument, "nargs"), ONE_OR_MORE))) {
         return(py_mod("%s[, %s]", metavar))
@@ -833,14 +882,17 @@ py_module(converted_stdlib, "argparse", {
     py_none()
   }, "_get_action_name")
   ArgumentError <- (function() {
-    .py_cdict_94 <- list()
-    .py_cdict_94[["__init__"]] <- py_function(function(self, argument, `message`) {
+    .py_cdict_95 <- list()
+    .py_cdict_95[["__doc__"]] <- "An error from creating or using an argument (optional or positional).\n\nThe string value of this exception is the message, augmented with\ninformation about the argument that caused it.\n"
+    .py_cdict_95[["__init__"]] <- py_function(function(self, argument, `message`) {
+      "ArgumentError.__init__"
       py_check_args(self, argument, `message`)
       py_setattr(self, "argument_name", `_get_action_name`(argument))
       py_setattr(self, "message", `message`)
       py_none()
     }, "__init__", "ArgumentError.__init__")
-    .py_cdict_94[["__str__"]] <- py_function(function(self) {
+    .py_cdict_95[["__str__"]] <- py_function(function(self) {
+      "ArgumentError.__str__"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "argument_name"), py_none()))) {
         `format` <- "%(message)s"
@@ -849,17 +901,20 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_mod(`format`, py_builtin("dict")(`message` = py_getattr(self, "message"), argument_name = py_getattr(self, "argument_name"))))
     }, "__str__", "ArgumentError.__str__")
-    .py_cls_95 <- py_class("ArgumentError", bases = list(py_builtin("Exception")), dict = .py_cdict_94)
-    .py_cls_95
+    .py_cls_96 <- py_class("ArgumentError", bases = list(py_builtin("Exception")), dict = .py_cdict_95)
+    .py_cls_96
   })()
   ArgumentTypeError <- (function() {
-    .py_cdict_96 <- list()
-    .py_cls_97 <- py_class("ArgumentTypeError", bases = list(py_builtin("Exception")), dict = .py_cdict_96)
-    .py_cls_97
+    .py_cdict_97 <- list()
+    .py_cdict_97[["__doc__"]] <- "An error from trying to convert a command line string to a type."
+    .py_cls_98 <- py_class("ArgumentTypeError", bases = list(py_builtin("Exception")), dict = .py_cdict_97)
+    .py_cls_98
   })()
   Action <- (function() {
-    .py_cdict_98 <- list()
-    .py_cdict_98[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+    .py_cdict_99 <- list()
+    .py_cdict_99[["__doc__"]] <- "Information about how to convert command line strings to Python objects.\n\nAction objects are used by an ArgumentParser to represent the information\nneeded to parse a single argument from one or more strings from the\ncommand line. The keyword arguments to the Action constructor are also\nall attributes of Action instances.\n\nKeyword Arguments:\n\n    - option_strings -- A list of command-line option strings which\n        should be associated with this action.\n\n    - dest -- The name of the attribute to hold the created object(s)\n\n    - nargs -- The number of command-line arguments that should be\n        consumed. By default, one argument will be consumed and a single\n        value will be produced.  Other values include:\n            - N (an integer) consumes N arguments (and produces a list)\n            - '?' consumes zero or one arguments\n            - '*' consumes zero or more arguments (and produces a list)\n            - '+' consumes one or more arguments (and produces a list)\n        Note that the difference between the default and nargs=1 is that\n        with the default, a single value will be produced, while with\n        nargs=1, a list containing a single value will be produced.\n\n    - const -- The value to be produced if the option is specified and the\n        option uses an action that takes no values.\n\n    - default -- The value to be produced if the option is not specified.\n\n    - type -- A callable that accepts a single string argument, and\n        returns the converted value.  The standard Python types str, int,\n        float, and complex are useful examples of such callables.  If None,\n        str is used.\n\n    - choices -- A container of values that should be allowed. If not None,\n        after a command-line argument has been converted to the appropriate\n        type, an exception will be raised if it is not a member of this\n        collection.\n\n    - required -- True if the action must always be specified at the\n        command line. This is only meaningful for optional command-line\n        arguments.\n\n    - help -- The help string describing the argument.\n\n    - metavar -- The name to be used for the option's argument with the\n        help string. If None, the 'dest' value will be used as the name.\n"
+    .py_cdict_99[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+      "Action.__init__"
       py_check_args(self, option_strings, dest, `nargs`, const, default, type, choices, required, help, metavar, deprecated)
       py_setattr(self, "option_strings", option_strings)
       py_setattr(self, "dest", dest)
@@ -874,42 +929,46 @@ py_module(converted_stdlib, "argparse", {
       py_setattr(self, "deprecated", deprecated)
       py_none()
     }, "__init__", "Action.__init__")
-    .py_cdict_98[["_get_kwargs"]] <- py_function(function(self) {
+    .py_cdict_99[["_get_kwargs"]] <- py_function(function(self) {
+      "Action._get_kwargs"
       py_check_args(self)
       `names` <- py_list(list("option_strings", "dest", "nargs", "const", "default", "type", "choices", "required", "help", "metavar", "deprecated"))
       return((function() {
-        .py_comp_100 <- list()
-        .py_it_101 <- py_iter(`names`)
+        .py_comp_101 <- list()
+        .py_it_102 <- py_iter(`names`)
         while (TRUE) {
-          .py_step_102 <- py_iter_step(.py_it_101)
-          if (.py_step_102$stopped) break
-          name <- .py_step_102$value
-          .py_comp_100[length(.py_comp_100) + 1L] <- list(py_tuple(list(name, py_builtin("getattr")(self, name))))
+          .py_step_103 <- py_iter_step(.py_it_102)
+          if (.py_step_103$stopped) break
+          name <- .py_step_103$value
+          .py_comp_101[length(.py_comp_101) + 1L] <- list(py_tuple(list(name, py_builtin("getattr")(self, name))))
         }
-        py_list(.py_comp_100)
+        py_list(.py_comp_101)
       })())
     }, "_get_kwargs", "Action._get_kwargs")
-    .py_cdict_98[["format_usage"]] <- py_function(function(self) {
+    .py_cdict_99[["format_usage"]] <- py_function(function(self) {
+      "Action.format_usage"
       py_check_args(self)
       return(py_getitem(py_getattr(self, "option_strings"), 0L))
     }, "format_usage", "Action.format_usage")
-    .py_cdict_98[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_99[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "Action.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       py_raise("NotImplementedError", ".__call__() not defined", cause = NULL)
     }, "__call__", "Action.__call__")
-    .py_cls_99 <- py_class("Action", bases = list(`_AttributeHolder`), dict = .py_cdict_98)
-    .py_cls_99
+    .py_cls_100 <- py_class("Action", bases = list(`_AttributeHolder`), dict = .py_cdict_99)
+    .py_cls_100
   })()
   BooleanOptionalAction <- (function() {
-    .py_cdict_103 <- list()
-    .py_cdict_103[["__init__"]] <- py_function(function(self, option_strings, dest, default = py_none(), required = FALSE, help = py_none(), deprecated = FALSE) {
+    .py_cdict_104 <- list()
+    .py_cdict_104[["__init__"]] <- py_function(function(self, option_strings, dest, default = py_none(), required = FALSE, help = py_none(), deprecated = FALSE) {
+      "BooleanOptionalAction.__init__"
       py_check_args(self, option_strings, dest, default, required, help, deprecated)
       `_option_strings` <- py_list()
-      .py_it_105 <- py_iter(option_strings)
+      .py_it_106 <- py_iter(option_strings)
       while (TRUE) {
-        .py_step_106 <- py_iter_step(.py_it_105)
-        if (.py_step_106$stopped) break
-        option_string <- .py_step_106$value
+        .py_step_107 <- py_iter_step(.py_it_106)
+        if (.py_step_107$stopped) break
+        option_string <- .py_step_107$value
         py_method(`_option_strings`, "append")(option_string)
         if (py_bool(py_method(option_string, "startswith")("--"))) {
           if (py_bool(py_method(option_string, "startswith")("--no-"))) {
@@ -919,93 +978,103 @@ py_module(converted_stdlib, "argparse", {
           py_method(`_option_strings`, "append")(option_string)
         }
       }
-      py_method(py_super(.py_cls_104, self), "__init__")(option_strings = `_option_strings`, dest = dest, `nargs` = 0L, default = default, required = required, help = help, deprecated = deprecated)
+      py_method(py_super(.py_cls_105, self), "__init__")(option_strings = `_option_strings`, dest = dest, `nargs` = 0L, default = default, required = required, help = help, deprecated = deprecated)
       py_none()
     }, "__init__", "BooleanOptionalAction.__init__")
-    .py_cdict_103[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_104[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "BooleanOptionalAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       if (py_bool(py_in(option_string, py_getattr(self, "option_strings")))) {
         py_builtin("setattr")(namespace, py_getattr(self, "dest"), (!py_bool(py_method(option_string, "startswith")("--no-"))))
       }
       py_none()
     }, "__call__", "BooleanOptionalAction.__call__")
-    .py_cdict_103[["format_usage"]] <- py_function(function(self) {
+    .py_cdict_104[["format_usage"]] <- py_function(function(self) {
+      "BooleanOptionalAction.format_usage"
       py_check_args(self)
       return(py_method(" | ", "join")(py_getattr(self, "option_strings")))
     }, "format_usage", "BooleanOptionalAction.format_usage")
-    .py_cls_104 <- py_class("BooleanOptionalAction", bases = list(Action), dict = .py_cdict_103)
-    .py_cls_104
+    .py_cls_105 <- py_class("BooleanOptionalAction", bases = list(Action), dict = .py_cdict_104)
+    .py_cls_105
   })()
   `_StoreAction` <- (function() {
-    .py_cdict_107 <- list()
-    .py_cdict_107[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+    .py_cdict_108 <- list()
+    .py_cdict_108[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+      "_StoreAction.__init__"
       py_check_args(self, option_strings, dest, `nargs`, const, default, type, choices, required, help, metavar, deprecated)
       if (py_bool(py_eq(`nargs`, 0L))) {
         py_raise("ValueError", "nargs for store actions must be != 0; if you have nothing to store, actions such as store true or store const may be more appropriate", cause = NULL)
       }
-      if (py_bool(({ .py_bool_109 <- (!py_is(const, py_none())); if (!py_bool(.py_bool_109)) .py_bool_109 else py_ne(`nargs`, OPTIONAL) }))) {
+      if (py_bool(({ .py_bool_110 <- (!py_is(const, py_none())); if (!py_bool(.py_bool_110)) .py_bool_110 else py_ne(`nargs`, OPTIONAL) }))) {
         py_raise("ValueError", py_mod("nargs must be %r to supply const", OPTIONAL), cause = NULL)
       }
       py_method(py_super(`_StoreAction`, self), "__init__")(option_strings = option_strings, dest = dest, `nargs` = `nargs`, const = const, default = default, type = type, choices = choices, required = required, help = help, metavar = metavar, deprecated = deprecated)
       py_none()
     }, "__init__", "_StoreAction.__init__")
-    .py_cdict_107[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_108[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_StoreAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), values)
       py_none()
     }, "__call__", "_StoreAction.__call__")
-    .py_cls_108 <- py_class("_StoreAction", bases = list(Action), dict = .py_cdict_107)
-    .py_cls_108
+    .py_cls_109 <- py_class("_StoreAction", bases = list(Action), dict = .py_cdict_108)
+    .py_cls_109
   })()
   `_StoreConstAction` <- (function() {
-    .py_cdict_110 <- list()
-    .py_cdict_110[["__init__"]] <- py_function(function(self, option_strings, dest, const = py_none(), default = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+    .py_cdict_111 <- list()
+    .py_cdict_111[["__init__"]] <- py_function(function(self, option_strings, dest, const = py_none(), default = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+      "_StoreConstAction.__init__"
       py_check_args(self, option_strings, dest, const, default, required, help, metavar, deprecated)
       py_method(py_super(`_StoreConstAction`, self), "__init__")(option_strings = option_strings, dest = dest, `nargs` = 0L, const = const, default = default, required = required, help = help, deprecated = deprecated)
       py_none()
     }, "__init__", "_StoreConstAction.__init__")
-    .py_cdict_110[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_111[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_StoreConstAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), py_getattr(self, "const"))
       py_none()
     }, "__call__", "_StoreConstAction.__call__")
-    .py_cls_111 <- py_class("_StoreConstAction", bases = list(Action), dict = .py_cdict_110)
-    .py_cls_111
+    .py_cls_112 <- py_class("_StoreConstAction", bases = list(Action), dict = .py_cdict_111)
+    .py_cls_112
   })()
   `_StoreTrueAction` <- (function() {
-    .py_cdict_112 <- list()
-    .py_cdict_112[["__init__"]] <- py_function(function(self, option_strings, dest, default = FALSE, required = FALSE, help = py_none(), deprecated = FALSE) {
+    .py_cdict_113 <- list()
+    .py_cdict_113[["__init__"]] <- py_function(function(self, option_strings, dest, default = FALSE, required = FALSE, help = py_none(), deprecated = FALSE) {
+      "_StoreTrueAction.__init__"
       py_check_args(self, option_strings, dest, default, required, help, deprecated)
       py_method(py_super(`_StoreTrueAction`, self), "__init__")(option_strings = option_strings, dest = dest, const = TRUE, deprecated = deprecated, required = required, help = help, default = default)
       py_none()
     }, "__init__", "_StoreTrueAction.__init__")
-    .py_cls_113 <- py_class("_StoreTrueAction", bases = list(`_StoreConstAction`), dict = .py_cdict_112)
-    .py_cls_113
+    .py_cls_114 <- py_class("_StoreTrueAction", bases = list(`_StoreConstAction`), dict = .py_cdict_113)
+    .py_cls_114
   })()
   `_StoreFalseAction` <- (function() {
-    .py_cdict_114 <- list()
-    .py_cdict_114[["__init__"]] <- py_function(function(self, option_strings, dest, default = TRUE, required = FALSE, help = py_none(), deprecated = FALSE) {
+    .py_cdict_115 <- list()
+    .py_cdict_115[["__init__"]] <- py_function(function(self, option_strings, dest, default = TRUE, required = FALSE, help = py_none(), deprecated = FALSE) {
+      "_StoreFalseAction.__init__"
       py_check_args(self, option_strings, dest, default, required, help, deprecated)
       py_method(py_super(`_StoreFalseAction`, self), "__init__")(option_strings = option_strings, dest = dest, const = FALSE, default = default, required = required, help = help, deprecated = deprecated)
       py_none()
     }, "__init__", "_StoreFalseAction.__init__")
-    .py_cls_115 <- py_class("_StoreFalseAction", bases = list(`_StoreConstAction`), dict = .py_cdict_114)
-    .py_cls_115
+    .py_cls_116 <- py_class("_StoreFalseAction", bases = list(`_StoreConstAction`), dict = .py_cdict_115)
+    .py_cls_116
   })()
   `_AppendAction` <- (function() {
-    .py_cdict_116 <- list()
-    .py_cdict_116[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+    .py_cdict_117 <- list()
+    .py_cdict_117[["__init__"]] <- py_function(function(self, option_strings, dest, `nargs` = py_none(), const = py_none(), default = py_none(), type = py_none(), choices = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+      "_AppendAction.__init__"
       py_check_args(self, option_strings, dest, `nargs`, const, default, type, choices, required, help, metavar, deprecated)
       if (py_bool(py_eq(`nargs`, 0L))) {
         py_raise("ValueError", "nargs for append actions must be != 0; if arg strings are not supplying the value to append, the append const action may be more appropriate", cause = NULL)
       }
-      if (py_bool(({ .py_bool_118 <- (!py_is(const, py_none())); if (!py_bool(.py_bool_118)) .py_bool_118 else py_ne(`nargs`, OPTIONAL) }))) {
+      if (py_bool(({ .py_bool_119 <- (!py_is(const, py_none())); if (!py_bool(.py_bool_119)) .py_bool_119 else py_ne(`nargs`, OPTIONAL) }))) {
         py_raise("ValueError", py_mod("nargs must be %r to supply const", OPTIONAL), cause = NULL)
       }
       py_method(py_super(`_AppendAction`, self), "__init__")(option_strings = option_strings, dest = dest, `nargs` = `nargs`, const = const, default = default, type = type, choices = choices, required = required, help = help, metavar = metavar, deprecated = deprecated)
       py_none()
     }, "__init__", "_AppendAction.__init__")
-    .py_cdict_116[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_117[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_AppendAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       items <- py_builtin("getattr")(namespace, py_getattr(self, "dest"), py_none())
       items <- `_copy_items`(items)
@@ -1013,17 +1082,19 @@ py_module(converted_stdlib, "argparse", {
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), items)
       py_none()
     }, "__call__", "_AppendAction.__call__")
-    .py_cls_117 <- py_class("_AppendAction", bases = list(Action), dict = .py_cdict_116)
-    .py_cls_117
+    .py_cls_118 <- py_class("_AppendAction", bases = list(Action), dict = .py_cdict_117)
+    .py_cls_118
   })()
   `_AppendConstAction` <- (function() {
-    .py_cdict_119 <- list()
-    .py_cdict_119[["__init__"]] <- py_function(function(self, option_strings, dest, const = py_none(), default = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+    .py_cdict_120 <- list()
+    .py_cdict_120[["__init__"]] <- py_function(function(self, option_strings, dest, const = py_none(), default = py_none(), required = FALSE, help = py_none(), metavar = py_none(), deprecated = FALSE) {
+      "_AppendConstAction.__init__"
       py_check_args(self, option_strings, dest, const, default, required, help, metavar, deprecated)
       py_method(py_super(`_AppendConstAction`, self), "__init__")(option_strings = option_strings, dest = dest, `nargs` = 0L, const = const, default = default, required = required, help = help, metavar = metavar, deprecated = deprecated)
       py_none()
     }, "__init__", "_AppendConstAction.__init__")
-    .py_cdict_119[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_120[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_AppendConstAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       items <- py_builtin("getattr")(namespace, py_getattr(self, "dest"), py_none())
       items <- `_copy_items`(items)
@@ -1031,17 +1102,19 @@ py_module(converted_stdlib, "argparse", {
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), items)
       py_none()
     }, "__call__", "_AppendConstAction.__call__")
-    .py_cls_120 <- py_class("_AppendConstAction", bases = list(Action), dict = .py_cdict_119)
-    .py_cls_120
+    .py_cls_121 <- py_class("_AppendConstAction", bases = list(Action), dict = .py_cdict_120)
+    .py_cls_121
   })()
   `_CountAction` <- (function() {
-    .py_cdict_121 <- list()
-    .py_cdict_121[["__init__"]] <- py_function(function(self, option_strings, dest, default = py_none(), required = FALSE, help = py_none(), deprecated = FALSE) {
+    .py_cdict_122 <- list()
+    .py_cdict_122[["__init__"]] <- py_function(function(self, option_strings, dest, default = py_none(), required = FALSE, help = py_none(), deprecated = FALSE) {
+      "_CountAction.__init__"
       py_check_args(self, option_strings, dest, default, required, help, deprecated)
       py_method(py_super(`_CountAction`, self), "__init__")(option_strings = option_strings, dest = dest, `nargs` = 0L, default = default, required = required, help = help, deprecated = deprecated)
       py_none()
     }, "__init__", "_CountAction.__init__")
-    .py_cdict_121[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_122[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_CountAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       count <- py_builtin("getattr")(namespace, py_getattr(self, "dest"), py_none())
       if (py_bool(py_is(count, py_none()))) {
@@ -1050,35 +1123,38 @@ py_module(converted_stdlib, "argparse", {
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), py_add(count, 1L))
       py_none()
     }, "__call__", "_CountAction.__call__")
-    .py_cls_122 <- py_class("_CountAction", bases = list(Action), dict = .py_cdict_121)
-    .py_cls_122
+    .py_cls_123 <- py_class("_CountAction", bases = list(Action), dict = .py_cdict_122)
+    .py_cls_123
   })()
   `_HelpAction` <- (function() {
-    .py_cdict_123 <- list()
-    .py_cdict_123[["__init__"]] <- py_function((function() {
-      .py_def_125 <- SUPPRESS
+    .py_cdict_124 <- list()
+    .py_cdict_124[["__init__"]] <- py_function((function() {
       .py_def_126 <- SUPPRESS
-      function(self, option_strings, dest = .py_def_125, default = .py_def_126, help = py_none(), deprecated = FALSE) {
+      .py_def_127 <- SUPPRESS
+      function(self, option_strings, dest = .py_def_126, default = .py_def_127, help = py_none(), deprecated = FALSE) {
+        "_HelpAction.__init__"
         py_check_args(self, option_strings, dest, default, help, deprecated)
         py_method(py_super(`_HelpAction`, self), "__init__")(option_strings = option_strings, dest = dest, default = default, `nargs` = 0L, help = help, deprecated = deprecated)
         py_none()
       }
     })(), "__init__", "_HelpAction.__init__")
-    .py_cdict_123[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_124[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_HelpAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       py_method(parser, "print_help")()
       py_method(parser, "exit")()
       py_none()
     }, "__call__", "_HelpAction.__call__")
-    .py_cls_124 <- py_class("_HelpAction", bases = list(Action), dict = .py_cdict_123)
-    .py_cls_124
+    .py_cls_125 <- py_class("_HelpAction", bases = list(Action), dict = .py_cdict_124)
+    .py_cls_125
   })()
   `_VersionAction` <- (function() {
-    .py_cdict_127 <- list()
-    .py_cdict_127[["__init__"]] <- py_function((function() {
-      .py_def_129 <- SUPPRESS
+    .py_cdict_128 <- list()
+    .py_cdict_128[["__init__"]] <- py_function((function() {
       .py_def_130 <- SUPPRESS
-      function(self, option_strings, version = py_none(), dest = .py_def_129, default = .py_def_130, help = py_none(), deprecated = FALSE) {
+      .py_def_131 <- SUPPRESS
+      function(self, option_strings, version = py_none(), dest = .py_def_130, default = .py_def_131, help = py_none(), deprecated = FALSE) {
+        "_VersionAction.__init__"
         py_check_args(self, option_strings, version, dest, default, help, deprecated)
         if (py_bool(py_is(help, py_none()))) {
           help <- py_callable(`_`)("show program's version number and exit")
@@ -1088,7 +1164,8 @@ py_module(converted_stdlib, "argparse", {
         py_none()
       }
     })(), "__init__", "_VersionAction.__init__")
-    .py_cdict_127[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_128[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_VersionAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       version <- py_getattr(self, "version")
       if (py_bool(py_is(version, py_none()))) {
@@ -1100,18 +1177,19 @@ py_module(converted_stdlib, "argparse", {
       py_method(parser, "exit")()
       py_none()
     }, "__call__", "_VersionAction.__call__")
-    .py_cls_128 <- py_class("_VersionAction", bases = list(Action), dict = .py_cdict_127)
-    .py_cls_128
+    .py_cls_129 <- py_class("_VersionAction", bases = list(Action), dict = .py_cdict_128)
+    .py_cls_129
   })()
   `_SubParsersAction` <- (function() {
-    .py_cdict_131 <- list()
-    .py_cdict_131["_ChoicesPseudoAction"] <- list((function() {
-      .py_cdict_133 <- list()
-      .py_cdict_133[["__init__"]] <- py_function(function(self, name, aliases, help) {
+    .py_cdict_132 <- list()
+    .py_cdict_132["_ChoicesPseudoAction"] <- list((function() {
+      .py_cdict_134 <- list()
+      .py_cdict_134[["__init__"]] <- py_function(function(self, name, aliases, help) {
+        "_SubParsersAction._ChoicesPseudoAction.__init__"
         py_check_args(self, name, aliases, help)
-        .py_rhs_135 <- name
-        metavar <- .py_rhs_135
-        dest <- .py_rhs_135
+        .py_rhs_136 <- name
+        metavar <- .py_rhs_136
+        dest <- .py_rhs_136
         if (py_bool(aliases)) {
           metavar <- py_inplace("add", metavar, py_mod(" (%s)", py_method(", ", "join")(aliases)))
         }
@@ -1119,12 +1197,13 @@ py_module(converted_stdlib, "argparse", {
         py_method(sup, "__init__")(option_strings = py_list(), dest = dest, help = help, metavar = metavar)
         py_none()
       }, "__init__", "_SubParsersAction._ChoicesPseudoAction.__init__")
-      .py_cls_134 <- py_class("_ChoicesPseudoAction", bases = list(Action), dict = .py_cdict_133)
-      .py_cls_134
+      .py_cls_135 <- py_class("_ChoicesPseudoAction", bases = list(Action), dict = .py_cdict_134)
+      .py_cls_135
     })())
-    .py_cdict_131[["__init__"]] <- py_function((function() {
-      .py_def_136 <- SUPPRESS
-      function(self, option_strings, prog, parser_class, dest = .py_def_136, required = FALSE, help = py_none(), metavar = py_none()) {
+    .py_cdict_132[["__init__"]] <- py_function((function() {
+      .py_def_137 <- SUPPRESS
+      function(self, option_strings, prog, parser_class, dest = .py_def_137, required = FALSE, help = py_none(), metavar = py_none()) {
+        "_SubParsersAction.__init__"
         py_check_args(self, option_strings, prog, parser_class, dest, required, help, metavar)
         py_setattr(self, "_prog_prefix", prog)
         py_setattr(self, "_parser_class", parser_class)
@@ -1136,10 +1215,11 @@ py_module(converted_stdlib, "argparse", {
         py_none()
       }
     })(), "__init__", "_SubParsersAction.__init__")
-    .py_cdict_131[["add_parser"]] <- py_function(function(self, name, deprecated = FALSE, ...) {
+    .py_cdict_132[["add_parser"]] <- py_function(function(self, name, ..., deprecated = FALSE) {
+      "_SubParsersAction.add_parser"
       py_check_args(self, name, deprecated)
-      .py_va_137 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_137$kwargs
+      .py_va_138 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_138$kwargs
       if (py_bool(py_is(py_method(kwargs, "get")("prog"), py_none()))) {
         py_setitem(kwargs, "prog", py_mod("%s %s", py_tuple(list(py_getattr(self, "_prog_prefix"), name))))
       }
@@ -1150,11 +1230,11 @@ py_module(converted_stdlib, "argparse", {
       if (py_bool(py_in(name, py_getattr(self, "_name_parser_map")))) {
         py_raise("ValueError", py_fstring("conflicting subparser: ", py_format(name, "", -1L)), cause = NULL)
       }
-      .py_it_138 <- py_iter(aliases)
+      .py_it_139 <- py_iter(aliases)
       while (TRUE) {
-        .py_step_139 <- py_iter_step(.py_it_138)
-        if (.py_step_139$stopped) break
-        alias <- .py_step_139$value
+        .py_step_140 <- py_iter_step(.py_it_139)
+        if (.py_step_140$stopped) break
+        alias <- .py_step_140$value
         if (py_bool(py_in(alias, py_getattr(self, "_name_parser_map")))) {
           py_raise("ValueError", py_fstring("conflicting subparser alias: ", py_format(alias, "", -1L)), cause = NULL)
         }
@@ -1171,11 +1251,11 @@ py_module(converted_stdlib, "argparse", {
         py_method(parser, "_check_help")(choice_action)
       }
       py_setitem(py_getattr(self, "_name_parser_map"), name, parser)
-      .py_it_140 <- py_iter(aliases)
+      .py_it_141 <- py_iter(aliases)
       while (TRUE) {
-        .py_step_141 <- py_iter_step(.py_it_140)
-        if (.py_step_141$stopped) break
-        alias <- .py_step_141$value
+        .py_step_142 <- py_iter_step(.py_it_141)
+        if (.py_step_142$stopped) break
+        alias <- .py_step_142$value
         py_setitem(py_getattr(self, "_name_parser_map"), alias, parser)
       }
       if (py_bool(deprecated)) {
@@ -1184,44 +1264,46 @@ py_module(converted_stdlib, "argparse", {
       }
       return(parser)
     }, "add_parser", "_SubParsersAction.add_parser")
-    .py_cdict_131[["_get_subactions"]] <- py_function(function(self) {
+    .py_cdict_132[["_get_subactions"]] <- py_function(function(self) {
+      "_SubParsersAction._get_subactions"
       py_check_args(self)
       return(py_getattr(self, "_choices_actions"))
     }, "_get_subactions", "_SubParsersAction._get_subactions")
-    .py_cdict_131[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_132[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_SubParsersAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       parser_name <- py_getitem(values, 0L)
       arg_strings <- py_getitem(values, py_slice(1L, NULL, NULL))
       if (py_bool((!py_is(py_getattr(self, "dest"), SUPPRESS)))) {
         py_builtin("setattr")(namespace, py_getattr(self, "dest"), parser_name)
       }
-      .py_exc_142 <- py_catch({
+      .py_exc_143 <- py_catch({
         subparser <- py_getitem(py_getattr(self, "_name_parser_map"), parser_name)
       })
-      if (!is.null(.py_exc_142)) {
-        if (py_exc_matches(.py_exc_142, py_builtin("KeyError"))) {
-          py_handle(.py_exc_142, {
+      if (!is.null(.py_exc_143)) {
+        if (py_exc_matches(.py_exc_143, py_builtin("KeyError"))) {
+          py_handle(.py_exc_143, {
             `args` <- py_dict(list(list("parser_name", parser_name), list("choices", py_method(", ", "join")(py_getattr(self, "_name_parser_map")))))
             msg <- py_mod(py_callable(`_`)("unknown parser %(parser_name)r (choices: %(choices)s)"), `args`)
             py_raise(ArgumentError(self, msg), cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_142)
+          py_reraise(.py_exc_143)
         }
       }
       if (py_bool(py_in(parser_name, py_getattr(self, "_deprecated")))) {
         py_method(parser, "_warning")(py_mod(py_callable(`_`)("command '%(parser_name)s' is deprecated"), py_dict(list(list("parser_name", parser_name)))))
       }
-      .py_unp_143 <- py_unpack(py_method(subparser, "parse_known_args")(arg_strings, py_none()), 2L)
-      subnamespace <- .py_unp_143[[1L]]
-      arg_strings <- .py_unp_143[[2L]]
-      .py_it_144 <- py_iter(py_method(py_builtin("vars")(subnamespace), "items")())
+      .py_unp_144 <- py_unpack(py_method(subparser, "parse_known_args")(arg_strings, py_none()), 2L)
+      subnamespace <- .py_unp_144[[1L]]
+      arg_strings <- .py_unp_144[[2L]]
+      .py_it_145 <- py_iter(py_method(py_builtin("vars")(subnamespace), "items")())
       while (TRUE) {
-        .py_step_145 <- py_iter_step(.py_it_144)
-        if (.py_step_145$stopped) break
-        .py_unp_146 <- py_unpack(.py_step_145$value, 2L)
-        key <- .py_unp_146[[1L]]
-        value <- .py_unp_146[[2L]]
+        .py_step_146 <- py_iter_step(.py_it_145)
+        if (.py_step_146$stopped) break
+        .py_unp_147 <- py_unpack(.py_step_146$value, 2L)
+        key <- .py_unp_147[[1L]]
+        value <- .py_unp_147[[2L]]
         py_builtin("setattr")(namespace, key, value)
       }
       if (py_bool(arg_strings)) {
@@ -1232,12 +1314,13 @@ py_module(converted_stdlib, "argparse", {
       }
       py_none()
     }, "__call__", "_SubParsersAction.__call__")
-    .py_cls_132 <- py_class("_SubParsersAction", bases = list(Action), dict = .py_cdict_131)
-    .py_cls_132
+    .py_cls_133 <- py_class("_SubParsersAction", bases = list(Action), dict = .py_cdict_132)
+    .py_cls_133
   })()
   `_ExtendAction` <- (function() {
-    .py_cdict_147 <- list()
-    .py_cdict_147[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+    .py_cdict_148 <- list()
+    .py_cdict_148[["__call__"]] <- py_function(function(self, parser, namespace, values, option_string = py_none()) {
+      "_ExtendAction.__call__"
       py_check_args(self, parser, namespace, values, option_string)
       items <- py_builtin("getattr")(namespace, py_getattr(self, "dest"), py_none())
       items <- `_copy_items`(items)
@@ -1245,12 +1328,14 @@ py_module(converted_stdlib, "argparse", {
       py_builtin("setattr")(namespace, py_getattr(self, "dest"), items)
       py_none()
     }, "__call__", "_ExtendAction.__call__")
-    .py_cls_148 <- py_class("_ExtendAction", bases = list(`_AppendAction`), dict = .py_cdict_147)
-    .py_cls_148
+    .py_cls_149 <- py_class("_ExtendAction", bases = list(`_AppendAction`), dict = .py_cdict_148)
+    .py_cls_149
   })()
   FileType <- (function() {
-    .py_cdict_149 <- list()
-    .py_cdict_149[["__init__"]] <- py_function(function(self, `mode` = "r", bufsize = py_neg(1L), encoding = py_none(), errors = py_none()) {
+    .py_cdict_150 <- list()
+    .py_cdict_150[["__doc__"]] <- "Deprecated factory for creating file object types\n\nInstances of FileType are typically passed as type= arguments to the\nArgumentParser add_argument() method.\n\nKeyword Arguments:\n    - mode -- A string indicating how the file is to be opened. Accepts the\n        same values as the builtin open() function.\n    - bufsize -- The file's desired buffer size. Accepts the same values as\n        the builtin open() function.\n    - encoding -- The file's encoding. Accepts the same values as the\n        builtin open() function.\n    - errors -- A string indicating how encoding and decoding errors are to\n        be handled. Accepts the same value as the builtin open() function.\n"
+    .py_cdict_150[["__init__"]] <- py_function(function(self, `mode` = "r", bufsize = py_neg(1L), encoding = py_none(), errors = py_none()) {
+      "FileType.__init__"
       py_check_args(self, `mode`, bufsize, encoding, errors)
       `warnings` <- py_stdlib("warnings")
       py_method(`warnings`, "warn")("FileType is deprecated. Simply open files after parsing arguments.", category = py_builtin("PendingDeprecationWarning"), stacklevel = 2L)
@@ -1260,7 +1345,8 @@ py_module(converted_stdlib, "argparse", {
       py_setattr(self, "_errors", errors)
       py_none()
     }, "__init__", "FileType.__init__")
-    .py_cdict_149[["__call__"]] <- py_function(function(self, string) {
+    .py_cdict_150[["__call__"]] <- py_function(function(self, string) {
+      "FileType.__call__"
       py_check_args(self, string)
       if (py_bool(py_eq(string, "-"))) {
         if (py_bool(py_in("r", py_getattr(self, "_mode")))) {
@@ -1269,14 +1355,14 @@ py_module(converted_stdlib, "argparse", {
           force(.py_source)
           .py_gen_env <- environment()
           py_generator(function(.py_sent = NULL) {
-            assign(".py_forit_151", py_iter(.py_source), envir = .py_gen_env)
-            .py_forloop_152 <- function(.py_sent = NULL) {
-              .py_forstep_153 <- py_iter_step(.py_forit_151)
-              if (.py_forstep_153$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("c", .py_forstep_153$value, envir = .py_gen_env)
-              py_yield(py_in(`c`, py_getattr(self, "_mode")), cont = .py_forloop_152)
+            assign(".py_forit_152", py_iter(.py_source), envir = .py_gen_env)
+            .py_forloop_153 <- function(.py_sent = NULL) {
+              .py_forstep_154 <- py_iter_step(.py_forit_152)
+              if (.py_forstep_154$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("c", .py_forstep_154$value, envir = .py_gen_env)
+              py_yield(py_in(`c`, py_getattr(self, "_mode")), cont = .py_forloop_153)
             }
-            py_bounce(.py_forloop_152)
+            py_bounce(.py_forloop_153)
           })
         })(py_iter("wax"))))) {
           return((if (py_bool(py_in("b", py_getattr(self, "_mode")))) py_getattr(py_getattr(`_sys`, "stdout"), "buffer") else py_getattr(`_sys`, "stdout")))
@@ -1285,91 +1371,97 @@ py_module(converted_stdlib, "argparse", {
           py_raise("ValueError", msg, cause = NULL)
         }
       }
-      .py_exc_154 <- py_catch({
+      .py_exc_155 <- py_catch({
         return(py_builtin("open")(string, py_getattr(self, "_mode"), py_getattr(self, "_bufsize"), py_getattr(self, "_encoding"), py_getattr(self, "_errors")))
       })
-      if (!is.null(.py_exc_154)) {
-        if (py_exc_matches(.py_exc_154, py_builtin("OSError"))) {
-          e <- py_exc_value(.py_exc_154)
-          py_handle(.py_exc_154, {
+      if (!is.null(.py_exc_155)) {
+        if (py_exc_matches(.py_exc_155, py_builtin("OSError"))) {
+          e <- py_exc_value(.py_exc_155)
+          py_handle(.py_exc_155, {
             `args` <- py_dict(list(list("filename", string), list("error", e)))
             `message` <- py_callable(`_`)("can't open '%(filename)s': %(error)s")
             py_raise(ArgumentTypeError(py_mod(`message`, `args`)), cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_154)
+          py_reraise(.py_exc_155)
         }
       }
       py_none()
     }, "__call__", "FileType.__call__")
-    .py_cdict_149[["__repr__"]] <- py_function(function(self) {
+    .py_cdict_150[["__repr__"]] <- py_function(function(self) {
+      "FileType.__repr__"
       py_check_args(self)
       `args` <- py_tuple(list(py_getattr(self, "_mode"), py_getattr(self, "_bufsize")))
       kwargs <- py_list(list(py_tuple(list("encoding", py_getattr(self, "_encoding"))), py_tuple(list("errors", py_getattr(self, "_errors")))))
       args_str <- py_method(", ", "join")(py_add((function() {
-        .py_comp_155 <- list()
-        .py_it_156 <- py_iter(`args`)
+        .py_comp_156 <- list()
+        .py_it_157 <- py_iter(`args`)
         while (TRUE) {
-          .py_step_157 <- py_iter_step(.py_it_156)
-          if (.py_step_157$stopped) break
-          arg <- .py_step_157$value
+          .py_step_158 <- py_iter_step(.py_it_157)
+          if (.py_step_158$stopped) break
+          arg <- .py_step_158$value
           if (py_bool(py_ne(arg, py_neg(1L)))) {
-            .py_comp_155[length(.py_comp_155) + 1L] <- list(py_builtin("repr")(arg))
+            .py_comp_156[length(.py_comp_156) + 1L] <- list(py_builtin("repr")(arg))
           }
         }
-        py_list(.py_comp_155)
+        py_list(.py_comp_156)
       })(), (function() {
-        .py_comp_158 <- list()
-        .py_it_159 <- py_iter(kwargs)
+        .py_comp_159 <- list()
+        .py_it_160 <- py_iter(kwargs)
         while (TRUE) {
-          .py_step_160 <- py_iter_step(.py_it_159)
-          if (.py_step_160$stopped) break
-          .py_unp_161 <- py_unpack(.py_step_160$value, 2L)
-          kw <- .py_unp_161[[1L]]
-          arg <- .py_unp_161[[2L]]
+          .py_step_161 <- py_iter_step(.py_it_160)
+          if (.py_step_161$stopped) break
+          .py_unp_162 <- py_unpack(.py_step_161$value, 2L)
+          kw <- .py_unp_162[[1L]]
+          arg <- .py_unp_162[[2L]]
           if (py_bool((!py_is(arg, py_none())))) {
-            .py_comp_158[length(.py_comp_158) + 1L] <- list(py_mod("%s=%r", py_tuple(list(kw, arg))))
+            .py_comp_159[length(.py_comp_159) + 1L] <- list(py_mod("%s=%r", py_tuple(list(kw, arg))))
           }
         }
-        py_list(.py_comp_158)
+        py_list(.py_comp_159)
       })()))
       return(py_mod("%s(%s)", py_tuple(list(py_getattr(py_builtin("type")(self), "__name__"), args_str))))
     }, "__repr__", "FileType.__repr__")
-    .py_cls_150 <- py_class("FileType", bases = list(py_builtin("object")), dict = .py_cdict_149)
-    .py_cls_150
+    .py_cls_151 <- py_class("FileType", bases = list(py_builtin("object")), dict = .py_cdict_150)
+    .py_cls_151
   })()
   Namespace <- (function() {
-    .py_cdict_162 <- list()
-    .py_cdict_162[["__init__"]] <- py_function(function(self, ...) {
+    .py_cdict_163 <- list()
+    .py_cdict_163[["__doc__"]] <- "Simple object for storing attributes.\n\nImplements equality by attribute names and values, and provides a simple\nstring representation.\n"
+    .py_cdict_163[["__init__"]] <- py_function(function(self, ...) {
+      "Namespace.__init__"
       py_check_args(self)
-      .py_va_164 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_164$kwargs
-      .py_it_165 <- py_iter(kwargs)
+      .py_va_165 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_165$kwargs
+      .py_it_166 <- py_iter(kwargs)
       while (TRUE) {
-        .py_step_166 <- py_iter_step(.py_it_165)
-        if (.py_step_166$stopped) break
-        name <- .py_step_166$value
+        .py_step_167 <- py_iter_step(.py_it_166)
+        if (.py_step_167$stopped) break
+        name <- .py_step_167$value
         py_builtin("setattr")(self, name, py_getitem(kwargs, name))
       }
       py_none()
     }, "__init__", "Namespace.__init__")
-    .py_cdict_162[["__eq__"]] <- py_function(function(self, other) {
+    .py_cdict_163[["__eq__"]] <- py_function(function(self, other) {
+      "Namespace.__eq__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, Namespace))))) {
         return(py_builtin("NotImplemented"))
       }
       return(py_eq(py_builtin("vars")(self), py_builtin("vars")(other)))
     }, "__eq__", "Namespace.__eq__")
-    .py_cdict_162[["__contains__"]] <- py_function(function(self, key) {
+    .py_cdict_163[["__contains__"]] <- py_function(function(self, key) {
+      "Namespace.__contains__"
       py_check_args(self, key)
       return(py_in(key, py_getattr(self, "__dict__")))
     }, "__contains__", "Namespace.__contains__")
-    .py_cls_163 <- py_class("Namespace", bases = list(`_AttributeHolder`), dict = .py_cdict_162)
-    .py_cls_163
+    .py_cls_164 <- py_class("Namespace", bases = list(`_AttributeHolder`), dict = .py_cdict_163)
+    .py_cls_164
   })()
   `_ActionsContainer` <- (function() {
-    .py_cdict_167 <- list()
-    .py_cdict_167[["__init__"]] <- py_function(function(self, description, prefix_chars, argument_default, conflict_handler) {
+    .py_cdict_168 <- list()
+    .py_cdict_168[["__init__"]] <- py_function(function(self, description, prefix_chars, argument_default, conflict_handler) {
+      "_ActionsContainer.__init__"
       py_check_args(self, description, prefix_chars, argument_default, conflict_handler)
       py_method(py_super(`_ActionsContainer`, self), "__init__")()
       py_setattr(self, "description", description)
@@ -1399,53 +1491,58 @@ py_module(converted_stdlib, "argparse", {
       py_setattr(self, "_has_negative_number_optionals", py_list())
       py_none()
     }, "__init__", "_ActionsContainer.__init__")
-    .py_cdict_167[["register"]] <- py_function(function(self, registry_name, value, object) {
+    .py_cdict_168[["register"]] <- py_function(function(self, registry_name, value, object) {
+      "_ActionsContainer.register"
       py_check_args(self, registry_name, value, object)
       registry <- py_method(py_getattr(self, "_registries"), "setdefault")(registry_name, py_dict())
       py_setitem(registry, value, object)
       py_none()
     }, "register", "_ActionsContainer.register")
-    .py_cdict_167[["_registry_get"]] <- py_function(function(self, registry_name, value, default = py_none()) {
+    .py_cdict_168[["_registry_get"]] <- py_function(function(self, registry_name, value, default = py_none()) {
+      "_ActionsContainer._registry_get"
       py_check_args(self, registry_name, value, default)
       return(py_method(py_getitem(py_getattr(self, "_registries"), registry_name), "get")(value, default))
     }, "_registry_get", "_ActionsContainer._registry_get")
-    .py_cdict_167[["set_defaults"]] <- py_function(function(self, ...) {
+    .py_cdict_168[["set_defaults"]] <- py_function(function(self, ...) {
+      "_ActionsContainer.set_defaults"
       py_check_args(self)
-      .py_va_169 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_169$kwargs
+      .py_va_170 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_170$kwargs
       py_method(py_getattr(self, "_defaults"), "update")(kwargs)
-      .py_it_170 <- py_iter(py_getattr(self, "_actions"))
+      .py_it_171 <- py_iter(py_getattr(self, "_actions"))
       while (TRUE) {
-        .py_step_171 <- py_iter_step(.py_it_170)
-        if (.py_step_171$stopped) break
-        action <- .py_step_171$value
+        .py_step_172 <- py_iter_step(.py_it_171)
+        if (.py_step_172$stopped) break
+        action <- .py_step_172$value
         if (py_bool(py_in(py_getattr(action, "dest"), kwargs))) {
           py_setattr(action, "default", py_getitem(kwargs, py_getattr(action, "dest")))
         }
       }
       py_none()
     }, "set_defaults", "_ActionsContainer.set_defaults")
-    .py_cdict_167[["get_default"]] <- py_function(function(self, dest) {
+    .py_cdict_168[["get_default"]] <- py_function(function(self, dest) {
+      "_ActionsContainer.get_default"
       py_check_args(self, dest)
-      .py_it_172 <- py_iter(py_getattr(self, "_actions"))
+      .py_it_173 <- py_iter(py_getattr(self, "_actions"))
       while (TRUE) {
-        .py_step_173 <- py_iter_step(.py_it_172)
-        if (.py_step_173$stopped) break
-        action <- .py_step_173$value
-        if (py_bool(({ .py_bool_174 <- py_eq(py_getattr(action, "dest"), dest); if (!py_bool(.py_bool_174)) .py_bool_174 else (!py_is(py_getattr(action, "default"), py_none())) }))) {
+        .py_step_174 <- py_iter_step(.py_it_173)
+        if (.py_step_174$stopped) break
+        action <- .py_step_174$value
+        if (py_bool(({ .py_bool_175 <- py_eq(py_getattr(action, "dest"), dest); if (!py_bool(.py_bool_175)) .py_bool_175 else (!py_is(py_getattr(action, "default"), py_none())) }))) {
           return(py_getattr(action, "default"))
         }
       }
       return(py_method(py_getattr(self, "_defaults"), "get")(dest, py_none()))
     }, "get_default", "_ActionsContainer.get_default")
-    .py_cdict_167[["add_argument"]] <- py_function(function(self, ...) {
+    .py_cdict_168[["add_argument"]] <- py_function(function(self, ...) {
+      "_ActionsContainer.add_argument"
       py_check_args(self)
-      .py_va_175 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_175$args
-      kwargs <- .py_va_175$kwargs
+      .py_va_176 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_176$args
+      kwargs <- .py_va_176$kwargs
       chars <- py_getattr(self, "prefix_chars")
-      if (py_bool(({ .py_bool_177 <- (!py_bool(`args`)); if (py_bool(.py_bool_177)) .py_bool_177 else ({ .py_bool_176 <- py_eq(py_builtin("len")(`args`), 1L); if (!py_bool(.py_bool_176)) .py_bool_176 else (!py_in(py_getitem(py_getitem(`args`, 0L), 0L), chars)) }) }))) {
-        if (py_bool(({ .py_bool_178 <- `args`; if (!py_bool(.py_bool_178)) .py_bool_178 else py_in("dest", kwargs) }))) {
+      if (py_bool(({ .py_bool_178 <- (!py_bool(`args`)); if (py_bool(.py_bool_178)) .py_bool_178 else ({ .py_bool_177 <- py_eq(py_builtin("len")(`args`), 1L); if (!py_bool(.py_bool_177)) .py_bool_177 else (!py_in(py_getitem(py_getitem(`args`, 0L), 0L), chars)) }) }))) {
+        if (py_bool(({ .py_bool_179 <- `args`; if (!py_bool(.py_bool_179)) .py_bool_179 else py_in("dest", kwargs) }))) {
           py_raise("TypeError", "dest supplied twice for positional argument, did you mean metavar?", cause = NULL)
         }
         kwargs <- py_call(py_method(self, "_get_positional_kwargs"), base::c(py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
@@ -1466,7 +1563,7 @@ py_module(converted_stdlib, "argparse", {
         py_raise("ValueError", py_fstring("unknown action ", py_format(action_class, "", 114L)), cause = NULL)
       }
       action <- py_call(py_callable(action_class), list(), base::c(py_unpack_kwargs(kwargs)))
-      if (py_bool(({ .py_bool_179 <- (!py_bool(py_getattr(action, "option_strings"))); if (!py_bool(.py_bool_179)) .py_bool_179 else py_eq(py_getattr(action, "nargs"), 0L) }))) {
+      if (py_bool(({ .py_bool_180 <- (!py_bool(py_getattr(action, "option_strings"))); if (!py_bool(.py_bool_180)) .py_bool_180 else py_eq(py_getattr(action, "nargs"), 0L) }))) {
         py_raise("ValueError", py_fstring("action ", py_format(action_name, "", 114L), " is not valid for positional arguments"), cause = NULL)
       }
       type_func <- py_method(self, "_registry_get")("type", py_getattr(action, "type"), py_getattr(action, "type"))
@@ -1478,56 +1575,59 @@ py_module(converted_stdlib, "argparse", {
       }
       if (py_bool(py_builtin("hasattr")(self, "_get_validation_formatter"))) {
         formatter <- py_method(self, "_get_validation_formatter")()
-        .py_exc_180 <- py_catch({
+        .py_exc_181 <- py_catch({
           py_method(formatter, "_format_args")(action, py_none())
         })
-        if (!is.null(.py_exc_180)) {
-          if (py_exc_matches(.py_exc_180, py_builtin("TypeError"))) {
-            py_handle(.py_exc_180, {
+        if (!is.null(.py_exc_181)) {
+          if (py_exc_matches(.py_exc_181, py_builtin("TypeError"))) {
+            py_handle(.py_exc_181, {
               py_raise("ValueError", "length of metavar tuple does not match nargs", cause = NULL)
             })
           } else {
-            py_reraise(.py_exc_180)
+            py_reraise(.py_exc_181)
           }
         }
       }
       py_method(self, "_check_help")(action)
       return(py_method(self, "_add_action")(action))
     }, "add_argument", "_ActionsContainer.add_argument", doc = "\nadd_argument(dest, ..., name=value, ...)\nadd_argument(option_string, option_string, ..., name=value, ...)\n")
-    .py_cdict_167[["add_argument_group"]] <- py_function(function(self, ...) {
+    .py_cdict_168[["add_argument_group"]] <- py_function(function(self, ...) {
+      "_ActionsContainer.add_argument_group"
       py_check_args(self)
-      .py_va_181 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_181$args
-      kwargs <- .py_va_181$kwargs
+      .py_va_182 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_182$args
+      kwargs <- .py_va_182$kwargs
       group <- py_call(`_ArgumentGroup`, base::c(list(self), py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
       py_method(py_getattr(self, "_action_groups"), "append")(group)
       return(group)
     }, "add_argument_group", "_ActionsContainer.add_argument_group")
-    .py_cdict_167[["add_mutually_exclusive_group"]] <- py_function(function(self, ...) {
+    .py_cdict_168[["add_mutually_exclusive_group"]] <- py_function(function(self, ...) {
+      "_ActionsContainer.add_mutually_exclusive_group"
       py_check_args(self)
-      .py_va_182 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_182$kwargs
+      .py_va_183 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_183$kwargs
       group <- py_call(`_MutuallyExclusiveGroup`, base::c(list(self)), base::c(py_unpack_kwargs(kwargs)))
       py_method(py_getattr(self, "_mutually_exclusive_groups"), "append")(group)
       return(group)
     }, "add_mutually_exclusive_group", "_ActionsContainer.add_mutually_exclusive_group")
-    .py_cdict_167[["_add_action"]] <- py_function(function(self, action) {
+    .py_cdict_168[["_add_action"]] <- py_function(function(self, action) {
+      "_ActionsContainer._add_action"
       py_check_args(self, action)
       py_method(self, "_check_conflict")(action)
       py_method(py_getattr(self, "_actions"), "append")(action)
       py_setattr(action, "container", self)
-      .py_it_183 <- py_iter(py_getattr(action, "option_strings"))
+      .py_it_184 <- py_iter(py_getattr(action, "option_strings"))
       while (TRUE) {
-        .py_step_184 <- py_iter_step(.py_it_183)
-        if (.py_step_184$stopped) break
-        option_string <- .py_step_184$value
+        .py_step_185 <- py_iter_step(.py_it_184)
+        if (.py_step_185$stopped) break
+        option_string <- .py_step_185$value
         py_setitem(py_getattr(self, "_option_string_actions"), option_string, action)
       }
-      .py_it_185 <- py_iter(py_getattr(action, "option_strings"))
+      .py_it_186 <- py_iter(py_getattr(action, "option_strings"))
       while (TRUE) {
-        .py_step_186 <- py_iter_step(.py_it_185)
-        if (.py_step_186$stopped) break
-        option_string <- .py_step_186$value
+        .py_step_187 <- py_iter_step(.py_it_186)
+        if (.py_step_187$stopped) break
+        option_string <- .py_step_187$value
         if (py_bool(py_method(py_getattr(self, "_negative_number_matcher"), "match")(option_string))) {
           if (py_bool((!py_bool(py_getattr(self, "_has_negative_number_optionals"))))) {
             py_method(py_getattr(self, "_has_negative_number_optionals"), "append")(TRUE)
@@ -1536,19 +1636,21 @@ py_module(converted_stdlib, "argparse", {
       }
       return(action)
     }, "_add_action", "_ActionsContainer._add_action")
-    .py_cdict_167[["_remove_action"]] <- py_function(function(self, action) {
+    .py_cdict_168[["_remove_action"]] <- py_function(function(self, action) {
+      "_ActionsContainer._remove_action"
       py_check_args(self, action)
       py_method(py_getattr(self, "_actions"), "remove")(action)
       py_none()
     }, "_remove_action", "_ActionsContainer._remove_action")
-    .py_cdict_167[["_add_container_actions"]] <- py_function(function(self, container) {
+    .py_cdict_168[["_add_container_actions"]] <- py_function(function(self, container) {
+      "_ActionsContainer._add_container_actions"
       py_check_args(self, container)
       title_group_map <- py_dict()
-      .py_it_187 <- py_iter(py_getattr(self, "_action_groups"))
+      .py_it_188 <- py_iter(py_getattr(self, "_action_groups"))
       while (TRUE) {
-        .py_step_188 <- py_iter_step(.py_it_187)
-        if (.py_step_188$stopped) break
-        group <- .py_step_188$value
+        .py_step_189 <- py_iter_step(.py_it_188)
+        if (.py_step_189$stopped) break
+        group <- .py_step_189$value
         if (py_bool(py_in(py_getattr(group, "title"), title_group_map))) {
           msg <- py_fstring("cannot merge actions - two groups are named ", py_format(py_getattr(group, "title"), "", 114L))
           py_raise("ValueError", msg, cause = NULL)
@@ -1556,54 +1658,55 @@ py_module(converted_stdlib, "argparse", {
         py_setitem(title_group_map, py_getattr(group, "title"), group)
       }
       group_map <- py_dict()
-      .py_it_189 <- py_iter(py_getattr(container, "_action_groups"))
+      .py_it_190 <- py_iter(py_getattr(container, "_action_groups"))
       while (TRUE) {
-        .py_step_190 <- py_iter_step(.py_it_189)
-        if (.py_step_190$stopped) break
-        group <- .py_step_190$value
+        .py_step_191 <- py_iter_step(.py_it_190)
+        if (.py_step_191$stopped) break
+        group <- .py_step_191$value
         if (py_bool((!py_in(py_getattr(group, "title"), title_group_map)))) {
           py_setitem(title_group_map, py_getattr(group, "title"), py_method(self, "add_argument_group")(title = py_getattr(group, "title"), description = py_getattr(group, "description"), conflict_handler = py_getattr(group, "conflict_handler")))
         }
-        .py_it_191 <- py_iter(py_getattr(group, "_group_actions"))
+        .py_it_192 <- py_iter(py_getattr(group, "_group_actions"))
         while (TRUE) {
-          .py_step_192 <- py_iter_step(.py_it_191)
-          if (.py_step_192$stopped) break
-          action <- .py_step_192$value
+          .py_step_193 <- py_iter_step(.py_it_192)
+          if (.py_step_193$stopped) break
+          action <- .py_step_193$value
           py_setitem(group_map, action, py_getitem(title_group_map, py_getattr(group, "title")))
         }
       }
-      .py_it_193 <- py_iter(py_getattr(container, "_mutually_exclusive_groups"))
+      .py_it_194 <- py_iter(py_getattr(container, "_mutually_exclusive_groups"))
       while (TRUE) {
-        .py_step_194 <- py_iter_step(.py_it_193)
-        if (.py_step_194$stopped) break
-        group <- .py_step_194$value
+        .py_step_195 <- py_iter_step(.py_it_194)
+        if (.py_step_195$stopped) break
+        group <- .py_step_195$value
         if (py_bool(py_is(py_getattr(group, "_container"), container))) {
           cont <- self
         } else {
           cont <- py_getitem(title_group_map, py_getattr(py_getattr(group, "_container"), "title"))
         }
         mutex_group <- py_method(cont, "add_mutually_exclusive_group")(required = py_getattr(group, "required"))
-        .py_it_195 <- py_iter(py_getattr(group, "_group_actions"))
+        .py_it_196 <- py_iter(py_getattr(group, "_group_actions"))
         while (TRUE) {
-          .py_step_196 <- py_iter_step(.py_it_195)
-          if (.py_step_196$stopped) break
-          action <- .py_step_196$value
+          .py_step_197 <- py_iter_step(.py_it_196)
+          if (.py_step_197$stopped) break
+          action <- .py_step_197$value
           py_setitem(group_map, action, mutex_group)
         }
       }
-      .py_it_197 <- py_iter(py_getattr(container, "_actions"))
+      .py_it_198 <- py_iter(py_getattr(container, "_actions"))
       while (TRUE) {
-        .py_step_198 <- py_iter_step(.py_it_197)
-        if (.py_step_198$stopped) break
-        action <- .py_step_198$value
+        .py_step_199 <- py_iter_step(.py_it_198)
+        if (.py_step_199$stopped) break
+        action <- .py_step_199$value
         py_method(py_method(group_map, "get")(action, self), "_add_action")(action)
       }
       py_none()
     }, "_add_container_actions", "_ActionsContainer._add_container_actions")
-    .py_cdict_167[["_get_positional_kwargs"]] <- py_function(function(self, dest, ...) {
+    .py_cdict_168[["_get_positional_kwargs"]] <- py_function(function(self, dest, ...) {
+      "_ActionsContainer._get_positional_kwargs"
       py_check_args(self, dest)
-      .py_va_199 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_199$kwargs
+      .py_va_200 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_200$kwargs
       if (py_bool(py_in("required", kwargs))) {
         msg <- "'required' is an invalid argument for positionals"
         py_raise("TypeError", msg, cause = NULL)
@@ -1617,23 +1720,25 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_builtin("dict")(kwargs, dest = dest, option_strings = py_list()))
     }, "_get_positional_kwargs", "_ActionsContainer._get_positional_kwargs")
-    .py_cdict_167[["_get_optional_kwargs"]] <- py_function(function(self, ...) {
+    .py_cdict_168[["_get_optional_kwargs"]] <- py_function(function(self, ...) {
+      "_ActionsContainer._get_optional_kwargs"
       py_check_args(self)
-      .py_va_200 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_200$args
-      kwargs <- .py_va_200$kwargs
+      .py_va_201 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_201$args
+      kwargs <- .py_va_201$kwargs
+      .py_env <- environment()
       option_strings <- py_list()
       long_option_strings <- py_list()
-      .py_it_201 <- py_iter(`args`)
+      .py_it_202 <- py_iter(`args`)
       while (TRUE) {
-        .py_step_202 <- py_iter_step(.py_it_201)
-        if (.py_step_202$stopped) break
-        option_string <- .py_step_202$value
+        .py_step_203 <- py_iter_step(.py_it_202)
+        if (.py_step_203$stopped) break
+        option_string <- .py_step_203$value
         if (py_bool((!py_bool(py_in(py_getitem(option_string, 0L), py_getattr(self, "prefix_chars")))))) {
           py_raise("ValueError", py_fstring("invalid option string ", py_format(option_string, "", 114L), ": must start with a character ", py_format(py_getattr(self, "prefix_chars"), "", 114L)), cause = NULL)
         }
         py_method(option_strings, "append")(option_string)
-        if (py_bool(({ .py_bool_203 <- py_gt(py_builtin("len")(option_string), 1L); if (!py_bool(.py_bool_203)) .py_bool_203 else py_in(py_getitem(option_string, 1L), py_getattr(self, "prefix_chars")) }))) {
+        if (py_bool(({ .py_bool_204 <- py_gt(py_builtin("len")(option_string), 1L); if (!py_bool(.py_bool_204)) .py_bool_204 else py_in(py_getitem(option_string, 1L), py_getattr(self, "prefix_chars")) }))) {
           py_method(long_option_strings, "append")(option_string)
         }
       }
@@ -1646,44 +1751,47 @@ py_module(converted_stdlib, "argparse", {
         }
         dest <- py_method(dest_option_string, "lstrip")(py_getattr(self, "prefix_chars"))
         if (py_bool((!py_bool(dest)))) {
-          msg <- py_fstring("dest= is required for options like ", py_format(option_string, "", 114L))
+          msg <- py_fstring("dest= is required for options like ", py_format(py_local("option_string", .py_env), "", 114L))
           py_raise("TypeError", msg, cause = NULL)
         }
         dest <- py_method(dest, "replace")("-", "_")
       }
       return(py_builtin("dict")(kwargs, dest = dest, option_strings = option_strings))
     }, "_get_optional_kwargs", "_ActionsContainer._get_optional_kwargs")
-    .py_cdict_167[["_pop_action_class"]] <- py_function(function(self, kwargs, default = py_none()) {
+    .py_cdict_168[["_pop_action_class"]] <- py_function(function(self, kwargs, default = py_none()) {
+      "_ActionsContainer._pop_action_class"
       py_check_args(self, kwargs, default)
       action <- py_method(kwargs, "pop")("action", default)
       return(py_method(self, "_registry_get")("action", action, action))
     }, "_pop_action_class", "_ActionsContainer._pop_action_class")
-    .py_cdict_167[["_get_handler"]] <- py_function(function(self) {
+    .py_cdict_168[["_get_handler"]] <- py_function(function(self) {
+      "_ActionsContainer._get_handler"
       py_check_args(self)
       handler_func_name <- py_mod("_handle_conflict_%s", py_getattr(self, "conflict_handler"))
-      .py_exc_204 <- py_catch({
+      .py_exc_205 <- py_catch({
         return(py_builtin("getattr")(self, handler_func_name))
       })
-      if (!is.null(.py_exc_204)) {
-        if (py_exc_matches(.py_exc_204, py_builtin("AttributeError"))) {
-          py_handle(.py_exc_204, {
+      if (!is.null(.py_exc_205)) {
+        if (py_exc_matches(.py_exc_205, py_builtin("AttributeError"))) {
+          py_handle(.py_exc_205, {
             msg <- py_fstring("invalid conflict_resolution value: ", py_format(py_getattr(self, "conflict_handler"), "", 114L))
             py_raise("ValueError", msg, cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_204)
+          py_reraise(.py_exc_205)
         }
       }
       py_none()
     }, "_get_handler", "_ActionsContainer._get_handler")
-    .py_cdict_167[["_check_conflict"]] <- py_function(function(self, action) {
+    .py_cdict_168[["_check_conflict"]] <- py_function(function(self, action) {
+      "_ActionsContainer._check_conflict"
       py_check_args(self, action)
       confl_optionals <- py_list()
-      .py_it_205 <- py_iter(py_getattr(action, "option_strings"))
+      .py_it_206 <- py_iter(py_getattr(action, "option_strings"))
       while (TRUE) {
-        .py_step_206 <- py_iter_step(.py_it_205)
-        if (.py_step_206$stopped) break
-        option_string <- .py_step_206$value
+        .py_step_207 <- py_iter_step(.py_it_206)
+        if (.py_step_207$stopped) break
+        option_string <- .py_step_207$value
         if (py_bool(py_in(option_string, py_getattr(self, "_option_string_actions")))) {
           confl_optional <- py_getitem(py_getattr(self, "_option_string_actions"), option_string)
           py_method(confl_optionals, "append")(py_tuple(list(option_string, confl_optional)))
@@ -1695,33 +1803,35 @@ py_module(converted_stdlib, "argparse", {
       }
       py_none()
     }, "_check_conflict", "_ActionsContainer._check_conflict")
-    .py_cdict_167[["_handle_conflict_error"]] <- py_function(function(self, action, conflicting_actions) {
+    .py_cdict_168[["_handle_conflict_error"]] <- py_function(function(self, action, conflicting_actions) {
+      "_ActionsContainer._handle_conflict_error"
       py_check_args(self, action, conflicting_actions)
       `message` <- `ngettext`("conflicting option string: %s", "conflicting option strings: %s", py_builtin("len")(conflicting_actions))
       conflict_string <- py_method(", ", "join")((function() {
-        .py_comp_207 <- list()
-        .py_it_208 <- py_iter(conflicting_actions)
+        .py_comp_208 <- list()
+        .py_it_209 <- py_iter(conflicting_actions)
         while (TRUE) {
-          .py_step_209 <- py_iter_step(.py_it_208)
-          if (.py_step_209$stopped) break
-          .py_unp_210 <- py_unpack(.py_step_209$value, 2L)
-          option_string <- .py_unp_210[[1L]]
-          action <- .py_unp_210[[2L]]
-          .py_comp_207[length(.py_comp_207) + 1L] <- list(option_string)
+          .py_step_210 <- py_iter_step(.py_it_209)
+          if (.py_step_210$stopped) break
+          .py_unp_211 <- py_unpack(.py_step_210$value, 2L)
+          option_string <- .py_unp_211[[1L]]
+          action <- .py_unp_211[[2L]]
+          .py_comp_208[length(.py_comp_208) + 1L] <- list(option_string)
         }
-        py_list(.py_comp_207)
+        py_list(.py_comp_208)
       })())
       py_raise(ArgumentError(action, py_mod(`message`, conflict_string)), cause = NULL)
     }, "_handle_conflict_error", "_ActionsContainer._handle_conflict_error")
-    .py_cdict_167[["_handle_conflict_resolve"]] <- py_function(function(self, action, conflicting_actions) {
+    .py_cdict_168[["_handle_conflict_resolve"]] <- py_function(function(self, action, conflicting_actions) {
+      "_ActionsContainer._handle_conflict_resolve"
       py_check_args(self, action, conflicting_actions)
-      .py_it_211 <- py_iter(conflicting_actions)
+      .py_it_212 <- py_iter(conflicting_actions)
       while (TRUE) {
-        .py_step_212 <- py_iter_step(.py_it_211)
-        if (.py_step_212$stopped) break
-        .py_unp_213 <- py_unpack(.py_step_212$value, 2L)
-        option_string <- .py_unp_213[[1L]]
-        action <- .py_unp_213[[2L]]
+        .py_step_213 <- py_iter_step(.py_it_212)
+        if (.py_step_213$stopped) break
+        .py_unp_214 <- py_unpack(.py_step_213$value, 2L)
+        option_string <- .py_unp_214[[1L]]
+        action <- .py_unp_214[[2L]]
         py_method(py_getattr(action, "option_strings"), "remove")(option_string)
         py_method(py_getattr(self, "_option_string_actions"), "pop")(option_string, py_none())
         if (py_bool((!py_bool(py_getattr(action, "option_strings"))))) {
@@ -1730,35 +1840,37 @@ py_module(converted_stdlib, "argparse", {
       }
       py_none()
     }, "_handle_conflict_resolve", "_ActionsContainer._handle_conflict_resolve")
-    .py_cdict_167[["_check_help"]] <- py_function(function(self, action) {
+    .py_cdict_168[["_check_help"]] <- py_function(function(self, action) {
+      "_ActionsContainer._check_help"
       py_check_args(self, action)
-      if (py_bool(({ .py_bool_214 <- py_getattr(action, "help"); if (!py_bool(.py_bool_214)) .py_bool_214 else py_builtin("hasattr")(self, "_get_validation_formatter") }))) {
+      if (py_bool(({ .py_bool_215 <- py_getattr(action, "help"); if (!py_bool(.py_bool_215)) .py_bool_215 else py_builtin("hasattr")(self, "_get_validation_formatter") }))) {
         formatter <- py_method(self, "_get_validation_formatter")()
-        .py_exc_215 <- py_catch({
+        .py_exc_216 <- py_catch({
           py_method(formatter, "_expand_help")(action)
         })
-        if (!is.null(.py_exc_215)) {
-          if (py_exc_matches(.py_exc_215, py_tuple(list(py_builtin("ValueError"), py_builtin("TypeError"), py_builtin("KeyError"))))) {
-            exc <- py_exc_value(.py_exc_215)
-            py_handle(.py_exc_215, {
+        if (!is.null(.py_exc_216)) {
+          if (py_exc_matches(.py_exc_216, py_tuple(list(py_builtin("ValueError"), py_builtin("TypeError"), py_builtin("KeyError"))))) {
+            exc <- py_exc_value(.py_exc_216)
+            py_handle(.py_exc_216, {
               py_raise("ValueError", "badly formed help string", cause = exc)
             })
           } else {
-            py_reraise(.py_exc_215)
+            py_reraise(.py_exc_216)
           }
         }
       }
       py_none()
     }, "_check_help", "_ActionsContainer._check_help")
-    .py_cls_168 <- py_class("_ActionsContainer", bases = list(py_builtin("object")), dict = .py_cdict_167)
-    .py_cls_168
+    .py_cls_169 <- py_class("_ActionsContainer", bases = list(py_builtin("object")), dict = .py_cdict_168)
+    .py_cls_169
   })()
   `_ArgumentGroup` <- (function() {
-    .py_cdict_216 <- list()
-    .py_cdict_216[["__init__"]] <- py_function(function(self, container, title = py_none(), description = py_none(), ...) {
+    .py_cdict_217 <- list()
+    .py_cdict_217[["__init__"]] <- py_function(function(self, container, title = py_none(), description = py_none(), ...) {
+      "_ArgumentGroup.__init__"
       py_check_args(self, container, title, description)
-      .py_va_218 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_218$kwargs
+      .py_va_219 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_219$kwargs
       if (py_bool(py_in("prefix_chars", kwargs))) {
         `warnings` <- py_stdlib("warnings")
         depr_msg <- "The use of the undocumented 'prefix_chars' parameter in ArgumentParser.add_argument_group() is deprecated."
@@ -1780,38 +1892,43 @@ py_module(converted_stdlib, "argparse", {
       py_setattr(self, "_mutually_exclusive_groups", py_getattr(container, "_mutually_exclusive_groups"))
       py_none()
     }, "__init__", "_ArgumentGroup.__init__")
-    .py_cdict_216[["_add_action"]] <- py_function(function(self, action) {
+    .py_cdict_217[["_add_action"]] <- py_function(function(self, action) {
+      "_ArgumentGroup._add_action"
       py_check_args(self, action)
       action <- py_method(py_super(`_ArgumentGroup`, self), "_add_action")(action)
       py_method(py_getattr(self, "_group_actions"), "append")(action)
       return(action)
     }, "_add_action", "_ArgumentGroup._add_action")
-    .py_cdict_216[["_remove_action"]] <- py_function(function(self, action) {
+    .py_cdict_217[["_remove_action"]] <- py_function(function(self, action) {
+      "_ArgumentGroup._remove_action"
       py_check_args(self, action)
       py_method(py_super(`_ArgumentGroup`, self), "_remove_action")(action)
       py_method(py_getattr(self, "_group_actions"), "remove")(action)
       py_none()
     }, "_remove_action", "_ArgumentGroup._remove_action")
-    .py_cdict_216[["add_argument_group"]] <- py_function(function(self, ...) {
+    .py_cdict_217[["add_argument_group"]] <- py_function(function(self, ...) {
+      "_ArgumentGroup.add_argument_group"
       py_check_args(self)
-      .py_va_219 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_219$args
-      kwargs <- .py_va_219$kwargs
+      .py_va_220 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_220$args
+      kwargs <- .py_va_220$kwargs
       py_raise("ValueError", "argument groups cannot be nested", cause = NULL)
     }, "add_argument_group", "_ArgumentGroup.add_argument_group")
-    .py_cls_217 <- py_class("_ArgumentGroup", bases = list(`_ActionsContainer`), dict = .py_cdict_216)
-    .py_cls_217
+    .py_cls_218 <- py_class("_ArgumentGroup", bases = list(`_ActionsContainer`), dict = .py_cdict_217)
+    .py_cls_218
   })()
   `_MutuallyExclusiveGroup` <- (function() {
-    .py_cdict_220 <- list()
-    .py_cdict_220[["__init__"]] <- py_function(function(self, container, required = FALSE) {
+    .py_cdict_221 <- list()
+    .py_cdict_221[["__init__"]] <- py_function(function(self, container, required = FALSE) {
+      "_MutuallyExclusiveGroup.__init__"
       py_check_args(self, container, required)
       py_method(py_super(`_MutuallyExclusiveGroup`, self), "__init__")(container)
       py_setattr(self, "required", required)
       py_setattr(self, "_container", container)
       py_none()
     }, "__init__", "_MutuallyExclusiveGroup.__init__")
-    .py_cdict_220[["_add_action"]] <- py_function(function(self, action) {
+    .py_cdict_221[["_add_action"]] <- py_function(function(self, action) {
+      "_MutuallyExclusiveGroup._add_action"
       py_check_args(self, action)
       if (py_bool(py_getattr(action, "required"))) {
         msg <- "mutually exclusive arguments must be optional"
@@ -1821,43 +1938,46 @@ py_module(converted_stdlib, "argparse", {
       py_method(py_getattr(self, "_group_actions"), "append")(action)
       return(action)
     }, "_add_action", "_MutuallyExclusiveGroup._add_action")
-    .py_cdict_220[["_remove_action"]] <- py_function(function(self, action) {
+    .py_cdict_221[["_remove_action"]] <- py_function(function(self, action) {
+      "_MutuallyExclusiveGroup._remove_action"
       py_check_args(self, action)
       py_method(py_getattr(self, "_container"), "_remove_action")(action)
       py_method(py_getattr(self, "_group_actions"), "remove")(action)
       py_none()
     }, "_remove_action", "_MutuallyExclusiveGroup._remove_action")
-    .py_cdict_220[["add_mutually_exclusive_group"]] <- py_function(function(self, ...) {
+    .py_cdict_221[["add_mutually_exclusive_group"]] <- py_function(function(self, ...) {
+      "_MutuallyExclusiveGroup.add_mutually_exclusive_group"
       py_check_args(self)
-      .py_va_222 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_222$kwargs
+      .py_va_223 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_223$kwargs
       py_raise("ValueError", "mutually exclusive groups cannot be nested", cause = NULL)
     }, "add_mutually_exclusive_group", "_MutuallyExclusiveGroup.add_mutually_exclusive_group")
-    .py_cls_221 <- py_class("_MutuallyExclusiveGroup", bases = list(`_ArgumentGroup`), dict = .py_cdict_220)
-    .py_cls_221
+    .py_cls_222 <- py_class("_MutuallyExclusiveGroup", bases = list(`_ArgumentGroup`), dict = .py_cdict_221)
+    .py_cls_222
   })()
   `_prog_name` <- py_function(function(prog = py_none()) {
+    "_prog_name"
     py_check_args(prog)
     if (py_bool((!py_is(prog, py_none())))) {
       return(prog)
     }
     arg0 <- py_getitem(py_getattr(`_sys`, "argv"), 0L)
-    .py_exc_223 <- py_catch({
+    .py_exc_224 <- py_catch({
       modspec <- py_getattr(py_getitem(py_getattr(`_sys`, "modules"), "__main__"), "__spec__")
     })
-    if (!is.null(.py_exc_223)) {
-      if (py_exc_matches(.py_exc_223, py_tuple(list(py_builtin("KeyError"), py_builtin("AttributeError"))))) {
-        py_handle(.py_exc_223, {
+    if (!is.null(.py_exc_224)) {
+      if (py_exc_matches(.py_exc_224, py_tuple(list(py_builtin("KeyError"), py_builtin("AttributeError"))))) {
+        py_handle(.py_exc_224, {
           modspec <- py_none()
         })
       } else {
-        py_reraise(.py_exc_223)
+        py_reraise(.py_exc_224)
       }
     }
     if (py_bool(py_is(modspec, py_none()))) {
       return(py_method(py_getattr(`_os`, "path"), "basename")(arg0))
     }
-    if (py_bool(({ .py_bool_224 <- py_ne(py_getattr(modspec, "name"), "__main__"); if (!py_bool(.py_bool_224)) .py_bool_224 else py_ne(arg0, py_getattr(modspec, "origin")) }))) {
+    if (py_bool(({ .py_bool_225 <- py_ne(py_getattr(modspec, "name"), "__main__"); if (!py_bool(.py_bool_225)) .py_bool_225 else py_ne(arg0, py_getattr(modspec, "origin")) }))) {
       return(py_method(py_getattr(`_os`, "path"), "basename")(arg0))
     }
     py <- py_method(py_getattr(`_os`, "path"), "basename")(py_getattr(`_sys`, "executable"))
@@ -1868,12 +1988,15 @@ py_module(converted_stdlib, "argparse", {
     return(py_fstring(py_format(py, "", -1L), " ", py_format(arg0, "", -1L)))
   }, "_prog_name")
   ArgumentParser <- (function() {
-    .py_cdict_225 <- list()
-    .py_cdict_225[["__init__"]] <- py_function((function() {
-      .py_def_227 <- py_list()
-      .py_def_228 <- HelpFormatter
-      function(self, prog = py_none(), usage = py_none(), description = py_none(), epilog = py_none(), parents = .py_def_227, formatter_class = .py_def_228, prefix_chars = "-", fromfile_prefix_chars = py_none(), argument_default = py_none(), conflict_handler = "error", add_help = TRUE, allow_abbrev = TRUE, exit_on_error = TRUE, suggest_on_error = FALSE, color = TRUE) {
+    .py_cdict_226 <- list()
+    .py_cdict_226[["__doc__"]] <- "Object for parsing command line strings into Python objects.\n\nKeyword Arguments:\n    - prog -- The name of the program (default:\n        ``os.path.basename(sys.argv[0])``)\n    - usage -- A usage message (default: auto-generated from arguments)\n    - description -- A description of what the program does\n    - epilog -- Text following the argument descriptions\n    - parents -- Parsers whose arguments should be copied into this one\n    - formatter_class -- HelpFormatter class for printing help messages\n    - prefix_chars -- Characters that prefix optional arguments\n    - fromfile_prefix_chars -- Characters that prefix files containing\n        additional arguments\n    - argument_default -- The default value for all arguments\n    - conflict_handler -- String indicating how to handle conflicts\n    - add_help -- Add a -h/-help option\n    - allow_abbrev -- Allow long options to be abbreviated unambiguously\n    - exit_on_error -- Determines whether or not ArgumentParser exits with\n        error info when an error occurs\n    - suggest_on_error - Enables suggestions for mistyped argument choices\n        and subparser names (default: ``False``)\n    - color - Allow color output in help messages (default: ``False``)\n"
+    .py_cdict_226[["__init__"]] <- py_function((function() {
+      .py_def_228 <- py_list()
+      .py_def_229 <- HelpFormatter
+      function(self, prog = py_none(), usage = py_none(), description = py_none(), epilog = py_none(), parents = .py_def_228, formatter_class = .py_def_229, prefix_chars = "-", fromfile_prefix_chars = py_none(), argument_default = py_none(), conflict_handler = "error", add_help = TRUE, allow_abbrev = TRUE, exit_on_error = TRUE, ..., suggest_on_error = FALSE, color = TRUE) {
+        "ArgumentParser.__init__"
         py_check_args(self, prog, usage, description, epilog, parents, formatter_class, prefix_chars, fromfile_prefix_chars, argument_default, conflict_handler, add_help, allow_abbrev, exit_on_error, suggest_on_error, color)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         superinit <- py_getattr(py_super(ArgumentParser, self), "__init__")
         py_callable(superinit)(description = description, prefix_chars = prefix_chars, argument_default = argument_default, conflict_handler = conflict_handler)
         py_setattr(self, "prog", `_prog_name`(prog))
@@ -1896,11 +2019,11 @@ py_module(converted_stdlib, "argparse", {
         if (py_bool(py_getattr(self, "add_help"))) {
           py_method(self, "add_argument")(py_add(default_prefix, "h"), py_add(py_mul(default_prefix, 2L), "help"), action = "help", default = SUPPRESS, help = py_callable(`_`)("show this help message and exit"))
         }
-        .py_it_229 <- py_iter(parents)
+        .py_it_230 <- py_iter(parents)
         while (TRUE) {
-          .py_step_230 <- py_iter_step(.py_it_229)
-          if (.py_step_230$stopped) break
-          parent <- .py_step_230$value
+          .py_step_231 <- py_iter_step(.py_it_230)
+          if (.py_step_231$stopped) break
+          parent <- .py_step_231$value
           if (py_bool((!py_bool(py_builtin("isinstance")(parent, ArgumentParser))))) {
             py_raise("TypeError", "parents must be a list of ArgumentParser", cause = NULL)
           }
@@ -1911,30 +2034,32 @@ py_module(converted_stdlib, "argparse", {
         py_none()
       }
     })(), "__init__", "ArgumentParser.__init__")
-    .py_cdict_225[["_get_kwargs"]] <- py_function(function(self) {
+    .py_cdict_226[["_get_kwargs"]] <- py_function(function(self) {
+      "ArgumentParser._get_kwargs"
       py_check_args(self)
       `names` <- py_list(list("prog", "usage", "description", "formatter_class", "conflict_handler", "add_help"))
       return((function() {
-        .py_comp_231 <- list()
-        .py_it_232 <- py_iter(`names`)
+        .py_comp_232 <- list()
+        .py_it_233 <- py_iter(`names`)
         while (TRUE) {
-          .py_step_233 <- py_iter_step(.py_it_232)
-          if (.py_step_233$stopped) break
-          name <- .py_step_233$value
-          .py_comp_231[length(.py_comp_231) + 1L] <- list(py_tuple(list(name, py_builtin("getattr")(self, name))))
+          .py_step_234 <- py_iter_step(.py_it_233)
+          if (.py_step_234$stopped) break
+          name <- .py_step_234$value
+          .py_comp_232[length(.py_comp_232) + 1L] <- list(py_tuple(list(name, py_builtin("getattr")(self, name))))
         }
-        py_list(.py_comp_231)
+        py_list(.py_comp_232)
       })())
     }, "_get_kwargs", "ArgumentParser._get_kwargs")
-    .py_cdict_225[["add_subparsers"]] <- py_function(function(self, ...) {
+    .py_cdict_226[["add_subparsers"]] <- py_function(function(self, ...) {
+      "ArgumentParser.add_subparsers"
       py_check_args(self)
-      .py_va_234 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_234$kwargs
+      .py_va_235 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_235$kwargs
       if (py_bool((!py_is(py_getattr(self, "_subparsers"), py_none())))) {
         py_raise("ValueError", "cannot have multiple subparser arguments", cause = NULL)
       }
       py_method(kwargs, "setdefault")("parser_class", py_builtin("type")(self))
-      if (py_bool(({ .py_bool_235 <- py_in("title", kwargs); if (py_bool(.py_bool_235)) .py_bool_235 else py_in("description", kwargs) }))) {
+      if (py_bool(({ .py_bool_236 <- py_in("title", kwargs); if (py_bool(.py_bool_236)) .py_bool_236 else py_in("description", kwargs) }))) {
         title <- py_method(kwargs, "pop")("title", py_callable(`_`)("subcommands"))
         description <- py_method(kwargs, "pop")("description", py_none())
         py_setattr(self, "_subparsers", py_method(self, "add_argument_group")(title, description))
@@ -1956,7 +2081,8 @@ py_module(converted_stdlib, "argparse", {
       py_method(py_getattr(self, "_subparsers"), "_add_action")(action)
       return(action)
     }, "add_subparsers", "ArgumentParser.add_subparsers")
-    .py_cdict_225[["_add_action"]] <- py_function(function(self, action) {
+    .py_cdict_226[["_add_action"]] <- py_function(function(self, action) {
+      "ArgumentParser._add_action"
       py_check_args(self, action)
       if (py_bool(py_getattr(action, "option_strings"))) {
         py_method(py_getattr(self, "_optionals"), "_add_action")(action)
@@ -1965,43 +2091,46 @@ py_module(converted_stdlib, "argparse", {
       }
       return(action)
     }, "_add_action", "ArgumentParser._add_action")
-    .py_cdict_225[["_get_optional_actions"]] <- py_function(function(self) {
+    .py_cdict_226[["_get_optional_actions"]] <- py_function(function(self) {
+      "ArgumentParser._get_optional_actions"
       py_check_args(self)
       return((function() {
-        .py_comp_236 <- list()
-        .py_it_237 <- py_iter(py_getattr(self, "_actions"))
+        .py_comp_237 <- list()
+        .py_it_238 <- py_iter(py_getattr(self, "_actions"))
         while (TRUE) {
-          .py_step_238 <- py_iter_step(.py_it_237)
-          if (.py_step_238$stopped) break
-          action <- .py_step_238$value
+          .py_step_239 <- py_iter_step(.py_it_238)
+          if (.py_step_239$stopped) break
+          action <- .py_step_239$value
           if (py_bool(py_getattr(action, "option_strings"))) {
-            .py_comp_236[length(.py_comp_236) + 1L] <- list(action)
+            .py_comp_237[length(.py_comp_237) + 1L] <- list(action)
           }
         }
-        py_list(.py_comp_236)
+        py_list(.py_comp_237)
       })())
     }, "_get_optional_actions", "ArgumentParser._get_optional_actions")
-    .py_cdict_225[["_get_positional_actions"]] <- py_function(function(self) {
+    .py_cdict_226[["_get_positional_actions"]] <- py_function(function(self) {
+      "ArgumentParser._get_positional_actions"
       py_check_args(self)
       return((function() {
-        .py_comp_239 <- list()
-        .py_it_240 <- py_iter(py_getattr(self, "_actions"))
+        .py_comp_240 <- list()
+        .py_it_241 <- py_iter(py_getattr(self, "_actions"))
         while (TRUE) {
-          .py_step_241 <- py_iter_step(.py_it_240)
-          if (.py_step_241$stopped) break
-          action <- .py_step_241$value
+          .py_step_242 <- py_iter_step(.py_it_241)
+          if (.py_step_242$stopped) break
+          action <- .py_step_242$value
           if (py_bool((!py_bool(py_getattr(action, "option_strings"))))) {
-            .py_comp_239[length(.py_comp_239) + 1L] <- list(action)
+            .py_comp_240[length(.py_comp_240) + 1L] <- list(action)
           }
         }
-        py_list(.py_comp_239)
+        py_list(.py_comp_240)
       })())
     }, "_get_positional_actions", "ArgumentParser._get_positional_actions")
-    .py_cdict_225[["parse_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+    .py_cdict_226[["parse_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+      "ArgumentParser.parse_args"
       py_check_args(self, `args`, namespace)
-      .py_unp_242 <- py_unpack(py_method(self, "parse_known_args")(`args`, namespace), 2L)
-      `args` <- .py_unp_242[[1L]]
-      argv <- .py_unp_242[[2L]]
+      .py_unp_243 <- py_unpack(py_method(self, "parse_known_args")(`args`, namespace), 2L)
+      `args` <- .py_unp_243[[1L]]
+      argv <- .py_unp_243[[2L]]
       if (py_bool(argv)) {
         msg <- py_mod(py_callable(`_`)("unrecognized arguments: %s"), py_method(" ", "join")(argv))
         if (py_bool(py_getattr(self, "exit_on_error"))) {
@@ -2012,11 +2141,13 @@ py_module(converted_stdlib, "argparse", {
       }
       return(`args`)
     }, "parse_args", "ArgumentParser.parse_args")
-    .py_cdict_225[["parse_known_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+    .py_cdict_226[["parse_known_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+      "ArgumentParser.parse_known_args"
       py_check_args(self, `args`, namespace)
       return(py_method(self, "_parse_known_args2")(`args`, namespace, intermixed = FALSE))
     }, "parse_known_args", "ArgumentParser.parse_known_args")
-    .py_cdict_225[["_parse_known_args2"]] <- py_function(function(self, `args`, namespace, intermixed) {
+    .py_cdict_226[["_parse_known_args2"]] <- py_function(function(self, `args`, namespace, intermixed) {
+      "ArgumentParser._parse_known_args2"
       py_check_args(self, `args`, namespace, intermixed)
       if (py_bool(py_is(`args`, py_none()))) {
         `args` <- py_getitem(py_getattr(`_sys`, "argv"), py_slice(1L, NULL, NULL))
@@ -2026,11 +2157,11 @@ py_module(converted_stdlib, "argparse", {
       if (py_bool(py_is(namespace, py_none()))) {
         namespace <- Namespace()
       }
-      .py_it_243 <- py_iter(py_getattr(self, "_actions"))
+      .py_it_244 <- py_iter(py_getattr(self, "_actions"))
       while (TRUE) {
-        .py_step_244 <- py_iter_step(.py_it_243)
-        if (.py_step_244$stopped) break
-        action <- .py_step_244$value
+        .py_step_245 <- py_iter_step(.py_it_244)
+        if (.py_step_245$stopped) break
+        action <- .py_step_245$value
         if (py_bool((!py_is(py_getattr(action, "dest"), SUPPRESS)))) {
           if (py_bool((!py_bool(py_builtin("hasattr")(namespace, py_getattr(action, "dest")))))) {
             if (py_bool((!py_is(py_getattr(action, "default"), SUPPRESS)))) {
@@ -2039,35 +2170,35 @@ py_module(converted_stdlib, "argparse", {
           }
         }
       }
-      .py_it_245 <- py_iter(py_getattr(self, "_defaults"))
+      .py_it_246 <- py_iter(py_getattr(self, "_defaults"))
       while (TRUE) {
-        .py_step_246 <- py_iter_step(.py_it_245)
-        if (.py_step_246$stopped) break
-        dest <- .py_step_246$value
+        .py_step_247 <- py_iter_step(.py_it_246)
+        if (.py_step_247$stopped) break
+        dest <- .py_step_247$value
         if (py_bool((!py_bool(py_builtin("hasattr")(namespace, dest))))) {
           py_builtin("setattr")(namespace, dest, py_getitem(py_getattr(self, "_defaults"), dest))
         }
       }
       if (py_bool(py_getattr(self, "exit_on_error"))) {
-        .py_exc_248 <- py_catch({
-          .py_unp_247 <- py_unpack(py_method(self, "_parse_known_args")(`args`, namespace, intermixed), 2L)
-          namespace <- .py_unp_247[[1L]]
-          `args` <- .py_unp_247[[2L]]
+        .py_exc_249 <- py_catch({
+          .py_unp_248 <- py_unpack(py_method(self, "_parse_known_args")(`args`, namespace, intermixed), 2L)
+          namespace <- .py_unp_248[[1L]]
+          `args` <- .py_unp_248[[2L]]
         })
-        if (!is.null(.py_exc_248)) {
-          if (py_exc_matches(.py_exc_248, ArgumentError)) {
-            err <- py_exc_value(.py_exc_248)
-            py_handle(.py_exc_248, {
+        if (!is.null(.py_exc_249)) {
+          if (py_exc_matches(.py_exc_249, ArgumentError)) {
+            err <- py_exc_value(.py_exc_249)
+            py_handle(.py_exc_249, {
               py_method(self, "error")(py_builtin("str")(err))
             })
           } else {
-            py_reraise(.py_exc_248)
+            py_reraise(.py_exc_249)
           }
         }
       } else {
-        .py_unp_249 <- py_unpack(py_method(self, "_parse_known_args")(`args`, namespace, intermixed), 2L)
-        namespace <- .py_unp_249[[1L]]
-        `args` <- .py_unp_249[[2L]]
+        .py_unp_250 <- py_unpack(py_method(self, "_parse_known_args")(`args`, namespace, intermixed), 2L)
+        namespace <- .py_unp_250[[1L]]
+        `args` <- .py_unp_250[[2L]]
       }
       if (py_bool(py_builtin("hasattr")(namespace, `_UNRECOGNIZED_ARGS_ATTR`))) {
         py_method(`args`, "extend")(py_builtin("getattr")(namespace, `_UNRECOGNIZED_ARGS_ATTR`))
@@ -2075,25 +2206,26 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_tuple(list(namespace, `args`)))
     }, "_parse_known_args2", "ArgumentParser._parse_known_args2")
-    .py_cdict_225[["_parse_known_args"]] <- py_function(function(self, arg_strings, namespace, intermixed) {
+    .py_cdict_226[["_parse_known_args"]] <- py_function(function(self, arg_strings, namespace, intermixed) {
+      "ArgumentParser._parse_known_args"
       py_check_args(self, arg_strings, namespace, intermixed)
       if (py_bool((!py_is(py_getattr(self, "fromfile_prefix_chars"), py_none())))) {
         arg_strings <- py_method(self, "_read_args_from_files")(arg_strings)
       }
       action_conflicts <- py_dict()
-      .py_it_250 <- py_iter(py_getattr(self, "_mutually_exclusive_groups"))
+      .py_it_251 <- py_iter(py_getattr(self, "_mutually_exclusive_groups"))
       while (TRUE) {
-        .py_step_251 <- py_iter_step(.py_it_250)
-        if (.py_step_251$stopped) break
-        mutex_group <- .py_step_251$value
+        .py_step_252 <- py_iter_step(.py_it_251)
+        if (.py_step_252$stopped) break
+        mutex_group <- .py_step_252$value
         group_actions <- py_getattr(mutex_group, "_group_actions")
-        .py_it_252 <- py_iter(py_builtin("enumerate")(py_getattr(mutex_group, "_group_actions")))
+        .py_it_253 <- py_iter(py_builtin("enumerate")(py_getattr(mutex_group, "_group_actions")))
         while (TRUE) {
-          .py_step_253 <- py_iter_step(.py_it_252)
-          if (.py_step_253$stopped) break
-          .py_unp_254 <- py_unpack(.py_step_253$value, 2L)
-          i <- .py_unp_254[[1L]]
-          mutex_action <- .py_unp_254[[2L]]
+          .py_step_254 <- py_iter_step(.py_it_253)
+          if (.py_step_254$stopped) break
+          .py_unp_255 <- py_unpack(.py_step_254$value, 2L)
+          i <- .py_unp_255[[1L]]
+          mutex_action <- .py_unp_255[[2L]]
           `conflicts` <- py_method(action_conflicts, "setdefault")(mutex_action, py_list())
           py_method(`conflicts`, "extend")(py_getitem(group_actions, py_slice(NULL, i, NULL)))
           py_method(`conflicts`, "extend")(py_getitem(group_actions, py_slice(py_add(i, 1L), NULL, NULL)))
@@ -2102,20 +2234,20 @@ py_module(converted_stdlib, "argparse", {
       option_string_indices <- py_dict()
       arg_string_pattern_parts <- py_list()
       arg_strings_iter <- py_builtin("iter")(arg_strings)
-      .py_it_255 <- py_iter(py_builtin("enumerate")(arg_strings_iter))
+      .py_it_256 <- py_iter(py_builtin("enumerate")(arg_strings_iter))
       while (TRUE) {
-        .py_step_256 <- py_iter_step(.py_it_255)
-        if (.py_step_256$stopped) break
-        .py_unp_257 <- py_unpack(.py_step_256$value, 2L)
-        i <- .py_unp_257[[1L]]
-        arg_string <- .py_unp_257[[2L]]
+        .py_step_257 <- py_iter_step(.py_it_256)
+        if (.py_step_257$stopped) break
+        .py_unp_258 <- py_unpack(.py_step_257$value, 2L)
+        i <- .py_unp_258[[1L]]
+        arg_string <- .py_unp_258[[2L]]
         if (py_bool(py_eq(arg_string, "--"))) {
           py_method(arg_string_pattern_parts, "append")("-")
-          .py_it_258 <- py_iter(arg_strings_iter)
+          .py_it_259 <- py_iter(arg_strings_iter)
           while (TRUE) {
-            .py_step_259 <- py_iter_step(.py_it_258)
-            if (.py_step_259$stopped) break
-            arg_string <- .py_step_259$value
+            .py_step_260 <- py_iter_step(.py_it_259)
+            if (.py_step_260$stopped) break
+            arg_string <- .py_step_260$value
             py_method(arg_string_pattern_parts, "append")("A")
           }
         } else {
@@ -2134,16 +2266,17 @@ py_module(converted_stdlib, "argparse", {
       seen_non_default_actions <- py_builtin("set")()
       warned <- py_builtin("set")()
       take_action <- py_function(function(action, argument_strings, option_string = py_none()) {
+        "ArgumentParser._parse_known_args.<locals>.take_action"
         py_check_args(action, argument_strings, option_string)
         py_method(seen_actions, "add")(action)
         argument_values <- py_method(self, "_get_values")(action, argument_strings)
-        if (py_bool(({ .py_bool_260 <- py_getattr(action, "option_strings"); if (py_bool(.py_bool_260)) .py_bool_260 else argument_strings }))) {
+        if (py_bool(({ .py_bool_261 <- py_getattr(action, "option_strings"); if (py_bool(.py_bool_261)) .py_bool_261 else argument_strings }))) {
           py_method(seen_non_default_actions, "add")(action)
-          .py_it_261 <- py_iter(py_method(action_conflicts, "get")(action, py_list()))
+          .py_it_262 <- py_iter(py_method(action_conflicts, "get")(action, py_list()))
           while (TRUE) {
-            .py_step_262 <- py_iter_step(.py_it_261)
-            if (.py_step_262$stopped) break
-            conflict_action <- .py_step_262$value
+            .py_step_263 <- py_iter_step(.py_it_262)
+            if (.py_step_263$stopped) break
+            conflict_action <- .py_step_263$value
             if (py_bool(py_in(conflict_action, seen_non_default_actions))) {
               msg <- py_callable(`_`)("not allowed with argument %s")
               action_name <- `_get_action_name`(conflict_action)
@@ -2157,33 +2290,34 @@ py_module(converted_stdlib, "argparse", {
         py_none()
       }, "take_action", "ArgumentParser._parse_known_args.<locals>.take_action")
       consume_optional <- py_function(function(start_index) {
+        "ArgumentParser._parse_known_args.<locals>.consume_optional"
         py_check_args(start_index)
         option_tuples <- py_getitem(option_string_indices, start_index)
         if (py_bool(py_gt(py_builtin("len")(option_tuples), 1L))) {
           `options` <- py_method(", ", "join")((function() {
-            .py_comp_263 <- list()
-            .py_it_264 <- py_iter(option_tuples)
+            .py_comp_264 <- list()
+            .py_it_265 <- py_iter(option_tuples)
             while (TRUE) {
-              .py_step_265 <- py_iter_step(.py_it_264)
-              if (.py_step_265$stopped) break
-              .py_unp_266 <- py_unpack(.py_step_265$value, 4L)
-              action <- .py_unp_266[[1L]]
-              option_string <- .py_unp_266[[2L]]
-              sep <- .py_unp_266[[3L]]
-              explicit_arg <- .py_unp_266[[4L]]
-              .py_comp_263[length(.py_comp_263) + 1L] <- list(option_string)
+              .py_step_266 <- py_iter_step(.py_it_265)
+              if (.py_step_266$stopped) break
+              .py_unp_267 <- py_unpack(.py_step_266$value, 4L)
+              action <- .py_unp_267[[1L]]
+              option_string <- .py_unp_267[[2L]]
+              sep <- .py_unp_267[[3L]]
+              explicit_arg <- .py_unp_267[[4L]]
+              .py_comp_264[length(.py_comp_264) + 1L] <- list(option_string)
             }
-            py_list(.py_comp_263)
+            py_list(.py_comp_264)
           })())
           `args` <- py_dict(list(list("option", py_getitem(arg_strings, start_index)), list("matches", `options`)))
           msg <- py_callable(`_`)("ambiguous option: %(option)s could match %(matches)s")
           py_raise(ArgumentError(py_none(), py_mod(msg, `args`)), cause = NULL)
         }
-        .py_unp_267 <- py_unpack(py_getitem(option_tuples, 0L), 4L)
-        action <- .py_unp_267[[1L]]
-        option_string <- .py_unp_267[[2L]]
-        sep <- .py_unp_267[[3L]]
-        explicit_arg <- .py_unp_267[[4L]]
+        .py_unp_268 <- py_unpack(py_getitem(option_tuples, 0L), 4L)
+        action <- .py_unp_268[[1L]]
+        option_string <- .py_unp_268[[2L]]
+        sep <- .py_unp_268[[3L]]
+        explicit_arg <- .py_unp_268[[4L]]
         match_argument <- py_getattr(self, "_match_argument")
         action_tuples <- py_list()
         while (py_bool(TRUE)) {
@@ -2195,8 +2329,8 @@ py_module(converted_stdlib, "argparse", {
           if (py_bool((!py_is(explicit_arg, py_none())))) {
             arg_count <- py_callable(match_argument)(action, "A")
             chars <- py_getattr(self, "prefix_chars")
-            if (py_bool(({ .py_bool_269 <- py_eq(arg_count, 0L); if (!py_bool(.py_bool_269)) .py_bool_269 else { .py_bool_268 <- (!py_in(py_getitem(option_string, 1L), chars)); if (!py_bool(.py_bool_268)) .py_bool_268 else py_ne(explicit_arg, "") } }))) {
-              if (py_bool(({ .py_bool_270 <- sep; if (py_bool(.py_bool_270)) .py_bool_270 else py_in(py_getitem(explicit_arg, 0L), chars) }))) {
+            if (py_bool(({ .py_bool_270 <- py_eq(arg_count, 0L); if (!py_bool(.py_bool_270)) .py_bool_270 else { .py_bool_269 <- (!py_in(py_getitem(option_string, 1L), chars)); if (!py_bool(.py_bool_269)) .py_bool_269 else py_ne(explicit_arg, "") } }))) {
+              if (py_bool(({ .py_bool_271 <- sep; if (py_bool(.py_bool_271)) .py_bool_271 else py_in(py_getitem(explicit_arg, 0L), chars) }))) {
                 msg <- py_callable(`_`)("ignored explicit argument %r")
                 py_raise(ArgumentError(action, py_mod(msg, explicit_arg)), cause = NULL)
               }
@@ -2208,9 +2342,9 @@ py_module(converted_stdlib, "argparse", {
                 action <- py_getitem(optionals_map, option_string)
                 explicit_arg <- py_getitem(explicit_arg, py_slice(1L, NULL, NULL))
                 if (py_bool((!py_bool(explicit_arg)))) {
-                  .py_rhs_271 <- py_none()
-                  sep <- .py_rhs_271
-                  explicit_arg <- .py_rhs_271
+                  .py_rhs_272 <- py_none()
+                  sep <- .py_rhs_272
+                  explicit_arg <- .py_rhs_272
                 } else if (py_bool(py_eq(py_getitem(explicit_arg, 0L), "="))) {
                   sep <- "="
                   explicit_arg <- py_getitem(explicit_arg, py_slice(1L, NULL, NULL))
@@ -2243,15 +2377,15 @@ py_module(converted_stdlib, "argparse", {
           }
         }
         py_assert(action_tuples, NULL)
-        .py_it_272 <- py_iter(action_tuples)
+        .py_it_273 <- py_iter(action_tuples)
         while (TRUE) {
-          .py_step_273 <- py_iter_step(.py_it_272)
-          if (.py_step_273$stopped) break
-          .py_unp_274 <- py_unpack(.py_step_273$value, 3L)
-          action <- .py_unp_274[[1L]]
-          `args` <- .py_unp_274[[2L]]
-          option_string <- .py_unp_274[[3L]]
-          if (py_bool(({ .py_bool_275 <- py_getattr(action, "deprecated"); if (!py_bool(.py_bool_275)) .py_bool_275 else (!py_in(option_string, warned)) }))) {
+          .py_step_274 <- py_iter_step(.py_it_273)
+          if (.py_step_274$stopped) break
+          .py_unp_275 <- py_unpack(.py_step_274$value, 3L)
+          action <- .py_unp_275[[1L]]
+          `args` <- .py_unp_275[[2L]]
+          option_string <- .py_unp_275[[3L]]
+          if (py_bool(({ .py_bool_276 <- py_getattr(action, "deprecated"); if (!py_bool(.py_bool_276)) .py_bool_276 else (!py_in(option_string, warned)) }))) {
             py_method(self, "_warning")(py_mod(py_callable(`_`)("option '%(option)s' is deprecated"), py_dict(list(list("option", option_string)))))
             py_method(warned, "add")(option_string)
           }
@@ -2261,17 +2395,18 @@ py_module(converted_stdlib, "argparse", {
       }, "consume_optional", "ArgumentParser._parse_known_args.<locals>.consume_optional")
       positionals <- py_method(self, "_get_positional_actions")()
       consume_positionals <- py_function(function(start_index) {
+        "ArgumentParser._parse_known_args.<locals>.consume_positionals"
         py_check_args(start_index)
         match_partial <- py_getattr(self, "_match_arguments_partial")
         selected_pattern <- py_getitem(arg_strings_pattern, py_slice(start_index, NULL, NULL))
         arg_counts <- py_callable(match_partial)(positionals, selected_pattern)
-        .py_it_276 <- py_iter(py_builtin("zip")(positionals, arg_counts))
+        .py_it_277 <- py_iter(py_builtin("zip")(positionals, arg_counts))
         while (TRUE) {
-          .py_step_277 <- py_iter_step(.py_it_276)
-          if (.py_step_277$stopped) break
-          .py_unp_278 <- py_unpack(.py_step_277$value, 2L)
-          action <- .py_unp_278[[1L]]
-          arg_count <- .py_unp_278[[2L]]
+          .py_step_278 <- py_iter_step(.py_it_277)
+          if (.py_step_278$stopped) break
+          .py_unp_279 <- py_unpack(.py_step_278$value, 2L)
+          action <- .py_unp_279[[1L]]
+          arg_count <- .py_unp_279[[2L]]
           `args` <- py_getitem(arg_strings, py_slice(start_index, py_add(start_index, arg_count), NULL))
           if (py_bool(py_eq(py_getattr(action, "nargs"), PARSER))) {
             if (py_bool(py_eq(py_getitem(arg_strings_pattern, start_index), "-"))) {
@@ -2284,7 +2419,7 @@ py_module(converted_stdlib, "argparse", {
             }
           }
           start_index <- py_inplace("add", start_index, arg_count)
-          if (py_bool(({ .py_bool_280 <- `args`; if (!py_bool(.py_bool_280)) .py_bool_280 else { .py_bool_279 <- py_getattr(action, "deprecated"); if (!py_bool(.py_bool_279)) .py_bool_279 else (!py_in(py_getattr(action, "dest"), warned)) } }))) {
+          if (py_bool(({ .py_bool_281 <- `args`; if (!py_bool(.py_bool_281)) .py_bool_281 else { .py_bool_280 <- py_getattr(action, "deprecated"); if (!py_bool(.py_bool_280)) .py_bool_280 else (!py_in(py_getattr(action, "dest"), warned)) } }))) {
             py_method(self, "_warning")(py_mod(py_callable(`_`)("argument '%(argument_name)s' is deprecated"), py_dict(list(list("argument_name", py_getattr(action, "dest"))))))
             py_method(warned, "add")(py_getattr(action, "dest"))
           }
@@ -2309,7 +2444,7 @@ py_module(converted_stdlib, "argparse", {
           }
           next_option_string_index <- py_inplace("add", next_option_string_index, 1L)
         }
-        if (py_bool(({ .py_bool_281 <- (!py_bool(intermixed)); if (!py_bool(.py_bool_281)) .py_bool_281 else py_ne(start_index, next_option_string_index) }))) {
+        if (py_bool(({ .py_bool_282 <- (!py_bool(intermixed)); if (!py_bool(.py_bool_282)) .py_bool_282 else py_ne(start_index, next_option_string_index) }))) {
           positionals_end_index <- consume_positionals(start_index)
           if (py_bool(py_gt(positionals_end_index, start_index))) {
             start_index <- positionals_end_index
@@ -2335,29 +2470,29 @@ py_module(converted_stdlib, "argparse", {
         extras_pattern <- py_method("", "join")(extras_pattern)
         py_assert(py_eq(py_builtin("len")(extras_pattern), py_builtin("len")(extras)), NULL)
         arg_strings <- (function() {
-          .py_comp_282 <- list()
-          .py_it_283 <- py_iter(py_builtin("zip")(extras, extras_pattern))
+          .py_comp_283 <- list()
+          .py_it_284 <- py_iter(py_builtin("zip")(extras, extras_pattern))
           while (TRUE) {
-            .py_step_284 <- py_iter_step(.py_it_283)
-            if (.py_step_284$stopped) break
-            .py_unp_285 <- py_unpack(.py_step_284$value, 2L)
-            s <- .py_unp_285[[1L]]
-            `c` <- .py_unp_285[[2L]]
+            .py_step_285 <- py_iter_step(.py_it_284)
+            if (.py_step_285$stopped) break
+            .py_unp_286 <- py_unpack(.py_step_285$value, 2L)
+            s <- .py_unp_286[[1L]]
+            `c` <- .py_unp_286[[2L]]
             if (py_bool(py_ne(`c`, "O"))) {
-              .py_comp_282[length(.py_comp_282) + 1L] <- list(s)
+              .py_comp_283[length(.py_comp_283) + 1L] <- list(s)
             }
           }
-          py_list(.py_comp_282)
+          py_list(.py_comp_283)
         })()
         arg_strings_pattern <- py_method(extras_pattern, "replace")("O", "")
         stop_index <- consume_positionals(0L)
-        .py_it_286 <- py_iter(py_builtin("enumerate")(extras_pattern))
+        .py_it_287 <- py_iter(py_builtin("enumerate")(extras_pattern))
         while (TRUE) {
-          .py_step_287 <- py_iter_step(.py_it_286)
-          if (.py_step_287$stopped) break
-          .py_unp_288 <- py_unpack(.py_step_287$value, 2L)
-          i <- .py_unp_288[[1L]]
-          `c` <- .py_unp_288[[2L]]
+          .py_step_288 <- py_iter_step(.py_it_287)
+          if (.py_step_288$stopped) break
+          .py_unp_289 <- py_unpack(.py_step_288$value, 2L)
+          i <- .py_unp_289[[1L]]
+          `c` <- .py_unp_289[[2L]]
           if (py_bool((!py_bool(stop_index)))) {
             break
           }
@@ -2367,29 +2502,29 @@ py_module(converted_stdlib, "argparse", {
           }
         }
         extras <- (function() {
-          .py_comp_289 <- list()
-          .py_it_290 <- py_iter(extras)
+          .py_comp_290 <- list()
+          .py_it_291 <- py_iter(extras)
           while (TRUE) {
-            .py_step_291 <- py_iter_step(.py_it_290)
-            if (.py_step_291$stopped) break
-            s <- .py_step_291$value
+            .py_step_292 <- py_iter_step(.py_it_291)
+            if (.py_step_292$stopped) break
+            s <- .py_step_292$value
             if (py_bool((!py_is(s, py_none())))) {
-              .py_comp_289[length(.py_comp_289) + 1L] <- list(s)
+              .py_comp_290[length(.py_comp_290) + 1L] <- list(s)
             }
           }
-          py_list(.py_comp_289)
+          py_list(.py_comp_290)
         })()
       }
       required_actions <- py_list()
-      .py_it_292 <- py_iter(py_getattr(self, "_actions"))
+      .py_it_293 <- py_iter(py_getattr(self, "_actions"))
       while (TRUE) {
-        .py_step_293 <- py_iter_step(.py_it_292)
-        if (.py_step_293$stopped) break
-        action <- .py_step_293$value
+        .py_step_294 <- py_iter_step(.py_it_293)
+        if (.py_step_294$stopped) break
+        action <- .py_step_294$value
         if (py_bool((!py_in(action, seen_actions)))) {
           if (py_bool(py_getattr(action, "required"))) {
             py_method(required_actions, "append")(`_get_action_name`(action))
-          } else if (py_bool(({ .py_bool_296 <- (!py_is(py_getattr(action, "default"), py_none())); if (!py_bool(.py_bool_296)) .py_bool_296 else { .py_bool_295 <- py_builtin("isinstance")(py_getattr(action, "default"), py_builtin("str")); if (!py_bool(.py_bool_295)) .py_bool_295 else { .py_bool_294 <- py_builtin("hasattr")(namespace, py_getattr(action, "dest")); if (!py_bool(.py_bool_294)) .py_bool_294 else py_is(py_getattr(action, "default"), py_builtin("getattr")(namespace, py_getattr(action, "dest"))) } } }))) {
+          } else if (py_bool(({ .py_bool_297 <- (!py_is(py_getattr(action, "default"), py_none())); if (!py_bool(.py_bool_297)) .py_bool_297 else { .py_bool_296 <- py_builtin("isinstance")(py_getattr(action, "default"), py_builtin("str")); if (!py_bool(.py_bool_296)) .py_bool_296 else { .py_bool_295 <- py_builtin("hasattr")(namespace, py_getattr(action, "dest")); if (!py_bool(.py_bool_295)) .py_bool_295 else py_is(py_getattr(action, "default"), py_builtin("getattr")(namespace, py_getattr(action, "dest"))) } } }))) {
             py_builtin("setattr")(namespace, py_getattr(action, "dest"), py_method(self, "_get_value")(action, py_getattr(action, "default")))
           }
         }
@@ -2397,35 +2532,35 @@ py_module(converted_stdlib, "argparse", {
       if (py_bool(required_actions)) {
         py_raise(ArgumentError(py_none(), py_mod(py_callable(`_`)("the following arguments are required: %s"), py_method(", ", "join")(required_actions))), cause = NULL)
       }
-      .py_it_297 <- py_iter(py_getattr(self, "_mutually_exclusive_groups"))
+      .py_it_298 <- py_iter(py_getattr(self, "_mutually_exclusive_groups"))
       while (TRUE) {
-        .py_step_298 <- py_iter_step(.py_it_297)
-        if (.py_step_298$stopped) break
-        group <- .py_step_298$value
+        .py_step_299 <- py_iter_step(.py_it_298)
+        if (.py_step_299$stopped) break
+        group <- .py_step_299$value
         if (py_bool(py_getattr(group, "required"))) {
-          .py_broke_299 <- FALSE
-          .py_it_300 <- py_iter(py_getattr(group, "_group_actions"))
+          .py_broke_300 <- FALSE
+          .py_it_301 <- py_iter(py_getattr(group, "_group_actions"))
           while (TRUE) {
-            .py_step_301 <- py_iter_step(.py_it_300)
-            if (.py_step_301$stopped) break
-            action <- .py_step_301$value
+            .py_step_302 <- py_iter_step(.py_it_301)
+            if (.py_step_302$stopped) break
+            action <- .py_step_302$value
             if (py_bool(py_in(action, seen_non_default_actions))) {
-              { .py_broke_299 <- TRUE; break }
+              { .py_broke_300 <- TRUE; break }
             }
           }
-          if (!.py_broke_299) {
+          if (!.py_broke_300) {
             `names` <- (function() {
-              .py_comp_302 <- list()
-              .py_it_303 <- py_iter(py_getattr(group, "_group_actions"))
+              .py_comp_303 <- list()
+              .py_it_304 <- py_iter(py_getattr(group, "_group_actions"))
               while (TRUE) {
-                .py_step_304 <- py_iter_step(.py_it_303)
-                if (.py_step_304$stopped) break
-                action <- .py_step_304$value
+                .py_step_305 <- py_iter_step(.py_it_304)
+                if (.py_step_305$stopped) break
+                action <- .py_step_305$value
                 if (py_bool((!py_is(py_getattr(action, "help"), SUPPRESS)))) {
-                  .py_comp_302[length(.py_comp_302) + 1L] <- list(`_get_action_name`(action))
+                  .py_comp_303[length(.py_comp_303) + 1L] <- list(`_get_action_name`(action))
                 }
               }
-              py_list(.py_comp_302)
+              py_list(.py_comp_303)
             })()
             msg <- py_callable(`_`)("one of the arguments %s is required")
             py_raise(ArgumentError(py_none(), py_mod(msg, py_method(" ", "join")(`names`))), cause = NULL)
@@ -2434,32 +2569,33 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_tuple(list(namespace, extras)))
     }, "_parse_known_args", "ArgumentParser._parse_known_args")
-    .py_cdict_225[["_read_args_from_files"]] <- py_function(function(self, arg_strings) {
+    .py_cdict_226[["_read_args_from_files"]] <- py_function(function(self, arg_strings) {
+      "ArgumentParser._read_args_from_files"
       py_check_args(self, arg_strings)
       new_arg_strings <- py_list()
-      .py_it_305 <- py_iter(arg_strings)
+      .py_it_306 <- py_iter(arg_strings)
       while (TRUE) {
-        .py_step_306 <- py_iter_step(.py_it_305)
-        if (.py_step_306$stopped) break
-        arg_string <- .py_step_306$value
-        if (py_bool(({ .py_bool_307 <- (!py_bool(arg_string)); if (py_bool(.py_bool_307)) .py_bool_307 else (!py_in(py_getitem(arg_string, 0L), py_getattr(self, "fromfile_prefix_chars"))) }))) {
+        .py_step_307 <- py_iter_step(.py_it_306)
+        if (.py_step_307$stopped) break
+        arg_string <- .py_step_307$value
+        if (py_bool(({ .py_bool_308 <- (!py_bool(arg_string)); if (py_bool(.py_bool_308)) .py_bool_308 else (!py_in(py_getitem(arg_string, 0L), py_getattr(self, "fromfile_prefix_chars"))) }))) {
           py_method(new_arg_strings, "append")(arg_string)
         } else {
-          .py_exc_313 <- py_catch({
-            .py_mgr_312 <- py_builtin("open")(py_getitem(arg_string, py_slice(1L, NULL, NULL)), encoding = py_method(`_sys`, "getfilesystemencoding")(), errors = py_method(`_sys`, "getfilesystemencodeerrors")())
-            args_file <- py_enter(.py_mgr_312)
-            py_with_block(.py_mgr_312, {
+          .py_exc_314 <- py_catch({
+            .py_mgr_313 <- py_builtin("open")(py_getitem(arg_string, py_slice(1L, NULL, NULL)), encoding = py_method(`_sys`, "getfilesystemencoding")(), errors = py_method(`_sys`, "getfilesystemencodeerrors")())
+            args_file <- py_enter(.py_mgr_313)
+            py_with_block(.py_mgr_313, {
               arg_strings <- py_list()
-              .py_it_308 <- py_iter(py_method(py_method(args_file, "read")(), "splitlines")())
+              .py_it_309 <- py_iter(py_method(py_method(args_file, "read")(), "splitlines")())
               while (TRUE) {
-                .py_step_309 <- py_iter_step(.py_it_308)
-                if (.py_step_309$stopped) break
-                arg_line <- .py_step_309$value
-                .py_it_310 <- py_iter(py_method(self, "convert_arg_line_to_args")(arg_line))
+                .py_step_310 <- py_iter_step(.py_it_309)
+                if (.py_step_310$stopped) break
+                arg_line <- .py_step_310$value
+                .py_it_311 <- py_iter(py_method(self, "convert_arg_line_to_args")(arg_line))
                 while (TRUE) {
-                  .py_step_311 <- py_iter_step(.py_it_310)
-                  if (.py_step_311$stopped) break
-                  arg <- .py_step_311$value
+                  .py_step_312 <- py_iter_step(.py_it_311)
+                  if (.py_step_312$stopped) break
+                  arg <- .py_step_312$value
                   py_method(arg_strings, "append")(arg)
                 }
               }
@@ -2467,25 +2603,27 @@ py_module(converted_stdlib, "argparse", {
               py_method(new_arg_strings, "extend")(arg_strings)
             })
           })
-          if (!is.null(.py_exc_313)) {
-            if (py_exc_matches(.py_exc_313, py_builtin("OSError"))) {
-              err <- py_exc_value(.py_exc_313)
-              py_handle(.py_exc_313, {
+          if (!is.null(.py_exc_314)) {
+            if (py_exc_matches(.py_exc_314, py_builtin("OSError"))) {
+              err <- py_exc_value(.py_exc_314)
+              py_handle(.py_exc_314, {
                 py_raise(ArgumentError(py_none(), py_builtin("str")(err)), cause = NULL)
               })
             } else {
-              py_reraise(.py_exc_313)
+              py_reraise(.py_exc_314)
             }
           }
         }
       }
       return(new_arg_strings)
     }, "_read_args_from_files", "ArgumentParser._read_args_from_files")
-    .py_cdict_225[["convert_arg_line_to_args"]] <- py_function(function(self, arg_line) {
+    .py_cdict_226[["convert_arg_line_to_args"]] <- py_function(function(self, arg_line) {
+      "ArgumentParser.convert_arg_line_to_args"
       py_check_args(self, arg_line)
       return(py_list(list(arg_line)))
     }, "convert_arg_line_to_args", "ArgumentParser.convert_arg_line_to_args")
-    .py_cdict_225[["_match_argument"]] <- py_function(function(self, action, arg_strings_pattern) {
+    .py_cdict_226[["_match_argument"]] <- py_function(function(self, action, arg_strings_pattern) {
+      "ArgumentParser._match_argument"
       py_check_args(self, action, arg_strings_pattern)
       nargs_pattern <- py_method(self, "_get_nargs_pattern")(action)
       `match` <- py_method(`_re`, "match")(nargs_pattern, arg_strings_pattern)
@@ -2499,36 +2637,38 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_builtin("len")(py_method(`match`, "group")(1L)))
     }, "_match_argument", "ArgumentParser._match_argument")
-    .py_cdict_225[["_match_arguments_partial"]] <- py_function(function(self, actions, arg_strings_pattern) {
+    .py_cdict_226[["_match_arguments_partial"]] <- py_function(function(self, actions, arg_strings_pattern) {
+      "ArgumentParser._match_arguments_partial"
       py_check_args(self, actions, arg_strings_pattern)
-      for (i in py_range_seq(py_builtin("len")(actions), 0L, py_neg(1L))) {
+      for (.py_i_323 in py_range_seq(py_builtin("len")(actions), 0L, py_neg(1L))) {
+        i <- .py_i_323
         actions_slice <- py_getitem(actions, py_slice(NULL, i, NULL))
         pattern <- py_method("", "join")((function() {
-          .py_comp_314 <- list()
-          .py_it_315 <- py_iter(actions_slice)
+          .py_comp_315 <- list()
+          .py_it_316 <- py_iter(actions_slice)
           while (TRUE) {
-            .py_step_316 <- py_iter_step(.py_it_315)
-            if (.py_step_316$stopped) break
-            action <- .py_step_316$value
-            .py_comp_314[length(.py_comp_314) + 1L] <- list(py_method(self, "_get_nargs_pattern")(action))
+            .py_step_317 <- py_iter_step(.py_it_316)
+            if (.py_step_317$stopped) break
+            action <- .py_step_317$value
+            .py_comp_315[length(.py_comp_315) + 1L] <- list(py_method(self, "_get_nargs_pattern")(action))
           }
-          py_list(.py_comp_314)
+          py_list(.py_comp_315)
         })())
         `match` <- py_method(`_re`, "match")(pattern, arg_strings_pattern)
         if (py_bool((!py_is(`match`, py_none())))) {
           result <- (function() {
-            .py_comp_317 <- list()
-            .py_it_318 <- py_iter(py_method(`match`, "groups")())
+            .py_comp_318 <- list()
+            .py_it_319 <- py_iter(py_method(`match`, "groups")())
             while (TRUE) {
-              .py_step_319 <- py_iter_step(.py_it_318)
-              if (.py_step_319$stopped) break
-              string <- .py_step_319$value
-              .py_comp_317[length(.py_comp_317) + 1L] <- list(py_builtin("len")(string))
+              .py_step_320 <- py_iter_step(.py_it_319)
+              if (.py_step_320$stopped) break
+              string <- .py_step_320$value
+              .py_comp_318[length(.py_comp_318) + 1L] <- list(py_builtin("len")(string))
             }
-            py_list(.py_comp_317)
+            py_list(.py_comp_318)
           })()
-          if (py_bool(({ .py_bool_320 <- py_lt(py_method(`match`, "end")(), py_builtin("len")(arg_strings_pattern)); if (!py_bool(.py_bool_320)) .py_bool_320 else py_eq(py_getitem(arg_strings_pattern, py_method(`match`, "end")()), "O") }))) {
-            while (py_bool(({ .py_bool_321 <- result; if (!py_bool(.py_bool_321)) .py_bool_321 else (!py_bool(py_getitem(result, py_neg(1L)))) }))) {
+          if (py_bool(({ .py_bool_321 <- py_lt(py_method(`match`, "end")(), py_builtin("len")(arg_strings_pattern)); if (!py_bool(.py_bool_321)) .py_bool_321 else py_eq(py_getitem(arg_strings_pattern, py_method(`match`, "end")()), "O") }))) {
+            while (py_bool(({ .py_bool_322 <- result; if (!py_bool(.py_bool_322)) .py_bool_322 else (!py_bool(py_getitem(result, py_neg(1L)))) }))) {
               py_delitem(result, py_neg(1L))
             }
           }
@@ -2537,7 +2677,8 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_list())
     }, "_match_arguments_partial", "ArgumentParser._match_arguments_partial")
-    .py_cdict_225[["_parse_optional"]] <- py_function(function(self, arg_string) {
+    .py_cdict_226[["_parse_optional"]] <- py_function(function(self, arg_string) {
+      "ArgumentParser._parse_optional"
       py_check_args(self, arg_string)
       if (py_bool((!py_bool(arg_string)))) {
         return(py_none())
@@ -2552,11 +2693,11 @@ py_module(converted_stdlib, "argparse", {
       if (py_bool(py_eq(py_builtin("len")(arg_string), 1L))) {
         return(py_none())
       }
-      .py_unp_322 <- py_unpack(py_method(arg_string, "partition")("="), 3L)
-      option_string <- .py_unp_322[[1L]]
-      sep <- .py_unp_322[[2L]]
-      explicit_arg <- .py_unp_322[[3L]]
-      if (py_bool(({ .py_bool_323 <- sep; if (!py_bool(.py_bool_323)) .py_bool_323 else py_in(option_string, py_getattr(self, "_option_string_actions")) }))) {
+      .py_unp_324 <- py_unpack(py_method(arg_string, "partition")("="), 3L)
+      option_string <- .py_unp_324[[1L]]
+      sep <- .py_unp_324[[2L]]
+      explicit_arg <- .py_unp_324[[3L]]
+      if (py_bool(({ .py_bool_325 <- sep; if (!py_bool(.py_bool_325)) .py_bool_325 else py_in(option_string, py_getattr(self, "_option_string_actions")) }))) {
         action <- py_getitem(py_getattr(self, "_option_string_actions"), option_string)
         return(py_list(list(py_tuple(list(action, option_string, sep, explicit_arg)))))
       }
@@ -2574,26 +2715,27 @@ py_module(converted_stdlib, "argparse", {
       }
       return(py_list(list(py_tuple(list(py_none(), arg_string, py_none(), py_none())))))
     }, "_parse_optional", "ArgumentParser._parse_optional")
-    .py_cdict_225[["_get_option_tuples"]] <- py_function(function(self, option_string) {
+    .py_cdict_226[["_get_option_tuples"]] <- py_function(function(self, option_string) {
+      "ArgumentParser._get_option_tuples"
       py_check_args(self, option_string)
       result <- py_list()
       chars <- py_getattr(self, "prefix_chars")
-      if (py_bool(({ .py_bool_324 <- py_in(py_getitem(option_string, 0L), chars); if (!py_bool(.py_bool_324)) .py_bool_324 else py_in(py_getitem(option_string, 1L), chars) }))) {
+      if (py_bool(({ .py_bool_326 <- py_in(py_getitem(option_string, 0L), chars); if (!py_bool(.py_bool_326)) .py_bool_326 else py_in(py_getitem(option_string, 1L), chars) }))) {
         if (py_bool(py_getattr(self, "allow_abbrev"))) {
-          .py_unp_325 <- py_unpack(py_method(option_string, "partition")("="), 3L)
-          option_prefix <- .py_unp_325[[1L]]
-          sep <- .py_unp_325[[2L]]
-          explicit_arg <- .py_unp_325[[3L]]
+          .py_unp_327 <- py_unpack(py_method(option_string, "partition")("="), 3L)
+          option_prefix <- .py_unp_327[[1L]]
+          sep <- .py_unp_327[[2L]]
+          explicit_arg <- .py_unp_327[[3L]]
           if (py_bool((!py_bool(sep)))) {
-            .py_rhs_326 <- py_none()
-            sep <- .py_rhs_326
-            explicit_arg <- .py_rhs_326
+            .py_rhs_328 <- py_none()
+            sep <- .py_rhs_328
+            explicit_arg <- .py_rhs_328
           }
-          .py_it_327 <- py_iter(py_getattr(self, "_option_string_actions"))
+          .py_it_329 <- py_iter(py_getattr(self, "_option_string_actions"))
           while (TRUE) {
-            .py_step_328 <- py_iter_step(.py_it_327)
-            if (.py_step_328$stopped) break
-            option_string <- .py_step_328$value
+            .py_step_330 <- py_iter_step(.py_it_329)
+            if (.py_step_330$stopped) break
+            option_string <- .py_step_330$value
             if (py_bool(py_method(option_string, "startswith")(option_prefix))) {
               action <- py_getitem(py_getattr(self, "_option_string_actions"), option_string)
               tup <- py_tuple(list(action, option_string, sep, explicit_arg))
@@ -2601,28 +2743,28 @@ py_module(converted_stdlib, "argparse", {
             }
           }
         }
-      } else if (py_bool(({ .py_bool_329 <- py_in(py_getitem(option_string, 0L), chars); if (!py_bool(.py_bool_329)) .py_bool_329 else (!py_in(py_getitem(option_string, 1L), chars)) }))) {
-        .py_unp_330 <- py_unpack(py_method(option_string, "partition")("="), 3L)
-        option_prefix <- .py_unp_330[[1L]]
-        sep <- .py_unp_330[[2L]]
-        explicit_arg <- .py_unp_330[[3L]]
+      } else if (py_bool(({ .py_bool_331 <- py_in(py_getitem(option_string, 0L), chars); if (!py_bool(.py_bool_331)) .py_bool_331 else (!py_in(py_getitem(option_string, 1L), chars)) }))) {
+        .py_unp_332 <- py_unpack(py_method(option_string, "partition")("="), 3L)
+        option_prefix <- .py_unp_332[[1L]]
+        sep <- .py_unp_332[[2L]]
+        explicit_arg <- .py_unp_332[[3L]]
         if (py_bool((!py_bool(sep)))) {
-          .py_rhs_331 <- py_none()
-          sep <- .py_rhs_331
-          explicit_arg <- .py_rhs_331
+          .py_rhs_333 <- py_none()
+          sep <- .py_rhs_333
+          explicit_arg <- .py_rhs_333
         }
         short_option_prefix <- py_getitem(option_string, py_slice(NULL, 2L, NULL))
         short_explicit_arg <- py_getitem(option_string, py_slice(2L, NULL, NULL))
-        .py_it_332 <- py_iter(py_getattr(self, "_option_string_actions"))
+        .py_it_334 <- py_iter(py_getattr(self, "_option_string_actions"))
         while (TRUE) {
-          .py_step_333 <- py_iter_step(.py_it_332)
-          if (.py_step_333$stopped) break
-          option_string <- .py_step_333$value
+          .py_step_335 <- py_iter_step(.py_it_334)
+          if (.py_step_335$stopped) break
+          option_string <- .py_step_335$value
           if (py_bool(py_eq(option_string, short_option_prefix))) {
             action <- py_getitem(py_getattr(self, "_option_string_actions"), option_string)
             tup <- py_tuple(list(action, option_string, "", short_explicit_arg))
             py_method(result, "append")(tup)
-          } else if (py_bool(({ .py_bool_334 <- py_getattr(self, "allow_abbrev"); if (!py_bool(.py_bool_334)) .py_bool_334 else py_method(option_string, "startswith")(option_prefix) }))) {
+          } else if (py_bool(({ .py_bool_336 <- py_getattr(self, "allow_abbrev"); if (!py_bool(.py_bool_336)) .py_bool_336 else py_method(option_string, "startswith")(option_prefix) }))) {
             action <- py_getitem(py_getattr(self, "_option_string_actions"), option_string)
             tup <- py_tuple(list(action, option_string, sep, explicit_arg))
             py_method(result, "append")(tup)
@@ -2633,7 +2775,8 @@ py_module(converted_stdlib, "argparse", {
       }
       return(result)
     }, "_get_option_tuples", "ArgumentParser._get_option_tuples")
-    .py_cdict_225[["_get_nargs_pattern"]] <- py_function(function(self, action) {
+    .py_cdict_226[["_get_nargs_pattern"]] <- py_function(function(self, action) {
+      "ArgumentParser._get_nargs_pattern"
       py_check_args(self, action)
       `nargs` <- py_getattr(action, "nargs")
       option <- py_getattr(action, "option_strings")
@@ -2656,11 +2799,12 @@ py_module(converted_stdlib, "argparse", {
       }
       return(nargs_pattern)
     }, "_get_nargs_pattern", "ArgumentParser._get_nargs_pattern")
-    .py_cdict_225[["parse_intermixed_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+    .py_cdict_226[["parse_intermixed_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+      "ArgumentParser.parse_intermixed_args"
       py_check_args(self, `args`, namespace)
-      .py_unp_335 <- py_unpack(py_method(self, "parse_known_intermixed_args")(`args`, namespace), 2L)
-      `args` <- .py_unp_335[[1L]]
-      argv <- .py_unp_335[[2L]]
+      .py_unp_337 <- py_unpack(py_method(self, "parse_known_intermixed_args")(`args`, namespace), 2L)
+      `args` <- .py_unp_337[[1L]]
+      argv <- .py_unp_337[[2L]]
       if (py_bool(argv)) {
         msg <- py_mod(py_callable(`_`)("unrecognized arguments: %s"), py_method(" ", "join")(argv))
         if (py_bool(py_getattr(self, "exit_on_error"))) {
@@ -2671,130 +2815,134 @@ py_module(converted_stdlib, "argparse", {
       }
       return(`args`)
     }, "parse_intermixed_args", "ArgumentParser.parse_intermixed_args")
-    .py_cdict_225[["parse_known_intermixed_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+    .py_cdict_226[["parse_known_intermixed_args"]] <- py_function(function(self, `args` = py_none(), namespace = py_none()) {
+      "ArgumentParser.parse_known_intermixed_args"
       py_check_args(self, `args`, namespace)
       positionals <- py_method(self, "_get_positional_actions")()
       a <- (function() {
-        .py_comp_336 <- list()
-        .py_it_337 <- py_iter(positionals)
+        .py_comp_338 <- list()
+        .py_it_339 <- py_iter(positionals)
         while (TRUE) {
-          .py_step_338 <- py_iter_step(.py_it_337)
-          if (.py_step_338$stopped) break
-          action <- .py_step_338$value
+          .py_step_340 <- py_iter_step(.py_it_339)
+          if (.py_step_340$stopped) break
+          action <- .py_step_340$value
           if (py_bool(py_in(py_getattr(action, "nargs"), py_list(list(PARSER, REMAINDER))))) {
-            .py_comp_336[length(.py_comp_336) + 1L] <- list(action)
+            .py_comp_338[length(.py_comp_338) + 1L] <- list(action)
           }
         }
-        py_list(.py_comp_336)
+        py_list(.py_comp_338)
       })()
       if (py_bool(a)) {
         py_raise("TypeError", py_mod("parse_intermixed_args: positional arg with nargs=%s", py_getattr(py_getitem(a, 0L), "nargs")), cause = NULL)
       }
       return(py_method(self, "_parse_known_args2")(`args`, namespace, intermixed = TRUE))
     }, "parse_known_intermixed_args", "ArgumentParser.parse_known_intermixed_args")
-    .py_cdict_225[["_get_values"]] <- py_function(function(self, action, arg_strings) {
+    .py_cdict_226[["_get_values"]] <- py_function(function(self, action, arg_strings) {
+      "ArgumentParser._get_values"
       py_check_args(self, action, arg_strings)
-      if (py_bool(({ .py_bool_339 <- (!py_bool(arg_strings)); if (!py_bool(.py_bool_339)) .py_bool_339 else py_eq(py_getattr(action, "nargs"), OPTIONAL) }))) {
+      if (py_bool(({ .py_bool_341 <- (!py_bool(arg_strings)); if (!py_bool(.py_bool_341)) .py_bool_341 else py_eq(py_getattr(action, "nargs"), OPTIONAL) }))) {
         if (py_bool(py_getattr(action, "option_strings"))) {
           value <- py_getattr(action, "const")
         } else {
           value <- py_getattr(action, "default")
         }
-        if (py_bool(({ .py_bool_340 <- py_builtin("isinstance")(value, py_builtin("str")); if (!py_bool(.py_bool_340)) .py_bool_340 else (!py_is(value, SUPPRESS)) }))) {
+        if (py_bool(({ .py_bool_342 <- py_builtin("isinstance")(value, py_builtin("str")); if (!py_bool(.py_bool_342)) .py_bool_342 else (!py_is(value, SUPPRESS)) }))) {
           value <- py_method(self, "_get_value")(action, value)
         }
-      } else if (py_bool(({ .py_bool_342 <- (!py_bool(arg_strings)); if (!py_bool(.py_bool_342)) .py_bool_342 else { .py_bool_341 <- py_eq(py_getattr(action, "nargs"), ZERO_OR_MORE); if (!py_bool(.py_bool_341)) .py_bool_341 else (!py_bool(py_getattr(action, "option_strings"))) } }))) {
+      } else if (py_bool(({ .py_bool_344 <- (!py_bool(arg_strings)); if (!py_bool(.py_bool_344)) .py_bool_344 else { .py_bool_343 <- py_eq(py_getattr(action, "nargs"), ZERO_OR_MORE); if (!py_bool(.py_bool_343)) .py_bool_343 else (!py_bool(py_getattr(action, "option_strings"))) } }))) {
         if (py_bool((!py_is(py_getattr(action, "default"), py_none())))) {
           value <- py_getattr(action, "default")
         } else {
           value <- py_list()
         }
-      } else if (py_bool(({ .py_bool_343 <- py_eq(py_builtin("len")(arg_strings), 1L); if (!py_bool(.py_bool_343)) .py_bool_343 else py_in(py_getattr(action, "nargs"), py_list(list(py_none(), OPTIONAL))) }))) {
-        .py_unp_344 <- py_unpack(arg_strings, 1L)
-        arg_string <- .py_unp_344[[1L]]
+      } else if (py_bool(({ .py_bool_345 <- py_eq(py_builtin("len")(arg_strings), 1L); if (!py_bool(.py_bool_345)) .py_bool_345 else py_in(py_getattr(action, "nargs"), py_list(list(py_none(), OPTIONAL))) }))) {
+        .py_unp_346 <- py_unpack(arg_strings, 1L)
+        arg_string <- .py_unp_346[[1L]]
         value <- py_method(self, "_get_value")(action, arg_string)
         py_method(self, "_check_value")(action, value)
       } else if (py_bool(py_eq(py_getattr(action, "nargs"), REMAINDER))) {
         value <- (function() {
-          .py_comp_345 <- list()
-          .py_it_346 <- py_iter(arg_strings)
+          .py_comp_347 <- list()
+          .py_it_348 <- py_iter(arg_strings)
           while (TRUE) {
-            .py_step_347 <- py_iter_step(.py_it_346)
-            if (.py_step_347$stopped) break
-            v <- .py_step_347$value
-            .py_comp_345[length(.py_comp_345) + 1L] <- list(py_method(self, "_get_value")(action, v))
+            .py_step_349 <- py_iter_step(.py_it_348)
+            if (.py_step_349$stopped) break
+            v <- .py_step_349$value
+            .py_comp_347[length(.py_comp_347) + 1L] <- list(py_method(self, "_get_value")(action, v))
           }
-          py_list(.py_comp_345)
+          py_list(.py_comp_347)
         })()
       } else if (py_bool(py_eq(py_getattr(action, "nargs"), PARSER))) {
         value <- (function() {
-          .py_comp_348 <- list()
-          .py_it_349 <- py_iter(arg_strings)
+          .py_comp_350 <- list()
+          .py_it_351 <- py_iter(arg_strings)
           while (TRUE) {
-            .py_step_350 <- py_iter_step(.py_it_349)
-            if (.py_step_350$stopped) break
-            v <- .py_step_350$value
-            .py_comp_348[length(.py_comp_348) + 1L] <- list(py_method(self, "_get_value")(action, v))
+            .py_step_352 <- py_iter_step(.py_it_351)
+            if (.py_step_352$stopped) break
+            v <- .py_step_352$value
+            .py_comp_350[length(.py_comp_350) + 1L] <- list(py_method(self, "_get_value")(action, v))
           }
-          py_list(.py_comp_348)
+          py_list(.py_comp_350)
         })()
         py_method(self, "_check_value")(action, py_getitem(value, 0L))
       } else if (py_bool(py_eq(py_getattr(action, "nargs"), SUPPRESS))) {
         value <- SUPPRESS
       } else {
         value <- (function() {
-          .py_comp_351 <- list()
-          .py_it_352 <- py_iter(arg_strings)
+          .py_comp_353 <- list()
+          .py_it_354 <- py_iter(arg_strings)
           while (TRUE) {
-            .py_step_353 <- py_iter_step(.py_it_352)
-            if (.py_step_353$stopped) break
-            v <- .py_step_353$value
-            .py_comp_351[length(.py_comp_351) + 1L] <- list(py_method(self, "_get_value")(action, v))
+            .py_step_355 <- py_iter_step(.py_it_354)
+            if (.py_step_355$stopped) break
+            v <- .py_step_355$value
+            .py_comp_353[length(.py_comp_353) + 1L] <- list(py_method(self, "_get_value")(action, v))
           }
-          py_list(.py_comp_351)
+          py_list(.py_comp_353)
         })()
-        .py_it_354 <- py_iter(value)
+        .py_it_356 <- py_iter(value)
         while (TRUE) {
-          .py_step_355 <- py_iter_step(.py_it_354)
-          if (.py_step_355$stopped) break
-          v <- .py_step_355$value
+          .py_step_357 <- py_iter_step(.py_it_356)
+          if (.py_step_357$stopped) break
+          v <- .py_step_357$value
           py_method(self, "_check_value")(action, v)
         }
       }
       return(value)
     }, "_get_values", "ArgumentParser._get_values")
-    .py_cdict_225[["_get_value"]] <- py_function(function(self, action, arg_string) {
+    .py_cdict_226[["_get_value"]] <- py_function(function(self, action, arg_string) {
+      "ArgumentParser._get_value"
       py_check_args(self, action, arg_string)
       type_func <- py_method(self, "_registry_get")("type", py_getattr(action, "type"), py_getattr(action, "type"))
       if (py_bool((!py_bool(py_builtin("callable")(type_func))))) {
         py_raise("TypeError", py_fstring(py_format(type_func, "", 114L), " is not callable"), cause = NULL)
       }
-      .py_exc_356 <- py_catch({
+      .py_exc_358 <- py_catch({
         result <- py_callable(type_func)(arg_string)
       })
-      if (!is.null(.py_exc_356)) {
-        if (py_exc_matches(.py_exc_356, ArgumentTypeError)) {
-          err <- py_exc_value(.py_exc_356)
-          py_handle(.py_exc_356, {
+      if (!is.null(.py_exc_358)) {
+        if (py_exc_matches(.py_exc_358, ArgumentTypeError)) {
+          err <- py_exc_value(.py_exc_358)
+          py_handle(.py_exc_358, {
             msg <- py_builtin("str")(err)
             py_raise(ArgumentError(action, msg), cause = NULL)
           })
         } else {
-          if (py_exc_matches(.py_exc_356, py_tuple(list(py_builtin("TypeError"), py_builtin("ValueError"))))) {
-            py_handle(.py_exc_356, {
+          if (py_exc_matches(.py_exc_358, py_tuple(list(py_builtin("TypeError"), py_builtin("ValueError"))))) {
+            py_handle(.py_exc_358, {
               name <- py_builtin("getattr")(py_getattr(action, "type"), "__name__", py_builtin("repr")(py_getattr(action, "type")))
               `args` <- py_dict(list(list("type", name), list("value", arg_string)))
               msg <- py_callable(`_`)("invalid %(type)s value: %(value)r")
               py_raise(ArgumentError(action, py_mod(msg, `args`)), cause = NULL)
             })
           } else {
-            py_reraise(.py_exc_356)
+            py_reraise(.py_exc_358)
           }
         }
       }
       return(result)
     }, "_get_value", "ArgumentParser._get_value")
-    .py_cdict_225[["_check_value"]] <- py_function(function(self, action, value) {
+    .py_cdict_226[["_check_value"]] <- py_function(function(self, action, value) {
+      "ArgumentParser._check_value"
       py_check_args(self, action, value)
       choices <- py_getattr(action, "choices")
       if (py_bool(py_is(choices, py_none()))) {
@@ -2808,30 +2956,30 @@ py_module(converted_stdlib, "argparse", {
           force(.py_source)
           .py_gen_env <- environment()
           py_generator(function(.py_sent = NULL) {
-            assign(".py_forit_357", py_iter(.py_source), envir = .py_gen_env)
-            .py_forloop_358 <- function(.py_sent = NULL) {
-              .py_forstep_359 <- py_iter_step(.py_forit_357)
-              if (.py_forstep_359$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("choice", .py_forstep_359$value, envir = .py_gen_env)
-              py_yield(py_builtin("repr")(py_builtin("str")(choice)), cont = .py_forloop_358)
+            assign(".py_forit_359", py_iter(.py_source), envir = .py_gen_env)
+            .py_forloop_360 <- function(.py_sent = NULL) {
+              .py_forstep_361 <- py_iter_step(.py_forit_359)
+              if (.py_forstep_361$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("choice", .py_forstep_361$value, envir = .py_gen_env)
+              py_yield(py_builtin("repr")(py_builtin("str")(choice)), cont = .py_forloop_360)
             }
-            py_bounce(.py_forloop_358)
+            py_bounce(.py_forloop_360)
           })
         })(py_iter(py_getattr(action, "choices")))))))
         msg <- py_callable(`_`)("invalid choice: %(value)r (choose from %(choices)s)")
-        if (py_bool(({ .py_bool_360 <- py_getattr(self, "suggest_on_error"); if (!py_bool(.py_bool_360)) .py_bool_360 else py_builtin("isinstance")(value, py_builtin("str")) }))) {
+        if (py_bool(({ .py_bool_362 <- py_getattr(self, "suggest_on_error"); if (!py_bool(.py_bool_362)) .py_bool_362 else py_builtin("isinstance")(value, py_builtin("str")) }))) {
           if (py_bool(py_builtin("all")((function(.py_source) {
             force(.py_source)
             .py_gen_env <- environment()
             py_generator(function(.py_sent = NULL) {
-              assign(".py_forit_361", py_iter(.py_source), envir = .py_gen_env)
-              .py_forloop_362 <- function(.py_sent = NULL) {
-                .py_forstep_363 <- py_iter_step(.py_forit_361)
-                if (.py_forstep_363$stopped) return(py_bounce(function() py_stop_iteration()))
-                assign("choice", .py_forstep_363$value, envir = .py_gen_env)
-                py_yield(py_builtin("isinstance")(choice, py_builtin("str")), cont = .py_forloop_362)
+              assign(".py_forit_363", py_iter(.py_source), envir = .py_gen_env)
+              .py_forloop_364 <- function(.py_sent = NULL) {
+                .py_forstep_365 <- py_iter_step(.py_forit_363)
+                if (.py_forstep_365$stopped) return(py_bounce(function() py_stop_iteration()))
+                assign("choice", .py_forstep_365$value, envir = .py_gen_env)
+                py_yield(py_builtin("isinstance")(choice, py_builtin("str")), cont = .py_forloop_364)
               }
-              py_bounce(.py_forloop_362)
+              py_bounce(.py_forloop_364)
             })
           })(py_iter(py_getattr(action, "choices")))))) {
             difflib <- py_stdlib("difflib")
@@ -2846,22 +2994,24 @@ py_module(converted_stdlib, "argparse", {
       }
       py_none()
     }, "_check_value", "ArgumentParser._check_value")
-    .py_cdict_225[["format_usage"]] <- py_function(function(self) {
+    .py_cdict_226[["format_usage"]] <- py_function(function(self) {
+      "ArgumentParser.format_usage"
       py_check_args(self)
       formatter <- py_method(self, "_get_formatter")()
       py_method(formatter, "add_usage")(py_getattr(self, "usage"), py_getattr(self, "_actions"), py_getattr(self, "_mutually_exclusive_groups"))
       return(py_method(formatter, "format_help")())
     }, "format_usage", "ArgumentParser.format_usage")
-    .py_cdict_225[["format_help"]] <- py_function(function(self) {
+    .py_cdict_226[["format_help"]] <- py_function(function(self) {
+      "ArgumentParser.format_help"
       py_check_args(self)
       formatter <- py_method(self, "_get_formatter")()
       py_method(formatter, "add_usage")(py_getattr(self, "usage"), py_getattr(self, "_actions"), py_getattr(self, "_mutually_exclusive_groups"))
       py_method(formatter, "add_text")(py_getattr(self, "description"))
-      .py_it_364 <- py_iter(py_getattr(self, "_action_groups"))
+      .py_it_366 <- py_iter(py_getattr(self, "_action_groups"))
       while (TRUE) {
-        .py_step_365 <- py_iter_step(.py_it_364)
-        if (.py_step_365$stopped) break
-        action_group <- .py_step_365$value
+        .py_step_367 <- py_iter_step(.py_it_366)
+        if (.py_step_367$stopped) break
+        action_group <- .py_step_367$value
         py_method(formatter, "start_section")(py_getattr(action_group, "title"))
         py_method(formatter, "add_text")(py_getattr(action_group, "description"))
         py_method(formatter, "add_arguments")(py_getattr(action_group, "_group_actions"))
@@ -2870,20 +3020,23 @@ py_module(converted_stdlib, "argparse", {
       py_method(formatter, "add_text")(py_getattr(self, "epilog"))
       return(py_method(formatter, "format_help")())
     }, "format_help", "ArgumentParser.format_help")
-    .py_cdict_225[["_get_formatter"]] <- py_function(function(self) {
+    .py_cdict_226[["_get_formatter"]] <- py_function(function(self) {
+      "ArgumentParser._get_formatter"
       py_check_args(self)
       formatter <- py_method(self, "formatter_class")(prog = py_getattr(self, "prog"))
       py_method(formatter, "_set_color")(py_getattr(self, "color"))
       return(formatter)
     }, "_get_formatter", "ArgumentParser._get_formatter")
-    .py_cdict_225[["_get_validation_formatter"]] <- py_function(function(self) {
+    .py_cdict_226[["_get_validation_formatter"]] <- py_function(function(self) {
+      "ArgumentParser._get_validation_formatter"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "_cached_formatter"), py_none()))) {
         py_setattr(self, "_cached_formatter", py_method(self, "_get_formatter")())
       }
       return(py_getattr(self, "_cached_formatter"))
     }, "_get_validation_formatter", "ArgumentParser._get_validation_formatter")
-    .py_cdict_225[["print_usage"]] <- py_function(function(self, `file` = py_none()) {
+    .py_cdict_226[["print_usage"]] <- py_function(function(self, `file` = py_none()) {
+      "ArgumentParser.print_usage"
       py_check_args(self, `file`)
       if (py_bool(py_is(`file`, py_none()))) {
         `file` <- py_getattr(`_sys`, "stdout")
@@ -2891,7 +3044,8 @@ py_module(converted_stdlib, "argparse", {
       py_method(self, "_print_message")(py_method(self, "format_usage")(), `file`)
       py_none()
     }, "print_usage", "ArgumentParser.print_usage")
-    .py_cdict_225[["print_help"]] <- py_function(function(self, `file` = py_none()) {
+    .py_cdict_226[["print_help"]] <- py_function(function(self, `file` = py_none()) {
+      "ArgumentParser.print_help"
       py_check_args(self, `file`)
       if (py_bool(py_is(`file`, py_none()))) {
         `file` <- py_getattr(`_sys`, "stdout")
@@ -2899,26 +3053,28 @@ py_module(converted_stdlib, "argparse", {
       py_method(self, "_print_message")(py_method(self, "format_help")(), `file`)
       py_none()
     }, "print_help", "ArgumentParser.print_help")
-    .py_cdict_225[["_print_message"]] <- py_function(function(self, `message`, `file` = py_none()) {
+    .py_cdict_226[["_print_message"]] <- py_function(function(self, `message`, `file` = py_none()) {
+      "ArgumentParser._print_message"
       py_check_args(self, `message`, `file`)
       if (py_bool(`message`)) {
-        `file` <- ({ .py_bool_366 <- `file`; if (py_bool(.py_bool_366)) .py_bool_366 else py_getattr(`_sys`, "stderr") })
-        .py_exc_367 <- py_catch({
+        `file` <- ({ .py_bool_368 <- `file`; if (py_bool(.py_bool_368)) .py_bool_368 else py_getattr(`_sys`, "stderr") })
+        .py_exc_369 <- py_catch({
           py_method(`file`, "write")(`message`)
         })
-        if (!is.null(.py_exc_367)) {
-          if (py_exc_matches(.py_exc_367, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
-            py_handle(.py_exc_367, {
+        if (!is.null(.py_exc_369)) {
+          if (py_exc_matches(.py_exc_369, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
+            py_handle(.py_exc_369, {
               invisible(NULL)
             })
           } else {
-            py_reraise(.py_exc_367)
+            py_reraise(.py_exc_369)
           }
         }
       }
       py_none()
     }, "_print_message", "ArgumentParser._print_message")
-    .py_cdict_225[["exit"]] <- py_function(function(self, status = 0L, `message` = py_none()) {
+    .py_cdict_226[["exit"]] <- py_function(function(self, status = 0L, `message` = py_none()) {
+      "ArgumentParser.exit"
       py_check_args(self, status, `message`)
       if (py_bool(`message`)) {
         py_method(self, "_print_message")(`message`, py_getattr(`_sys`, "stderr"))
@@ -2926,20 +3082,22 @@ py_module(converted_stdlib, "argparse", {
       py_method(`_sys`, "exit")(status)
       py_none()
     }, "exit", "ArgumentParser.exit")
-    .py_cdict_225[["error"]] <- py_function(function(self, `message`) {
+    .py_cdict_226[["error"]] <- py_function(function(self, `message`) {
+      "ArgumentParser.error"
       py_check_args(self, `message`)
       py_method(self, "print_usage")(py_getattr(`_sys`, "stderr"))
       `args` <- py_dict(list(list("prog", py_getattr(self, "prog")), list("message", `message`)))
       py_method(self, "exit")(2L, py_mod(py_callable(`_`)("%(prog)s: error: %(message)s\n"), `args`))
       py_none()
     }, "error", "ArgumentParser.error", doc = "error(message: string)\n\nPrints a usage message incorporating the message to stderr and\nexits.\n\nIf you override this in a subclass, it should not return -- it\nshould either exit or raise an exception.\n")
-    .py_cdict_225[["_warning"]] <- py_function(function(self, `message`) {
+    .py_cdict_226[["_warning"]] <- py_function(function(self, `message`) {
+      "ArgumentParser._warning"
       py_check_args(self, `message`)
       `args` <- py_dict(list(list("prog", py_getattr(self, "prog")), list("message", `message`)))
       py_method(self, "_print_message")(py_mod(py_callable(`_`)("%(prog)s: warning: %(message)s\n"), `args`), py_getattr(`_sys`, "stderr"))
       py_none()
     }, "_warning", "ArgumentParser._warning")
-    .py_cls_226 <- py_class("ArgumentParser", bases = list(`_AttributeHolder`, `_ActionsContainer`), dict = .py_cdict_225)
-    .py_cls_226
+    .py_cls_227 <- py_class("ArgumentParser", bases = list(`_AttributeHolder`, `_ActionsContainer`), dict = .py_cdict_226)
+    .py_cls_227
   })()
 })

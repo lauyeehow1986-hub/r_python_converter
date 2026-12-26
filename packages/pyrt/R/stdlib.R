@@ -68,6 +68,21 @@ bind_fields <- function(fn_name, fields, args, defaults, kw_only = character()) 
 
 # Sum without rounding errors (Shewchuk's partial sums). The exact sum of the
 # partials is rounded once, by way of rational numbers.
+sum_of_products <- function(p, q) {
+  p <- py_collect(p)
+  q <- py_collect(q)
+  if (length(p) != length(q)) py_raise("ValueError", "Inputs are not the same length")
+  is_plain <- function(x) !is.object(x) && length(x) == 1L && (is.double(x) || is.integer(x))
+  values <- c(p, q)
+  if (all(vapply(values, is_plain, logical(1))) && any(vapply(values, is.double, logical(1)))) {
+    total <- .Call(ffi_sumprod, as.double(unlist(p)), as.double(unlist(q)))
+    if (is.finite(total)) return(total)
+  }
+  total <- 0L
+  for (i in seq_along(p)) total <- py_add(total, py_mul(p[[i]], q[[i]]))
+  total
+}
+
 exact_fsum <- function(seq) {
   values <- vapply(py_collect(seq), real_number, numeric(1))
   if (!all(is.finite(values))) {
@@ -138,6 +153,110 @@ real_number <- function(x) {
   as.double(if (inherits(x, "pyrt_ndarray")) as.vector(x$.arr) else py_builtin_float(x))
 }
 
+# Functions of `math` in C code, with the errors of CPython.
+c_math <- function(name, ...) .Call(ffi_math, name, vapply(list(...), real_number, numeric(1)))
+
+math_domain_error <- function() py_raise("ValueError", "math domain error")
+math_range_error <- function() py_raise("OverflowError", "math range error")
+
+more_math_functions <- function() {
+  # A result that is not finite is an error if the arguments were finite.
+  checked <- function(value, ...) {
+    if (is.finite(value) || !all(is.finite(c(...)))) return(value)
+    if (is.nan(value)) math_domain_error() else math_range_error()
+  }
+  no_gamma <- function(x) {
+    py_raise("ValueError", paste0("expected a noninteger or positive integer, got ", py_repr(x)))
+  }
+  gamma_function <- function(name) {
+    force(name)
+    function(x) {
+      x <- real_number(x)
+      if (is.nan(x)) return(x)
+      if (is.infinite(x)) {
+        if (x < 0 && name == "gamma") no_gamma(x)
+        return(Inf)
+      }
+      if (x <= 0 && x == trunc(x)) no_gamma(x)
+      checked(c_math(name, x), x)
+    }
+  }
+  nextafter <- function(x, y, steps = NULL) {
+    if (!is.null(steps)) {
+      steps <- as_bigz_exact(index_value(steps))
+      if (steps < 0L) py_raise("ValueError", "steps must be a non-negative integer")
+    }
+    c_math("nextafter", x, y, if (is.null(steps)) 1 else as.double(steps))
+  }
+  norm <- function(values) .Call(ffi_math_norm, as.double(values))
+  list(
+    cbrt = function(x) c_math("cbrt", x),
+    exp2 = function(x) checked(c_math("exp2", x), real_number(x)),
+    gamma = gamma_function("gamma"),
+    lgamma = gamma_function("lgamma"),
+    hypot = function(...) norm(vapply(list(...), real_number, numeric(1))),
+    dist = function(p, q) {
+      p <- vapply(py_collect(p), real_number, numeric(1))
+      q <- vapply(py_collect(q), real_number, numeric(1))
+      if (length(p) != length(q)) py_raise("ValueError", "both points must have the same number of dimensions")
+      norm(p - q)
+    },
+    fma = function(x, y, z) {
+      value <- c_math("fma", x, y, z)
+      given <- c(real_number(x), real_number(y), real_number(z))
+      if (is.finite(value) || anyNA(given)) return(value)
+      if (is.nan(value)) py_raise("ValueError", "invalid operation in fma")
+      if (all(is.finite(given))) py_raise("OverflowError", "overflow in fma")
+      value
+    },
+    fmod = function(x, y) {
+      x <- real_number(x)
+      y <- real_number(y)
+      if (!is.nan(x) && !is.nan(y) && (is.infinite(x) || y == 0)) math_domain_error()
+      c_math("fmod", x, y)
+    },
+    frexp = function(x) {
+      x <- real_number(x)
+      if (!is.finite(x)) return(py_tuple(list(x, 0L)))
+      parts <- c_math("frexp", x)
+      py_tuple(list(parts[[1L]], as.integer(parts[[2L]])))
+    },
+    ldexp = function(x, i) {
+      x <- real_number(x)
+      if (!is_int_like(i) && !is.logical(i)) py_raise("TypeError", "Expected an int as second argument to ldexp.")
+      # Beyond these limits every result is zero or too large.
+      i <- as.double(max(min(as_bigz_exact(i), gmp::as.bigz(5000L)), gmp::as.bigz(-5000L)))
+      checked(c_math("ldexp", x, i), x)
+    },
+    modf = function(x) {
+      x <- real_number(x)
+      if (is.nan(x)) return(py_tuple(list(x, x)))
+      whole <- trunc(x)
+      part <- if (is.infinite(x)) 0 else abs(x - whole)
+      py_tuple(list(if (x < 0 || 1 / x < 0) -part else part, whole))
+    },
+    nextafter = nextafter,
+    pow = function(x, y) {
+      x <- real_number(x)
+      y <- real_number(y)
+      if (x %in% 0 && is.finite(y) && y < 0) math_domain_error()
+      checked(c_math("pow", x, y), x, y)
+    },
+    remainder = function(x, y) {
+      x <- real_number(x)
+      y <- real_number(y)
+      if (!is.nan(x) && !is.nan(y) && (is.infinite(x) || y == 0)) math_domain_error()
+      c_math("remainder", x, y)
+    },
+    ulp = function(x) {
+      x <- abs(real_number(x))
+      if (!is.finite(x)) return(x)
+      above <- nextafter(x, Inf)
+      if (is.infinite(above)) x - nextafter(x, 0) else above - x
+    }
+  )
+}
+
 number_method <- function(x, name) if (inherits(x, "pyrt_instance")) py_getattr_default(x, name, NULL)
 
 build_math_module <- function() {
@@ -152,7 +271,7 @@ build_math_module <- function() {
     za
   }
 
-  make_mod_env(
+  module <- make_mod_env(
     pi = base::pi,
     e = base::exp(1),
     tau = 2 * base::pi,
@@ -186,6 +305,7 @@ build_math_module <- function() {
       base::log1p(d)
     },
     fsum = exact_fsum,
+    sumprod = sum_of_products,
     erf = function(x) {
       d <- real_number(x)
       sign(d) * stats::pgamma(d^2, 0.5)
@@ -268,17 +388,10 @@ build_math_module <- function() {
     isnan = function(x) is.nan(real_number(x)),
     degrees = function(x) real_number(x) * 180.0 / base::pi,
     radians = function(x) real_number(x) * base::pi / 180.0,
-    hypot = function(...) base::sqrt(base::sum(as.numeric(list(...)) ^ 2)),
     copysign = function(x, y) {
       ax <- abs(real_number(x))
       dy <- real_number(y)
       if (dy < 0 || (dy == 0 && (1 / dy < 0))) -ax else ax
-    },
-    fmod = function(x, y) {
-      dx <- real_number(x)
-      dy <- real_number(y)
-      if (dy == 0) py_raise("ValueError", "math domain error")
-      dx - base::trunc(dx / dy) * dy
     },
     comb = function(n, k) {
       zn <- as_bigz_exact(n)
@@ -315,6 +428,7 @@ build_math_module <- function() {
       acc
     }
   )
+  list2env(more_math_functions(), envir = module)
 }
 
 # ---- 2. `itertools` ---------------------------------------------------------
@@ -680,6 +794,13 @@ build_itertools_module <- function() {
 
 # ---- 3. `functools` ---------------------------------------------------------
 
+cache_info_type <- function() {
+  if (is.null(stdlib_cache$.cache_info)) {
+    stdlib_cache$.cache_info <- make_namedtuple("CacheInfo", c("hits", "misses", "maxsize", "currsize"))
+  }
+  stdlib_cache$.cache_info
+}
+
 build_functools_module <- function() {
   lru_cache_impl <- function(maxsize = 128L, typed = FALSE) {
     # Support both `@lru_cache` (direct function argument) and `@lru_cache(maxsize=...)`
@@ -689,28 +810,44 @@ build_functools_module <- function() {
     }
     function(user_fn) {
       store <- new.env(hash = TRUE, parent = emptyenv())
+      # When each value was last used, if there is a limit.
+      used <- if (!is.null(maxsize)) new.env(hash = TRUE, parent = emptyenv())
+      calls <- 0
       hits <- 0L
       misses <- 0L
       wrapper <- function(...) {
         args <- list(...)
-        key <- paste(c(names(args), vapply(args, hash_key, character(1))), collapse = "\x1f")
+        key <- paste(c(names(args), vapply(args, hash_key, character(1)), if (py_bool(typed)) {
+          vapply(args, type_label, character(1))
+        }), collapse = "\x1f")
         if (exists(key, envir = store, inherits = FALSE)) {
           hits <<- hits + 1L
+          if (!is.null(used)) assign(key, calls <<- calls + 1, envir = used)
           return(get(key, envir = store, inherits = FALSE))
         }
         misses <<- misses + 1L
         val <- user_fn(...)
+        if (!is.null(used)) {
+          if (maxsize < 1L) return(val)
+          if (length(store) >= maxsize && !exists(key, envir = store, inherits = FALSE)) {
+            oldest <- names(which.min(unlist(as.list.environment(used, all.names = TRUE))))
+            rm(list = oldest, envir = store)
+            rm(list = oldest, envir = used)
+          }
+          assign(key, calls <<- calls + 1, envir = used)
+        }
         assign(key, val, envir = store)
         val
       }
       attr(wrapper, "cache_clear") <- function() {
         rm(list = ls(store, all.names = TRUE), envir = store)
+        if (!is.null(used)) rm(list = ls(used, all.names = TRUE), envir = used)
         hits <<- 0L
         misses <<- 0L
         invisible(NULL)
       }
       attr(wrapper, "cache_info") <- function() {
-        py_tuple(list(hits, misses, maxsize, length(ls(store, all.names = TRUE))))
+        cache_info_type()(hits, misses, maxsize, length(store))
       }
       class(wrapper) <- c("pyrt_lru_wrapped", "function")
       wrapper
@@ -739,11 +876,15 @@ build_functools_module <- function() {
     },
     partial = function(func, ...) {
       bound_args <- list(...)
-      function(...) {
-        extra <- list(...)
-        call_args <- c(bound_args[!(names2(bound_args) %in% setdiff(names2(extra), ""))], extra)
-        do.call(func, call_args, quote = TRUE)
-      }
+      by_name <- nzchar(names2(bound_args))
+      structure(
+        function(...) {
+          extra <- list(...)
+          call_args <- c(bound_args[!(names2(bound_args) %in% setdiff(names2(extra), ""))], extra)
+          do.call(func, call_args, quote = TRUE)
+        },
+        func = func, args = py_tuple(unname(bound_args[!by_name])), keywords = named_list_dict(bound_args[by_name])
+      )
     },
     lru_cache = lru_cache_impl,
     cache = function(user_fn) lru_cache_impl(NULL, FALSE)(user_fn),
@@ -796,6 +937,10 @@ build_functools_module <- function() {
 
 # ---- 4. `operator` ----------------------------------------------------------
 
+check_sequence <- function(x, message) {
+  if (!py_hasattr(x, "__getitem__") || inherits(x, "pyrt_dict")) py_raise("TypeError", sprintf(message, type_label(x)))
+}
+
 build_operator_module <- function() {
   module <- make_mod_env(
     add = py_add,
@@ -829,14 +974,41 @@ build_operator_module <- function() {
     getitem = py_getitem,
     setitem = py_setitem,
     delitem = py_delitem,
-    index = py_int,
+    index = index_value,
+    call = function(obj, ...) py_callable(obj)(...),
+    concat = function(a, b) {
+      check_sequence(a, "'%s' object can't be concatenated")
+      py_add(a, b)
+    },
+    countOf = function(a, b) sum(vapply(py_collect(a), function(item) py_is(item, b) || py_eq(item, b), logical(1))),
+    indexOf = function(a, b) {
+      items <- py_collect(a)
+      for (i in seq_along(items)) if (py_is(items[[i]], b) || py_eq(items[[i]], b)) return(i - 1L)
+      py_raise("ValueError", "sequence.index(x): x not in sequence")
+    },
+    length_hint = function(obj, default = 0L) {
+      if (!is_int_like(default)) {
+        py_raise("TypeError", sprintf("'%s' object cannot be interpreted as an integer", type_label(default)))
+      }
+      if (py_hasattr(obj, "__len__")) return(py_len(obj))
+      hint <- number_method(obj, "__length_hint__")
+      value <- if (!is.null(hint)) hint()
+      if (is.null(value) || is_not_implemented(value)) default else value
+    },
+    is_none = function(a) is.null(a),
+    is_not_none = function(a) !is.null(a),
+    matmul = py_matmul,
+    iconcat = function(a, b) {
+      check_sequence(a, "'%s' object can't be concatenated")
+      py_inplace("add", a, b)
+    },
     itemgetter = function(...) {
       keys <- list(...)
       if (length(keys) == 1L) {
         k <- keys[[1L]]
-        function(obj) py_getitem(obj, k)
+        c_callable(function(obj) py_getitem(obj, k))
       } else {
-        function(obj) py_tuple(lapply(keys, function(k) py_getitem(obj, k)))
+        c_callable(function(obj) py_tuple(lapply(keys, function(k) py_getitem(obj, k))))
       }
     },
     attrgetter = function(...) {
@@ -850,17 +1022,17 @@ build_operator_module <- function() {
       }
       if (length(attrs) == 1L) {
         p <- attrs[[1L]]
-        function(obj) resolve_one(obj, p)
+        c_callable(function(obj) resolve_one(obj, p))
       } else {
-        function(obj) py_tuple(lapply(attrs, function(p) resolve_one(obj, p)))
+        c_callable(function(obj) py_tuple(lapply(attrs, function(p) resolve_one(obj, p))))
       }
     },
     methodcaller = function(name, ...) {
       bound <- list(...)
-      function(obj) {
+      c_callable(function(obj) {
         m <- py_getattr(obj, name)
         do.call(m, bound)
-      }
+      })
     }
   )
   assign("_compare_digest", function(a, b) {
@@ -878,6 +1050,12 @@ build_operator_module <- function() {
     }
     identical(bytes_of(a), bytes_of(b))
   }, envir = module)
+  for (op in c("add", "and", "floordiv", "lshift", "matmul", "mod", "mul", "or", "pow", "rshift", "sub", "truediv", "xor")) {
+    local({
+      own_op <- op
+      assign(paste0("i", op), function(a, b) py_inplace(own_op, a, b), envir = module)
+    })
+  }
   for (name in names(module)) {
     fn <- get(name, envir = module, inherits = FALSE)
     if (is.primitive(fn)) next
@@ -970,10 +1148,13 @@ make_collections_module <- function() {
     self$copy <- function() deque_fn(self$.items, maxlen = ml)
     self$len <- function() length(self$.items)
     self$count <- function(value) as.integer(sum(vapply(self$.items, py_eq, logical(1), y = value)))
-    self$index <- function(value, ...) py_list(self$.items)$index(value, ...)
+    as_deque_error <- function(e) py_raise("ValueError", gsub("list", "deque", py_str(e), fixed = TRUE))
+    self$index <- function(value, ...) {
+      py_try(py_list(self$.items)$index(value, ...), handlers = list(ValueError = as_deque_error))
+    }
     self$remove <- function(value) {
       kept <- py_list(self$.items)
-      kept$remove(value)
+      py_try(kept$remove(value), handlers = list(ValueError = as_deque_error))
       self$.items <- kept$.items
       invisible(py_none())
     }
@@ -1074,6 +1255,7 @@ make_collections_module <- function() {
   ordered_dict_fn <- function(x = NULL, ...) {
     d <- py_builtin_dict(x, ...)
     reorder <- function(idx) {
+      d$.index <- NULL
       for (slot in c(".hashes", ".keys", ".vals")) assign(slot, get(slot, envir = d)[idx], envir = d)
     }
     d$move_to_end <- function(key, last = TRUE) {
@@ -1195,14 +1377,21 @@ subclass_namedtuple <- function(name, bases, dict) {
   }
   parent <- attr(bases[[1L]], "nt_type", exact = TRUE)
   declared <- dict[[".py_fields"]]
-  dict[[".py_fields"]] <- NULL
+  annotate <- dict[[".py_annotate"]]
+  dict[c(".py_fields", ".py_annotate")] <- NULL
+  with_annotations <- function(type) {
+    attr(type, ".py_annotate") <- remember_annotations(annotate)
+    type
+  }
   # Only a direct subclass of `typing.NamedTuple` declares fields.
   if (isTRUE(parent$is_root)) {
-    return(make_namedtuple(name, declared, dict[intersect(declared, names(dict))], dict[setdiff(names(dict), declared)]))
+    return(with_annotations(
+      make_namedtuple(name, declared, dict[intersect(declared, names(dict))], dict[setdiff(names(dict), declared)])
+    ))
   }
   members <- parent$members
   members[names(dict)] <- dict
-  make_namedtuple(name, parent$fields, parent$defaults, members, parent)
+  with_annotations(make_namedtuple(name, parent$fields, parent$defaults, members, parent))
 }
 
 #' @export
@@ -1235,13 +1424,25 @@ format.pyrt_deque <- function(x, ...) {
 }
 
 # `Counter + Counter` and `Counter - Counter` keep only positive counts.
-combine_counters <- function(x, y, sign) {
+combine_counters <- function(x, y, combine) {
   out <- build_collections_module()$Counter()
   for (key in c(x$.keys, y$.keys)) {
-    count <- py_add(x$getitem(key), py_mul(sign, y$getitem(key)))
+    count <- combine(x$get(key, 0L), y$get(key, 0L))
     if (py_gt(count, 0L)) out$set(key, count)
   }
   out
+}
+
+is_counter <- function(x) inherits(x, "pyrt_Counter")
+smaller_count <- function(a, b) if (py_lt(a, b)) a else b
+larger_count <- function(a, b) if (py_lt(a, b)) b else a
+
+# Whether `compare` holds for every count; a missing key counts as 0.
+counters_all <- function(x, y, compare) {
+  for (key in c(x$.keys, y$.keys)) {
+    if (!compare(x$get(key, 0L), y$get(key, 0L))) return(FALSE)
+  }
+  TRUE
 }
 
 #' @export
@@ -1636,9 +1837,26 @@ build_json_module <- function() {
     paste0("\"", paste(out, collapse = ""), "\"")
   }
 
-  dumps <- function(obj, skipkeys = FALSE, ensure_ascii = TRUE, check_circular = TRUE, allow_nan = TRUE,
-                    cls = NULL, indent = NULL, separators = NULL, default = NULL, sort_keys = FALSE) {
-    if (!is.null(cls)) py_raise("NotImplementedError", "pyrt does not support the `cls` argument of json.dumps()")
+  # The encoder that `cls` gives, and the options of `json.dumps()` as its arguments.
+  encoder <- function(cls, skipkeys = FALSE, ensure_ascii = TRUE, check_circular = TRUE, allow_nan = TRUE,
+                      indent = NULL, separators = NULL, default = NULL, sort_keys = FALSE, ...) {
+    py_call(cls, list(), c(
+      list(
+        skipkeys = skipkeys, ensure_ascii = ensure_ascii, check_circular = check_circular, allow_nan = allow_nan,
+        indent = indent, separators = separators, default = default, sort_keys = sort_keys
+      ),
+      list(...)
+    ))
+  }
+
+  dumps <- function(obj, ..., cls = NULL, skipkeys = FALSE, ensure_ascii = TRUE, check_circular = TRUE,
+                    allow_nan = TRUE, indent = NULL, separators = NULL, default = NULL, sort_keys = FALSE) {
+    if (!is.null(cls)) {
+      return(py_getattr(encoder(
+        cls, skipkeys, ensure_ascii, check_circular, allow_nan, indent, separators, default, sort_keys, ...
+      ), "encode")(obj))
+    }
+    if (...length() > 0L) refuse_extra("dumps", "JSONEncoder", ...)
     if (!is.null(indent) && !is.character(indent)) indent <- strrep(" ", as.integer(indent))
     seps <- if (is.null(separators)) {
       c(if (is.null(indent)) ", " else ",", ": ")
@@ -1648,7 +1866,7 @@ build_json_module <- function() {
     number <- function(x) {
       if (is_int_like(x)) return(as.character(x))
       if (is.finite(x)) return(fmt_py_float(x))
-      if (!allow_nan) py_raise("ValueError", "Out of range float values are not JSON compliant")
+      if (!allow_nan) py_raise("ValueError", paste("Out of range float values are not JSON compliant:", fmt_py_float(x)))
       if (is.nan(x)) "NaN" else if (x > 0) "Infinity" else "-Infinity"
     }
     key_text <- function(key) {
@@ -1657,6 +1875,7 @@ build_json_module <- function() {
       if (is.null(key)) return("null")
       if (is.logical(key)) return(if (key) "true" else "false")
       if (is_num_scalar(key)) return(number(key))
+      if (py_bool(skipkeys)) return(NULL)
       py_raise("TypeError", sprintf(
         "keys must be str, int, float, bool or None, not %s", type_label(key)
       ))
@@ -1694,26 +1913,43 @@ build_json_module <- function() {
           which(vapply(x$.keys, py_eq, logical(1), y = key))[[1L]]
         }, integer(1))
       }
-      items <- vapply(entries, function(i) {
-        paste0(
-          json_string(key_text(x$.keys[[i]]), ensure_ascii), seps[[2L]],
-          write(x$.vals[[i]], level + 1L, parents)
-        )
-      }, character(1))
-      block("{", items, "}", level)
+      items <- lapply(entries, function(i) {
+        key <- key_text(x$.keys[[i]])
+        if (!is.null(key)) {
+          paste0(json_string(key, ensure_ascii), seps[[2L]], write(x$.vals[[i]], level + 1L, parents))
+        }
+      })
+      block("{", unlist(items), "}", level)
     }
     write(obj, 0L, list())
   }
 
-  loads <- function(s, ..., object_hook = NULL, parse_float = NULL, parse_int = NULL, parse_constant = NULL,
-                    object_pairs_hook = NULL, strict = TRUE) {
-    if (...length() > 0L) {
-      extra <- ...names()[1L]
-      if (is.null(extra) || !nzchar(extra)) {
-        py_raise("TypeError", sprintf("loads() takes 1 positional argument but %d were given", ...length() + 1L))
-      }
-      py_raise("NotImplementedError", sprintf("pyrt does not support the argument '%s' of json.loads()", extra))
+  refuse_extra <- function(fn, class, ...) {
+    extra <- ...names()[1L]
+    if (is.null(extra) || !nzchar(extra)) {
+      py_raise("TypeError", sprintf("%s() takes 1 positional argument but %d were given", fn, ...length() + 1L))
     }
+    py_raise("TypeError", sprintf("%s.__init__() got an unexpected keyword argument '%s'", class, extra))
+  }
+
+  loads <- function(s, ..., cls = NULL, object_hook = NULL, parse_float = NULL, parse_int = NULL,
+                    parse_constant = NULL, object_pairs_hook = NULL, strict = TRUE) {
+    if (is.null(cls)) {
+      if (...length() > 0L) refuse_extra("loads", "JSONDecoder", ...)
+      return(scan(s, NULL, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, strict))
+    }
+    if (!is.null(bytes <- bytes_of(s))) s <- rawToChar(bytes)
+    hooks <- list(
+      object_hook = object_hook, object_pairs_hook = object_pairs_hook, parse_float = parse_float,
+      parse_int = parse_int, parse_constant = parse_constant
+    )
+    options <- c(hooks[!vapply(hooks, is.null, logical(1))], if (!missing(strict)) list(strict = strict), list(...))
+    py_getattr(py_call(cls, list(), options), "decode")(s)
+  }
+
+  # Reads the value at the 0-based position `start` and gives it with its end, or
+  # the only value in the text if `start` is `NULL`.
+  scan <- function(s, start, object_hook, parse_float, parse_int, parse_constant, object_pairs_hook, strict) {
     convert <- function(hook, text, default) if (is.null(hook)) default(text) else hook(text)
     if (!is.null(bytes <- bytes_of(s))) s <- rawToChar(bytes)
     if (!is.character(s)) {
@@ -1722,7 +1958,7 @@ build_json_module <- function() {
     Encoding(s) <- "UTF-8"
     chars <- str_chars(s)
     n <- length(chars)
-    pos <- 1L
+    pos <- if (is.null(start)) 1L else as.integer(start) + 1L
     controls <- if (py_bool(strict)) c(vapply(1:31, intToUtf8, character(1)))
     fail <- function(message, at = pos) py_raise(decode_error(message, s, as.integer(at) - 1L))
     peek <- function() if (pos <= n) chars[[pos]] else ""
@@ -1824,22 +2060,40 @@ build_json_module <- function() {
       d <- py_dict(items)
       if (is.null(object_hook)) d else object_hook(d)
     }
+    if (!is.null(start) && (pos > n || chars[[pos]] %in% c(" ", "\t", "\r", "\n"))) fail("Expecting value")
     out <- parse_val()
+    if (!is.null(start)) return(py_tuple(list(out, pos - 1L)))
     skip_ws()
     if (pos <= n) fail("Extra data")
     out
   }
 
-  make_mod_env(
+  add_converted_part(make_mod_env(
     dumps = dumps,
     loads = loads,
-    dump = function(obj, fp, ...) {
-      py_getattr(fp, "write")(dumps(obj, ...))
+    dump = function(obj, fp, ..., cls = NULL) {
+      write <- py_getattr(fp, "write")
+      if (is.null(cls)) {
+        write(dumps(obj, ...))
+      } else {
+        for (chunk in py_collect(py_getattr(encoder(cls, ...), "iterencode")(obj))) write(chunk)
+      }
       py_none()
     },
     load = function(fp, ...) loads(py_getattr(fp, "read")(), ...),
-    JSONDecodeError = decode_error
-  )
+    JSONDecodeError = decode_error,
+    `_scan` = function(s, start, decoder) {
+      # The functions in R are faster than calls of `float()` and `int()`.
+      hook <- function(name, default = NULL) {
+        value <- py_getattr(decoder, name)
+        if (!is.null(default) && identical(value, py_builtin(default))) NULL else value
+      }
+      scan(
+        s, start, hook("object_hook"), hook("parse_float", "float"), hook("parse_int", "int"),
+        hook("parse_constant"), hook("object_pairs_hook"), hook("strict")
+      )
+    }
+  ), "_pyrt_json", c("JSONEncoder", "JSONDecoder"))
 }
 
 # ---- 8. `copy`, `heapq`, `bisect`, `string`, and misc stdlib stubs ----------
@@ -1888,35 +2142,107 @@ build_bisect_module <- function() {
   )
 }
 
-build_heapq_module <- function() {
-  make_mod_env(
+# Heaps have the layout that CPython gives them. `before(a, b)` is true if `a`
+# belongs above `b`.
+heap_down <- function(items, first, at, before) {
+  item <- items[at]
+  while (at > first) {
+    parent <- at %/% 2L
+    if (!before(item[[1L]], items[[parent]])) break
+    items[at] <- items[parent]
+    at <- parent
+  }
+  items[at] <- item
+  items
+}
+
+heap_up <- function(items, at, before) {
+  n <- length(items)
+  first <- at
+  item <- items[at]
+  child <- 2L * at
+  while (child <= n) {
+    if (child < n && !before(items[[child]], items[[child + 1L]])) child <- child + 1L
+    items[at] <- items[child]
+    at <- child
+    child <- 2L * at
+  }
+  items[at] <- item
+  heap_down(items, first, at, before)
+}
+
+heap_functions <- function(before, suffix = "") {
+  check <- function(heap, name, argument = "argument 1") {
+    if (!inherits(heap, "pyrt_list")) {
+      py_raise("TypeError", sprintf("%s%s() %s must be list, not %s", name, suffix, argument, type_label(heap)))
+    }
+  }
+  top <- function(heap) {
+    if (length(heap$.items) == 0L) py_raise("IndexError", "index out of range")
+    heap$.items[[1L]]
+  }
+  replace_top <- function(heap, item) {
+    out <- top(heap)
+    items <- heap$.items
+    items[1L] <- list(item)
+    heap$.items <- items
+    heap$.items <- heap_up(items, 1L, before)
+    out
+  }
+  list(
     heapify = function(x) {
-      x$sort()
-      invisible(py_none())
+      check(x, "heapify", "argument")
+      items <- x$.items
+      for (at in rev(seq_len(length(items) %/% 2L))) items <- heap_up(items, at, before)
+      x$.items <- items
+      py_none()
     },
     heappush = function(heap, item) {
+      check(heap, "heappush")
       heap$append(item)
-      heap$sort()
-      invisible(py_none())
+      heap$.items <- heap_down(heap$.items, 1L, length(heap$.items), before)
+      py_none()
     },
     heappop = function(heap) {
-      heap$pop(0L)
+      check(heap, "heappop", "argument")
+      n <- length(heap$.items)
+      if (n < 2L) {
+        out <- top(heap)
+        heap$.items <- list()
+        return(out)
+      }
+      last <- heap$.items[n]
+      heap$.items <- heap$.items[-n]
+      replace_top(heap, last[[1L]])
     },
-    nlargest = function(n, iterable, key = NULL) {
-      s <- py_builtin_sorted(iterable, key = key, reverse = TRUE)
-      items <- s$as_r_list()
-      py_list(items[seq_len(min(as.integer(n), length(items)))])
+    heapreplace = function(heap, item) {
+      check(heap, "heapreplace")
+      replace_top(heap, item)
     },
-    nsmallest = function(n, iterable, key = NULL) {
-      s <- py_builtin_sorted(iterable, key = key, reverse = FALSE)
-      items <- s$as_r_list()
-      py_list(items[seq_len(min(as.integer(n), length(items)))])
+    heappushpop = function(heap, item) {
+      check(heap, "heappushpop")
+      if (length(heap$.items) > 0L && before(heap$.items[[1L]], item)) replace_top(heap, item) else item
     }
   )
 }
 
+build_heapq_module <- function() {
+  largest <- heap_functions(function(a, b) py_lt(b, a), "_max")
+  names(largest) <- paste0(names(largest), "_max")
+  best <- function(n, iterable, key, reverse) {
+    items <- py_builtin_sorted(iterable, key = key, reverse = reverse)$as_r_list()
+    py_list(items[seq_len(max(0L, min(as.integer(index_value(n)), length(items))))])
+  }
+  module <- make_mod_env(
+    nlargest = function(n, iterable, key = NULL) best(n, iterable, key, TRUE),
+    nsmallest = function(n, iterable, key = NULL) best(n, iterable, key, FALSE)
+  )
+  list2env(c(heap_functions(function(a, b) py_lt(a, b)), largest), envir = module)
+  add_converted_part(module, "_pyrt_heapq", "merge")
+}
+
 build_string_module <- function() {
-  make_mod_env(
+  add_converted_part(make_mod_env(
     ascii_lowercase = "abcdefghijklmnopqrstuvwxyz",
     ascii_uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
     ascii_letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -1924,8 +2250,12 @@ build_string_module <- function() {
     hexdigits = "0123456789abcdefABCDEF",
     octdigits = "01234567",
     punctuation = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",
-    whitespace = " \t\n\r\x0b\x0c"
-  )
+    whitespace = " \t\n\r\x0b\x0c",
+    printable = paste0(
+      "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+      "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ \t\n\r\x0b\x0c"
+    )
+  ), "_pyrt_string", c("Formatter", "Template", "capwords"))
 }
 
 build_dataclasses_module <- function() {
@@ -2006,7 +2336,7 @@ build_dataclasses_module <- function() {
     out
   }
 
-  decorate <- function(cls, init, repr, eq, order, frozen, unsafe_hash, kw_only) {
+  decorate <- function(cls, init, repr, eq, order, frozen, unsafe_hash, kw_only, match_args, slots) {
     env <- unwrap_cls(cls)
     cls_name <- .subset2(env, "name")
     fields <- list()
@@ -2082,13 +2412,21 @@ build_dataclasses_module <- function() {
         py_raise(frozen_error(sprintf("cannot assign to field '%s'", name)))
       })
     }
+    if (match_args) define("__match_args__", py_tuple(as.list(positional)))
+    if (slots) {
+      if ("__slots__" %in% names(dict)) {
+        py_raise("TypeError", sprintf("%s already specifies __slots__", cls_name))
+      }
+      dict[["__slots__"]] <- py_tuple(as.list(names(own)))
+      declare_slots(env, dict[["__slots__"]])
+    }
     env$dict <- dict
     cls
   }
 
   dataclass_fn <- function(cls = NULL, init = TRUE, repr = TRUE, eq = TRUE, order = FALSE, unsafe_hash = FALSE,
                            frozen = FALSE, match_args = TRUE, kw_only = FALSE, slots = FALSE) {
-    wrap <- function(target) decorate(target, init, repr, eq, order, frozen, unsafe_hash, kw_only)
+    wrap <- function(target) decorate(target, init, repr, eq, order, frozen, unsafe_hash, kw_only, match_args, slots)
     if (is.null(cls)) wrap else wrap(cls)
   }
 
@@ -2120,7 +2458,7 @@ build_dataclasses_module <- function() {
     },
     Field = field_cls,
     MISSING = missing_default,
-    KW_ONLY = structure(list(), class = "pyrt_typing_form"),
+    KW_ONLY = typing_form("KW_ONLY", "dataclasses.KW_ONLY"),
     FrozenInstanceError = frozen_error,
     is_dataclass = function(obj) !is.null(fields_of(obj)),
     asdict = function(obj, dict_factory = py_builtin("dict")) {
@@ -2277,9 +2615,10 @@ build_enum_module <- function() {
       }
       members[[nm]] <- member
       dict[[nm]] <- member
+      # `__new__` of the next member may look at the members so far.
+      env$enum_members <- members
     }
     env$dict <- dict
-    env$enum_members <- members
     if (is_flag(env)) {
       env$flag_cache <- new.env(parent = emptyenv())
       env$flag_mask <- Reduce(py_bitor, Filter(is_int_like, values), 0L)
@@ -2663,9 +3002,10 @@ shared_abc_types <- function() {
 module_from_list <- function(members) do.call(make_mod_env, members, quote = TRUE)
 
 build_typing_module <- function() {
-  form <- function(name) structure(list(name = name), class = "pyrt_typing_form")
+  form <- typing_form
+  variable <- function(name, ...) typing_form(name, paste0("~", name))
   forms <- c(
-    "Any", "Union", "Optional", "List", "Dict", "Tuple", "FrozenSet", "Type", "Literal", "ClassVar", "Final",
+    "Any", "Optional", "List", "Dict", "Tuple", "FrozenSet", "Type", "Literal", "ClassVar", "Final",
     "Annotated", "DefaultDict", "OrderedDict", "Counter", "Deque", "NoReturn", "Never", "Self", "TypeAlias",
     "TypeGuard", "Concatenate", "Text", "AnyStr", "IO", "TextIO", "BinaryIO", "Pattern", "Match",
     "SupportsInt", "SupportsFloat", "SupportsIndex", "SupportsAbs", "Awaitable", "Coroutine",
@@ -2691,9 +3031,16 @@ build_typing_module <- function() {
     TypedDict = structure(function(...) {
       py_raise("NotImplementedError", "pyrt supports TypedDict only as a base class")
     }, class = c("pyrt_typeddict", "function")),
-    TypeVar = function(name, ...) form(name),
-    ParamSpec = function(name, ...) form(name),
-    TypeVarTuple = function(name, ...) form(name),
+    Union = union_type(),
+    TypeVar = variable,
+    ParamSpec = variable,
+    TypeVarTuple = function(name, ...) typing_form(name, name),
+    get_type_hints = get_type_hints,
+    get_origin = function(tp) if (inherits(tp, "pyrt_union")) union_type() else if (is_generic_alias(tp)) own_value(tp, "__origin__"),
+    get_args = function(tp) {
+      if (inherits(tp, "pyrt_union")) return(py_tuple(lapply(unclass(tp), wrap_type)))
+      if (is_generic_alias(tp)) own_value(tp, "__args__") else py_tuple(list())
+    },
     NewType = function(name, tp) identity,
     TYPE_CHECKING = FALSE,
     cast = function(typ, val) val,
@@ -2709,7 +3056,7 @@ build_typing_module <- function() {
 }
 
 #' @export
-format.pyrt_typing_form <- function(x, ...) paste0("typing.", x$name)
+format.pyrt_typing_form <- function(x, ...) x$text
 
 #' @export
 print.pyrt_typing_form <- function(x, ...) {
@@ -2734,61 +3081,84 @@ build_numbers_module <- function() {
 
 # ---- 9. `contextlib`, `io`, `os`, `sys` -------------------------------------
 
-build_contextlib_module <- function() {
-  simple_manager <- function(name, enter, exit) {
-    py_class(name, dict = list(
-      `__enter__` = function(self) enter(),
-      `__exit__` = function(self, exc_type, exc, tb) exit(exc)
-    ))()
-  }
-  add_converted_part(make_mod_env(
-    suppress = function(...) {
-      types <- list(...)
-      simple_manager("suppress", py_none, function(exc) {
-        !is.null(exc) && any(vapply(types, function(type) py_isinstance(exc, type), logical(1)))
-      })
+# What functions with `@contextmanager` give. `start()` makes the generator.
+generator_manager_class <- function() {
+  py_class("_GeneratorContextManager", dict = list(
+    `__init__` = function(self, start) {
+      py_setattr(self, "gen", start())
+      py_setattr(self, "_start", start)
     },
-    nullcontext = function(enter_result = NULL) {
-      simple_manager("nullcontext", function() enter_result, function(exc) FALSE)
-    },
-    closing = function(thing) {
-      force(thing)
-      simple_manager("closing", function() thing, function(exc) {
-        py_getattr(thing, "close")()
-        FALSE
-      })
-    },
-    contextmanager = function(func) {
+    # As a decorator, it runs the generator anew for each call.
+    `__call__` = function(self, func) {
       force(func)
-      function(...) {
-        gen <- func(...)
-        simple_manager(
-          "_GeneratorContextManager",
-          enter = function() {
-            cell <- py_next_cell(gen)
-            if (cell$stopped) py_raise("RuntimeError", "generator didn't yield")
-            cell$value
-          },
-          exit = function(exc) {
-            if (is.null(exc)) {
-              if (!py_next_cell(gen)$stopped) py_raise("RuntimeError", "generator didn't stop")
-              return(FALSE)
-            }
-            raised <- py_catch({
-              gen$throw(exc)
-              py_raise("RuntimeError", "generator didn't stop after throw()")
-            })
-            if (py_exc_matches(raised, py_builtin("StopIteration"))) return(TRUE)
-            if (identical(py_exc_value(raised), exc) || identical(conditionMessage(raised), py_str(exc)) &&
-                  py_eq(py_type(py_exc_value(raised)), py_type(exc))) {
-              return(FALSE)
-            }
-            py_reraise(raised)
-          }
-        )
+      start <- py_getattr(self, "_start")
+      manager <- py_type(self)
+      update_wrapper(function(...) {
+        value <- NULL
+        context <- manager(start)
+        py_getattr(context, "__enter__")()
+        py_with_block(context, value <- func(...))
+        value
+      }, func)
+    },
+    `__enter__` = function(self) {
+      cell <- py_next_cell(py_getattr(self, "gen"))
+      if (cell$stopped) py_raise("RuntimeError", "generator didn't yield")
+      cell$value
+    },
+    `__exit__` = function(self, exc_type, exc, tb) {
+      gen <- py_getattr(self, "gen")
+      if (is.null(exc)) {
+        if (!py_next_cell(gen)$stopped) py_raise("RuntimeError", "generator didn't stop")
+        return(FALSE)
       }
+      raised <- py_catch({
+        gen$throw(exc)
+        py_raise("RuntimeError", "generator didn't stop after throw()")
+      })
+      if (py_exc_matches(raised, py_builtin("StopIteration"))) return(TRUE)
+      if (identical(py_exc_value(raised), exc) || identical(conditionMessage(raised), py_str(exc)) &&
+            py_eq(py_type(py_exc_value(raised)), py_type(exc))) {
+        return(FALSE)
+      }
+      py_reraise(raised)
     }
-  ), "_pyrt_exit_stack", c("ExitStack", "AbstractContextManager"))
+  ))
+}
+
+build_contextlib_module <- function() {
+  no_exit <- function(self, exc_type, exc, tb) FALSE
+  add_converted_part(make_mod_env(
+    suppress = py_class("suppress", dict = list(
+      `__init__` = function(self, ...) py_setattr(self, "_exceptions", py_tuple(list(...))),
+      `__enter__` = function(self) py_none(),
+      `__exit__` = function(self, exc_type, exc, tb) {
+        !is.null(exc) && py_isinstance(exc, py_getattr(self, "_exceptions"))
+      }
+    )),
+    nullcontext = py_class("nullcontext", dict = list(
+      `__init__` = function(self, enter_result = NULL) py_setattr(self, "enter_result", enter_result),
+      `__enter__` = function(self) py_getattr(self, "enter_result"),
+      `__exit__` = no_exit
+    )),
+    closing = py_class("closing", dict = list(
+      `__init__` = function(self, thing) py_setattr(self, "thing", thing),
+      `__enter__` = function(self) py_getattr(self, "thing"),
+      `__exit__` = function(self, exc_type, exc, tb) {
+        py_getattr(py_getattr(self, "thing"), "close")()
+        FALSE
+      }
+    )),
+    contextmanager = local({
+      manager <- generator_manager_class()
+      function(func) {
+        force(func)
+        update_wrapper(function(...) manager(function() func(...)), func)
+      }
+    })
+  ), "_pyrt_exit_stack", c(
+    "ExitStack", "AbstractContextManager", "ContextDecorator", "redirect_stdout", "redirect_stderr", "chdir"
+  ))
 }
 
 # Paths use "/" on every platform, as R does.
@@ -2837,7 +3207,7 @@ build_sys_module <- function() {
     self$buffer$flush <- self$flush
     self
   }
-  module_from_list(c(sys_constants(), list(
+  module <- module_from_list(c(sys_constants(), list(
     maxsize = gmp::as.bigz("9223372036854775807"),
     byteorder = .Platform$endian,
     platform = if (.Platform$OS.type == "windows") {
@@ -2853,6 +3223,8 @@ build_sys_module <- function() {
     stderr = stream(function(s) message(s, appendLF = FALSE)),
     exit = function(status = NULL) py_raise("SystemExit", if (is.null(status)) "" else status)
   )))
+  for (name in c("stdin", "stdout", "stderr")) assign(paste0("__", name, "__"), get(name, envir = module), envir = module)
+  module
 }
 
 # Modules that code imports and mostly does not use: importing modules from zip

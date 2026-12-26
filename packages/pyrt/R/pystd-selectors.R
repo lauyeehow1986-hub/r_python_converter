@@ -14,6 +14,7 @@ py_module(converted_stdlib, "selectors", {
   EVENT_READ <- py_lshift(1L, 0L)
   EVENT_WRITE <- py_lshift(1L, 1L)
   `_fileobj_to_fd` <- py_function(function(fileobj) {
+    "_fileobj_to_fd"
     py_check_args(fileobj)
     if (py_bool(py_builtin("isinstance")(fileobj, py_builtin("int")))) {
       fd <- fileobj
@@ -44,21 +45,26 @@ py_module(converted_stdlib, "selectors", {
   py_setattr(py_getattr(SelectorKey, "data"), "__doc__", "Optional opaque data associated to this file object.\nFor example, this could be used to store a per-client session ID.")
   `_SelectorMapping` <- (function() {
     .py_cdict_2 <- list()
+    .py_cdict_2[["__doc__"]] <- "Mapping of file objects to selector keys."
     .py_cdict_2[["__init__"]] <- py_function(function(self, selector) {
+      "_SelectorMapping.__init__"
       py_check_args(self, selector)
       py_setattr(self, "_selector", selector)
       py_none()
     }, "__init__", "_SelectorMapping.__init__")
     .py_cdict_2[["__len__"]] <- py_function(function(self) {
+      "_SelectorMapping.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(py_getattr(self, "_selector"), "_fd_to_key")))
     }, "__len__", "_SelectorMapping.__len__")
     .py_cdict_2[["get"]] <- py_function(function(self, fileobj, default = py_none()) {
+      "_SelectorMapping.get"
       py_check_args(self, fileobj, default)
       fd <- py_method(py_getattr(self, "_selector"), "_fileobj_lookup")(fileobj)
       return(py_method(py_getattr(py_getattr(self, "_selector"), "_fd_to_key"), "get")(fd, default))
     }, "get", "_SelectorMapping.get")
     .py_cdict_2[["__getitem__"]] <- py_function(function(self, fileobj) {
+      "_SelectorMapping.__getitem__"
       py_check_args(self, fileobj)
       fd <- py_method(py_getattr(self, "_selector"), "_fileobj_lookup")(fileobj)
       key <- py_method(py_getattr(py_getattr(self, "_selector"), "_fd_to_key"), "get")(fd)
@@ -68,6 +74,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "__getitem__", "_SelectorMapping.__getitem__")
     .py_cdict_2[["__iter__"]] <- py_function(function(self) {
+      "_SelectorMapping.__iter__"
       py_check_args(self)
       return(py_builtin("iter")(py_getattr(py_getattr(self, "_selector"), "_fd_to_key")))
     }, "__iter__", "_SelectorMapping.__iter__")
@@ -76,29 +83,36 @@ py_module(converted_stdlib, "selectors", {
   })()
   BaseSelector <- (function() {
     .py_cdict_4 <- list()
+    .py_cdict_4[["__doc__"]] <- "Selector abstract base class.\n\nA selector supports registering file objects to be monitored for specific\nI/O events.\n\nA file object is a file descriptor or any object with a `fileno()` method.\nAn arbitrary object can be attached to the file object, which can be used\nfor example to store context information, a callback, etc.\n\nA selector can use various implementations (select(), poll(), epoll()...)\ndepending on the platform. The default `Selector` class uses the most\nefficient implementation on the current platform.\n"
     .py_cdict_4[["register"]] <- abstractmethod(py_function(function(self, fileobj, events, data = py_none()) {
+      "BaseSelector.register"
       py_check_args(self, fileobj, events, data)
       py_raise("NotImplementedError", cause = NULL)
     }, "register", "BaseSelector.register", doc = "Register a file object.\n\nParameters:\nfileobj -- file object or file descriptor\nevents  -- events to monitor (bitwise mask of EVENT_READ|EVENT_WRITE)\ndata    -- attached data\n\nReturns:\nSelectorKey instance\n\nRaises:\nValueError if events is invalid\nKeyError if fileobj is already registered\nOSError if fileobj is closed or otherwise is unacceptable to\n        the underlying system call (if a system call is made)\n\nNote:\nOSError may or may not be raised\n"))
     .py_cdict_4[["unregister"]] <- abstractmethod(py_function(function(self, fileobj) {
+      "BaseSelector.unregister"
       py_check_args(self, fileobj)
       py_raise("NotImplementedError", cause = NULL)
     }, "unregister", "BaseSelector.unregister", doc = "Unregister a file object.\n\nParameters:\nfileobj -- file object or file descriptor\n\nReturns:\nSelectorKey instance\n\nRaises:\nKeyError if fileobj is not registered\n\nNote:\nIf fileobj is registered but has since been closed this does\n*not* raise OSError (even if the wrapped syscall does)\n"))
     .py_cdict_4[["modify"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "BaseSelector.modify"
       py_check_args(self, fileobj, events, data)
       py_method(self, "unregister")(fileobj)
       return(py_method(self, "register")(fileobj, events, data))
     }, "modify", "BaseSelector.modify", doc = "Change a registered file object monitored events or attached data.\n\nParameters:\nfileobj -- file object or file descriptor\nevents  -- events to monitor (bitwise mask of EVENT_READ|EVENT_WRITE)\ndata    -- attached data\n\nReturns:\nSelectorKey instance\n\nRaises:\nAnything that unregister() or register() raises\n")
     .py_cdict_4[["select"]] <- abstractmethod(py_function(function(self, timeout = py_none()) {
+      "BaseSelector.select"
       py_check_args(self, timeout)
       py_raise("NotImplementedError", cause = NULL)
     }, "select", "BaseSelector.select", doc = "Perform the actual selection, until some monitored file objects are\nready or a timeout expires.\n\nParameters:\ntimeout -- if timeout > 0, this specifies the maximum wait time, in\n           seconds\n           if timeout <= 0, the select() call won't block, and will\n           report the currently ready file objects\n           if timeout is None, select() will block until a monitored\n           file object becomes ready\n\nReturns:\nlist of (key, events) for ready file objects\n`events` is a bitwise mask of EVENT_READ|EVENT_WRITE\n"))
     .py_cdict_4[["close"]] <- py_function(function(self) {
+      "BaseSelector.close"
       py_check_args(self)
       invisible(NULL)
       py_none()
     }, "close", "BaseSelector.close", doc = "Close the selector.\n\nThis must be called to make sure that any underlying resource is freed.\n")
     .py_cdict_4[["get_key"]] <- py_function(function(self, fileobj) {
+      "BaseSelector.get_key"
       py_check_args(self, fileobj)
       mapping <- py_method(self, "get_map")()
       if (py_bool(py_is(mapping, py_none()))) {
@@ -119,14 +133,17 @@ py_module(converted_stdlib, "selectors", {
       py_none()
     }, "get_key", "BaseSelector.get_key", doc = "Return the key associated to a registered file object.\n\nReturns:\nSelectorKey for this file object\n")
     .py_cdict_4[["get_map"]] <- abstractmethod(py_function(function(self) {
+      "BaseSelector.get_map"
       py_check_args(self)
       py_raise("NotImplementedError", cause = NULL)
     }, "get_map", "BaseSelector.get_map", doc = "Return a mapping of file objects to selector keys."))
     .py_cdict_4[["__enter__"]] <- py_function(function(self) {
+      "BaseSelector.__enter__"
       py_check_args(self)
       return(self)
     }, "__enter__", "BaseSelector.__enter__")
     .py_cdict_4[["__exit__"]] <- py_function(function(self, ...) {
+      "BaseSelector.__exit__"
       py_check_args(self)
       .py_va_7 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_7$args
@@ -138,13 +155,16 @@ py_module(converted_stdlib, "selectors", {
   })()
   `_BaseSelectorImpl` <- (function() {
     .py_cdict_8 <- list()
+    .py_cdict_8[["__doc__"]] <- "Base selector implementation."
     .py_cdict_8[["__init__"]] <- py_function(function(self) {
+      "_BaseSelectorImpl.__init__"
       py_check_args(self)
       py_setattr(self, "_fd_to_key", py_dict())
       py_setattr(self, "_map", `_SelectorMapping`(self))
       py_none()
     }, "__init__", "_BaseSelectorImpl.__init__")
     .py_cdict_8[["_fileobj_lookup"]] <- py_function(function(self, fileobj) {
+      "_BaseSelectorImpl._fileobj_lookup"
       py_check_args(self, fileobj)
       .py_exc_10 <- py_catch({
         return(`_fileobj_to_fd`(fileobj))
@@ -170,6 +190,7 @@ py_module(converted_stdlib, "selectors", {
       py_none()
     }, "_fileobj_lookup", "_BaseSelectorImpl._fileobj_lookup", doc = "Return a file descriptor from a file object.\n\nThis wraps _fileobj_to_fd() to do an exhaustive search in case\nthe object is invalid but we still have it in our map.  This\nis used by unregister() so we can unregister an object that\nwas previously registered even if it is closed.  It is also\nused by _SelectorMapping.\n")
     .py_cdict_8[["register"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "_BaseSelectorImpl.register"
       py_check_args(self, fileobj, events, data)
       if (py_bool(({ .py_bool_13 <- (!py_bool(events)); if (py_bool(.py_bool_13)) .py_bool_13 else py_bitand(events, py_invert(py_bitor(EVENT_READ, EVENT_WRITE))) }))) {
         py_raise("ValueError", py_method("Invalid events: {!r}", "format")(events), cause = NULL)
@@ -182,6 +203,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "register", "_BaseSelectorImpl.register")
     .py_cdict_8[["unregister"]] <- py_function(function(self, fileobj) {
+      "_BaseSelectorImpl.unregister"
       py_check_args(self, fileobj)
       .py_exc_14 <- py_catch({
         key <- py_method(py_getattr(self, "_fd_to_key"), "pop")(py_method(self, "_fileobj_lookup")(fileobj))
@@ -198,6 +220,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "unregister", "_BaseSelectorImpl.unregister")
     .py_cdict_8[["modify"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "_BaseSelectorImpl.modify"
       py_check_args(self, fileobj, events, data)
       .py_exc_15 <- py_catch({
         key <- py_getitem(py_getattr(self, "_fd_to_key"), py_method(self, "_fileobj_lookup")(fileobj))
@@ -221,12 +244,14 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "modify", "_BaseSelectorImpl.modify")
     .py_cdict_8[["close"]] <- py_function(function(self) {
+      "_BaseSelectorImpl.close"
       py_check_args(self)
       py_method(py_getattr(self, "_fd_to_key"), "clear")()
       py_setattr(self, "_map", py_none())
       py_none()
     }, "close", "_BaseSelectorImpl.close")
     .py_cdict_8[["get_map"]] <- py_function(function(self) {
+      "_BaseSelectorImpl.get_map"
       py_check_args(self)
       return(py_getattr(self, "_map"))
     }, "get_map", "_BaseSelectorImpl.get_map")
@@ -235,7 +260,9 @@ py_module(converted_stdlib, "selectors", {
   })()
   SelectSelector <- (function() {
     .py_cdict_16 <- list()
+    .py_cdict_16[["__doc__"]] <- "Select-based selector."
     .py_cdict_16[["__init__"]] <- py_function(function(self) {
+      "SelectSelector.__init__"
       py_check_args(self)
       py_method(py_super(.py_cls_17, self), "__init__")()
       py_setattr(self, "_readers", py_builtin("set")())
@@ -243,6 +270,7 @@ py_module(converted_stdlib, "selectors", {
       py_none()
     }, "__init__", "SelectSelector.__init__")
     .py_cdict_16[["register"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "SelectSelector.register"
       py_check_args(self, fileobj, events, data)
       key <- py_method(py_super(.py_cls_17, self), "register")(fileobj, events, data)
       if (py_bool(py_bitand(events, EVENT_READ))) {
@@ -254,6 +282,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "register", "SelectSelector.register")
     .py_cdict_16[["unregister"]] <- py_function(function(self, fileobj) {
+      "SelectSelector.unregister"
       py_check_args(self, fileobj)
       key <- py_method(py_super(.py_cls_17, self), "unregister")(fileobj)
       py_method(py_getattr(self, "_readers"), "discard")(py_getattr(key, "fd"))
@@ -262,6 +291,7 @@ py_module(converted_stdlib, "selectors", {
     }, "unregister", "SelectSelector.unregister")
     if (py_bool(py_eq(py_getattr(sys, "platform"), "win32"))) {
       .py_cdict_16[["_select"]] <- py_function(function(self, r, w, `_`, timeout = py_none()) {
+        "SelectSelector._select"
         py_check_args(self, r, w, `_`, timeout)
         .py_unp_18 <- py_unpack(py_method(select, "select")(r, w, w, timeout), 3L)
         r <- .py_unp_18[[1L]]
@@ -273,6 +303,7 @@ py_module(converted_stdlib, "selectors", {
       .py_cdict_16["_select"] <- list(py_getattr((if ("select" %in% names(.py_cdict_16)) .py_cdict_16[["select"]] else select), "select"))
     }
     .py_cdict_16[["select"]] <- py_function(function(self, timeout = py_none()) {
+      "SelectSelector.select"
       py_check_args(self, timeout)
       timeout <- (if (py_bool(py_is(timeout, py_none()))) py_none() else py_builtin("max")(timeout, 0L))
       ready <- py_list()
@@ -313,16 +344,19 @@ py_module(converted_stdlib, "selectors", {
   })()
   `_PollLikeSelector` <- (function() {
     .py_cdict_25 <- list()
+    .py_cdict_25[["__doc__"]] <- "Base class shared between poll, epoll and devpoll selectors."
     .py_cdict_25["_selector_cls"] <- list(py_none())
     .py_cdict_25["_EVENT_READ"] <- list(py_none())
     .py_cdict_25["_EVENT_WRITE"] <- list(py_none())
     .py_cdict_25[["__init__"]] <- py_function(function(self) {
+      "_PollLikeSelector.__init__"
       py_check_args(self)
       py_method(py_super(.py_cls_26, self), "__init__")()
       py_setattr(self, "_selector", py_method(self, "_selector_cls")())
       py_none()
     }, "__init__", "_PollLikeSelector.__init__")
     .py_cdict_25[["register"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "_PollLikeSelector.register"
       py_check_args(self, fileobj, events, data)
       key <- py_method(py_super(.py_cls_26, self), "register")(fileobj, events, data)
       poller_events <- py_bitor(({ .py_bool_27 <- py_bitand(events, EVENT_READ); if (!py_bool(.py_bool_27)) .py_bool_27 else py_getattr(self, "_EVENT_READ") }), ({ .py_bool_28 <- py_bitand(events, EVENT_WRITE); if (!py_bool(.py_bool_28)) .py_bool_28 else py_getattr(self, "_EVENT_WRITE") }))
@@ -338,6 +372,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "register", "_PollLikeSelector.register")
     .py_cdict_25[["unregister"]] <- py_function(function(self, fileobj) {
+      "_PollLikeSelector.unregister"
       py_check_args(self, fileobj)
       key <- py_method(py_super(.py_cls_26, self), "unregister")(fileobj)
       .py_exc_30 <- py_catch({
@@ -355,6 +390,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "unregister", "_PollLikeSelector.unregister")
     .py_cdict_25[["modify"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+      "_PollLikeSelector.modify"
       py_check_args(self, fileobj, events, data)
       .py_exc_31 <- py_catch({
         key <- py_getitem(py_getattr(self, "_fd_to_key"), py_method(self, "_fileobj_lookup")(fileobj))
@@ -392,6 +428,7 @@ py_module(converted_stdlib, "selectors", {
       return(key)
     }, "modify", "_PollLikeSelector.modify")
     .py_cdict_25[["select"]] <- py_function(function(self, timeout = py_none()) {
+      "_PollLikeSelector.select"
       py_check_args(self, timeout)
       if (py_bool(py_is(timeout, py_none()))) {
         timeout <- py_none()
@@ -435,6 +472,7 @@ py_module(converted_stdlib, "selectors", {
   if (py_bool(py_builtin("hasattr")(select, "poll"))) {
     PollSelector <- (function() {
       .py_cdict_41 <- list()
+      .py_cdict_41[["__doc__"]] <- "Poll-based selector."
       .py_cdict_41["_selector_cls"] <- list(py_getattr(select, "poll"))
       .py_cdict_41["_EVENT_READ"] <- list(py_getattr(select, "POLLIN"))
       .py_cdict_41["_EVENT_WRITE"] <- list(py_getattr(select, "POLLOUT"))
@@ -447,14 +485,17 @@ py_module(converted_stdlib, "selectors", {
     `_NOT_EPOLLOUT` <- py_invert(py_getattr(select, "EPOLLOUT"))
     EpollSelector <- (function() {
       .py_cdict_43 <- list()
+      .py_cdict_43[["__doc__"]] <- "Epoll-based selector."
       .py_cdict_43["_selector_cls"] <- list(py_getattr((if ("select" %in% names(.py_cdict_43)) .py_cdict_43[["select"]] else select), "epoll"))
       .py_cdict_43["_EVENT_READ"] <- list(py_getattr((if ("select" %in% names(.py_cdict_43)) .py_cdict_43[["select"]] else select), "EPOLLIN"))
       .py_cdict_43["_EVENT_WRITE"] <- list(py_getattr((if ("select" %in% names(.py_cdict_43)) .py_cdict_43[["select"]] else select), "EPOLLOUT"))
       .py_cdict_43[["fileno"]] <- py_function(function(self) {
+        "EpollSelector.fileno"
         py_check_args(self)
         return(py_method(py_getattr(self, "_selector"), "fileno")())
       }, "fileno", "EpollSelector.fileno")
       .py_cdict_43[["select"]] <- py_function(function(self, timeout = py_none()) {
+        "EpollSelector.select"
         py_check_args(self, timeout)
         if (py_bool(py_is(timeout, py_none()))) {
           timeout <- py_neg(1L)
@@ -494,6 +535,7 @@ py_module(converted_stdlib, "selectors", {
         return(ready)
       }, "select", "EpollSelector.select")
       .py_cdict_43[["close"]] <- py_function(function(self) {
+        "EpollSelector.close"
         py_check_args(self)
         py_method(py_getattr(self, "_selector"), "close")()
         py_method(py_super(.py_cls_44, self), "close")()
@@ -506,14 +548,17 @@ py_module(converted_stdlib, "selectors", {
   if (py_bool(py_builtin("hasattr")(select, "devpoll"))) {
     DevpollSelector <- (function() {
       .py_cdict_52 <- list()
+      .py_cdict_52[["__doc__"]] <- "Solaris /dev/poll selector."
       .py_cdict_52["_selector_cls"] <- list(py_getattr(select, "devpoll"))
       .py_cdict_52["_EVENT_READ"] <- list(py_getattr(select, "POLLIN"))
       .py_cdict_52["_EVENT_WRITE"] <- list(py_getattr(select, "POLLOUT"))
       .py_cdict_52[["fileno"]] <- py_function(function(self) {
+        "DevpollSelector.fileno"
         py_check_args(self)
         return(py_method(py_getattr(self, "_selector"), "fileno")())
       }, "fileno", "DevpollSelector.fileno")
       .py_cdict_52[["close"]] <- py_function(function(self) {
+        "DevpollSelector.close"
         py_check_args(self)
         py_method(py_getattr(self, "_selector"), "close")()
         py_method(py_super(.py_cls_53, self), "close")()
@@ -526,7 +571,9 @@ py_module(converted_stdlib, "selectors", {
   if (py_bool(py_builtin("hasattr")(select, "kqueue"))) {
     KqueueSelector <- (function() {
       .py_cdict_54 <- list()
+      .py_cdict_54[["__doc__"]] <- "Kqueue-based selector."
       .py_cdict_54[["__init__"]] <- py_function(function(self) {
+        "KqueueSelector.__init__"
         py_check_args(self)
         py_method(py_super(.py_cls_55, self), "__init__")()
         py_setattr(self, "_selector", py_method(select, "kqueue")())
@@ -534,10 +581,12 @@ py_module(converted_stdlib, "selectors", {
         py_none()
       }, "__init__", "KqueueSelector.__init__")
       .py_cdict_54[["fileno"]] <- py_function(function(self) {
+        "KqueueSelector.fileno"
         py_check_args(self)
         return(py_method(py_getattr(self, "_selector"), "fileno")())
       }, "fileno", "KqueueSelector.fileno")
       .py_cdict_54[["register"]] <- py_function(function(self, fileobj, events, data = py_none()) {
+        "KqueueSelector.register"
         py_check_args(self, fileobj, events, data)
         key <- py_method(py_super(.py_cls_55, self), "register")(fileobj, events, data)
         .py_exc_56 <- py_catch({
@@ -561,6 +610,7 @@ py_module(converted_stdlib, "selectors", {
         return(key)
       }, "register", "KqueueSelector.register")
       .py_cdict_54[["unregister"]] <- py_function(function(self, fileobj) {
+        "KqueueSelector.unregister"
         py_check_args(self, fileobj)
         key <- py_method(py_super(.py_cls_55, self), "unregister")(fileobj)
         if (py_bool(py_bitand(py_getattr(key, "events"), EVENT_READ))) {
@@ -598,6 +648,7 @@ py_module(converted_stdlib, "selectors", {
         return(key)
       }, "unregister", "KqueueSelector.unregister")
       .py_cdict_54[["select"]] <- py_function(function(self, timeout = py_none()) {
+        "KqueueSelector.select"
         py_check_args(self, timeout)
         timeout <- (if (py_bool(py_is(timeout, py_none()))) py_none() else py_builtin("max")(timeout, 0L))
         max_ev <- ({ .py_bool_59 <- py_getattr(self, "_max_events"); if (py_bool(.py_bool_59)) .py_bool_59 else 1L })
@@ -631,6 +682,7 @@ py_module(converted_stdlib, "selectors", {
         return(ready)
       }, "select", "KqueueSelector.select")
       .py_cdict_54[["close"]] <- py_function(function(self) {
+        "KqueueSelector.close"
         py_check_args(self)
         py_method(py_getattr(self, "_selector"), "close")()
         py_method(py_super(.py_cls_55, self), "close")()
@@ -641,6 +693,7 @@ py_module(converted_stdlib, "selectors", {
     })()
   }
   `_can_use` <- py_function(function(method) {
+    "_can_use"
     py_check_args(method)
     selector <- py_builtin("getattr")(select, method, py_none())
     if (py_bool(py_is(selector, py_none()))) {

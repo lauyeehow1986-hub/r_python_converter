@@ -155,7 +155,7 @@ def sum_to(n):
         acc = acc + i
     return acc
 "))
-  expect_match(r_code, "for \\(i in pyrt::py_range_seq\\(n\\)\\)", perl = TRUE)
+  expect_match(r_code, "for \\(\\S+ in pyrt::py_range_seq\\(n\\)\\)", perl = TRUE)
   env <- eval_python("
 def sum_to(n):
     acc = 0

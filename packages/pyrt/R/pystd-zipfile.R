@@ -169,15 +169,18 @@ py_module(converted_stdlib, "zipfile", {
     .py_cdict_10 <- list()
     .py_cdict_10["FIELD_STRUCT"] <- list(py_method(struct, "Struct")("<HH"))
     .py_cdict_10[["__new__"]] <- function(cls, val, id = py_none()) {
+      "_Extra.__new__"
       py_check_args(cls, val, id)
       return(py_method(py_super(.py_cls_11, cls), "__new__")(cls, val))
     }
     .py_cdict_10[["__init__"]] <- function(self, val, id = py_none()) {
+      "_Extra.__init__"
       py_check_args(self, val, id)
       py_setattr(self, "id", id)
       py_none()
     }
     .py_cdict_10[["read_one"]] <- py_classmethod(function(cls, `raw`) {
+      "_Extra.read_one"
       py_check_args(cls, `raw`)
       .py_exc_13 <- py_catch({
         .py_unp_12 <- py_unpack(py_method(py_getattr(cls, "FIELD_STRUCT"), "unpack")(py_getitem(`raw`, py_slice(NULL, 4L, NULL))), 2L)
@@ -197,6 +200,7 @@ py_module(converted_stdlib, "zipfile", {
       return(py_tuple(list(py_callable(cls)(py_getitem(`raw`, py_slice(NULL, py_add(4L, xlen), NULL)), xid), py_getitem(`raw`, py_slice(py_add(4L, xlen), NULL, NULL)))))
     })
     .py_cdict_10[["split"]] <- py_classmethod(function(cls, data) {
+      "_Extra.split"
       py_check_args(cls, data)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -221,6 +225,7 @@ py_module(converted_stdlib, "zipfile", {
       })
     })
     .py_cdict_10[["strip"]] <- py_classmethod(function(cls, data, xids) {
+      "_Extra.strip"
       py_check_args(cls, data, xids)
       return(py_method(base::raw(0L), "join")((function(.py_source) {
         force(.py_source)
@@ -245,6 +250,7 @@ py_module(converted_stdlib, "zipfile", {
     .py_cls_11
   })()
   `_check_zipfile` <- function(fp) {
+    "_check_zipfile"
     py_check_args(fp)
     .py_exc_23 <- py_catch({
       endrec <- `_EndRecData`(fp)
@@ -277,6 +283,7 @@ py_module(converted_stdlib, "zipfile", {
     return(FALSE)
   }
   is_zipfile <- function(filename) {
+    "is_zipfile"
     py_check_args(filename)
     result <- FALSE
     .py_exc_25 <- py_catch({
@@ -304,6 +311,7 @@ py_module(converted_stdlib, "zipfile", {
     return(result)
   }
   `_handle_prepended_data` <- function(endrec, `debug` = 0L) {
+    "_handle_prepended_data"
     py_check_args(endrec, `debug`)
     size_cd <- py_getitem(endrec, `_ECD_SIZE`)
     offset_cd <- py_getitem(endrec, `_ECD_OFFSET`)
@@ -315,6 +323,7 @@ py_module(converted_stdlib, "zipfile", {
     return(py_tuple(list(offset_cd, concat)))
   }
   `_EndRecData64` <- function(fpin, offset, endrec) {
+    "_EndRecData64"
     py_check_args(fpin, offset, endrec)
     offset <- py_inplace("sub", offset, sizeEndCentDir64Locator)
     if (py_bool(py_lt(offset, 0L))) {
@@ -382,6 +391,7 @@ py_module(converted_stdlib, "zipfile", {
     return(endrec)
   }
   `_EndRecData` <- function(fpin) {
+    "_EndRecData"
     py_check_args(fpin)
     py_method(fpin, "seek")(0L, 2L)
     filesize <- py_method(fpin, "tell")()
@@ -424,6 +434,7 @@ py_module(converted_stdlib, "zipfile", {
     return(py_none())
   }
   `_sanitize_filename` <- function(filename) {
+    "_sanitize_filename"
     py_check_args(filename)
     null_byte <- py_neg(1L)
     if (py_bool(py_ge(null_byte, 0L))) {
@@ -443,6 +454,7 @@ py_module(converted_stdlib, "zipfile", {
     .py_cdict_37[["__init__"]] <- (function() {
       .py_def_39 <- py_tuple(list(1980L, 1L, 1L, 0L, 0L, 0L))
       function(self, filename = "NoName", date_time = .py_def_39) {
+        "ZipInfo.__init__"
         py_check_args(self, filename, date_time)
         py_setattr(self, "orig_filename", filename)
         filename <- `_sanitize_filename`(filename)
@@ -474,15 +486,18 @@ py_module(converted_stdlib, "zipfile", {
       }
     })()
     .py_cdict_37[["_compresslevel"]] <- py_property(function(self) {
+      "ZipInfo._compresslevel"
       py_check_args(self)
       return(py_getattr(self, "compress_level"))
     })
     .py_cdict_37[["_compresslevel"]] <- .py_cdict_37[["_compresslevel"]]$setter(function(self, value) {
+      "ZipInfo._compresslevel"
       py_check_args(self, value)
       py_setattr(self, "compress_level", value)
       py_none()
     })
     .py_cdict_37[["__repr__"]] <- function(self) {
+      "ZipInfo.__repr__"
       py_check_args(self)
       result <- py_list(list(py_mod("<%s filename=%r", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "filename"))))))
       if (py_bool(py_ne(py_getattr(self, "compress_type"), ZIP_STORED))) {
@@ -507,6 +522,7 @@ py_module(converted_stdlib, "zipfile", {
       return(py_method("", "join")(result))
     }
     .py_cdict_37[["FileHeader"]] <- function(self, zip64 = py_none()) {
+      "ZipInfo.FileHeader"
       py_check_args(self, zip64)
       dt <- py_getattr(self, "date_time")
       dosdate <- py_bitor(py_bitor(py_lshift(py_sub(py_getitem(dt, 0L), 1980L), 9L), py_lshift(py_getitem(dt, 1L), 5L)), py_getitem(dt, 2L))
@@ -549,6 +565,7 @@ py_module(converted_stdlib, "zipfile", {
       return(py_add(py_add(header, filename), extra))
     }
     .py_cdict_37[["_encodeFilenameFlags"]] <- function(self) {
+      "ZipInfo._encodeFilenameFlags"
       py_check_args(self)
       if (py_bool(py_bitand(py_getattr(self, "flag_bits"), `_MASK_UTF_FILENAME`))) {
         encoding <- "ascii"
@@ -570,7 +587,9 @@ py_module(converted_stdlib, "zipfile", {
       py_none()
     }
     .py_cdict_37[["_decodeExtra"]] <- function(self, filename_crc) {
+      "ZipInfo._decodeExtra"
       py_check_args(self, filename_crc)
+      .py_env <- environment()
       extra <- py_getattr(self, "extra")
       unpack <- py_getattr(struct, "unpack")
       while (py_bool(py_ge(py_builtin("len")(extra), 4L))) {
@@ -604,7 +623,7 @@ py_module(converted_stdlib, "zipfile", {
           if (!is.null(.py_exc_52)) {
             if (py_exc_matches(.py_exc_52, py_getattr(struct, "error"), fallback = base::c("error"))) {
               py_handle(.py_exc_52, {
-                py_raise(BadZipFile(py_fstring("Corrupt zip64 extra field. ", py_format(field, "", -1L), " not found.")), cause = py_none())
+                py_raise(BadZipFile(py_fstring("Corrupt zip64 extra field. ", py_format(py_local("field", .py_env), "", -1L), " not found.")), cause = py_none())
               })
             } else {
               py_reraise(.py_exc_52)
@@ -648,8 +667,10 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cdict_37[["from_file"]] <- py_classmethod(function(cls, filename, arcname = py_none(), strict_timestamps = TRUE) {
+    .py_cdict_37[["from_file"]] <- py_classmethod(function(cls, filename, arcname = py_none(), ..., strict_timestamps = TRUE) {
+      "ZipInfo.from_file"
       py_check_args(cls, filename, arcname, strict_timestamps)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(py_builtin("isinstance")(filename, py_getattr(os, "PathLike")))) {
         filename <- py_method(os, "fspath")(filename)
       }
@@ -683,6 +704,7 @@ py_module(converted_stdlib, "zipfile", {
       return(zinfo)
     })
     .py_cdict_37[["_for_archive"]] <- function(self, archive) {
+      "ZipInfo._for_archive"
       py_check_args(self, archive)
       source_date_epoch <- py_method(py_getattr(os, "environ"), "get")("SOURCE_DATE_EPOCH")
       if (py_bool(source_date_epoch)) {
@@ -701,6 +723,7 @@ py_module(converted_stdlib, "zipfile", {
       return(self)
     }
     .py_cdict_37[["is_dir"]] <- function(self) {
+      "ZipInfo.is_dir"
       py_check_args(self)
       if (py_bool(py_method(py_getattr(self, "filename"), "endswith")("/"))) {
         return(TRUE)
@@ -715,8 +738,10 @@ py_module(converted_stdlib, "zipfile", {
   })()
   `_crctable` <- py_none()
   `_gen_crc` <- function(crc) {
+    "_gen_crc"
     py_check_args(crc)
-    for (j in py_range_seq(8L)) {
+    for (.py_i_58 in py_range_seq(8L)) {
+      j <- .py_i_58
       if (py_bool(py_bitand(crc, 1L))) {
         crc <- py_bitxor(py_rshift(crc, 1L), gmp::as.bigz("3988292384"))
       } else {
@@ -726,6 +751,7 @@ py_module(converted_stdlib, "zipfile", {
     return(crc)
   }
   `_ZipDecrypter` <- function(pwd) {
+    "_ZipDecrypter"
     py_check_args(pwd)
     key0 <- 305419896L
     key1 <- 591751049L
@@ -735,10 +761,12 @@ py_module(converted_stdlib, "zipfile", {
     }
     crctable <- py_global("_crctable", .py_mod_env)
     crc32 <- function(ch, crc) {
+      "_ZipDecrypter.<locals>.crc32"
       py_check_args(ch, crc)
       return(py_bitxor(py_rshift(crc, 8L), py_getitem(crctable, py_bitand(py_bitxor(crc, ch), 255L))))
     }
     update_keys <- function(`c`) {
+      "_ZipDecrypter.<locals>.update_keys"
       py_check_args(`c`)
       key0 <<- py_callable(crc32)(`c`, key0)
       key1 <<- py_bitand(py_add(key1, py_bitand(key0, 255L)), gmp::as.bigz("4294967295"))
@@ -746,22 +774,23 @@ py_module(converted_stdlib, "zipfile", {
       key2 <<- py_callable(crc32)(py_rshift(key1, 24L), key2)
       py_none()
     }
-    .py_it_58 <- py_iter(pwd)
+    .py_it_59 <- py_iter(pwd)
     while (TRUE) {
-      .py_step_59 <- py_iter_step(.py_it_58)
-      if (.py_step_59$stopped) break
-      p <- .py_step_59$value
+      .py_step_60 <- py_iter_step(.py_it_59)
+      if (.py_step_60$stopped) break
+      p <- .py_step_60$value
       update_keys(p)
     }
     decrypter <- function(data) {
+      "_ZipDecrypter.<locals>.decrypter"
       py_check_args(data)
       result <- py_builtin("bytearray")()
       `append` <- py_getattr(result, "append")
-      .py_it_60 <- py_iter(data)
+      .py_it_61 <- py_iter(data)
       while (TRUE) {
-        .py_step_61 <- py_iter_step(.py_it_60)
-        if (.py_step_61$stopped) break
-        `c` <- .py_step_61$value
+        .py_step_62 <- py_iter_step(.py_it_61)
+        if (.py_step_62$stopped) break
+        `c` <- .py_step_62$value
         k <- py_bitor(key2, 2L)
         `c` <- py_inplace("xor", `c`, py_bitand(py_rshift(py_mul(k, py_bitxor(k, 1L)), 8L), 255L))
         update_keys(`c`)
@@ -772,53 +801,59 @@ py_module(converted_stdlib, "zipfile", {
     return(decrypter)
   }
   LZMACompressor <- (function() {
-    .py_cdict_62 <- list()
-    .py_cdict_62[["__init__"]] <- function(self) {
+    .py_cdict_63 <- list()
+    .py_cdict_63[["__init__"]] <- function(self) {
+      "LZMACompressor.__init__"
       py_check_args(self)
       py_setattr(self, "_comp", py_none())
       py_none()
     }
-    .py_cdict_62[["_init"]] <- function(self) {
+    .py_cdict_63[["_init"]] <- function(self) {
+      "LZMACompressor._init"
       py_check_args(self)
       props <- py_method(lzma, "_encode_filter_properties")(py_dict(list(list("id", py_getattr(lzma, "FILTER_LZMA1")))))
       py_setattr(self, "_comp", py_method(lzma, "LZMACompressor")(py_getattr(lzma, "FORMAT_RAW"), filters = py_list(list(py_method(lzma, "_decode_filter_properties")(py_getattr(lzma, "FILTER_LZMA1"), props)))))
       return(py_add(py_method(struct, "pack")("<BBH", 9L, 4L, py_builtin("len")(props)), props))
     }
-    .py_cdict_62[["compress"]] <- function(self, data) {
+    .py_cdict_63[["compress"]] <- function(self, data) {
+      "LZMACompressor.compress"
       py_check_args(self, data)
       if (py_bool(py_is(py_getattr(self, "_comp"), py_none()))) {
         return(py_add(py_method(self, "_init")(), py_method(py_getattr(self, "_comp"), "compress")(data)))
       }
       return(py_method(py_getattr(self, "_comp"), "compress")(data))
     }
-    .py_cdict_62[["flush"]] <- function(self) {
+    .py_cdict_63[["flush"]] <- function(self) {
+      "LZMACompressor.flush"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "_comp"), py_none()))) {
         return(py_add(py_method(self, "_init")(), py_method(py_getattr(self, "_comp"), "flush")()))
       }
       return(py_method(py_getattr(self, "_comp"), "flush")())
     }
-    .py_cls_63 <- py_class("LZMACompressor", bases = list(), dict = .py_cdict_62)
-    .py_cls_63
+    .py_cls_64 <- py_class("LZMACompressor", bases = list(), dict = .py_cdict_63)
+    .py_cls_64
   })()
   LZMADecompressor <- (function() {
-    .py_cdict_64 <- list()
-    .py_cdict_64[["__init__"]] <- function(self) {
+    .py_cdict_65 <- list()
+    .py_cdict_65[["__init__"]] <- function(self) {
+      "LZMADecompressor.__init__"
       py_check_args(self)
       py_setattr(self, "_decomp", py_none())
       py_setattr(self, "_unconsumed", base::raw(0L))
       py_setattr(self, "eof", FALSE)
       py_none()
     }
-    .py_cdict_64[["decompress"]] <- function(self, data) {
+    .py_cdict_65[["decompress"]] <- function(self, data) {
+      "LZMADecompressor.decompress"
       py_check_args(self, data)
       if (py_bool(py_is(py_getattr(self, "_decomp"), py_none()))) {
         py_setattr(self, "_unconsumed", py_inplace("add", py_getattr(self, "_unconsumed"), data))
         if (py_bool(py_le(py_builtin("len")(py_getattr(self, "_unconsumed")), 4L))) {
           return(base::raw(0L))
         }
-        .py_unp_66 <- py_unpack(py_method(struct, "unpack")("<H", py_getitem(py_getattr(self, "_unconsumed"), py_slice(2L, 4L, NULL))), 1L)
-        psize <- .py_unp_66[[1L]]
+        .py_unp_67 <- py_unpack(py_method(struct, "unpack")("<H", py_getitem(py_getattr(self, "_unconsumed"), py_slice(2L, 4L, NULL))), 1L)
+        psize <- .py_unp_67[[1L]]
         if (py_bool(py_le(py_builtin("len")(py_getattr(self, "_unconsumed")), py_add(4L, psize)))) {
           return(base::raw(0L))
         }
@@ -830,11 +865,12 @@ py_module(converted_stdlib, "zipfile", {
       py_setattr(self, "eof", py_getattr(py_getattr(self, "_decomp"), "eof"))
       return(result)
     }
-    .py_cls_65 <- py_class("LZMADecompressor", bases = list(), dict = .py_cdict_64)
-    .py_cls_65
+    .py_cls_66 <- py_class("LZMADecompressor", bases = list(), dict = .py_cdict_65)
+    .py_cls_66
   })()
   compressor_names <- py_dict(list(list(0L, "store"), list(1L, "shrink"), list(2L, "reduce"), list(3L, "reduce"), list(4L, "reduce"), list(5L, "reduce"), list(6L, "implode"), list(7L, "tokenize"), list(8L, "deflate"), list(9L, "deflate64"), list(10L, "implode"), list(12L, "bzip2"), list(14L, "lzma"), list(18L, "terse"), list(19L, "lz77"), list(93L, "zstd"), list(97L, "wavpack"), list(98L, "ppmd")))
   `_check_compression` <- function(compression) {
+    "_check_compression"
     py_check_args(compression)
     if (py_bool(py_eq(compression, ZIP_STORED))) {
       invisible(NULL)
@@ -860,6 +896,7 @@ py_module(converted_stdlib, "zipfile", {
     py_none()
   }
   `_get_compressor` <- function(compress_type, compresslevel = py_none()) {
+    "_get_compressor"
     py_check_args(compress_type, compresslevel)
     if (py_bool(py_eq(compress_type, ZIP_DEFLATED))) {
       if (py_bool((!py_is(compresslevel, py_none())))) {
@@ -881,6 +918,7 @@ py_module(converted_stdlib, "zipfile", {
     py_none()
   }
   `_get_decompressor` <- function(compress_type) {
+    "_get_decompressor"
     py_check_args(compress_type)
     `_check_compression`(compress_type)
     if (py_bool(py_eq(compress_type, ZIP_STORED))) {
@@ -904,8 +942,9 @@ py_module(converted_stdlib, "zipfile", {
     py_none()
   }
   `_SharedFile` <- (function() {
-    .py_cdict_67 <- list()
-    .py_cdict_67[["__init__"]] <- function(self, `file`, pos, `close`, lock, writing) {
+    .py_cdict_68 <- list()
+    .py_cdict_68[["__init__"]] <- function(self, `file`, pos, `close`, lock, writing) {
+      "_SharedFile.__init__"
       py_check_args(self, `file`, pos, `close`, lock, writing)
       py_setattr(self, "_file", `file`)
       py_setattr(self, "_pos", pos)
@@ -915,15 +954,17 @@ py_module(converted_stdlib, "zipfile", {
       py_setattr(self, "seekable", py_getattr(`file`, "seekable"))
       py_none()
     }
-    .py_cdict_67[["tell"]] <- function(self) {
+    .py_cdict_68[["tell"]] <- function(self) {
+      "_SharedFile.tell"
       py_check_args(self)
       return(py_getattr(self, "_pos"))
     }
-    .py_cdict_67[["seek"]] <- function(self, offset, whence = 0L) {
+    .py_cdict_68[["seek"]] <- function(self, offset, whence = 0L) {
+      "_SharedFile.seek"
       py_check_args(self, offset, whence)
-      .py_mgr_69 <- py_getattr(self, "_lock")
-      py_enter(.py_mgr_69)
-      py_with_block(.py_mgr_69, {
+      .py_mgr_70 <- py_getattr(self, "_lock")
+      py_enter(.py_mgr_70)
+      py_with_block(.py_mgr_70, {
         if (py_bool(py_method(self, "_writing")())) {
           py_raise("ValueError", "Can't reposition in the ZIP file while there is an open writing handle on it. Close the writing handle before trying to read.", cause = NULL)
         }
@@ -937,11 +978,12 @@ py_module(converted_stdlib, "zipfile", {
       })
       py_none()
     }
-    .py_cdict_67[["read"]] <- function(self, n = py_neg(1L)) {
+    .py_cdict_68[["read"]] <- function(self, n = py_neg(1L)) {
+      "_SharedFile.read"
       py_check_args(self, n)
-      .py_mgr_70 <- py_getattr(self, "_lock")
-      py_enter(.py_mgr_70)
-      py_with_block(.py_mgr_70, {
+      .py_mgr_71 <- py_getattr(self, "_lock")
+      py_enter(.py_mgr_71)
+      py_with_block(.py_mgr_71, {
         if (py_bool(py_method(self, "_writing")())) {
           py_raise("ValueError", "Can't read from the ZIP file while there is an open writing handle on it. Close the writing handle before trying to read.", cause = NULL)
         }
@@ -952,7 +994,8 @@ py_module(converted_stdlib, "zipfile", {
       })
       py_none()
     }
-    .py_cdict_67[["close"]] <- function(self) {
+    .py_cdict_68[["close"]] <- function(self) {
+      "_SharedFile.close"
       py_check_args(self)
       if (py_bool((!py_is(py_getattr(self, "_file"), py_none())))) {
         fileobj <- py_getattr(self, "_file")
@@ -961,46 +1004,52 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cls_68 <- py_class("_SharedFile", bases = list(), dict = .py_cdict_67)
-    .py_cls_68
+    .py_cls_69 <- py_class("_SharedFile", bases = list(), dict = .py_cdict_68)
+    .py_cls_69
   })()
   `_Tellable` <- (function() {
-    .py_cdict_71 <- list()
-    .py_cdict_71[["__init__"]] <- function(self, fp) {
+    .py_cdict_72 <- list()
+    .py_cdict_72[["__init__"]] <- function(self, fp) {
+      "_Tellable.__init__"
       py_check_args(self, fp)
       py_setattr(self, "fp", fp)
       py_setattr(self, "offset", 0L)
       py_none()
     }
-    .py_cdict_71[["write"]] <- function(self, data) {
+    .py_cdict_72[["write"]] <- function(self, data) {
+      "_Tellable.write"
       py_check_args(self, data)
       n <- py_method(py_getattr(self, "fp"), "write")(data)
       py_setattr(self, "offset", py_inplace("add", py_getattr(self, "offset"), n))
       return(n)
     }
-    .py_cdict_71[["tell"]] <- function(self) {
+    .py_cdict_72[["tell"]] <- function(self) {
+      "_Tellable.tell"
       py_check_args(self)
       return(py_getattr(self, "offset"))
     }
-    .py_cdict_71[["flush"]] <- function(self) {
+    .py_cdict_72[["flush"]] <- function(self) {
+      "_Tellable.flush"
       py_check_args(self)
       py_method(py_getattr(self, "fp"), "flush")()
       py_none()
     }
-    .py_cdict_71[["close"]] <- function(self) {
+    .py_cdict_72[["close"]] <- function(self) {
+      "_Tellable.close"
       py_check_args(self)
       py_method(py_getattr(self, "fp"), "close")()
       py_none()
     }
-    .py_cls_72 <- py_class("_Tellable", bases = list(), dict = .py_cdict_71)
-    .py_cls_72
+    .py_cls_73 <- py_class("_Tellable", bases = list(), dict = .py_cdict_72)
+    .py_cls_73
   })()
   ZipExtFile <- (function() {
-    .py_cdict_73 <- list()
-    .py_cdict_73["MAX_N"] <- list(py_sub(py_lshift(1L, 31L), 1L))
-    .py_cdict_73["MIN_READ_SIZE"] <- list(4096L)
-    .py_cdict_73["MAX_SEEK_READ"] <- list(py_lshift(1L, 24L))
-    .py_cdict_73[["__init__"]] <- function(self, fileobj, `mode`, zipinfo, pwd = py_none(), close_fileobj = FALSE) {
+    .py_cdict_74 <- list()
+    .py_cdict_74["MAX_N"] <- list(py_sub(py_lshift(1L, 31L), 1L))
+    .py_cdict_74["MIN_READ_SIZE"] <- list(4096L)
+    .py_cdict_74["MAX_SEEK_READ"] <- list(py_lshift(1L, 24L))
+    .py_cdict_74[["__init__"]] <- function(self, fileobj, `mode`, zipinfo, pwd = py_none(), close_fileobj = FALSE) {
+      "ZipExtFile.__init__"
       py_check_args(self, fileobj, `mode`, zipinfo, pwd, close_fileobj)
       py_setattr(self, "_fileobj", fileobj)
       py_setattr(self, "_pwd", pwd)
@@ -1022,7 +1071,7 @@ py_module(converted_stdlib, "zipfile", {
         py_setattr(self, "_expected_crc", py_none())
       }
       py_setattr(self, "_seekable", FALSE)
-      .py_exc_75 <- py_catch({
+      .py_exc_76 <- py_catch({
         if (py_bool(py_method(fileobj, "seekable")())) {
           py_setattr(self, "_orig_compress_start", py_method(fileobj, "tell")())
           py_setattr(self, "_orig_compress_size", py_getattr(zipinfo, "compress_size"))
@@ -1032,13 +1081,13 @@ py_module(converted_stdlib, "zipfile", {
           py_setattr(self, "_seekable", TRUE)
         }
       })
-      if (!is.null(.py_exc_75)) {
-        if (py_exc_matches(.py_exc_75, py_builtin("AttributeError"))) {
-          py_handle(.py_exc_75, {
+      if (!is.null(.py_exc_76)) {
+        if (py_exc_matches(.py_exc_76, py_builtin("AttributeError"))) {
+          py_handle(.py_exc_76, {
             invisible(NULL)
           })
         } else {
-          py_reraise(.py_exc_75)
+          py_reraise(.py_exc_76)
         }
       }
       py_setattr(self, "_decrypter", py_none())
@@ -1055,14 +1104,16 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cdict_73[["_init_decrypter"]] <- function(self) {
+    .py_cdict_74[["_init_decrypter"]] <- function(self) {
+      "ZipExtFile._init_decrypter"
       py_check_args(self)
       py_setattr(self, "_decrypter", `_ZipDecrypter`(py_getattr(self, "_pwd")))
       header <- py_method(py_getattr(self, "_fileobj"), "read")(12L)
       py_setattr(self, "_compress_left", py_inplace("sub", py_getattr(self, "_compress_left"), 12L))
       return(py_getitem(py_method(self, "_decrypter")(header), 11L))
     }
-    .py_cdict_73[["__repr__"]] <- function(self) {
+    .py_cdict_74[["__repr__"]] <- function(self) {
+      "ZipExtFile.__repr__"
       py_check_args(self)
       result <- py_list(list(py_mod("<%s.%s", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__module__"), py_getattr(py_getattr(self, "__class__"), "__qualname__"))))))
       if (py_bool((!py_bool(py_getattr(self, "closed"))))) {
@@ -1076,7 +1127,8 @@ py_module(converted_stdlib, "zipfile", {
       py_method(result, "append")(">")
       return(py_method("", "join")(result))
     }
-    .py_cdict_73[["readline"]] <- function(self, limit = py_neg(1L)) {
+    .py_cdict_74[["readline"]] <- function(self, limit = py_neg(1L)) {
+      "ZipExtFile.readline"
       py_check_args(self, limit)
       if (py_bool(py_lt(limit, 0L))) {
         i <- py_add(py_method(py_getattr(self, "_readbuffer"), "find")(as.raw(base::c(0x0aL)), py_getattr(self, "_offset")), 1L)
@@ -1088,7 +1140,8 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(py_method(py_getattr(io, "BufferedIOBase"), "readline")(self, limit))
     }
-    .py_cdict_73[["peek"]] <- function(self, n = 1L) {
+    .py_cdict_74[["peek"]] <- function(self, n = 1L) {
+      "ZipExtFile.peek"
       py_check_args(self, n)
       if (py_bool(py_gt(n, py_sub(py_builtin("len")(py_getattr(self, "_readbuffer")), py_getattr(self, "_offset"))))) {
         chunk <- py_method(self, "read")(n)
@@ -1101,19 +1154,21 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(py_getitem(py_getattr(self, "_readbuffer"), py_slice(py_getattr(self, "_offset"), py_add(py_getattr(self, "_offset"), 512L), NULL)))
     }
-    .py_cdict_73[["readable"]] <- function(self) {
+    .py_cdict_74[["readable"]] <- function(self) {
+      "ZipExtFile.readable"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed file.", cause = NULL)
       }
       return(TRUE)
     }
-    .py_cdict_73[["read"]] <- function(self, n = py_neg(1L)) {
+    .py_cdict_74[["read"]] <- function(self, n = py_neg(1L)) {
+      "ZipExtFile.read"
       py_check_args(self, n)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "read from closed file.", cause = NULL)
       }
-      if (py_bool(({ .py_bool_76 <- py_is(n, py_none()); if (py_bool(.py_bool_76)) .py_bool_76 else py_lt(n, 0L) }))) {
+      if (py_bool(({ .py_bool_77 <- py_is(n, py_none()); if (py_bool(.py_bool_77)) .py_bool_77 else py_lt(n, 0L) }))) {
         buf <- py_getitem(py_getattr(self, "_readbuffer"), py_slice(py_getattr(self, "_offset"), NULL, NULL))
         py_setattr(self, "_readbuffer", base::raw(0L))
         py_setattr(self, "_offset", 0L)
@@ -1132,7 +1187,7 @@ py_module(converted_stdlib, "zipfile", {
       buf <- py_getitem(py_getattr(self, "_readbuffer"), py_slice(py_getattr(self, "_offset"), NULL, NULL))
       py_setattr(self, "_readbuffer", base::raw(0L))
       py_setattr(self, "_offset", 0L)
-      while (py_bool(({ .py_bool_77 <- py_gt(n, 0L); if (!py_bool(.py_bool_77)) .py_bool_77 else (!py_bool(py_getattr(self, "_eof"))) }))) {
+      while (py_bool(({ .py_bool_78 <- py_gt(n, 0L); if (!py_bool(.py_bool_78)) .py_bool_78 else (!py_bool(py_getattr(self, "_eof"))) }))) {
         data <- py_method(self, "_read1")(n)
         if (py_bool(py_lt(n, py_builtin("len")(data)))) {
           py_setattr(self, "_readbuffer", data)
@@ -1145,20 +1200,22 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(buf)
     }
-    .py_cdict_73[["_update_crc"]] <- function(self, newdata) {
+    .py_cdict_74[["_update_crc"]] <- function(self, newdata) {
+      "ZipExtFile._update_crc"
       py_check_args(self, newdata)
       if (py_bool(py_is(py_getattr(self, "_expected_crc"), py_none()))) {
         return(py_none())
       }
       py_setattr(self, "_running_crc", py_callable(crc32)(newdata, py_getattr(self, "_running_crc")))
-      if (py_bool(({ .py_bool_78 <- py_getattr(self, "_eof"); if (!py_bool(.py_bool_78)) .py_bool_78 else py_ne(py_getattr(self, "_running_crc"), py_getattr(self, "_expected_crc")) }))) {
+      if (py_bool(({ .py_bool_79 <- py_getattr(self, "_eof"); if (!py_bool(.py_bool_79)) .py_bool_79 else py_ne(py_getattr(self, "_running_crc"), py_getattr(self, "_expected_crc")) }))) {
         py_raise(BadZipFile(py_mod("Bad CRC-32 for file %r", py_getattr(self, "name"))), cause = NULL)
       }
       py_none()
     }
-    .py_cdict_73[["read1"]] <- function(self, n) {
+    .py_cdict_74[["read1"]] <- function(self, n) {
+      "ZipExtFile.read1"
       py_check_args(self, n)
-      if (py_bool(({ .py_bool_79 <- py_is(n, py_none()); if (py_bool(.py_bool_79)) .py_bool_79 else py_lt(n, 0L) }))) {
+      if (py_bool(({ .py_bool_80 <- py_is(n, py_none()); if (py_bool(.py_bool_80)) .py_bool_80 else py_lt(n, 0L) }))) {
         buf <- py_getitem(py_getattr(self, "_readbuffer"), py_slice(py_getattr(self, "_offset"), NULL, NULL))
         py_setattr(self, "_readbuffer", base::raw(0L))
         py_setattr(self, "_offset", 0L)
@@ -1198,9 +1255,10 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(buf)
     }
-    .py_cdict_73[["_read1"]] <- function(self, n) {
+    .py_cdict_74[["_read1"]] <- function(self, n) {
+      "ZipExtFile._read1"
       py_check_args(self, n)
-      if (py_bool(({ .py_bool_80 <- py_getattr(self, "_eof"); if (py_bool(.py_bool_80)) .py_bool_80 else py_le(n, 0L) }))) {
+      if (py_bool(({ .py_bool_81 <- py_getattr(self, "_eof"); if (py_bool(.py_bool_81)) .py_bool_81 else py_le(n, 0L) }))) {
         return(base::raw(0L))
       }
       if (py_bool(py_eq(py_getattr(self, "_compress_type"), ZIP_DEFLATED))) {
@@ -1216,13 +1274,13 @@ py_module(converted_stdlib, "zipfile", {
       } else if (py_bool(py_eq(py_getattr(self, "_compress_type"), ZIP_DEFLATED))) {
         n <- py_builtin("max")(n, py_getattr(self, "MIN_READ_SIZE"))
         data <- py_method(py_getattr(self, "_decompressor"), "decompress")(data, n)
-        py_setattr(self, "_eof", ({ .py_bool_82 <- py_getattr(py_getattr(self, "_decompressor"), "eof"); if (py_bool(.py_bool_82)) .py_bool_82 else ({ .py_bool_81 <- py_le(py_getattr(self, "_compress_left"), 0L); if (!py_bool(.py_bool_81)) .py_bool_81 else (!py_bool(py_getattr(py_getattr(self, "_decompressor"), "unconsumed_tail"))) }) }))
+        py_setattr(self, "_eof", ({ .py_bool_83 <- py_getattr(py_getattr(self, "_decompressor"), "eof"); if (py_bool(.py_bool_83)) .py_bool_83 else ({ .py_bool_82 <- py_le(py_getattr(self, "_compress_left"), 0L); if (!py_bool(.py_bool_82)) .py_bool_82 else (!py_bool(py_getattr(py_getattr(self, "_decompressor"), "unconsumed_tail"))) }) }))
         if (py_bool(py_getattr(self, "_eof"))) {
           data <- py_inplace("add", data, py_method(py_getattr(self, "_decompressor"), "flush")())
         }
       } else {
         data <- py_method(py_getattr(self, "_decompressor"), "decompress")(data)
-        py_setattr(self, "_eof", ({ .py_bool_83 <- py_getattr(py_getattr(self, "_decompressor"), "eof"); if (py_bool(.py_bool_83)) .py_bool_83 else py_le(py_getattr(self, "_compress_left"), 0L) }))
+        py_setattr(self, "_eof", ({ .py_bool_84 <- py_getattr(py_getattr(self, "_decompressor"), "eof"); if (py_bool(.py_bool_84)) .py_bool_84 else py_le(py_getattr(self, "_compress_left"), 0L) }))
       }
       data <- py_getitem(data, py_slice(NULL, py_getattr(self, "_left"), NULL))
       py_setattr(self, "_left", py_inplace("sub", py_getattr(self, "_left"), py_builtin("len")(data)))
@@ -1232,7 +1290,8 @@ py_module(converted_stdlib, "zipfile", {
       py_method(self, "_update_crc")(data)
       return(data)
     }
-    .py_cdict_73[["_read2"]] <- function(self, n) {
+    .py_cdict_74[["_read2"]] <- function(self, n) {
+      "ZipExtFile._read2"
       py_check_args(self, n)
       if (py_bool(py_le(py_getattr(self, "_compress_left"), 0L))) {
         return(base::raw(0L))
@@ -1249,27 +1308,30 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(data)
     }
-    .py_cdict_73[["close"]] <- function(self) {
+    .py_cdict_74[["close"]] <- function(self) {
+      "ZipExtFile.close"
       py_check_args(self)
       py_finally({
         if (py_bool(py_getattr(self, "_close_fileobj"))) {
           py_method(py_getattr(self, "_fileobj"), "close")()
         }
       }, {
-        py_method(py_super(.py_cls_74, self), "close")()
+        py_method(py_super(.py_cls_75, self), "close")()
       })
       py_none()
     }
-    .py_cdict_73[["seekable"]] <- function(self) {
+    .py_cdict_74[["seekable"]] <- function(self) {
+      "ZipExtFile.seekable"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed file.", cause = NULL)
       }
       return(py_getattr(self, "_seekable"))
     }
-    .py_cdict_73[["seek"]] <- (function() {
-      .py_def_84 <- py_getattr(os, "SEEK_SET")
-      function(self, offset, whence = .py_def_84) {
+    .py_cdict_74[["seek"]] <- (function() {
+      .py_def_85 <- py_getattr(os, "SEEK_SET")
+      function(self, offset, whence = .py_def_85) {
+        "ZipExtFile.seek"
         py_check_args(self, offset, whence)
         if (py_bool(py_getattr(self, "closed"))) {
           py_raise("ValueError", "seek on closed file.", cause = NULL)
@@ -1295,10 +1357,10 @@ py_module(converted_stdlib, "zipfile", {
         }
         read_offset <- py_sub(new_pos, curr_pos)
         buff_offset <- py_add(read_offset, py_getattr(self, "_offset"))
-        if (py_bool(({ .py_bool_85 <- py_ge(buff_offset, 0L); if (!py_bool(.py_bool_85)) .py_bool_85 else py_lt(buff_offset, py_builtin("len")(py_getattr(self, "_readbuffer"))) }))) {
+        if (py_bool(({ .py_bool_86 <- py_ge(buff_offset, 0L); if (!py_bool(.py_bool_86)) .py_bool_86 else py_lt(buff_offset, py_builtin("len")(py_getattr(self, "_readbuffer"))) }))) {
           py_setattr(self, "_offset", buff_offset)
           read_offset <- 0L
-        } else if (py_bool(({ .py_bool_87 <- py_eq(py_getattr(self, "_compress_type"), ZIP_STORED); if (!py_bool(.py_bool_87)) .py_bool_87 else { .py_bool_86 <- py_is(py_getattr(self, "_decrypter"), py_none()); if (!py_bool(.py_bool_86)) .py_bool_86 else py_ne(read_offset, 0L) } }))) {
+        } else if (py_bool(({ .py_bool_88 <- py_eq(py_getattr(self, "_compress_type"), ZIP_STORED); if (!py_bool(.py_bool_88)) .py_bool_88 else { .py_bool_87 <- py_is(py_getattr(self, "_decrypter"), py_none()); if (!py_bool(.py_bool_87)) .py_bool_87 else py_ne(read_offset, 0L) } }))) {
           py_setattr(self, "_expected_crc", py_none())
           read_offset <- py_inplace("sub", read_offset, py_sub(py_builtin("len")(py_getattr(self, "_readbuffer")), py_getattr(self, "_offset")))
           py_method(py_getattr(self, "_fileobj"), "seek")(read_offset, py_getattr(os, "SEEK_CUR"))
@@ -1331,7 +1393,8 @@ py_module(converted_stdlib, "zipfile", {
         return(py_method(self, "tell")())
       }
     })()
-    .py_cdict_73[["tell"]] <- function(self) {
+    .py_cdict_74[["tell"]] <- function(self) {
+      "ZipExtFile.tell"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "tell on closed file.", cause = NULL)
@@ -1342,12 +1405,13 @@ py_module(converted_stdlib, "zipfile", {
       filepos <- py_add(py_sub(py_sub(py_getattr(self, "_orig_file_size"), py_getattr(self, "_left")), py_builtin("len")(py_getattr(self, "_readbuffer"))), py_getattr(self, "_offset"))
       return(filepos)
     }
-    .py_cls_74 <- py_class("ZipExtFile", bases = list(py_getattr(io, "BufferedIOBase")), dict = .py_cdict_73)
-    .py_cls_74
+    .py_cls_75 <- py_class("ZipExtFile", bases = list(py_getattr(io, "BufferedIOBase")), dict = .py_cdict_74)
+    .py_cls_75
   })()
   `_ZipWriteFile` <- (function() {
-    .py_cdict_88 <- list()
-    .py_cdict_88[["__init__"]] <- function(self, zf, zinfo, zip64) {
+    .py_cdict_89 <- list()
+    .py_cdict_89[["__init__"]] <- function(self, zf, zinfo, zip64) {
+      "_ZipWriteFile.__init__"
       py_check_args(self, zf, zinfo, zip64)
       py_setattr(self, "_zinfo", zinfo)
       py_setattr(self, "_zip64", zip64)
@@ -1358,23 +1422,28 @@ py_module(converted_stdlib, "zipfile", {
       py_setattr(self, "_crc", 0L)
       py_none()
     }
-    .py_cdict_88[["_fileobj"]] <- py_property(function(self) {
+    .py_cdict_89[["_fileobj"]] <- py_property(function(self) {
+      "_ZipWriteFile._fileobj"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_zipfile"), "fp"))
     })
-    .py_cdict_88[["name"]] <- py_property(function(self) {
+    .py_cdict_89[["name"]] <- py_property(function(self) {
+      "_ZipWriteFile.name"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_zinfo"), "filename"))
     })
-    .py_cdict_88[["mode"]] <- py_property(function(self) {
+    .py_cdict_89[["mode"]] <- py_property(function(self) {
+      "_ZipWriteFile.mode"
       py_check_args(self)
       return("wb")
     })
-    .py_cdict_88[["writable"]] <- function(self) {
+    .py_cdict_89[["writable"]] <- function(self) {
+      "_ZipWriteFile.writable"
       py_check_args(self)
       return(TRUE)
     }
-    .py_cdict_88[["write"]] <- function(self, data) {
+    .py_cdict_89[["write"]] <- function(self, data) {
+      "_ZipWriteFile.write"
       py_check_args(self, data)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed file.", cause = NULL)
@@ -1394,13 +1463,14 @@ py_module(converted_stdlib, "zipfile", {
       py_method(py_getattr(self, "_fileobj"), "write")(data)
       return(nbytes)
     }
-    .py_cdict_88[["close"]] <- function(self) {
+    .py_cdict_89[["close"]] <- function(self) {
+      "_ZipWriteFile.close"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         return(py_none())
       }
       py_finally({
-        py_method(py_super(.py_cls_89, self), "close")()
+        py_method(py_super(.py_cls_90, self), "close")()
         if (py_bool(py_getattr(self, "_compressor"))) {
           buf <- py_method(py_getattr(self, "_compressor"), "flush")()
           py_setattr(self, "_compress_size", py_inplace("add", py_getattr(self, "_compress_size"), py_builtin("len")(buf)))
@@ -1436,18 +1506,20 @@ py_module(converted_stdlib, "zipfile", {
       })
       py_none()
     }
-    .py_cls_89 <- py_class("_ZipWriteFile", bases = list(py_getattr(io, "BufferedIOBase")), dict = .py_cdict_88)
-    .py_cls_89
+    .py_cls_90 <- py_class("_ZipWriteFile", bases = list(py_getattr(io, "BufferedIOBase")), dict = .py_cdict_89)
+    .py_cls_90
   })()
   ZipFile <- (function() {
-    .py_cdict_90 <- list()
-    .py_cdict_90["fp"] <- list(py_none())
-    .py_cdict_90["_windows_illegal_name_trans_table"] <- list(py_none())
-    .py_cdict_90["_ignore_invalid_names"] <- list(FALSE)
-    .py_cdict_90[["__init__"]] <- (function() {
-      .py_def_92 <- ZIP_STORED
-      function(self, `file`, `mode` = "r", compression = .py_def_92, allowZip64 = TRUE, compresslevel = py_none(), strict_timestamps = TRUE, metadata_encoding = py_none()) {
+    .py_cdict_91 <- list()
+    .py_cdict_91["fp"] <- list(py_none())
+    .py_cdict_91["_windows_illegal_name_trans_table"] <- list(py_none())
+    .py_cdict_91["_ignore_invalid_names"] <- list(FALSE)
+    .py_cdict_91[["__init__"]] <- (function() {
+      .py_def_93 <- ZIP_STORED
+      function(self, `file`, `mode` = "r", compression = .py_def_93, allowZip64 = TRUE, compresslevel = py_none(), ..., strict_timestamps = TRUE, metadata_encoding = py_none()) {
+        "ZipFile.__init__"
         py_check_args(self, `file`, `mode`, compression, allowZip64, compresslevel, strict_timestamps, metadata_encoding)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         if (py_bool((!py_in(`mode`, py_tuple(list("r", "w", "x", "a")))))) {
           py_raise("ValueError", "ZipFile requires mode 'r', 'w', 'x', or 'a'", cause = NULL)
         }
@@ -1464,7 +1536,7 @@ py_module(converted_stdlib, "zipfile", {
         py_setattr(self, "_comment", base::raw(0L))
         py_setattr(self, "_strict_timestamps", strict_timestamps)
         py_setattr(self, "metadata_encoding", metadata_encoding)
-        if (py_bool(({ .py_bool_93 <- py_getattr(self, "metadata_encoding"); if (!py_bool(.py_bool_93)) .py_bool_93 else py_ne(`mode`, "r") }))) {
+        if (py_bool(({ .py_bool_94 <- py_getattr(self, "metadata_encoding"); if (!py_bool(.py_bool_94)) .py_bool_94 else py_ne(`mode`, "r") }))) {
           py_raise("ValueError", "metadata_encoding is only supported for reading files", cause = NULL)
         }
         if (py_bool(py_builtin("isinstance")(`file`, py_getattr(os, "PathLike")))) {
@@ -1476,20 +1548,20 @@ py_module(converted_stdlib, "zipfile", {
           modeDict <- py_dict(list(list("r", "rb"), list("w", "w+b"), list("x", "x+b"), list("a", "r+b"), list("r+b", "w+b"), list("w+b", "wb"), list("x+b", "xb")))
           filemode <- py_getitem(modeDict, `mode`)
           while (py_bool(TRUE)) {
-            .py_exc_94 <- py_catch({
+            .py_exc_95 <- py_catch({
               py_setattr(self, "fp", py_method(io, "open")(`file`, filemode))
             })
-            if (!is.null(.py_exc_94)) {
-              if (py_exc_matches(.py_exc_94, py_builtin("OSError"))) {
-                py_handle(.py_exc_94, {
+            if (!is.null(.py_exc_95)) {
+              if (py_exc_matches(.py_exc_95, py_builtin("OSError"))) {
+                py_handle(.py_exc_95, {
                   if (py_bool(py_in(filemode, modeDict))) {
                     filemode <- py_getitem(modeDict, filemode)
                     next
                   }
-                  py_reraise(.py_exc_94)
+                  py_reraise(.py_exc_95)
                 })
               } else {
-                py_reraise(.py_exc_94)
+                py_reraise(.py_exc_95)
               }
             }
             break
@@ -1503,79 +1575,82 @@ py_module(converted_stdlib, "zipfile", {
         py_setattr(self, "_lock", py_method(threading, "RLock")())
         py_setattr(self, "_seekable", TRUE)
         py_setattr(self, "_writing", FALSE)
-        .py_exc_98 <- py_catch({
+        .py_exc_99 <- py_catch({
           if (py_bool(py_eq(`mode`, "r"))) {
             py_method(self, "_RealGetContents")()
           } else if (py_bool(py_in(`mode`, py_tuple(list("w", "x"))))) {
             py_setattr(self, "_didModify", TRUE)
-            .py_exc_95 <- py_catch({
+            .py_exc_96 <- py_catch({
               py_setattr(self, "start_dir", py_method(py_getattr(self, "fp"), "tell")())
             })
-            if (!is.null(.py_exc_95)) {
-              if (py_exc_matches(.py_exc_95, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
-                py_handle(.py_exc_95, {
+            if (!is.null(.py_exc_96)) {
+              if (py_exc_matches(.py_exc_96, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
+                py_handle(.py_exc_96, {
                   py_setattr(self, "fp", `_Tellable`(py_getattr(self, "fp")))
                   py_setattr(self, "start_dir", 0L)
                   py_setattr(self, "_seekable", FALSE)
                 })
               } else {
-                py_reraise(.py_exc_95)
+                py_reraise(.py_exc_96)
               }
             } else {
-              .py_exc_96 <- py_catch({
+              .py_exc_97 <- py_catch({
                 py_method(py_getattr(self, "fp"), "seek")(py_getattr(self, "start_dir"))
               })
-              if (!is.null(.py_exc_96)) {
-                if (py_exc_matches(.py_exc_96, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
-                  py_handle(.py_exc_96, {
+              if (!is.null(.py_exc_97)) {
+                if (py_exc_matches(.py_exc_97, py_tuple(list(py_builtin("AttributeError"), py_builtin("OSError"))))) {
+                  py_handle(.py_exc_97, {
                     py_setattr(self, "_seekable", FALSE)
                   })
                 } else {
-                  py_reraise(.py_exc_96)
+                  py_reraise(.py_exc_97)
                 }
               }
             }
           } else if (py_bool(py_eq(`mode`, "a"))) {
-            .py_exc_97 <- py_catch({
+            .py_exc_98 <- py_catch({
               py_method(self, "_RealGetContents")()
               py_method(py_getattr(self, "fp"), "seek")(py_getattr(self, "start_dir"))
             })
-            if (!is.null(.py_exc_97)) {
-              if (py_exc_matches(.py_exc_97, BadZipFile)) {
-                py_handle(.py_exc_97, {
+            if (!is.null(.py_exc_98)) {
+              if (py_exc_matches(.py_exc_98, BadZipFile)) {
+                py_handle(.py_exc_98, {
                   py_method(py_getattr(self, "fp"), "seek")(0L, 2L)
                   py_setattr(self, "_didModify", TRUE)
                   py_setattr(self, "start_dir", py_method(py_getattr(self, "fp"), "tell")())
                 })
               } else {
-                py_reraise(.py_exc_97)
+                py_reraise(.py_exc_98)
               }
             }
           } else {
             py_raise("ValueError", "Mode must be 'r', 'w', 'x', or 'a'", cause = NULL)
           }
         })
-        if (!is.null(.py_exc_98)) {
-          py_handle(.py_exc_98, {
+        if (!is.null(.py_exc_99)) {
+          py_handle(.py_exc_99, {
             fp <- py_getattr(self, "fp")
             py_setattr(self, "fp", py_none())
             py_method(self, "_fpclose")(fp)
-            py_reraise(.py_exc_98)
+            py_reraise(.py_exc_99)
           })
         }
         py_none()
       }
     })()
-    .py_cdict_90[["__enter__"]] <- function(self) {
+    .py_cdict_91[["__enter__"]] <- function(self) {
+      "ZipFile.__enter__"
       py_check_args(self)
       return(self)
     }
-    .py_cdict_90[["__exit__"]] <- function(self, type, value, `traceback`) {
+    .py_cdict_91[["__exit__"]] <- function(self, type, value, `traceback`) {
+      "ZipFile.__exit__"
       py_check_args(self, type, value, `traceback`)
       py_method(self, "close")()
       py_none()
     }
-    .py_cdict_90[["__repr__"]] <- function(self) {
+    .py_cdict_91[["__repr__"]] <- function(self) {
+      "ZipFile.__repr__"
       py_check_args(self)
       result <- py_list(list(py_mod("<%s.%s", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__module__"), py_getattr(py_getattr(self, "__class__"), "__qualname__"))))))
       if (py_bool((!py_is(py_getattr(self, "fp"), py_none())))) {
@@ -1591,19 +1666,20 @@ py_module(converted_stdlib, "zipfile", {
       py_method(result, "append")(">")
       return(py_method("", "join")(result))
     }
-    .py_cdict_90[["_RealGetContents"]] <- function(self) {
+    .py_cdict_91[["_RealGetContents"]] <- function(self) {
+      "ZipFile._RealGetContents"
       py_check_args(self)
       fp <- py_getattr(self, "fp")
-      .py_exc_99 <- py_catch({
+      .py_exc_100 <- py_catch({
         endrec <- `_EndRecData`(fp)
       })
-      if (!is.null(.py_exc_99)) {
-        if (py_exc_matches(.py_exc_99, py_builtin("OSError"))) {
-          py_handle(.py_exc_99, {
+      if (!is.null(.py_exc_100)) {
+        if (py_exc_matches(.py_exc_100, py_builtin("OSError"))) {
+          py_handle(.py_exc_100, {
             py_raise(BadZipFile("File is not a zip file"), cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_99)
+          py_reraise(.py_exc_100)
         }
       }
       if (py_bool((!py_bool(endrec)))) {
@@ -1613,9 +1689,9 @@ py_module(converted_stdlib, "zipfile", {
         py_builtin("print")(endrec)
       }
       py_setattr(self, "_comment", py_getitem(endrec, `_ECD_COMMENT`))
-      .py_unp_100 <- py_unpack(`_handle_prepended_data`(endrec, py_getattr(self, "debug")), 2L)
-      offset_cd <- .py_unp_100[[1L]]
-      concat <- .py_unp_100[[2L]]
+      .py_unp_101 <- py_unpack(`_handle_prepended_data`(endrec, py_getattr(self, "debug")), 2L)
+      offset_cd <- .py_unp_101[[1L]]
+      concat <- .py_unp_101[[2L]]
       py_setattr(self, "start_dir", py_add(offset_cd, concat))
       if (py_bool(py_lt(py_getattr(self, "start_dir"), 0L))) {
         py_raise(BadZipFile("Bad offset for central directory"), cause = NULL)
@@ -1643,31 +1719,31 @@ py_module(converted_stdlib, "zipfile", {
         if (py_bool(py_bitand(flags, `_MASK_UTF_FILENAME`))) {
           filename <- py_method(filename, "decode")("utf-8")
         } else {
-          filename <- py_method(filename, "decode")(({ .py_bool_101 <- py_getattr(self, "metadata_encoding"); if (py_bool(.py_bool_101)) .py_bool_101 else "cp437" }))
+          filename <- py_method(filename, "decode")(({ .py_bool_102 <- py_getattr(self, "metadata_encoding"); if (py_bool(.py_bool_102)) .py_bool_102 else "cp437" }))
         }
         x <- ZipInfo(filename)
         py_setattr(x, "extra", py_method(fp, "read")(py_getitem(centdir, `_CD_EXTRA_FIELD_LENGTH`)))
         py_setattr(x, "comment", py_method(fp, "read")(py_getitem(centdir, `_CD_COMMENT_LENGTH`)))
         py_setattr(x, "header_offset", py_getitem(centdir, `_CD_LOCAL_HEADER_OFFSET`))
-        .py_unp_102 <- py_unpack(py_getitem(centdir, py_slice(1L, 12L, NULL)), 11L)
-        py_setattr(x, "create_version", .py_unp_102[[1L]])
-        py_setattr(x, "create_system", .py_unp_102[[2L]])
-        py_setattr(x, "extract_version", .py_unp_102[[3L]])
-        py_setattr(x, "reserved", .py_unp_102[[4L]])
-        py_setattr(x, "flag_bits", .py_unp_102[[5L]])
-        py_setattr(x, "compress_type", .py_unp_102[[6L]])
-        `t` <- .py_unp_102[[7L]]
-        d <- .py_unp_102[[8L]]
-        py_setattr(x, "CRC", .py_unp_102[[9L]])
-        py_setattr(x, "compress_size", .py_unp_102[[10L]])
-        py_setattr(x, "file_size", .py_unp_102[[11L]])
+        .py_unp_103 <- py_unpack(py_getitem(centdir, py_slice(1L, 12L, NULL)), 11L)
+        py_setattr(x, "create_version", .py_unp_103[[1L]])
+        py_setattr(x, "create_system", .py_unp_103[[2L]])
+        py_setattr(x, "extract_version", .py_unp_103[[3L]])
+        py_setattr(x, "reserved", .py_unp_103[[4L]])
+        py_setattr(x, "flag_bits", .py_unp_103[[5L]])
+        py_setattr(x, "compress_type", .py_unp_103[[6L]])
+        `t` <- .py_unp_103[[7L]]
+        d <- .py_unp_103[[8L]]
+        py_setattr(x, "CRC", .py_unp_103[[9L]])
+        py_setattr(x, "compress_size", .py_unp_103[[10L]])
+        py_setattr(x, "file_size", .py_unp_103[[11L]])
         if (py_bool(py_gt(py_getattr(x, "extract_version"), MAX_EXTRACT_VERSION))) {
           py_raise("NotImplementedError", py_mod("zip file version %.1f", py_truediv(py_getattr(x, "extract_version"), 10L)), cause = NULL)
         }
-        .py_unp_103 <- py_unpack(py_getitem(centdir, py_slice(15L, 18L, NULL)), 3L)
-        py_setattr(x, "volume", .py_unp_103[[1L]])
-        py_setattr(x, "internal_attr", .py_unp_103[[2L]])
-        py_setattr(x, "external_attr", .py_unp_103[[3L]])
+        .py_unp_104 <- py_unpack(py_getitem(centdir, py_slice(15L, 18L, NULL)), 3L)
+        py_setattr(x, "volume", .py_unp_104[[1L]])
+        py_setattr(x, "internal_attr", .py_unp_104[[2L]])
+        py_setattr(x, "external_attr", .py_unp_104[[3L]])
         py_setattr(x, "_raw_time", `t`)
         py_setattr(x, "date_time", py_tuple(list(py_add(py_rshift(d, 9L), 1980L), py_bitand(py_rshift(d, 5L), 15L), py_bitand(d, 31L), py_rshift(`t`, 11L), py_bitand(py_rshift(`t`, 5L), 63L), py_mul(py_bitand(`t`, 31L), 2L))))
         py_method(x, "_decodeExtra")(orig_filename_crc)
@@ -1680,77 +1756,82 @@ py_module(converted_stdlib, "zipfile", {
         }
       }
       end_offset <- py_getattr(self, "start_dir")
-      .py_it_104 <- py_iter(py_builtin("reversed")(py_builtin("sorted")(py_getattr(self, "filelist"), key = function(zinfo) { py_check_args(zinfo); py_getattr(zinfo, "header_offset") })))
+      .py_it_105 <- py_iter(py_builtin("reversed")(py_builtin("sorted")(py_getattr(self, "filelist"), key = function(zinfo) { py_check_args(zinfo); py_getattr(zinfo, "header_offset") })))
       while (TRUE) {
-        .py_step_105 <- py_iter_step(.py_it_104)
-        if (.py_step_105$stopped) break
-        zinfo <- .py_step_105$value
+        .py_step_106 <- py_iter_step(.py_it_105)
+        if (.py_step_106$stopped) break
+        zinfo <- .py_step_106$value
         py_setattr(zinfo, "_end_offset", end_offset)
         end_offset <- py_getattr(zinfo, "header_offset")
       }
       py_none()
     }
-    .py_cdict_90[["namelist"]] <- function(self) {
+    .py_cdict_91[["namelist"]] <- function(self) {
+      "ZipFile.namelist"
       py_check_args(self)
       return((function() {
-        .py_comp_106 <- list()
-        .py_it_107 <- py_iter(py_getattr(self, "filelist"))
+        .py_comp_107 <- list()
+        .py_it_108 <- py_iter(py_getattr(self, "filelist"))
         while (TRUE) {
-          .py_step_108 <- py_iter_step(.py_it_107)
-          if (.py_step_108$stopped) break
-          data <- .py_step_108$value
-          .py_comp_106[length(.py_comp_106) + 1L] <- list(py_getattr(data, "filename"))
+          .py_step_109 <- py_iter_step(.py_it_108)
+          if (.py_step_109$stopped) break
+          data <- .py_step_109$value
+          .py_comp_107[length(.py_comp_107) + 1L] <- list(py_getattr(data, "filename"))
         }
-        py_list(.py_comp_106)
+        py_list(.py_comp_107)
       })())
     }
-    .py_cdict_90[["infolist"]] <- function(self) {
+    .py_cdict_91[["infolist"]] <- function(self) {
+      "ZipFile.infolist"
       py_check_args(self)
       return(py_getattr(self, "filelist"))
     }
-    .py_cdict_90[["printdir"]] <- function(self, `file` = py_none()) {
+    .py_cdict_91[["printdir"]] <- function(self, `file` = py_none()) {
+      "ZipFile.printdir"
       py_check_args(self, `file`)
       py_builtin("print")(py_mod("%-46s %19s %12s", py_tuple(list("File Name", "Modified    ", "Size"))), `file` = `file`)
-      .py_it_109 <- py_iter(py_getattr(self, "filelist"))
+      .py_it_110 <- py_iter(py_getattr(self, "filelist"))
       while (TRUE) {
-        .py_step_110 <- py_iter_step(.py_it_109)
-        if (.py_step_110$stopped) break
-        zinfo <- .py_step_110$value
+        .py_step_111 <- py_iter_step(.py_it_110)
+        if (.py_step_111$stopped) break
+        zinfo <- .py_step_111$value
         `date` <- py_mod("%d-%02d-%02d %02d:%02d:%02d", py_getitem(py_getattr(zinfo, "date_time"), py_slice(NULL, 6L, NULL)))
         py_builtin("print")(py_mod("%-46s %s %12d", py_tuple(list(py_getattr(zinfo, "filename"), `date`, py_getattr(zinfo, "file_size")))), `file` = `file`)
       }
       py_none()
     }
-    .py_cdict_90[["testzip"]] <- function(self) {
+    .py_cdict_91[["testzip"]] <- function(self) {
+      "ZipFile.testzip"
       py_check_args(self)
       chunk_size <- py_pow(2L, 20L)
-      .py_it_111 <- py_iter(py_getattr(self, "filelist"))
+      .py_it_112 <- py_iter(py_getattr(self, "filelist"))
       while (TRUE) {
-        .py_step_112 <- py_iter_step(.py_it_111)
-        if (.py_step_112$stopped) break
-        zinfo <- .py_step_112$value
-        .py_exc_114 <- py_catch({
-          .py_mgr_113 <- py_method(self, "open")(py_getattr(zinfo, "filename"), "r")
-          f <- py_enter(.py_mgr_113)
-          py_with_block(.py_mgr_113, {
+        .py_step_113 <- py_iter_step(.py_it_112)
+        if (.py_step_113$stopped) break
+        zinfo <- .py_step_113$value
+        .py_exc_115 <- py_catch({
+          .py_mgr_114 <- py_method(self, "open")(py_getattr(zinfo, "filename"), "r")
+          f <- py_enter(.py_mgr_114)
+          py_with_block(.py_mgr_114, {
             while (py_bool(py_method(f, "read")(chunk_size))) {
               invisible(NULL)
             }
           })
         })
-        if (!is.null(.py_exc_114)) {
-          if (py_exc_matches(.py_exc_114, BadZipFile)) {
-            py_handle(.py_exc_114, {
+        if (!is.null(.py_exc_115)) {
+          if (py_exc_matches(.py_exc_115, BadZipFile)) {
+            py_handle(.py_exc_115, {
               return(py_getattr(zinfo, "filename"))
             })
           } else {
-            py_reraise(.py_exc_114)
+            py_reraise(.py_exc_115)
           }
         }
       }
       py_none()
     }
-    .py_cdict_90[["getinfo"]] <- function(self, name) {
+    .py_cdict_91[["getinfo"]] <- function(self, name) {
+      "ZipFile.getinfo"
       py_check_args(self, name)
       info <- py_method(py_getattr(self, "NameToInfo"), "get")(name)
       if (py_bool(py_is(info, py_none()))) {
@@ -1758,9 +1839,10 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(info)
     }
-    .py_cdict_90[["setpassword"]] <- function(self, pwd) {
+    .py_cdict_91[["setpassword"]] <- function(self, pwd) {
+      "ZipFile.setpassword"
       py_check_args(self, pwd)
-      if (py_bool(({ .py_bool_115 <- pwd; if (!py_bool(.py_bool_115)) .py_bool_115 else (!py_bool(py_builtin("isinstance")(pwd, py_builtin("bytes")))) }))) {
+      if (py_bool(({ .py_bool_116 <- pwd; if (!py_bool(.py_bool_116)) .py_bool_116 else (!py_bool(py_builtin("isinstance")(pwd, py_builtin("bytes")))) }))) {
         py_raise("TypeError", py_mod("pwd: expected bytes, got %s", py_getattr(py_builtin("type")(pwd), "__name__")), cause = NULL)
       }
       if (py_bool(pwd)) {
@@ -1770,11 +1852,13 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cdict_90[["comment"]] <- py_property(function(self) {
+    .py_cdict_91[["comment"]] <- py_property(function(self) {
+      "ZipFile.comment"
       py_check_args(self)
       return(py_getattr(self, "_comment"))
     })
-    .py_cdict_90[["comment"]] <- .py_cdict_90[["comment"]]$setter(function(self, `comment`) {
+    .py_cdict_91[["comment"]] <- .py_cdict_91[["comment"]]$setter(function(self, `comment`) {
+      "ZipFile.comment"
       py_check_args(self, `comment`)
       if (py_bool((!py_bool(py_builtin("isinstance")(`comment`, py_builtin("bytes")))))) {
         py_raise("TypeError", py_mod("comment: expected bytes, got %s", py_getattr(py_builtin("type")(`comment`), "__name__")), cause = NULL)
@@ -1788,21 +1872,24 @@ py_module(converted_stdlib, "zipfile", {
       py_setattr(self, "_didModify", TRUE)
       py_none()
     })
-    .py_cdict_90[["read"]] <- function(self, name, pwd = py_none()) {
+    .py_cdict_91[["read"]] <- function(self, name, pwd = py_none()) {
+      "ZipFile.read"
       py_check_args(self, name, pwd)
-      .py_mgr_116 <- py_method(self, "open")(name, "r", pwd)
-      fp <- py_enter(.py_mgr_116)
-      py_with_block(.py_mgr_116, {
+      .py_mgr_117 <- py_method(self, "open")(name, "r", pwd)
+      fp <- py_enter(.py_mgr_117)
+      py_with_block(.py_mgr_117, {
         return(py_method(fp, "read")())
       })
       py_none()
     }
-    .py_cdict_90[["open"]] <- function(self, name, `mode` = "r", pwd = py_none(), force_zip64 = FALSE) {
+    .py_cdict_91[["open"]] <- function(self, name, `mode` = "r", pwd = py_none(), ..., force_zip64 = FALSE) {
+      "ZipFile.open"
       py_check_args(self, name, `mode`, pwd, force_zip64)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool((!py_in(`mode`, py_set(list("r", "w")))))) {
         py_raise("ValueError", "open() requires mode \"r\" or \"w\"", cause = NULL)
       }
-      if (py_bool(({ .py_bool_117 <- pwd; if (!py_bool(.py_bool_117)) .py_bool_117 else py_eq(`mode`, "w") }))) {
+      if (py_bool(({ .py_bool_118 <- pwd; if (!py_bool(.py_bool_118)) .py_bool_118 else py_eq(`mode`, "w") }))) {
         py_raise("ValueError", "pwd is only supported for reading files", cause = NULL)
       }
       if (py_bool((!py_bool(py_getattr(self, "fp"))))) {
@@ -1825,7 +1912,7 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_setattr(self, "_fileRefCnt", py_inplace("add", py_getattr(self, "_fileRefCnt"), 1L))
       zef_file <- `_SharedFile`(py_getattr(self, "fp"), py_getattr(zinfo, "header_offset"), py_getattr(self, "_fpclose"), py_getattr(self, "_lock"), function() py_getattr(self, "_writing"))
-      .py_exc_121 <- py_catch({
+      .py_exc_122 <- py_catch({
         fheader <- py_method(zef_file, "read")(sizeFileHeader)
         if (py_bool(py_ne(py_builtin("len")(fheader), sizeFileHeader))) {
           py_raise(BadZipFile("Truncated file header"), cause = NULL)
@@ -1847,12 +1934,12 @@ py_module(converted_stdlib, "zipfile", {
         if (py_bool(py_bitand(py_getitem(fheader, `_FH_GENERAL_PURPOSE_FLAG_BITS`), `_MASK_UTF_FILENAME`))) {
           fname_str <- py_method(fname, "decode")("utf-8")
         } else {
-          fname_str <- py_method(fname, "decode")(({ .py_bool_118 <- py_getattr(self, "metadata_encoding"); if (py_bool(.py_bool_118)) .py_bool_118 else "cp437" }))
+          fname_str <- py_method(fname, "decode")(({ .py_bool_119 <- py_getattr(self, "metadata_encoding"); if (py_bool(.py_bool_119)) .py_bool_119 else "cp437" }))
         }
         if (py_bool(py_ne(fname_str, py_getattr(zinfo, "orig_filename")))) {
           py_raise(BadZipFile(py_mod("File name in directory %r and header %r differ.", py_tuple(list(py_getattr(zinfo, "orig_filename"), fname)))), cause = NULL)
         }
-        if (py_bool(({ .py_bool_119 <- (!py_is(py_getattr(zinfo, "_end_offset"), py_none())); if (!py_bool(.py_bool_119)) .py_bool_119 else py_gt(py_add(py_method(zef_file, "tell")(), py_getattr(zinfo, "compress_size")), py_getattr(zinfo, "_end_offset")) }))) {
+        if (py_bool(({ .py_bool_120 <- (!py_is(py_getattr(zinfo, "_end_offset"), py_none())); if (!py_bool(.py_bool_120)) .py_bool_120 else py_gt(py_add(py_method(zef_file, "tell")(), py_getattr(zinfo, "compress_size")), py_getattr(zinfo, "_end_offset")) }))) {
           if (py_bool(py_eq(py_getattr(zinfo, "_end_offset"), py_getattr(zinfo, "header_offset")))) {
             `warnings` <- py_stdlib("warnings")
             py_method(`warnings`, "warn")(py_fstring("Overlapped entries: ", py_format(py_getattr(zinfo, "orig_filename"), "", 114L), " (possible zip bomb)"), skip_file_prefixes = py_tuple(list(py_method(py_getattr(os, "path"), "dirname")(py_global("__file__", .py_mod_env)))))
@@ -1865,7 +1952,7 @@ py_module(converted_stdlib, "zipfile", {
           if (py_bool((!py_bool(pwd)))) {
             pwd <- py_getattr(self, "pwd")
           }
-          if (py_bool(({ .py_bool_120 <- pwd; if (!py_bool(.py_bool_120)) .py_bool_120 else (!py_bool(py_builtin("isinstance")(pwd, py_builtin("bytes")))) }))) {
+          if (py_bool(({ .py_bool_121 <- pwd; if (!py_bool(.py_bool_121)) .py_bool_121 else (!py_bool(py_builtin("isinstance")(pwd, py_builtin("bytes")))) }))) {
             py_raise("TypeError", py_mod("pwd: expected bytes, got %s", py_getattr(py_builtin("type")(pwd), "__name__")), cause = NULL)
           }
           if (py_bool((!py_bool(pwd)))) {
@@ -1876,17 +1963,18 @@ py_module(converted_stdlib, "zipfile", {
         }
         return(ZipExtFile(zef_file, py_add(`mode`, "b"), zinfo, pwd, TRUE))
       })
-      if (!is.null(.py_exc_121)) {
-        py_handle(.py_exc_121, {
+      if (!is.null(.py_exc_122)) {
+        py_handle(.py_exc_122, {
           py_method(zef_file, "close")()
-          py_reraise(.py_exc_121)
+          py_reraise(.py_exc_122)
         })
       }
       py_none()
     }
-    .py_cdict_90[["_open_to_write"]] <- function(self, zinfo, force_zip64 = FALSE) {
+    .py_cdict_91[["_open_to_write"]] <- function(self, zinfo, force_zip64 = FALSE) {
+      "ZipFile._open_to_write"
       py_check_args(self, zinfo, force_zip64)
-      if (py_bool(({ .py_bool_122 <- force_zip64; if (!py_bool(.py_bool_122)) .py_bool_122 else (!py_bool(py_getattr(self, "_allowZip64"))) }))) {
+      if (py_bool(({ .py_bool_123 <- force_zip64; if (!py_bool(.py_bool_123)) .py_bool_123 else (!py_bool(py_getattr(self, "_allowZip64"))) }))) {
         py_raise("ValueError", "force_zip64 is True, but allowZip64 was False when opening the ZIP file.", cause = NULL)
       }
       if (py_bool(py_getattr(self, "_writing"))) {
@@ -1904,8 +1992,8 @@ py_module(converted_stdlib, "zipfile", {
       if (py_bool((!py_bool(py_getattr(zinfo, "external_attr"))))) {
         py_setattr(zinfo, "external_attr", py_lshift(384L, 16L))
       }
-      zip64 <- ({ .py_bool_123 <- force_zip64; if (py_bool(.py_bool_123)) .py_bool_123 else py_gt(py_mul(py_getattr(zinfo, "file_size"), 1.05), ZIP64_LIMIT) })
-      if (py_bool(({ .py_bool_124 <- (!py_bool(py_getattr(self, "_allowZip64"))); if (!py_bool(.py_bool_124)) .py_bool_124 else zip64 }))) {
+      zip64 <- ({ .py_bool_124 <- force_zip64; if (py_bool(.py_bool_124)) .py_bool_124 else py_gt(py_mul(py_getattr(zinfo, "file_size"), 1.05), ZIP64_LIMIT) })
+      if (py_bool(({ .py_bool_125 <- (!py_bool(py_getattr(self, "_allowZip64"))); if (!py_bool(.py_bool_125)) .py_bool_125 else zip64 }))) {
         py_raise(LargeZipFile("Filesize would require ZIP64 extensions"), cause = NULL)
       }
       if (py_bool(py_getattr(self, "_seekable"))) {
@@ -1918,7 +2006,8 @@ py_module(converted_stdlib, "zipfile", {
       py_setattr(self, "_writing", TRUE)
       return(`_ZipWriteFile`(self, zinfo, zip64))
     }
-    .py_cdict_90[["extract"]] <- function(self, member, path = py_none(), pwd = py_none()) {
+    .py_cdict_91[["extract"]] <- function(self, member, path = py_none(), pwd = py_none()) {
+      "ZipFile.extract"
       py_check_args(self, member, path, pwd)
       if (py_bool(py_is(path, py_none()))) {
         path <- py_method(os, "getcwd")()
@@ -1927,7 +2016,8 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(py_method(self, "_extract_member")(member, path, pwd))
     }
-    .py_cdict_90[["extractall"]] <- function(self, path = py_none(), members = py_none(), pwd = py_none()) {
+    .py_cdict_91[["extractall"]] <- function(self, path = py_none(), members = py_none(), pwd = py_none()) {
+      "ZipFile.extractall"
       py_check_args(self, path, members, pwd)
       if (py_bool(py_is(members, py_none()))) {
         members <- py_method(self, "namelist")()
@@ -1937,16 +2027,17 @@ py_module(converted_stdlib, "zipfile", {
       } else {
         path <- py_method(os, "fspath")(path)
       }
-      .py_it_125 <- py_iter(members)
+      .py_it_126 <- py_iter(members)
       while (TRUE) {
-        .py_step_126 <- py_iter_step(.py_it_125)
-        if (.py_step_126$stopped) break
-        zipinfo <- .py_step_126$value
+        .py_step_127 <- py_iter_step(.py_it_126)
+        if (.py_step_127$stopped) break
+        zipinfo <- .py_step_127$value
         py_method(self, "_extract_member")(zipinfo, path, pwd)
       }
       py_none()
     }
-    .py_cdict_90[["_sanitize_windows_name"]] <- py_classmethod(function(cls, arcname, pathsep) {
+    .py_cdict_91[["_sanitize_windows_name"]] <- py_classmethod(function(cls, arcname, pathsep) {
+      "ZipFile._sanitize_windows_name"
       py_check_args(cls, arcname, pathsep)
       `table` <- py_getattr(cls, "_windows_illegal_name_trans_table")
       if (py_bool((!py_bool(`table`)))) {
@@ -1959,37 +2050,38 @@ py_module(converted_stdlib, "zipfile", {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_127", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_128 <- function(.py_sent = NULL) {
-            .py_forstep_129 <- py_iter_step(.py_forit_127)
-            if (.py_forstep_129$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("x", .py_forstep_129$value, envir = .py_gen_env)
-            py_yield(py_method(x, "rstrip")(" ."), cont = .py_forloop_128)
+          assign(".py_forit_128", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_129 <- function(.py_sent = NULL) {
+            .py_forstep_130 <- py_iter_step(.py_forit_128)
+            if (.py_forstep_130$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("x", .py_forstep_130$value, envir = .py_gen_env)
+            py_yield(py_method(x, "rstrip")(" ."), cont = .py_forloop_129)
           }
-          py_bounce(.py_forloop_128)
+          py_bounce(.py_forloop_129)
         })
       })(py_iter(py_method(arcname, "split")(pathsep)))
       arcname <- py_method(pathsep, "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_130", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_131 <- function(.py_sent = NULL) {
-            .py_forstep_132 <- py_iter_step(.py_forit_130)
-            if (.py_forstep_132$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("x", .py_forstep_132$value, envir = .py_gen_env)
+          assign(".py_forit_131", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_132 <- function(.py_sent = NULL) {
+            .py_forstep_133 <- py_iter_step(.py_forit_131)
+            if (.py_forstep_133$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("x", .py_forstep_133$value, envir = .py_gen_env)
             if (py_bool(x)) {
-              py_yield(x, cont = .py_forloop_131)
+              py_yield(x, cont = .py_forloop_132)
             } else {
-              py_bounce(.py_forloop_131)
+              py_bounce(.py_forloop_132)
             }
           }
-          py_bounce(.py_forloop_131)
+          py_bounce(.py_forloop_132)
         })
       })(py_iter(arcname)))
       return(arcname)
     })
-    .py_cdict_90[["_extract_member"]] <- function(self, member, targetpath, pwd) {
+    .py_cdict_91[["_extract_member"]] <- function(self, member, targetpath, pwd) {
+      "ZipFile._extract_member"
       py_check_args(self, member, targetpath, pwd)
       if (py_bool((!py_bool(py_builtin("isinstance")(member, ZipInfo))))) {
         member <- py_method(self, "getinfo")(member)
@@ -1998,17 +2090,17 @@ py_module(converted_stdlib, "zipfile", {
       if (py_bool(py_ne(py_getattr(py_getattr(os, "path"), "sep"), "/"))) {
         arcname <- py_method(arcname, "replace")("/", py_getattr(py_getattr(os, "path"), "sep"))
       }
-      if (py_bool(({ .py_bool_133 <- py_getattr(py_getattr(os, "path"), "altsep"); if (!py_bool(.py_bool_133)) .py_bool_133 else py_ne(py_getattr(py_getattr(os, "path"), "altsep"), "/") }))) {
+      if (py_bool(({ .py_bool_134 <- py_getattr(py_getattr(os, "path"), "altsep"); if (!py_bool(.py_bool_134)) .py_bool_134 else py_ne(py_getattr(py_getattr(os, "path"), "altsep"), "/") }))) {
         arcname <- py_method(arcname, "replace")(py_getattr(py_getattr(os, "path"), "altsep"), py_getattr(py_getattr(os, "path"), "sep"))
       }
-      .py_unp_134 <- py_unpack(py_method(py_getattr(os, "path"), "splitroot")(arcname), 3L)
-      drive <- .py_unp_134[[1L]]
-      root <- .py_unp_134[[2L]]
-      arcname <- .py_unp_134[[3L]]
-      if (py_bool(({ .py_bool_136 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_136)) .py_bool_136 else ({ .py_bool_135 <- drive; if (py_bool(.py_bool_135)) .py_bool_135 else root }) }))) {
+      .py_unp_135 <- py_unpack(py_method(py_getattr(os, "path"), "splitroot")(arcname), 3L)
+      drive <- .py_unp_135[[1L]]
+      root <- .py_unp_135[[2L]]
+      arcname <- .py_unp_135[[3L]]
+      if (py_bool(({ .py_bool_137 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_137)) .py_bool_137 else ({ .py_bool_136 <- drive; if (py_bool(.py_bool_136)) .py_bool_136 else root }) }))) {
         return(py_none())
       }
-      if (py_bool(({ .py_bool_137 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_137)) .py_bool_137 else py_in(py_getattr(py_getattr(os, "path"), "pardir"), py_method(arcname, "split")(py_getattr(py_getattr(os, "path"), "sep"))) }))) {
+      if (py_bool(({ .py_bool_138 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_138)) .py_bool_138 else py_in(py_getattr(py_getattr(os, "path"), "pardir"), py_method(arcname, "split")(py_getattr(py_getattr(os, "path"), "sep"))) }))) {
         return(py_none())
       }
       invalid_path_parts <- py_tuple(list("", py_getattr(py_getattr(os, "path"), "curdir"), py_getattr(py_getattr(os, "path"), "pardir")))
@@ -2016,28 +2108,28 @@ py_module(converted_stdlib, "zipfile", {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_138", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_139 <- function(.py_sent = NULL) {
-            .py_forstep_140 <- py_iter_step(.py_forit_138)
-            if (.py_forstep_140$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("x", .py_forstep_140$value, envir = .py_gen_env)
+          assign(".py_forit_139", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_140 <- function(.py_sent = NULL) {
+            .py_forstep_141 <- py_iter_step(.py_forit_139)
+            if (.py_forstep_141$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("x", .py_forstep_141$value, envir = .py_gen_env)
             if (py_bool((!py_in(x, invalid_path_parts)))) {
-              py_yield(x, cont = .py_forloop_139)
+              py_yield(x, cont = .py_forloop_140)
             } else {
-              py_bounce(.py_forloop_139)
+              py_bounce(.py_forloop_140)
             }
           }
-          py_bounce(.py_forloop_139)
+          py_bounce(.py_forloop_140)
         })
       })(py_iter(py_method(arcname, "split")(py_getattr(py_getattr(os, "path"), "sep")))))
       if (py_bool(py_eq(py_getattr(py_getattr(os, "path"), "sep"), "\\"))) {
         arcname2 <- py_method(self, "_sanitize_windows_name")(arcname, py_getattr(py_getattr(os, "path"), "sep"))
-        if (py_bool(({ .py_bool_141 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_141)) .py_bool_141 else py_ne(arcname2, arcname) }))) {
+        if (py_bool(({ .py_bool_142 <- py_getattr(self, "_ignore_invalid_names"); if (!py_bool(.py_bool_142)) .py_bool_142 else py_ne(arcname2, arcname) }))) {
           return(py_none())
         }
         arcname <- arcname2
       }
-      if (py_bool(({ .py_bool_142 <- (!py_bool(arcname)); if (!py_bool(.py_bool_142)) .py_bool_142 else (!py_bool(py_method(member, "is_dir")())) }))) {
+      if (py_bool(({ .py_bool_143 <- (!py_bool(arcname)); if (!py_bool(.py_bool_143)) .py_bool_143 else (!py_bool(py_method(member, "is_dir")())) }))) {
         if (py_bool(py_getattr(self, "_ignore_invalid_names"))) {
           return(py_none())
         }
@@ -2046,40 +2138,41 @@ py_module(converted_stdlib, "zipfile", {
       targetpath <- py_method(py_getattr(os, "path"), "join")(targetpath, arcname)
       targetpath <- py_method(py_getattr(os, "path"), "normpath")(targetpath)
       upperdirs <- py_method(py_getattr(os, "path"), "dirname")(targetpath)
-      if (py_bool(({ .py_bool_143 <- upperdirs; if (!py_bool(.py_bool_143)) .py_bool_143 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(upperdirs))) }))) {
+      if (py_bool(({ .py_bool_144 <- upperdirs; if (!py_bool(.py_bool_144)) .py_bool_144 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(upperdirs))) }))) {
         py_method(os, "makedirs")(upperdirs, exist_ok = TRUE)
       }
       if (py_bool(py_method(member, "is_dir")())) {
         if (py_bool((!py_bool(py_method(py_getattr(os, "path"), "isdir")(targetpath))))) {
-          .py_exc_144 <- py_catch({
+          .py_exc_145 <- py_catch({
             py_method(os, "mkdir")(targetpath)
           })
-          if (!is.null(.py_exc_144)) {
-            if (py_exc_matches(.py_exc_144, py_builtin("FileExistsError"))) {
-              py_handle(.py_exc_144, {
+          if (!is.null(.py_exc_145)) {
+            if (py_exc_matches(.py_exc_145, py_builtin("FileExistsError"))) {
+              py_handle(.py_exc_145, {
                 if (py_bool((!py_bool(py_method(py_getattr(os, "path"), "isdir")(targetpath))))) {
-                  py_reraise(.py_exc_144)
+                  py_reraise(.py_exc_145)
                 }
               })
             } else {
-              py_reraise(.py_exc_144)
+              py_reraise(.py_exc_145)
             }
           }
         }
         return(targetpath)
       }
-      .py_mgr_146 <- py_method(self, "open")(member, pwd = pwd)
-      `source` <- py_enter(.py_mgr_146)
-      py_with_block(.py_mgr_146, {
-        .py_mgr_145 <- py_builtin("open")(targetpath, "wb")
-        target <- py_enter(.py_mgr_145)
-        py_with_block(.py_mgr_145, {
+      .py_mgr_147 <- py_method(self, "open")(member, pwd = pwd)
+      `source` <- py_enter(.py_mgr_147)
+      py_with_block(.py_mgr_147, {
+        .py_mgr_146 <- py_builtin("open")(targetpath, "wb")
+        target <- py_enter(.py_mgr_146)
+        py_with_block(.py_mgr_146, {
           py_method(shutil, "copyfileobj")(`source`, target)
         })
       })
       return(targetpath)
     }
-    .py_cdict_90[["_writecheck"]] <- function(self, zinfo) {
+    .py_cdict_91[["_writecheck"]] <- function(self, zinfo) {
+      "ZipFile._writecheck"
       py_check_args(self, zinfo)
       if (py_bool(py_in(py_getattr(zinfo, "filename"), py_getattr(self, "NameToInfo")))) {
         `warnings` <- py_stdlib("warnings")
@@ -2107,7 +2200,8 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cdict_90[["write"]] <- function(self, filename, arcname = py_none(), compress_type = py_none(), compresslevel = py_none()) {
+    .py_cdict_91[["write"]] <- function(self, filename, arcname = py_none(), compress_type = py_none(), compresslevel = py_none()) {
+      "ZipFile.write"
       py_check_args(self, filename, arcname, compress_type, compresslevel)
       if (py_bool((!py_bool(py_getattr(self, "fp"))))) {
         py_raise("ValueError", "Attempt to write to ZIP archive that was already closed", cause = NULL)
@@ -2131,19 +2225,20 @@ py_module(converted_stdlib, "zipfile", {
         } else {
           py_setattr(zinfo, "compress_level", py_getattr(self, "compresslevel"))
         }
-        .py_mgr_148 <- py_builtin("open")(filename, "rb")
-        src <- py_enter(.py_mgr_148)
-        py_with_block(.py_mgr_148, {
-          .py_mgr_147 <- py_method(self, "open")(zinfo, "w")
-          dest <- py_enter(.py_mgr_147)
-          py_with_block(.py_mgr_147, {
+        .py_mgr_149 <- py_builtin("open")(filename, "rb")
+        src <- py_enter(.py_mgr_149)
+        py_with_block(.py_mgr_149, {
+          .py_mgr_148 <- py_method(self, "open")(zinfo, "w")
+          dest <- py_enter(.py_mgr_148)
+          py_with_block(.py_mgr_148, {
             py_method(shutil, "copyfileobj")(src, dest, py_mul(1024L, 8L))
           })
         })
       }
       py_none()
     }
-    .py_cdict_90[["writestr"]] <- function(self, zinfo_or_arcname, data, compress_type = py_none(), compresslevel = py_none()) {
+    .py_cdict_91[["writestr"]] <- function(self, zinfo_or_arcname, data, compress_type = py_none(), compresslevel = py_none()) {
+      "ZipFile.writestr"
       py_check_args(self, zinfo_or_arcname, data, compress_type, compresslevel)
       if (py_bool(py_builtin("isinstance")(data, py_builtin("str")))) {
         data <- py_method(data, "encode")("utf-8")
@@ -2166,18 +2261,19 @@ py_module(converted_stdlib, "zipfile", {
         py_setattr(zinfo, "compress_level", compresslevel)
       }
       py_setattr(zinfo, "file_size", py_builtin("len")(data))
-      .py_mgr_150 <- py_getattr(self, "_lock")
-      py_enter(.py_mgr_150)
-      py_with_block(.py_mgr_150, {
-        .py_mgr_149 <- py_method(self, "open")(zinfo, `mode` = "w")
-        dest <- py_enter(.py_mgr_149)
-        py_with_block(.py_mgr_149, {
+      .py_mgr_151 <- py_getattr(self, "_lock")
+      py_enter(.py_mgr_151)
+      py_with_block(.py_mgr_151, {
+        .py_mgr_150 <- py_method(self, "open")(zinfo, `mode` = "w")
+        dest <- py_enter(.py_mgr_150)
+        py_with_block(.py_mgr_150, {
           py_method(dest, "write")(data)
         })
       })
       py_none()
     }
-    .py_cdict_90[["mkdir"]] <- function(self, zinfo_or_directory_name, `mode` = 511L) {
+    .py_cdict_91[["mkdir"]] <- function(self, zinfo_or_directory_name, `mode` = 511L) {
+      "ZipFile.mkdir"
       py_check_args(self, zinfo_or_directory_name, `mode`)
       if (py_bool(py_builtin("isinstance")(zinfo_or_directory_name, ZipInfo))) {
         zinfo <- zinfo_or_directory_name
@@ -2198,9 +2294,9 @@ py_module(converted_stdlib, "zipfile", {
       } else {
         py_raise("TypeError", "Expected type str or ZipInfo", cause = NULL)
       }
-      .py_mgr_151 <- py_getattr(self, "_lock")
-      py_enter(.py_mgr_151)
-      py_with_block(.py_mgr_151, {
+      .py_mgr_152 <- py_getattr(self, "_lock")
+      py_enter(.py_mgr_152)
+      py_with_block(.py_mgr_152, {
         if (py_bool(py_getattr(self, "_seekable"))) {
           py_method(py_getattr(self, "fp"), "seek")(py_getattr(self, "start_dir"))
         }
@@ -2217,12 +2313,14 @@ py_module(converted_stdlib, "zipfile", {
       })
       py_none()
     }
-    .py_cdict_90[["__del__"]] <- function(self) {
+    .py_cdict_91[["__del__"]] <- function(self) {
+      "ZipFile.__del__"
       py_check_args(self)
       py_method(self, "close")()
       py_none()
     }
-    .py_cdict_90[["close"]] <- function(self) {
+    .py_cdict_91[["close"]] <- function(self) {
+      "ZipFile.close"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "fp"), py_none()))) {
         return(py_none())
@@ -2231,10 +2329,10 @@ py_module(converted_stdlib, "zipfile", {
         py_raise("ValueError", "Can't close the ZIP file while there is an open writing handle on it. Close the writing handle before closing the zip.", cause = NULL)
       }
       py_finally({
-        if (py_bool(({ .py_bool_152 <- py_in(py_getattr(self, "mode"), py_tuple(list("w", "x", "a"))); if (!py_bool(.py_bool_152)) .py_bool_152 else py_getattr(self, "_didModify") }))) {
-          .py_mgr_153 <- py_getattr(self, "_lock")
-          py_enter(.py_mgr_153)
-          py_with_block(.py_mgr_153, {
+        if (py_bool(({ .py_bool_153 <- py_in(py_getattr(self, "mode"), py_tuple(list("w", "x", "a"))); if (!py_bool(.py_bool_153)) .py_bool_153 else py_getattr(self, "_didModify") }))) {
+          .py_mgr_154 <- py_getattr(self, "_lock")
+          py_enter(.py_mgr_154)
+          py_with_block(.py_mgr_154, {
             if (py_bool(py_getattr(self, "_seekable"))) {
               py_method(py_getattr(self, "fp"), "seek")(py_getattr(self, "start_dir"))
             }
@@ -2248,18 +2346,19 @@ py_module(converted_stdlib, "zipfile", {
       })
       py_none()
     }
-    .py_cdict_90[["_write_end_record"]] <- function(self) {
+    .py_cdict_91[["_write_end_record"]] <- function(self) {
+      "ZipFile._write_end_record"
       py_check_args(self)
-      .py_it_154 <- py_iter(py_getattr(self, "filelist"))
+      .py_it_155 <- py_iter(py_getattr(self, "filelist"))
       while (TRUE) {
-        .py_step_155 <- py_iter_step(.py_it_154)
-        if (.py_step_155$stopped) break
-        zinfo <- .py_step_155$value
+        .py_step_156 <- py_iter_step(.py_it_155)
+        if (.py_step_156$stopped) break
+        zinfo <- .py_step_156$value
         dt <- py_getattr(zinfo, "date_time")
         dosdate <- py_bitor(py_bitor(py_lshift(py_sub(py_getitem(dt, 0L), 1980L), 9L), py_lshift(py_getitem(dt, 1L), 5L)), py_getitem(dt, 2L))
         dostime <- py_bitor(py_bitor(py_lshift(py_getitem(dt, 3L), 11L), py_lshift(py_getitem(dt, 4L), 5L)), py_floordiv(py_getitem(dt, 5L), 2L))
         extra <- py_list()
-        if (py_bool(({ .py_bool_156 <- py_gt(py_getattr(zinfo, "file_size"), ZIP64_LIMIT); if (py_bool(.py_bool_156)) .py_bool_156 else py_gt(py_getattr(zinfo, "compress_size"), ZIP64_LIMIT) }))) {
+        if (py_bool(({ .py_bool_157 <- py_gt(py_getattr(zinfo, "file_size"), ZIP64_LIMIT); if (py_bool(.py_bool_157)) .py_bool_157 else py_gt(py_getattr(zinfo, "compress_size"), ZIP64_LIMIT) }))) {
           py_method(extra, "append")(py_getattr(zinfo, "file_size"))
           py_method(extra, "append")(py_getattr(zinfo, "compress_size"))
           file_size <- gmp::as.bigz("4294967295")
@@ -2290,9 +2389,9 @@ py_module(converted_stdlib, "zipfile", {
         }
         extract_version <- py_builtin("max")(min_version, py_getattr(zinfo, "extract_version"))
         create_version <- py_builtin("max")(min_version, py_getattr(zinfo, "create_version"))
-        .py_unp_157 <- py_unpack(py_method(zinfo, "_encodeFilenameFlags")(), 2L)
-        filename <- .py_unp_157[[1L]]
-        flag_bits <- .py_unp_157[[2L]]
+        .py_unp_158 <- py_unpack(py_method(zinfo, "_encodeFilenameFlags")(), 2L)
+        filename <- .py_unp_158[[1L]]
+        flag_bits <- .py_unp_158[[2L]]
         centdir <- py_method(struct, "pack")(structCentralDir, stringCentralDir, create_version, py_getattr(zinfo, "create_system"), extract_version, py_getattr(zinfo, "reserved"), flag_bits, py_getattr(zinfo, "compress_type"), dostime, dosdate, py_getattr(zinfo, "CRC"), compress_size, file_size, py_builtin("len")(filename), py_builtin("len")(extra_data), py_builtin("len")(py_getattr(zinfo, "comment")), 0L, py_getattr(zinfo, "internal_attr"), py_getattr(zinfo, "external_attr"), header_offset)
         py_method(py_getattr(self, "fp"), "write")(centdir)
         py_method(py_getattr(self, "fp"), "write")(filename)
@@ -2332,42 +2431,45 @@ py_module(converted_stdlib, "zipfile", {
       py_method(py_getattr(self, "fp"), "flush")()
       py_none()
     }
-    .py_cdict_90[["_fpclose"]] <- function(self, fp) {
+    .py_cdict_91[["_fpclose"]] <- function(self, fp) {
+      "ZipFile._fpclose"
       py_check_args(self, fp)
       py_assert(py_gt(py_getattr(self, "_fileRefCnt"), 0L), NULL)
       py_setattr(self, "_fileRefCnt", py_inplace("sub", py_getattr(self, "_fileRefCnt"), 1L))
-      if (py_bool(({ .py_bool_158 <- (!py_bool(py_getattr(self, "_fileRefCnt"))); if (!py_bool(.py_bool_158)) .py_bool_158 else (!py_bool(py_getattr(self, "_filePassed"))) }))) {
+      if (py_bool(({ .py_bool_159 <- (!py_bool(py_getattr(self, "_fileRefCnt"))); if (!py_bool(.py_bool_159)) .py_bool_159 else (!py_bool(py_getattr(self, "_filePassed"))) }))) {
         py_method(fp, "close")()
       }
       py_none()
     }
-    .py_cls_91 <- py_class("ZipFile", bases = list(), dict = .py_cdict_90)
-    .py_cls_91
+    .py_cls_92 <- py_class("ZipFile", bases = list(), dict = .py_cdict_91)
+    .py_cls_92
   })()
   PyZipFile <- (function() {
-    .py_cdict_159 <- list()
-    .py_cdict_159[["__init__"]] <- (function() {
-      .py_def_161 <- ZIP_STORED
-      function(self, `file`, `mode` = "r", compression = .py_def_161, allowZip64 = TRUE, optimize = py_neg(1L)) {
+    .py_cdict_160 <- list()
+    .py_cdict_160[["__init__"]] <- (function() {
+      .py_def_162 <- ZIP_STORED
+      function(self, `file`, `mode` = "r", compression = .py_def_162, allowZip64 = TRUE, optimize = py_neg(1L)) {
+        "PyZipFile.__init__"
         py_check_args(self, `file`, `mode`, compression, allowZip64, optimize)
         py_method(ZipFile, "__init__")(self, `file`, `mode` = `mode`, compression = compression, allowZip64 = allowZip64)
         py_setattr(self, "_optimize", optimize)
         py_none()
       }
     })()
-    .py_cdict_159[["writepy"]] <- function(self, pathname, `basename` = "", filterfunc = py_none()) {
+    .py_cdict_160[["writepy"]] <- function(self, pathname, `basename` = "", filterfunc = py_none()) {
+      "PyZipFile.writepy"
       py_check_args(self, pathname, `basename`, filterfunc)
       pathname <- py_method(os, "fspath")(pathname)
-      if (py_bool(({ .py_bool_162 <- filterfunc; if (!py_bool(.py_bool_162)) .py_bool_162 else (!py_bool(py_callable(filterfunc)(pathname))) }))) {
+      if (py_bool(({ .py_bool_163 <- filterfunc; if (!py_bool(.py_bool_163)) .py_bool_163 else (!py_bool(py_callable(filterfunc)(pathname))) }))) {
         if (py_bool(py_getattr(self, "debug"))) {
           label <- (if (py_bool(py_method(py_getattr(os, "path"), "isdir")(pathname))) "path" else "file")
           py_builtin("print")(py_mod("%s %r skipped by filterfunc", py_tuple(list(label, pathname))))
         }
         return(py_none())
       }
-      .py_unp_163 <- py_unpack(py_method(py_getattr(os, "path"), "split")(pathname), 2L)
-      `dir` <- .py_unp_163[[1L]]
-      name <- .py_unp_163[[2L]]
+      .py_unp_164 <- py_unpack(py_method(py_getattr(os, "path"), "split")(pathname), 2L)
+      `dir` <- .py_unp_164[[1L]]
+      name <- .py_unp_164[[2L]]
       if (py_bool(py_method(py_getattr(os, "path"), "isdir")(pathname))) {
         initname <- py_method(py_getattr(os, "path"), "join")(pathname, "__init__.py")
         if (py_bool(py_method(py_getattr(os, "path"), "isfile")(initname))) {
@@ -2379,38 +2481,38 @@ py_module(converted_stdlib, "zipfile", {
           if (py_bool(py_getattr(self, "debug"))) {
             py_builtin("print")("Adding package in", pathname, "as", `basename`)
           }
-          .py_unp_164 <- py_unpack(py_method(self, "_get_codename")(py_getitem(initname, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
-          fname <- .py_unp_164[[1L]]
-          arcname <- .py_unp_164[[2L]]
+          .py_unp_165 <- py_unpack(py_method(self, "_get_codename")(py_getitem(initname, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
+          fname <- .py_unp_165[[1L]]
+          arcname <- .py_unp_165[[2L]]
           if (py_bool(py_getattr(self, "debug"))) {
             py_builtin("print")("Adding", arcname)
           }
           py_method(self, "write")(fname, arcname)
           dirlist <- py_builtin("sorted")(py_method(os, "listdir")(pathname))
           py_method(dirlist, "remove")("__init__.py")
-          .py_it_165 <- py_iter(dirlist)
+          .py_it_166 <- py_iter(dirlist)
           while (TRUE) {
-            .py_step_166 <- py_iter_step(.py_it_165)
-            if (.py_step_166$stopped) break
-            filename <- .py_step_166$value
+            .py_step_167 <- py_iter_step(.py_it_166)
+            if (.py_step_167$stopped) break
+            filename <- .py_step_167$value
             path <- py_method(py_getattr(os, "path"), "join")(pathname, filename)
-            .py_unp_167 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(filename), 2L)
-            root <- .py_unp_167[[1L]]
-            ext <- .py_unp_167[[2L]]
+            .py_unp_168 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(filename), 2L)
+            root <- .py_unp_168[[1L]]
+            ext <- .py_unp_168[[2L]]
             if (py_bool(py_method(py_getattr(os, "path"), "isdir")(path))) {
               if (py_bool(py_method(py_getattr(os, "path"), "isfile")(py_method(py_getattr(os, "path"), "join")(path, "__init__.py")))) {
                 py_method(self, "writepy")(path, `basename`, filterfunc = filterfunc)
               }
             } else if (py_bool(py_eq(ext, ".py"))) {
-              if (py_bool(({ .py_bool_168 <- filterfunc; if (!py_bool(.py_bool_168)) .py_bool_168 else (!py_bool(py_callable(filterfunc)(path))) }))) {
+              if (py_bool(({ .py_bool_169 <- filterfunc; if (!py_bool(.py_bool_169)) .py_bool_169 else (!py_bool(py_callable(filterfunc)(path))) }))) {
                 if (py_bool(py_getattr(self, "debug"))) {
                   py_builtin("print")(py_mod("file %r skipped by filterfunc", path))
                 }
                 next
               }
-              .py_unp_169 <- py_unpack(py_method(self, "_get_codename")(py_getitem(path, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
-              fname <- .py_unp_169[[1L]]
-              arcname <- .py_unp_169[[2L]]
+              .py_unp_170 <- py_unpack(py_method(self, "_get_codename")(py_getitem(path, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
+              fname <- .py_unp_170[[1L]]
+              arcname <- .py_unp_170[[2L]]
               if (py_bool(py_getattr(self, "debug"))) {
                 py_builtin("print")("Adding", arcname)
               }
@@ -2421,25 +2523,25 @@ py_module(converted_stdlib, "zipfile", {
           if (py_bool(py_getattr(self, "debug"))) {
             py_builtin("print")("Adding files from directory", pathname)
           }
-          .py_it_170 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(pathname)))
+          .py_it_171 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(pathname)))
           while (TRUE) {
-            .py_step_171 <- py_iter_step(.py_it_170)
-            if (.py_step_171$stopped) break
-            filename <- .py_step_171$value
+            .py_step_172 <- py_iter_step(.py_it_171)
+            if (.py_step_172$stopped) break
+            filename <- .py_step_172$value
             path <- py_method(py_getattr(os, "path"), "join")(pathname, filename)
-            .py_unp_172 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(filename), 2L)
-            root <- .py_unp_172[[1L]]
-            ext <- .py_unp_172[[2L]]
+            .py_unp_173 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(filename), 2L)
+            root <- .py_unp_173[[1L]]
+            ext <- .py_unp_173[[2L]]
             if (py_bool(py_eq(ext, ".py"))) {
-              if (py_bool(({ .py_bool_173 <- filterfunc; if (!py_bool(.py_bool_173)) .py_bool_173 else (!py_bool(py_callable(filterfunc)(path))) }))) {
+              if (py_bool(({ .py_bool_174 <- filterfunc; if (!py_bool(.py_bool_174)) .py_bool_174 else (!py_bool(py_callable(filterfunc)(path))) }))) {
                 if (py_bool(py_getattr(self, "debug"))) {
                   py_builtin("print")(py_mod("file %r skipped by filterfunc", path))
                 }
                 next
               }
-              .py_unp_174 <- py_unpack(py_method(self, "_get_codename")(py_getitem(path, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
-              fname <- .py_unp_174[[1L]]
-              arcname <- .py_unp_174[[2L]]
+              .py_unp_175 <- py_unpack(py_method(self, "_get_codename")(py_getitem(path, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
+              fname <- .py_unp_175[[1L]]
+              arcname <- .py_unp_175[[2L]]
               if (py_bool(py_getattr(self, "debug"))) {
                 py_builtin("print")("Adding", arcname)
               }
@@ -2451,9 +2553,9 @@ py_module(converted_stdlib, "zipfile", {
         if (py_bool(py_ne(py_getitem(pathname, py_slice(py_neg(3L), NULL, NULL)), ".py"))) {
           py_raise("RuntimeError", "Files added with writepy() must end with \".py\"", cause = NULL)
         }
-        .py_unp_175 <- py_unpack(py_method(self, "_get_codename")(py_getitem(pathname, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
-        fname <- .py_unp_175[[1L]]
-        arcname <- .py_unp_175[[2L]]
+        .py_unp_176 <- py_unpack(py_method(self, "_get_codename")(py_getitem(pathname, py_slice(0L, py_neg(3L), NULL)), `basename`), 2L)
+        fname <- .py_unp_176[[1L]]
+        arcname <- .py_unp_176[[2L]]
         if (py_bool(py_getattr(self, "debug"))) {
           py_builtin("print")("Adding file", arcname)
         }
@@ -2461,26 +2563,28 @@ py_module(converted_stdlib, "zipfile", {
       }
       py_none()
     }
-    .py_cdict_159[["_get_codename"]] <- function(self, pathname, `basename`) {
+    .py_cdict_160[["_get_codename"]] <- function(self, pathname, `basename`) {
+      "PyZipFile._get_codename"
       py_check_args(self, pathname, `basename`)
       `_compile` <- function(`file`, optimize = py_neg(1L)) {
+        "PyZipFile._get_codename.<locals>._compile"
         py_check_args(`file`, optimize)
         py_compile <- get0("py_compile", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("py_compile"))
         if (py_bool(py_getattr(self, "debug"))) {
           py_builtin("print")("Compiling", `file`)
         }
-        .py_exc_176 <- py_catch({
+        .py_exc_177 <- py_catch({
           py_method(py_compile, "compile")(`file`, doraise = TRUE, optimize = optimize)
         })
-        if (!is.null(.py_exc_176)) {
-          if (py_exc_matches(.py_exc_176, py_getattr(py_compile, "PyCompileError"), fallback = base::c("PyCompileError"))) {
-            err <- py_exc_value(.py_exc_176)
-            py_handle(.py_exc_176, {
+        if (!is.null(.py_exc_177)) {
+          if (py_exc_matches(.py_exc_177, py_getattr(py_compile, "PyCompileError"), fallback = base::c("PyCompileError"))) {
+            err <- py_exc_value(.py_exc_177)
+            py_handle(.py_exc_177, {
               py_builtin("print")(py_getattr(err, "msg"))
               return(FALSE)
             })
           } else {
-            py_reraise(.py_exc_176)
+            py_reraise(.py_exc_177)
           }
         }
         return(TRUE)
@@ -2491,17 +2595,17 @@ py_module(converted_stdlib, "zipfile", {
       pycache_opt1 <- py_method(py_getattr(importlib, "util"), "cache_from_source")(file_py, optimization = 1L)
       pycache_opt2 <- py_method(py_getattr(importlib, "util"), "cache_from_source")(file_py, optimization = 2L)
       if (py_bool(py_eq(py_getattr(self, "_optimize"), py_neg(1L)))) {
-        if (py_bool(({ .py_bool_177 <- py_method(py_getattr(os, "path"), "isfile")(file_pyc); if (!py_bool(.py_bool_177)) .py_bool_177 else py_ge(py_getattr(py_method(os, "stat")(file_pyc), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
-          .py_rhs_178 <- file_pyc
-          arcname <- .py_rhs_178
-          fname <- .py_rhs_178
-        } else if (py_bool(({ .py_bool_179 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt0); if (!py_bool(.py_bool_179)) .py_bool_179 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt0), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
+        if (py_bool(({ .py_bool_178 <- py_method(py_getattr(os, "path"), "isfile")(file_pyc); if (!py_bool(.py_bool_178)) .py_bool_178 else py_ge(py_getattr(py_method(os, "stat")(file_pyc), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
+          .py_rhs_179 <- file_pyc
+          arcname <- .py_rhs_179
+          fname <- .py_rhs_179
+        } else if (py_bool(({ .py_bool_180 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt0); if (!py_bool(.py_bool_180)) .py_bool_180 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt0), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
           fname <- pycache_opt0
           arcname <- file_pyc
-        } else if (py_bool(({ .py_bool_180 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt1); if (!py_bool(.py_bool_180)) .py_bool_180 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt1), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
+        } else if (py_bool(({ .py_bool_181 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt1); if (!py_bool(.py_bool_181)) .py_bool_181 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt1), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
           fname <- pycache_opt1
           arcname <- file_pyc
-        } else if (py_bool(({ .py_bool_181 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt2); if (!py_bool(.py_bool_181)) .py_bool_181 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt2), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
+        } else if (py_bool(({ .py_bool_182 <- py_method(py_getattr(os, "path"), "isfile")(pycache_opt2); if (!py_bool(.py_bool_182)) .py_bool_182 else py_ge(py_getattr(py_method(os, "stat")(pycache_opt2), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))) {
           fname <- pycache_opt2
           arcname <- file_pyc
         } else if (py_bool(`_compile`(file_py))) {
@@ -2514,9 +2618,9 @@ py_module(converted_stdlib, "zipfile", {
           }
           arcname <- file_pyc
         } else {
-          .py_rhs_182 <- file_py
-          fname <- .py_rhs_182
-          arcname <- .py_rhs_182
+          .py_rhs_183 <- file_py
+          fname <- .py_rhs_183
+          arcname <- .py_rhs_183
         }
       } else {
         if (py_bool(py_eq(py_getattr(self, "_optimize"), 0L))) {
@@ -2533,11 +2637,11 @@ py_module(converted_stdlib, "zipfile", {
             py_raise("ValueError", msg, cause = NULL)
           }
         }
-        if (py_bool((!py_bool(({ .py_bool_183 <- py_method(py_getattr(os, "path"), "isfile")(fname); if (!py_bool(.py_bool_183)) .py_bool_183 else py_ge(py_getattr(py_method(os, "stat")(fname), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))))) {
+        if (py_bool((!py_bool(({ .py_bool_184 <- py_method(py_getattr(os, "path"), "isfile")(fname); if (!py_bool(.py_bool_184)) .py_bool_184 else py_ge(py_getattr(py_method(os, "stat")(fname), "st_mtime"), py_getattr(py_method(os, "stat")(file_py), "st_mtime")) }))))) {
           if (py_bool((!py_bool(`_compile`(file_py, optimize = py_getattr(self, "_optimize")))))) {
-            .py_rhs_184 <- file_py
-            fname <- .py_rhs_184
-            arcname <- .py_rhs_184
+            .py_rhs_185 <- file_py
+            fname <- .py_rhs_185
+            arcname <- .py_rhs_185
           }
         }
       }
@@ -2547,11 +2651,13 @@ py_module(converted_stdlib, "zipfile", {
       }
       return(py_tuple(list(fname, archivename)))
     }
-    .py_cls_160 <- py_class("PyZipFile", bases = list(ZipFile), dict = .py_cdict_159)
-    .py_cls_160
+    .py_cls_161 <- py_class("PyZipFile", bases = list(ZipFile), dict = .py_cdict_160)
+    .py_cls_161
   })()
   main <- function(`args` = py_none()) {
+    "main"
     py_check_args(`args`)
+    .py_env <- environment()
     argparse <- py_stdlib("argparse")
     description <- "A simple command-line interface for zipfile module."
     parser <- py_method(argparse, "ArgumentParser")(description = description, color = TRUE)
@@ -2565,29 +2671,29 @@ py_module(converted_stdlib, "zipfile", {
     encoding <- py_getattr(`args`, "metadata_encoding")
     if (py_bool((!py_is(py_getattr(`args`, "test"), py_none())))) {
       src <- py_getattr(`args`, "test")
-      .py_mgr_185 <- ZipFile(src, "r", metadata_encoding = encoding)
-      zf <- py_enter(.py_mgr_185)
-      py_with_block(.py_mgr_185, {
+      .py_mgr_186 <- ZipFile(src, "r", metadata_encoding = encoding)
+      zf <- py_enter(.py_mgr_186)
+      py_with_block(.py_mgr_186, {
         badfile <- py_method(zf, "testzip")()
       })
-      if (py_bool(badfile)) {
-        py_builtin("print")(py_method("The following enclosed file is corrupted: {!r}", "format")(badfile))
+      if (py_bool(py_local("badfile", .py_env))) {
+        py_builtin("print")(py_method("The following enclosed file is corrupted: {!r}", "format")(py_local("badfile", .py_env)))
       }
       py_builtin("print")("Done testing")
     } else if (py_bool((!py_is(py_getattr(`args`, "list"), py_none())))) {
       src <- py_getattr(`args`, "list")
-      .py_mgr_186 <- ZipFile(src, "r", metadata_encoding = encoding)
-      zf <- py_enter(.py_mgr_186)
-      py_with_block(.py_mgr_186, {
+      .py_mgr_187 <- ZipFile(src, "r", metadata_encoding = encoding)
+      zf <- py_enter(.py_mgr_187)
+      py_with_block(.py_mgr_187, {
         py_method(zf, "printdir")()
       })
     } else if (py_bool((!py_is(py_getattr(`args`, "extract"), py_none())))) {
-      .py_unp_187 <- py_unpack(py_getattr(`args`, "extract"), 2L)
-      src <- .py_unp_187[[1L]]
-      curdir <- .py_unp_187[[2L]]
-      .py_mgr_188 <- ZipFile(src, "r", metadata_encoding = encoding)
-      zf <- py_enter(.py_mgr_188)
-      py_with_block(.py_mgr_188, {
+      .py_unp_188 <- py_unpack(py_getattr(`args`, "extract"), 2L)
+      src <- .py_unp_188[[1L]]
+      curdir <- .py_unp_188[[2L]]
+      .py_mgr_189 <- ZipFile(src, "r", metadata_encoding = encoding)
+      zf <- py_enter(.py_mgr_189)
+      py_with_block(.py_mgr_189, {
         py_method(zf, "extractall")(curdir)
       })
     } else if (py_bool((!py_is(py_getattr(`args`, "create"), py_none())))) {
@@ -2598,6 +2704,7 @@ py_module(converted_stdlib, "zipfile", {
       zip_name <- py_method(py_getattr(`args`, "create"), "pop")(0L)
       files <- py_getattr(`args`, "create")
       addToZip <- function(zf, path, zippath) {
+        "main.<locals>.addToZip"
         py_check_args(zf, path, zippath)
         if (py_bool(py_method(py_getattr(os, "path"), "isfile")(path))) {
           py_method(zf, "write")(path, zippath, ZIP_DEFLATED)
@@ -2605,24 +2712,24 @@ py_module(converted_stdlib, "zipfile", {
           if (py_bool(zippath)) {
             py_method(zf, "write")(path, zippath)
           }
-          .py_it_189 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(path)))
+          .py_it_190 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(path)))
           while (TRUE) {
-            .py_step_190 <- py_iter_step(.py_it_189)
-            if (.py_step_190$stopped) break
-            nm <- .py_step_190$value
+            .py_step_191 <- py_iter_step(.py_it_190)
+            if (.py_step_191$stopped) break
+            nm <- .py_step_191$value
             addToZip(zf, py_method(py_getattr(os, "path"), "join")(path, nm), py_method(py_getattr(os, "path"), "join")(zippath, nm))
           }
         }
         py_none()
       }
-      .py_mgr_193 <- ZipFile(zip_name, "w")
-      zf <- py_enter(.py_mgr_193)
-      py_with_block(.py_mgr_193, {
-        .py_it_191 <- py_iter(files)
+      .py_mgr_194 <- ZipFile(zip_name, "w")
+      zf <- py_enter(.py_mgr_194)
+      py_with_block(.py_mgr_194, {
+        .py_it_192 <- py_iter(files)
         while (TRUE) {
-          .py_step_192 <- py_iter_step(.py_it_191)
-          if (.py_step_192$stopped) break
-          path <- .py_step_192$value
+          .py_step_193 <- py_iter_step(.py_it_192)
+          if (.py_step_193$stopped) break
+          path <- .py_step_193$value
           zippath <- py_method(py_getattr(os, "path"), "basename")(path)
           if (py_bool((!py_bool(zippath)))) {
             zippath <- py_method(py_getattr(os, "path"), "basename")(py_method(py_getattr(os, "path"), "dirname")(path))
@@ -2636,6 +2743,6 @@ py_module(converted_stdlib, "zipfile", {
     }
     py_none()
   }
-  Path <- py_import_from(py_stdlib("zipfile._path"), "Path", lazy = TRUE)
-  CompleteDirs <- py_import_from(py_stdlib("zipfile._path"), "CompleteDirs", lazy = TRUE)
+  Path <- py_import_from(py_stdlib("zipfile._path"), "Path")
+  CompleteDirs <- py_import_from(py_stdlib("zipfile._path"), "CompleteDirs")
 })

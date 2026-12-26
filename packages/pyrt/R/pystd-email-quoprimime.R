@@ -14,11 +14,8 @@ py_module(converted_stdlib, "email.quoprimime", {
   EMPTYSTRING <- ""
   `_QUOPRI_MAP` <- (function() {
     .py_comp_1 <- list()
-    .py_it_2 <- py_iter(py_builtin("range")(256L))
-    while (TRUE) {
-      .py_step_3 <- py_iter_step(.py_it_2)
-      if (.py_step_3$stopped) break
-      `c` <- .py_step_3$value
+    for (.py_step_3 in py_range_seq(256L)) {
+      `c` <- .py_step_3
       .py_comp_1[length(.py_comp_1) + 1L] <- list(py_mod("=%02X", `c`))
     }
     py_list(.py_comp_1)
@@ -41,14 +38,17 @@ py_module(converted_stdlib, "email.quoprimime", {
     py_setitem(`_QUOPRI_BODY_MAP`, `c`, py_builtin("chr")(`c`))
   }
   header_check <- function(octet) {
+    "header_check"
     py_check_args(octet)
     return(py_ne(py_builtin("chr")(octet), py_getitem(`_QUOPRI_HEADER_MAP`, octet)))
   }
   body_check <- function(octet) {
+    "body_check"
     py_check_args(octet)
     return(py_ne(py_builtin("chr")(octet), py_getitem(`_QUOPRI_BODY_MAP`, octet)))
   }
   header_length <- function(bytearray) {
+    "header_length"
     py_check_args(bytearray)
     return(py_builtin("sum")((function(.py_source) {
       force(.py_source)
@@ -66,6 +66,7 @@ py_module(converted_stdlib, "email.quoprimime", {
     })(py_iter(bytearray))))
   }
   body_length <- function(bytearray) {
+    "body_length"
     py_check_args(bytearray)
     return(py_builtin("sum")((function(.py_source) {
       force(.py_source)
@@ -83,6 +84,7 @@ py_module(converted_stdlib, "email.quoprimime", {
     })(py_iter(bytearray))))
   }
   `_max_append` <- function(L, s, maxlen, extra = "") {
+    "_max_append"
     py_check_args(L, s, maxlen, extra)
     if (py_bool((!py_bool(py_builtin("isinstance")(s, py_builtin("str")))))) {
       s <- py_builtin("chr")(s)
@@ -98,14 +100,17 @@ py_module(converted_stdlib, "email.quoprimime", {
     py_none()
   }
   unquote <- function(s) {
+    "unquote"
     py_check_args(s)
     return(py_builtin("chr")(py_builtin("int")(py_getitem(s, py_slice(1L, 3L, NULL)), 16L)))
   }
   `quote` <- function(`c`) {
+    "quote"
     py_check_args(`c`)
     return(py_getitem(`_QUOPRI_MAP`, py_builtin("ord")(`c`)))
   }
   header_encode <- function(header_bytes, charset = "iso-8859-1") {
+    "header_encode"
     py_check_args(header_bytes, charset)
     if (py_bool((!py_bool(header_bytes)))) {
       return("")
@@ -125,6 +130,7 @@ py_module(converted_stdlib, "email.quoprimime", {
   body_encode <- (function() {
     .py_def_17 <- NL
     function(`body`, maxlinelen = 76L, eol = .py_def_17) {
+      "body_encode"
       py_check_args(`body`, maxlinelen, eol)
       if (py_bool(py_lt(maxlinelen, 4L))) {
         py_raise("ValueError", "maxlinelen must be at least 4", cause = NULL)
@@ -180,6 +186,7 @@ py_module(converted_stdlib, "email.quoprimime", {
   decode <- (function() {
     .py_def_21 <- NL
     function(encoded, eol = .py_def_21) {
+      "decode"
       py_check_args(encoded, eol)
       if (py_bool((!py_bool(encoded)))) {
         return(encoded)
@@ -226,11 +233,13 @@ py_module(converted_stdlib, "email.quoprimime", {
   body_decode <- decode
   decodestring <- decode
   `_unquote_match` <- function(`match`) {
+    "_unquote_match"
     py_check_args(`match`)
     s <- py_method(`match`, "group")(0L)
     return(unquote(s))
   }
   header_decode <- function(s) {
+    "header_decode"
     py_check_args(s)
     s <- py_method(s, "replace")("_", " ")
     return(py_method(re, "sub")("=[a-fA-F0-9]{2}", `_unquote_match`, s, flags = py_getattr(re, "ASCII")))

@@ -4,6 +4,15 @@ Update this file whenever a decision, discovery, or status change happens. Newes
 within each section.
 
 ## Status
+- **2026-12-25** — **0.3.0 developed on `claude/pyrt-0.3.0` (not submitted to CRAN): speed, silent differences, missing features.**
+  - `pyport` 0.3.0 output needs `pyrt` >= 0.3.0. `main` stays releasable as 0.2.0; submit `pyrt` first for each version. CRAN takes no submissions from 2026-12-22 to 2027-01-07.
+  - 112 new snippets, compared with CPython 3.14.7: 74 same, 14 silently different, 24 errors on 0.2.0; 109, 1 and 2 on 0.3.0. Left: order of a printed `set`, `asyncio`, `exec()`. Write new snippets for the next version, because these guided the fixes.
+  - Nine benchmarks run 1.2 to 35 times as fast as on 0.2.0. CPython is still about 60 to 1,100 times faster.
+  - Operators on plain numbers and strings are C code in `pyrt/src/scalars.c`. It returns `NULL` for anything else (classes, vectors, `NA`, integers over 32 bits, errors), and the R code takes over.
+  - `pyport/R/assigned.R` marks local variables that may be read before they have a value. Only those are checked at run time.
+  - `load_module()` loads the parent package of a module first, as Python does. Importing `zipfile._path` first used to leave `zipfile.Path` a placeholder.
+  - `contextlib` classes are made once. A class made on each call breaks `isinstance()` and is slow.
+  - `cbrt`, `exp2`, `gamma` and `pow` can differ from CPython in the last digits on Windows, because the C libraries differ.
 - **2026-12-24** — **0.2.0 prepared (not yet submitted to CRAN): converted code that silently gave wrong results.**
   - `pyport` 0.2.0 output needs `pyrt` >= 0.2.0. Submit `pyrt` first.
   - Every 0.1.0 `pyrt` export must stay, because published generated packages call them.

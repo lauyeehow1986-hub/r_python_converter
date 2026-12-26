@@ -23,6 +23,7 @@ py_module(converted_stdlib, "weakref", {
     .py_cdict_1 <- list()
     .py_cdict_1["__slots__"] <- list(py_tuple(list("_func_ref", "_meth_type", "_alive", "__weakref__")))
     .py_cdict_1[["__new__"]] <- function(cls, meth, callback = py_none()) {
+      "WeakMethod.__new__"
       py_check_args(cls, meth, callback)
       .py_exc_3 <- py_catch({
         obj <- py_getattr(meth, "__self__")
@@ -38,6 +39,7 @@ py_module(converted_stdlib, "weakref", {
         }
       }
       `_cb` <- function(arg) {
+        "WeakMethod.__new__.<locals>._cb"
         py_check_args(arg)
         self <- py_callable(self_wr)()
         if (py_bool(({ .py_bool_4 <- (!py_is(self, py_none())); if (!py_bool(.py_bool_4)) .py_bool_4 else py_getattr(self, "_alive") }))) {
@@ -56,6 +58,7 @@ py_module(converted_stdlib, "weakref", {
       return(self)
     }
     .py_cdict_1[["__call__"]] <- function(self) {
+      "WeakMethod.__call__"
       py_check_args(self)
       obj <- py_method(py_super(.py_cls_2, self), "__call__")()
       func <- py_method(self, "_func_ref")()
@@ -65,6 +68,7 @@ py_module(converted_stdlib, "weakref", {
       return(py_method(self, "_meth_type")(func, obj))
     }
     .py_cdict_1[["__eq__"]] <- function(self, other) {
+      "WeakMethod.__eq__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, WeakMethod))) {
         if (py_bool(({ .py_bool_6 <- (!py_bool(py_getattr(self, "_alive"))); if (py_bool(.py_bool_6)) .py_bool_6 else (!py_bool(py_getattr(other, "_alive"))) }))) {
@@ -75,6 +79,7 @@ py_module(converted_stdlib, "weakref", {
       return(py_builtin("NotImplemented"))
     }
     .py_cdict_1[["__ne__"]] <- function(self, other) {
+      "WeakMethod.__ne__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, WeakMethod))) {
         if (py_bool(({ .py_bool_8 <- (!py_bool(py_getattr(self, "_alive"))); if (py_bool(.py_bool_8)) .py_bool_8 else (!py_bool(py_getattr(other, "_alive"))) }))) {
@@ -92,14 +97,18 @@ py_module(converted_stdlib, "weakref", {
     .py_cdict_10 <- list()
     .py_cdict_10[["__init__"]] <- (function() {
       .py_def_12 <- py_tuple()
-      function(self, other = .py_def_12, ...) {
-        py_check_args(self, other)
+      function(.pos_self, .pos_other = .py_def_12, ...) {
+        "WeakValueDictionary.__init__"
+        py_check_args(.pos_self, .pos_other)
+        self <- .pos_self
+        other <- .pos_other
         .py_va_13 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         kw <- .py_va_13$kwargs
         `remove` <- (function() {
           .py_def_14 <- ref(self)
           .py_def_15 <- `_remove_dead_weakref`
           function(wr, selfref = .py_def_14, `_atomic_removal` = .py_def_15) {
+            "WeakValueDictionary.__init__.<locals>.remove"
             py_check_args(wr, selfref, `_atomic_removal`)
             self <- py_callable(selfref)()
             if (py_bool((!py_is(self, py_none())))) {
@@ -115,6 +124,7 @@ py_module(converted_stdlib, "weakref", {
       }
     })()
     .py_cdict_10[["__getitem__"]] <- function(self, key) {
+      "WeakValueDictionary.__getitem__"
       py_check_args(self, key)
       o <- py_callable(py_getitem(py_getattr(self, "data"), key))()
       if (py_bool(py_is(o, py_none()))) {
@@ -125,15 +135,18 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_10[["__delitem__"]] <- function(self, key) {
+      "WeakValueDictionary.__delitem__"
       py_check_args(self, key)
       py_delitem(py_getattr(self, "data"), key)
       py_none()
     }
     .py_cdict_10[["__len__"]] <- function(self) {
+      "WeakValueDictionary.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "data")))
     }
     .py_cdict_10[["__contains__"]] <- function(self, key) {
+      "WeakValueDictionary.__contains__"
       py_check_args(self, key)
       .py_exc_16 <- py_catch({
         o <- py_callable(py_getitem(py_getattr(self, "data"), key))()
@@ -150,15 +163,18 @@ py_module(converted_stdlib, "weakref", {
       return((!py_is(o, py_none())))
     }
     .py_cdict_10[["__repr__"]] <- function(self) {
+      "WeakValueDictionary.__repr__"
       py_check_args(self)
       return(py_mod("<%s at %#x>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("id")(self)))))
     }
     .py_cdict_10[["__setitem__"]] <- function(self, key, value) {
+      "WeakValueDictionary.__setitem__"
       py_check_args(self, key, value)
       py_setitem(py_getattr(self, "data"), key, KeyedRef(value, py_getattr(self, "_remove"), key))
       py_none()
     }
     .py_cdict_10[["copy"]] <- function(self) {
+      "WeakValueDictionary.copy"
       py_check_args(self)
       new <- WeakValueDictionary()
       .py_it_17 <- py_iter(py_method(py_method(py_getattr(self, "data"), "copy")(), "items")())
@@ -177,6 +193,7 @@ py_module(converted_stdlib, "weakref", {
     }
     .py_cdict_10["__copy__"] <- list(.py_cdict_10[["copy"]])
     .py_cdict_10[["__deepcopy__"]] <- function(self, memo) {
+      "WeakValueDictionary.__deepcopy__"
       py_check_args(self, memo)
       deepcopy <- py_import_from(py_stdlib("copy"), "deepcopy")
       new <- py_method(self, "__class__")()
@@ -195,6 +212,7 @@ py_module(converted_stdlib, "weakref", {
       return(new)
     }
     .py_cdict_10[["get"]] <- function(self, key, default = py_none()) {
+      "WeakValueDictionary.get"
       py_check_args(self, key, default)
       .py_exc_23 <- py_catch({
         wr <- py_getitem(py_getattr(self, "data"), key)
@@ -218,6 +236,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_10[["items"]] <- function(self) {
+      "WeakValueDictionary.items"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -242,6 +261,7 @@ py_module(converted_stdlib, "weakref", {
       })
     }
     .py_cdict_10[["keys"]] <- function(self) {
+      "WeakValueDictionary.keys"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -263,6 +283,7 @@ py_module(converted_stdlib, "weakref", {
     }
     .py_cdict_10["__iter__"] <- list(.py_cdict_10[["keys"]])
     .py_cdict_10[["itervaluerefs"]] <- function(self) {
+      "WeakValueDictionary.itervaluerefs"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -270,6 +291,7 @@ py_module(converted_stdlib, "weakref", {
       })
     }
     .py_cdict_10[["values"]] <- function(self) {
+      "WeakValueDictionary.values"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -292,6 +314,7 @@ py_module(converted_stdlib, "weakref", {
       })
     }
     .py_cdict_10[["popitem"]] <- function(self) {
+      "WeakValueDictionary.popitem"
       py_check_args(self)
       while (py_bool(TRUE)) {
         .py_unp_37 <- py_unpack(py_method(py_getattr(self, "data"), "popitem")(), 2L)
@@ -305,6 +328,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_10[["pop"]] <- function(self, key, ...) {
+      "WeakValueDictionary.pop"
       py_check_args(self, key)
       .py_va_38 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_38$args
@@ -332,6 +356,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_10[["setdefault"]] <- function(self, key, default = py_none()) {
+      "WeakValueDictionary.setdefault"
       py_check_args(self, key, default)
       .py_exc_40 <- py_catch({
         o <- py_callable(py_getitem(py_getattr(self, "data"), key))()
@@ -353,8 +378,11 @@ py_module(converted_stdlib, "weakref", {
       }
       py_none()
     }
-    .py_cdict_10[["update"]] <- function(self, other = py_none(), ...) {
-      py_check_args(self, other)
+    .py_cdict_10[["update"]] <- function(.pos_self, .pos_other = py_none(), ...) {
+      "WeakValueDictionary.update"
+      py_check_args(.pos_self, .pos_other)
+      self <- .pos_self
+      other <- .pos_other
       .py_va_41 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       kwargs <- .py_va_41$kwargs
       d <- py_getattr(self, "data")
@@ -384,15 +412,18 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_10[["valuerefs"]] <- function(self) {
+      "WeakValueDictionary.valuerefs"
       py_check_args(self)
       return(py_builtin("list")(py_method(py_method(py_getattr(self, "data"), "copy")(), "values")()))
     }
     .py_cdict_10[["__ior__"]] <- function(self, other) {
+      "WeakValueDictionary.__ior__"
       py_check_args(self, other)
       py_method(self, "update")(other)
       return(self)
     }
     .py_cdict_10[["__or__"]] <- function(self, other) {
+      "WeakValueDictionary.__or__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, py_getattr(`_collections_abc`, "Mapping")))) {
         `c` <- py_method(self, "copy")()
@@ -402,6 +433,7 @@ py_module(converted_stdlib, "weakref", {
       return(py_builtin("NotImplemented"))
     }
     .py_cdict_10[["__ror__"]] <- function(self, other) {
+      "WeakValueDictionary.__ror__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, py_getattr(`_collections_abc`, "Mapping")))) {
         `c` <- py_method(self, "__class__")()
@@ -418,12 +450,14 @@ py_module(converted_stdlib, "weakref", {
     .py_cdict_48 <- list()
     .py_cdict_48["__slots__"] <- list(py_tuple(list("key")))
     .py_cdict_48[["__new__"]] <- function(type, ob, callback, key) {
+      "KeyedRef.__new__"
       py_check_args(type, ob, callback, key)
       self <- py_method(ref, "__new__")(type, ob, callback)
       py_setattr(self, "key", key)
       return(self)
     }
     .py_cdict_48[["__init__"]] <- function(self, ob, callback, key) {
+      "KeyedRef.__init__"
       py_check_args(self, ob, callback, key)
       py_method(py_super(.py_cls_49, self), "__init__")(ob, callback)
       py_none()
@@ -434,11 +468,13 @@ py_module(converted_stdlib, "weakref", {
   WeakKeyDictionary <- (function() {
     .py_cdict_50 <- list()
     .py_cdict_50[["__init__"]] <- function(self, dict = py_none()) {
+      "WeakKeyDictionary.__init__"
       py_check_args(self, dict)
       py_setattr(self, "data", py_dict())
       `remove` <- (function() {
         .py_def_52 <- ref(self)
         function(k, selfref = .py_def_52) {
+          "WeakKeyDictionary.__init__.<locals>.remove"
           py_check_args(k, selfref)
           self <- py_callable(selfref)()
           if (py_bool((!py_is(self, py_none())))) {
@@ -465,28 +501,34 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_50[["__delitem__"]] <- function(self, key) {
+      "WeakKeyDictionary.__delitem__"
       py_check_args(self, key)
       py_delitem(py_getattr(self, "data"), ref(key))
       py_none()
     }
     .py_cdict_50[["__getitem__"]] <- function(self, key) {
+      "WeakKeyDictionary.__getitem__"
       py_check_args(self, key)
       return(py_getitem(py_getattr(self, "data"), ref(key)))
     }
     .py_cdict_50[["__len__"]] <- function(self) {
+      "WeakKeyDictionary.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "data")))
     }
     .py_cdict_50[["__repr__"]] <- function(self) {
+      "WeakKeyDictionary.__repr__"
       py_check_args(self)
       return(py_mod("<%s at %#x>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("id")(self)))))
     }
     .py_cdict_50[["__setitem__"]] <- function(self, key, value) {
+      "WeakKeyDictionary.__setitem__"
       py_check_args(self, key, value)
       py_setitem(py_getattr(self, "data"), ref(key, py_getattr(self, "_remove")), value)
       py_none()
     }
     .py_cdict_50[["copy"]] <- function(self) {
+      "WeakKeyDictionary.copy"
       py_check_args(self)
       new <- WeakKeyDictionary()
       .py_it_54 <- py_iter(py_method(py_method(py_getattr(self, "data"), "copy")(), "items")())
@@ -505,6 +547,7 @@ py_module(converted_stdlib, "weakref", {
     }
     .py_cdict_50["__copy__"] <- list(.py_cdict_50[["copy"]])
     .py_cdict_50[["__deepcopy__"]] <- function(self, memo) {
+      "WeakKeyDictionary.__deepcopy__"
       py_check_args(self, memo)
       deepcopy <- py_import_from(py_stdlib("copy"), "deepcopy")
       new <- py_method(self, "__class__")()
@@ -523,10 +566,12 @@ py_module(converted_stdlib, "weakref", {
       return(new)
     }
     .py_cdict_50[["get"]] <- function(self, key, default = py_none()) {
+      "WeakKeyDictionary.get"
       py_check_args(self, key, default)
       return(py_method(py_getattr(self, "data"), "get")(ref(key), default))
     }
     .py_cdict_50[["__contains__"]] <- function(self, key) {
+      "WeakKeyDictionary.__contains__"
       py_check_args(self, key)
       .py_exc_60 <- py_catch({
         wr <- ref(key)
@@ -543,6 +588,7 @@ py_module(converted_stdlib, "weakref", {
       return(py_in(wr, py_getattr(self, "data")))
     }
     .py_cdict_50[["items"]] <- function(self) {
+      "WeakKeyDictionary.items"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -567,6 +613,7 @@ py_module(converted_stdlib, "weakref", {
       })
     }
     .py_cdict_50[["keys"]] <- function(self) {
+      "WeakKeyDictionary.keys"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -590,6 +637,7 @@ py_module(converted_stdlib, "weakref", {
     }
     .py_cdict_50["__iter__"] <- list(.py_cdict_50[["keys"]])
     .py_cdict_50[["values"]] <- function(self) {
+      "WeakKeyDictionary.values"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -610,10 +658,12 @@ py_module(converted_stdlib, "weakref", {
       })
     }
     .py_cdict_50[["keyrefs"]] <- function(self) {
+      "WeakKeyDictionary.keyrefs"
       py_check_args(self)
       return(py_builtin("list")(py_getattr(self, "data")))
     }
     .py_cdict_50[["popitem"]] <- function(self) {
+      "WeakKeyDictionary.popitem"
       py_check_args(self)
       while (py_bool(TRUE)) {
         .py_unp_74 <- py_unpack(py_method(py_getattr(self, "data"), "popitem")(), 2L)
@@ -627,17 +677,22 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_50[["pop"]] <- function(self, key, ...) {
+      "WeakKeyDictionary.pop"
       py_check_args(self, key)
       .py_va_75 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_75$args
       return(py_call(py_method(py_getattr(self, "data"), "pop"), base::c(list(ref(key)), py_collect(`args`)), list()))
     }
     .py_cdict_50[["setdefault"]] <- function(self, key, default = py_none()) {
+      "WeakKeyDictionary.setdefault"
       py_check_args(self, key, default)
       return(py_method(py_getattr(self, "data"), "setdefault")(ref(key, py_getattr(self, "_remove")), default))
     }
-    .py_cdict_50[["update"]] <- function(self, dict = py_none(), ...) {
-      py_check_args(self, dict)
+    .py_cdict_50[["update"]] <- function(.pos_self, .pos_dict = py_none(), ...) {
+      "WeakKeyDictionary.update"
+      py_check_args(.pos_self, .pos_dict)
+      self <- .pos_self
+      dict <- .pos_dict
       .py_va_76 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       kwargs <- .py_va_76$kwargs
       d <- py_getattr(self, "data")
@@ -661,11 +716,13 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_50[["__ior__"]] <- function(self, other) {
+      "WeakKeyDictionary.__ior__"
       py_check_args(self, other)
       py_method(self, "update")(other)
       return(self)
     }
     .py_cdict_50[["__or__"]] <- function(self, other) {
+      "WeakKeyDictionary.__or__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, py_getattr(`_collections_abc`, "Mapping")))) {
         `c` <- py_method(self, "copy")()
@@ -675,6 +732,7 @@ py_module(converted_stdlib, "weakref", {
       return(py_builtin("NotImplemented"))
     }
     .py_cdict_50[["__ror__"]] <- function(self, other) {
+      "WeakKeyDictionary.__ror__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, py_getattr(`_collections_abc`, "Mapping")))) {
         `c` <- py_method(self, "__class__")()
@@ -701,8 +759,12 @@ py_module(converted_stdlib, "weakref", {
       .py_cls_83 <- py_class("_Info", bases = list(), dict = .py_cdict_82)
       .py_cls_83
     })())
-    .py_cdict_80[["__init__"]] <- function(self, obj, func, ...) {
-      py_check_args(self, obj, func)
+    .py_cdict_80[["__init__"]] <- function(.pos_self, .pos_obj, .pos_func, ...) {
+      "finalize.__init__"
+      py_check_args(.pos_self, .pos_obj, .pos_func)
+      self <- .pos_self
+      obj <- .pos_obj
+      func <- .pos_func
       .py_va_84 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_84$args
       kwargs <- .py_va_84$kwargs
@@ -723,6 +785,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_80[["__call__"]] <- function(self, `_` = py_none()) {
+      "finalize.__call__"
       py_check_args(self, `_`)
       info <- py_method(py_getattr(self, "_registry"), "pop")(self, py_none())
       if (py_bool(({ .py_bool_86 <- info; if (!py_bool(.py_bool_86)) .py_bool_86 else (!py_bool(py_getattr(self, "_shutdown"))) }))) {
@@ -731,6 +794,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_80[["detach"]] <- function(self) {
+      "finalize.detach"
       py_check_args(self)
       info <- py_method(py_getattr(self, "_registry"), "get")(self)
       obj <- ({ .py_bool_88 <- info; if (!py_bool(.py_bool_88)) .py_bool_88 else py_method(info, "weakref")() })
@@ -740,6 +804,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_80[["peek"]] <- function(self) {
+      "finalize.peek"
       py_check_args(self)
       info <- py_method(py_getattr(self, "_registry"), "get")(self)
       obj <- ({ .py_bool_91 <- info; if (!py_bool(.py_bool_91)) .py_bool_91 else py_method(info, "weakref")() })
@@ -749,15 +814,18 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_80[["alive"]] <- py_property(function(self) {
+      "finalize.alive"
       py_check_args(self)
       return(py_in(self, py_getattr(self, "_registry")))
     })
     .py_cdict_80[["atexit"]] <- py_property(function(self) {
+      "finalize.atexit"
       py_check_args(self)
       info <- py_method(py_getattr(self, "_registry"), "get")(self)
       return(({ .py_bool_93 <- py_builtin("bool")(info); if (!py_bool(.py_bool_93)) .py_bool_93 else py_getattr(info, "atexit") }))
     })
     .py_cdict_80[["atexit"]] <- .py_cdict_80[["atexit"]]$setter(function(self, value) {
+      "finalize.atexit"
       py_check_args(self, value)
       info <- py_method(py_getattr(self, "_registry"), "get")(self)
       if (py_bool(info)) {
@@ -766,6 +834,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     })
     .py_cdict_80[["__repr__"]] <- function(self) {
+      "finalize.__repr__"
       py_check_args(self)
       info <- py_method(py_getattr(self, "_registry"), "get")(self)
       obj <- ({ .py_bool_94 <- info; if (!py_bool(.py_bool_94)) .py_bool_94 else py_method(info, "weakref")() })
@@ -777,6 +846,7 @@ py_module(converted_stdlib, "weakref", {
       py_none()
     }
     .py_cdict_80[["_select_for_exit"]] <- py_classmethod(function(cls) {
+      "finalize._select_for_exit"
       py_check_args(cls)
       L <- (function() {
         .py_comp_95 <- list()
@@ -809,7 +879,9 @@ py_module(converted_stdlib, "weakref", {
       })())
     })
     .py_cdict_80[["_exitfunc"]] <- py_classmethod(function(cls) {
+      "finalize._exitfunc"
       py_check_args(cls)
+      .py_env <- environment()
       reenable_gc <- FALSE
       py_finally({
         if (py_bool(py_getattr(cls, "_registry"))) {
@@ -846,7 +918,7 @@ py_module(converted_stdlib, "weakref", {
       }, {
         py_setattr(finalize, "_shutdown", TRUE)
         if (py_bool(reenable_gc)) {
-          py_method(`gc`, "enable")()
+          py_method(py_local("gc", .py_env), "enable")()
         }
       })
       py_none()

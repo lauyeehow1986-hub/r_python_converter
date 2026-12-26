@@ -4910,6 +4910,1646 @@ def depth(n):
 def f():
     return repr(depth(900))
 ''',
+    'arith_ints': '''\
+import operator as o
+OPS = [o.add, o.sub, o.mul, o.truediv, o.floordiv, o.mod, o.and_, o.or_, o.xor, o.eq, o.ne, o.lt, o.le, o.gt, o.ge]
+def run(op, *args):
+    try:
+        return repr(op(*args))
+    except Exception as e:
+        return type(e).__name__ + ':' + str(e)
+def f():
+    xs = [0, 1, -1, 2, -3, 7, 46341, 2147483647, -2147483647, 2147483646, -2147483648, 2147483648, 2 ** 53 + 1, True, False]
+    out = []
+    for op in OPS:
+        out.append(','.join(run(op, x, y) for x in xs for y in xs))
+    out.append(','.join(run(op, x, y) for op in (o.lshift, o.rshift, o.pow) for x in xs for y in (0, 1, 2, 5, 30, 31, 32, 33, True, -1)))
+    out.append(','.join(run(op, x) for op in (o.neg, o.pos, o.invert, abs, bool, o.not_) for x in xs))
+    return '|'.join(out)
+''',
+    'int_ratio': '''\
+def f():
+    out = []
+    xs = [1, 3, 7, 10 ** 17 + 1, 2 ** 53 + 1, 2 ** 54 + 2, 2 ** 100 - 1, 3 ** 200, 10 ** 308, 2 ** 1024 - 1, 2 ** 1024, 10 ** 400, 0]
+    for x in xs:
+        for y in (1, -3, 7, 2 ** 53 + 1, 3 ** 100, 10 ** 308, 2 ** 1074, 2 ** 1075, 10 ** 400 + 1, True):
+            for a, b in ((x, y), (-x, y)):
+                try:
+                    out.append(a / b)
+                except OverflowError as e:
+                    out.append(str(e))
+    return repr(out)
+''',
+    'arith_floats': '''\
+import operator as o
+OPS = [o.add, o.sub, o.mul, o.truediv, o.floordiv, o.mod, o.eq, o.ne, o.lt, o.le, o.gt, o.ge]
+def run(op, *args):
+    try:
+        return repr(op(*args))
+    except Exception as e:
+        return type(e).__name__ + ':' + str(e)
+def f():
+    inf = float('inf')
+    xs = [0.0, -0.0, 0.1, -2.5, 3.0, 1e308, 5e-324, inf, -inf, float('nan'), 2.0 ** 53, 1e22]
+    ys = xs + [0, 1, -3, 2147483647, 2 ** 53 + 1, True, False]
+    out = []
+    for op in OPS:
+        out.append(','.join(run(op, x, y) + ' ' + run(op, y, x) for x in xs for y in ys))
+    out.append(','.join(run(op, x) for op in (o.neg, o.pos, abs, bool, o.not_, o.and_, o.invert) for x in xs if op is not o.and_))
+    out.append(','.join(run(op, 1.5, 1) for op in (o.and_, o.or_, o.xor, o.lshift, o.rshift)))
+    return '|'.join(out)
+''',
+    'arith_strings': '''\
+import operator as o
+def run(op, *args):
+    try:
+        return repr(op(*args))
+    except Exception as e:
+        return type(e).__name__ + ':' + str(e)
+def f():
+    xs = ['', 'a', 'B', 'ab', '10', '\\u00e9', '\\u65e5', '\\U0001f600', 'z', '9']
+    out = [','.join(run(op, x, y) for x in xs for y in xs) for op in (o.add, o.eq, o.ne, o.lt, o.le, o.gt, o.ge)]
+    others = [1, 1.5, True, None, b'a', [1], (1,)]
+    out += [','.join(run(op, x, y) + ' ' + run(op, y, x) for x in ('a', '1') for y in others) for op in (o.add, o.sub, o.eq, o.ne, o.lt, o.ge)]
+    out.append(','.join(run(o.mul, x, n) for x in ('ab', '') for n in (0, 1, 3, -1, True)))
+    return '|'.join(out)
+''',
+    'dict_many_keys': '''\
+def f():
+    d = {}
+    for i in range(300):
+        d[i * 7 % 211] = i
+        d['k%d' % (i % 97)] = i
+        d[(i % 13, i % 3)] = i
+        d[i / 4] = -i
+    out = [len(d), d[5.0], d[True], d['k96'], d[(12, 2)], d[0.25], 1000 in d, 'k97' in d]
+    for i in range(0, 200, 3):
+        d.pop(i, None)
+        d.pop('k%d' % i, None)
+    d['new'] = 1
+    d[10 ** 20] = 2
+    out += [len(d), d.get(3), d.get(4), d['k1'], d.get('k3', 'gone'), d['new'], d[1e20], list(d)[:12], list(d)[-3:]]
+    e = d.copy()
+    del e['new']
+    e['x'] = 3
+    d['y'] = 4
+    out += ['new' in d, 'x' in d, 'y' in e, d['y'], e['x'], d.popitem(), 'y' in d, e == d]
+    s = set(range(100))
+    s |= {1000 + i for i in range(50)}
+    s -= set(range(0, 100, 2))
+    s.discard(1049)
+    s.add(0)
+    t = s.copy()
+    t.add('t')
+    out += [len(s), 1 in s, 2 in s, 1049 in s, 1048 in s, 0 in s, 't' in s, 't' in t, 1.0 in s, sorted(s)[:4]]
+    long = {'x' * 20000 + str(i): i for i in range(40)}
+    out += [long['x' * 20000 + '39'], ('x' * 20000) in long]
+    return repr(out)
+''',
+    'deepcopy_tuple': '''\
+from copy import deepcopy
+def f():
+    t = ([1], 2)
+    u = deepcopy(t)
+    u[0].append(5)
+    from collections import namedtuple
+    P = namedtuple('P', 'x y')
+    p = P([1], 2)
+    q = deepcopy(p)
+    q.x.append(3)
+    s = (1, 'a', (2, 3))
+    return repr([t, u, t[0] is u[0], p, q, type(q) is P, deepcopy(s) is s])
+''',
+    "container_aliasing": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    a = [1, 2, 3]
+    b = a.copy()
+    c = a[:]
+    t = tuple(a)
+    a.append(a)
+    a[0] = "x"
+    a[-2] = None
+    print(b, c, t, len(a), a[3] is a, a[:3])
+    a.append(a.pop(0) if a else 0)
+    print(a[-1], len(a))
+    d = {i: i for i in range(12)}
+    e = d.copy()
+    ks = d.keys()
+    d[3] = d
+    d["new"] = d.get(5)
+    d[None] = [d.pop(0)]
+    print(e, len(d), d[3] is d, list(ks)[-2:], d[None], d["new"])
+    s = {1, 2}
+    u = s.copy()
+    s.add(9)
+    s.discard(1)
+    print(sorted(s), sorted(u))
+    def boom():
+        raise KeyError("k")
+    try:
+        a.append(boom())
+    except KeyError:
+        print(len(a))
+    try:
+        a[0] = boom()
+    except KeyError:
+        print(len(a), a[0])
+    for x in b:
+        if len(b) < 6:
+            b.append(x * 10)
+    print(b)
+    return "\\n".join(out)
+''',
+    "generator_errors": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def g():
+        try:
+            yield 1
+            raise StopIteration("inner")
+        except StopIteration as e:
+            yield str(e)
+        raise StopIteration
+    it = g()
+    print(next(it), next(it))
+    try:
+        next(it)
+    except RuntimeError as e:
+        print(e)
+    print(list(it))
+    def h():
+        yield next(iter([]))
+    try:
+        list(h())
+    except RuntimeError as e:
+        print("RuntimeError", e)
+    def k():
+        for i in range(3):
+            try:
+                yield i
+            except ValueError as e:
+                print("caught", e)
+    it = k()
+    print(next(it), it.throw(ValueError("v")), list(it))
+    def fails():
+        yield 1
+        raise KeyError("z")
+    it = fails()
+    next(it)
+    for _ in range(2):
+        try:
+            print(next(it))
+        except (KeyError, StopIteration) as e:
+            print(type(e).__name__)
+    return "\\n".join(out)
+''',
+    "comp_range": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    print([i for i in range(5)], [i for i in range(5, 0, -2)], {i: i * i for i in range(3)})
+    print([(i, j) for i in range(3) for j in range(i) if i != j])
+    fs = [lambda: i for i in range(3)]
+    print([f() for f in fs])
+    i = "outer"
+    print([i for i in range(2)], i)
+    n = [0]
+    print([n.append(i) for i in range(3)], n)
+    print([[x for x in range(y)] for y in range(3)], sum(i for i in range(4)))
+    print([y := k for k in range(3)], y)
+    try:
+        [i for i in range(1.5)]
+    except TypeError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "zero_division": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def t(f):
+        try:
+            return f()
+        except ZeroDivisionError as e:
+            return str(e)
+    print(t(lambda: 1 // 0), t(lambda: 1 % 0), t(lambda: 1.0 // 0), t(lambda: 1.5 % 0), t(lambda: 1 / 0))
+    print(t(lambda: divmod(1, 0)), t(lambda: divmod(1.0, 0)), t(lambda: 0 ** -1), t(lambda: 0.0 ** -1), t(lambda: 10**30 % 0))
+    return "\\n".join(out)
+''',
+    "positional_only": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def g(a, b=2, /, c=3, *, d, e=5):
+        return a, b, c, d, e
+    def kw(a, b=0, /, **rest):
+        return a, b, sorted(rest.items())
+    class P:
+        def __init__(self, /, x, **attrs):
+            self.x, self.attrs = x, attrs
+        def m(self, y, /):
+            y += 1
+            return self.x + y
+    def gen(n, /):
+        for i in range(n):
+            yield i
+    def attempt(fn):
+        try:
+            return fn()
+        except TypeError as e:
+            return "TypeError: " + str(e)
+    print(g(1, d=4), g(1, 9, 8, d=7, e=6))
+    print(attempt(lambda: g(a=1, d=2)))
+    print(attempt(lambda: g(1, b=1, d=2)))
+    print(kw(1, a=5, b=6, c=7))
+    p = P(1, self=2)
+    print(p.x, p.attrs, p.m(3), list(gen(3)))
+    print((lambda x, /, y=1: x + y)(1, y=5))
+    return "\\n".join(out)
+''',
+    "call_messages": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def none(): return 0
+    def two(a, b): return 0
+    def opt(a, b=1): return 0
+    def kwonly(a, *, k=1): return 0
+    def attempt(fn):
+        try:
+            return fn()
+        except TypeError as e:
+            return str(e)
+    print(attempt(lambda: none(1)))
+    print(attempt(lambda: none(1, 2)))
+    print(attempt(lambda: two(1, 2, 3)))
+    print(attempt(lambda: opt(1, 2, 3)))
+    print(attempt(lambda: kwonly(1, 2)))
+    print(attempt(lambda: two(1, 2, zz=3)))
+    print(attempt(lambda: two()))
+    print(attempt(lambda: two(1)))
+    print(attempt(lambda: two(b=1)))
+    return "\\n".join(out)
+''',
+    "slots": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    class P:
+        __slots__ = ("x", "__secret")
+        kind = "point"
+        def __init__(self, x):
+            self.x = x
+            self.__secret = 7
+        def secret(self): return self.__secret
+    class Child(P):
+        __slots__ = "y"
+    class Open(P):
+        pass
+    class Listed:
+        __slots__ = ["a", "__dict__"]
+    class Mixed(Open):
+        __slots__ = ()
+    def attempt(obj, name, value=1):
+        try:
+            setattr(obj, name, value)
+            return getattr(obj, name)
+        except AttributeError as e:
+            return str(e)
+    print(attempt(P(1), "z"), attempt(P(1), "x"), P(1).secret())
+    print(attempt(P(1), "kind"))
+    print(attempt(Child(1), "y"), attempt(Child(1), "x"), attempt(Child(1), "z"))
+    print(attempt(Open(1), "z"), attempt(Listed(), "z"), attempt(Mixed(1), "z"))
+    print([hasattr(o, "__dict__") for o in (P(1), Child(1), Open(1), Listed(), Mixed(1))])
+    c = Child(2)
+    print(hasattr(c, "y"))
+    del c.x
+    print(hasattr(c, "x"))
+    import copy
+    q = copy.copy(P(5))
+    print(q.x, q.secret())
+    return "\\n".join(out)
+''',
+    "counter_unary": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from collections import Counter
+    c = Counter(a=-1, b=2, z=0)
+    print(+c, -c, type(+c).__name__)
+    c["b"] = 5
+    print(+c)
+    return "\\n".join(out)
+''',
+    "named_characters": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    print("\\N{BULLET}", "a\\N{LATIN SMALL LETTER E WITH ACUTE}b", len("\\N{GRINNING FACE}"), r"\\N{BULLET}", b"\\N{BULLET}")
+    print(f"{1}\\N{BULLET}{2}")
+    print("\\u0130".lower() == "i\\u0307", len("\\u0130".lower()), "\\u0130x".casefold() == "i\\u0307x")
+    print("\\ufb01".upper(), "\\u0149".upper() == "\\u02bcN", "stra\\u00dfe".upper(), "\\u01c6".title() == "\\u01c5")
+    print("\\u039f\\u03a3 \\u03a3".lower() == "\\u03bf\\u03c2 \\u03c3")
+    return "\\n".join(out)
+''',
+    "unbound_locals": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    x = "module"
+    def before():
+        try:
+            print(x)
+            x = 1
+        except UnboundLocalError as e:
+            return str(e)
+    def branch(flag):
+        if flag:
+            x = 1
+        try:
+            return x
+        except UnboundLocalError:
+            return "unbound"
+    def loop(items):
+        for x in items:
+            pass
+        try:
+            return x
+        except UnboundLocalError:
+            return "unbound"
+    def both(flag):
+        if flag:
+            x = 1
+        else:
+            x = 2
+        return x
+    def early(flag):
+        if flag:
+            x = 3
+        else:
+            return None
+        return x
+    def guarded():
+        try:
+            x = int("q")
+        except ValueError:
+            pass
+        try:
+            return x
+        except UnboundLocalError:
+            return "unbound"
+    def gen(flag):
+        if flag:
+            x = 1
+        yield 0
+        try:
+            yield x
+        except UnboundLocalError:
+            yield "unbound"
+    def aug():
+        try:
+            x += 1
+        except UnboundLocalError:
+            return "unbound"
+    print(before(), branch(True), branch(False), loop([1, 2]), loop([]))
+    print(both(True), both(False), early(True), early(False), guarded(), list(gen(True)), list(gen(False)), aug())
+    return "\\n".join(out)
+''',
+    "str_properties": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    points = list(range(1, 0x700)) + list(range(0x1c80, 0x2200, 3)) + list(range(0x2c00, 0x3100, 5)) + [0xfb01, 0xfb13, 0xff21, 0xff41, 0xff11, 0x10400, 0x10428, 0x1d7ce, 0x1f600, 0x1e900, 0xe000, 0x378, 0xad]
+    tests = ["isalpha", "isdigit", "isdecimal", "isnumeric", "isalnum", "isspace", "isupper", "islower", "istitle", "isidentifier", "isprintable", "isascii"]
+    for t in tests:
+        hits = [p for p in points if getattr(chr(p), t)()]
+        print(t, len(hits), sum(hits), hits[-3:])
+    for m in ["upper", "lower", "title", "capitalize", "swapcase", "casefold"]:
+        total = n = 0
+        for p in points:
+            r = getattr(chr(p), m)()
+            n += len(r)
+            total += sum(ord(c) for c in r)
+        print(m, n, total)
+    return "\\n".join(out)
+''',
+    "str_case_words": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    words = ["hello world", "they're bill's 3rd", "HeLLo", "", "a1b", "\\u01c4x \\u01c6", "\\u03a3\\u03a3 \\u03a3a\\u03a3", "\\ufb03x", "A\\u03a3.", "x\\u0345\\u03a3"]
+    for w in words:
+        print([ascii(getattr(w, m)()) for m in ("upper", "lower", "title", "capitalize", "swapcase", "casefold")])
+        print([getattr(w, t)() for t in ("isupper", "islower", "istitle", "isalpha", "isidentifier", "isprintable")])
+    s = "\\x1f\\x0b\\u00a0 a\\u2003b\\x0c\\x85c \\u3000\\x1c"
+    print([ascii(x) for x in (s.strip(), s.lstrip(), s.rstrip())], ascii(s.split()), ascii(s.split(None, 1)), ascii(s.rsplit(None, 1)))
+    print(ascii("a\\x0bb\\x0cc\\x1cd\\x85e\\u2028f\\r\\ng\\rh".splitlines()), ascii("a\\r\\nb\\x85c".splitlines(True)))
+    return "\\n".join(out)
+''',
+    "unary_plus": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    for v in ("a", [1], None, (1,), {}):
+        try:
+            print(+v)
+        except TypeError as e:
+            print(e)
+    print(+True, +1.5, +(2 ** 70))
+    return "\\n".join(out)
+''',
+    "empty_range_loop": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    i = 5
+    for i in range(0):
+        pass
+    print(i)
+    for j in range(3):
+        j += 10
+    print(j)
+    def g(n):
+        k = "before"
+        for k in range(n):
+            pass
+        return k
+    print(g(0), g(2))
+    return "\\n".join(out)
+''',
+    "argument_errors": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    class P:
+        def m(self, a): return a
+        def __init__(self, x=0, *, y=1): self.x = x
+    def star(a, *args, k): return (a, args, k)
+    def many(a, b, c, d=4): return 0
+    def kw2(a, *, k, j): return 0
+    def multi(a, b): return (a, b)
+    def collect(a, **kw): return (a, kw)
+    def attempt(fn):
+        try:
+            return fn()
+        except TypeError as e:
+            return str(e)
+    p = P()
+    print(attempt(lambda: p.m()))
+    print(attempt(lambda: p.m(1, 2)))
+    print(attempt(lambda: P(1, 2)))
+    print(attempt(lambda: P(z=1)))
+    print(attempt(lambda: star(1)))
+    print(attempt(lambda: star(1, 2, 3, k=4)))
+    print(attempt(lambda: star(k=4)))
+    print(attempt(lambda: many()))
+    print(attempt(lambda: many(1, 2, 3, 4, 5, 6)))
+    print(attempt(lambda: kw2(1)))
+    print(attempt(lambda: kw2(1, 2, k=1, j=2)))
+    print(attempt(lambda: multi(1, a=2)))
+    print(attempt(lambda: multi(1, 2, b=2)))
+    print(attempt(lambda: collect(1, a=2)))
+    print(attempt(lambda: collect(1, 2)))
+    print(attempt(lambda: multi(*[1, 2, 3])))
+    print(attempt(lambda: multi(**{"a": 1})))
+    print(attempt(lambda: str(multi(1, multi(2)))))
+    return "\\n".join(out)
+''',
+    "except_star": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def tree(e, depth=0):
+        if isinstance(e, BaseExceptionGroup):
+            return (type(e).__name__, e.message, [tree(x) for x in e.exceptions])
+        return type(e).__name__ + ":" + str(e)
+    def run(make):
+        seen = []
+        try:
+            try:
+                raise make()
+            except* ValueError as g:
+                seen.append(("value", tree(g)))
+            except* (TypeError, KeyError) as g:
+                seen.append(("type", tree(g)))
+            else:
+                seen.append("else")
+            finally:
+                seen.append("finally")
+        except BaseException as e:
+            seen.append(("left", tree(e)))
+        return seen
+    print(run(lambda: ExceptionGroup("eg", [ValueError("a"), TypeError("b"), ValueError("c")])))
+    print(run(lambda: ExceptionGroup("eg", [ValueError("a"), OSError("b"), ExceptionGroup("in", [KeyError("k"), OSError("z")])])))
+    print(run(lambda: ValueError("plain")))
+    print(run(lambda: OSError("plain")))
+    def handler_raises():
+        try:
+            try:
+                raise ExceptionGroup("eg", [ValueError("a"), TypeError("b")])
+            except* ValueError:
+                raise RuntimeError("new")
+            except* TypeError:
+                pass
+        except BaseException as e:
+            return tree(e)
+    print(handler_raises())
+    def reraise():
+        try:
+            try:
+                raise ExceptionGroup("eg", [ValueError("a"), TypeError("b"), OSError("c")])
+            except* ValueError:
+                raise
+            except* TypeError:
+                pass
+        except BaseException as e:
+            return tree(e)
+    print(reraise())
+    def nothing():
+        r = []
+        try:
+            r.append(1)
+        except* ValueError:
+            r.append(2)
+        else:
+            r.append(3)
+        return r
+    print(nothing())
+    def gen():
+        try:
+            yield 1
+            raise ExceptionGroup("eg", [ValueError("a"), TypeError("b")])
+        except* ValueError as g:
+            yield len(g.exceptions)
+        except* TypeError as g:
+            yield str(g)
+    print(list(gen()))
+    def loop():
+        r = []
+        for i in range(3):
+            try:
+                if i == 1:
+                    raise ValueError(i)
+                r.append(i)
+            except* ValueError as g:
+                r.append(repr(g))
+        return r
+    print(loop())
+    return "\\n".join(out)
+''',
+    "float_hex": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    for s in ["0x1.8p1", "0x1p-1074", "-0x1.8p+3", "1.8", "0xA", "  0x.8p0 ", "inf", "-nan", "0x1.fffffffffffffp+1023", "0x1.00000000000008p0", "0x1.00000000000018p0", "0x0.1p-1070"]:
+        print(repr(float.fromhex(s)))
+    for s in ["", "0x", "zz", "0x1p", "0x1p1024"]:
+        try:
+            float.fromhex(s)
+        except (ValueError, OverflowError) as e:
+            print(type(e).__name__, e)
+    print([x.hex() for x in (1.5, -0.1, 0.0, -0.0, 5e-324, 1e308, float("inf"), float("nan"))])
+    print(float.fromhex((0.1).hex()) == 0.1)
+    return "\\n".join(out)
+''',
+    "class_mro": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    class A: pass
+    class B(A): pass
+    class C(A): pass
+    class D(B, C): pass
+    print([c.__name__ for c in D.mro()], [c.__name__ for c in D.__mro__])
+    print([c.__name__ for c in bool.mro()], [c.__name__ for c in KeyError.mro()])
+    return "\\n".join(out)
+''',
+    "zip_strict": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def attempt(*a, **k):
+        out = []
+        try:
+            for x in zip(*a, **k):
+                out.append(x)
+        except (ValueError, TypeError) as e:
+            out.append(str(e))
+        return out
+    print(attempt([1, 2], [1], strict=True))
+    print(attempt([1], [1, 2], strict=True))
+    print(attempt([1], [1], [1, 2], strict=True))
+    print(attempt([1, 2], [1, 2], [1], strict=True))
+    print(attempt([1, 2], "ab", strict=True), attempt([1, 2], [3], strict=False), attempt(strict=True))
+    print(attempt([1], bogus=1))
+    return "\\n".join(out)
+''',
+    "iter_sentinel": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    it = iter([1, 2, 3, 0, 5])
+    print(list(iter(lambda: next(it), 0)), next(it))
+    import io
+    f = io.StringIO("abcdefg")
+    print(list(iter(lambda: f.read(3), "")))
+    k = iter([].pop, 1)
+    try:
+        next(k)
+    except IndexError as e:
+        print(e)
+    try:
+        iter([1], 2)
+    except TypeError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "lambda_yield": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    g = (lambda: (yield))()
+    print(next(g), type(g).__name__)
+    h = lambda n: (yield from range(n))
+    print(list(h(3)))
+    k = lambda x: ((yield x), (yield x + 1))
+    it = k(4)
+    print(next(it), it.send("a"))
+    try:
+        it.send("b")
+    except StopIteration as e:
+        print(e.value)
+    return "\\n".join(out)
+''',
+    "function_info": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import inspect
+    from typing import Optional, get_type_hints
+    def g(a, b: int = 2, *c, d=3, **e) -> str:
+        "doc"
+    def h(x, /, y: "str", *, z: Optional[int] = None): pass
+    def plain(): pass
+    class K:
+        def m(self, a, b=[1]): pass
+        @staticmethod
+        def s(q: float): pass
+        @classmethod
+        def c(cls, r=1): pass
+    class I:
+        def __init__(self, u, v=2): pass
+    print(g.__defaults__, g.__kwdefaults__, h.__defaults__, h.__kwdefaults__, plain.__defaults__, plain.__kwdefaults__)
+    print(g.__annotations__, plain.__annotations__, h.__annotations__["y"])
+    c = g.__code__
+    print(c.co_argcount, c.co_kwonlyargcount, c.co_posonlyargcount, c.co_name, c.co_varnames[:5], h.__code__.co_posonlyargcount)
+    print(inspect.signature(g), inspect.signature(h), inspect.signature(plain))
+    print(inspect.signature(K().m), inspect.signature(K.m), inspect.signature(K.s), inspect.signature(K.c), inspect.signature(I))
+    s = inspect.signature(g)
+    print(list(s.parameters), s.return_annotation, s.parameters["b"].default, s.parameters["b"].annotation)
+    print([str(p.kind) for p in s.parameters.values()], s.parameters["a"].default is inspect.Parameter.empty)
+    print([p.kind.name for p in inspect.signature(h).parameters.values()], repr(s.parameters["b"]), repr(s))
+    print(get_type_hints(g), get_type_hints(h)["y"])
+    b = s.bind(1, 5, 6, 7, d=8, k=9)
+    print(b.args, b.kwargs, dict(b.arguments))
+    b = inspect.signature(h).bind(1, "y")
+    b.apply_defaults()
+    print(b.arguments)
+    try:
+        s.bind()
+    except TypeError as e:
+        print(e)
+    try:
+        inspect.signature(plain).bind(1)
+    except TypeError as e:
+        print(e)
+    print(inspect.isfunction(g), inspect.getdoc(g), inspect.signature(lambda x, y=1: x))
+    print(inspect.getfullargspec(g))
+    return "\\n".join(out)
+''',
+    "dispatch_annotations": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from functools import singledispatch, singledispatchmethod
+    @singledispatch
+    def show(x):
+        return "obj"
+    @show.register
+    def _(x: int):
+        return "int"
+    @show.register
+    def _(x: list | tuple):
+        return "seq"
+    class A:
+        @singledispatchmethod
+        def go(self, x):
+            return "obj"
+        @go.register
+        def _(self, x: str):
+            return "str"
+    print(show(1), show([]), show(()), show("s"), show(True), A().go(1), A().go("a"))
+    try:
+        @show.register
+        def _(x):
+            return 0
+    except TypeError as e:
+        print(str(e)[:40])
+    return "\\n".join(out)
+''',
+    "string_template": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from string import Template
+    t = Template("$a-${b} $$ $a")
+    print(t.substitute(a=1, b=2), t.substitute({"a": 3, "b": 4}, b=5), t.safe_substitute(a=1))
+    print(t.is_valid(), t.get_identifiers(), t.template, Template("$").is_valid())
+    for text, kw in [("$x", {}), ("bad $ here", {}), ("l1\\nl2 $5", {})]:
+        try:
+            Template(text).substitute(**kw)
+        except (KeyError, ValueError) as e:
+            print(type(e).__name__, e)
+    class P(Template):
+        delimiter = "%"
+        idpattern = "[a-z]+_[a-z]+"
+    print(P("%with_under %notunder $x").safe_substitute(with_under="W", notunder="N"))
+    return "\\n".join(out)
+''',
+    "uuid_objects": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import uuid
+    u = uuid.UUID("12345678-1234-5678-1234-567812345678")
+    print(u, repr(u), u.hex, u.int, u.bytes, u.version, u.variant, u.urn, u.fields)
+    print(uuid.uuid3(uuid.NAMESPACE_DNS, "python.org"), uuid.uuid5(uuid.NAMESPACE_URL, "x"))
+    print(uuid.UUID(int=5), uuid.UUID(bytes=bytes(range(16))), uuid.UUID(bytes_le=bytes(range(16))))
+    r = uuid.uuid4()
+    print(r.version, len(str(r)), r == uuid.UUID(str(r)), r != uuid.uuid4(), hash(r) == hash(uuid.UUID(r.hex)))
+    print(uuid.UUID(int=1) < uuid.UUID(int=2), uuid.uuid1().version, uuid.UUID("{12345678123456781234567812345678}") == u)
+    print(uuid.uuid7().version, uuid.uuid8(1, 2, 3))
+    for bad in ["xyz", "1234"]:
+        try:
+            uuid.UUID(bad)
+        except ValueError as e:
+            print(e)
+    return "\\n".join(out)
+''',
+    "pathlib_paths": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from pathlib import Path, PurePath, PosixPath, WindowsPath
+    import tempfile, os
+    d = Path(tempfile.mkdtemp())
+    a = d / "a.txt"
+    print(a.write_text("hi\\nyou"), a.read_text(), a.exists(), a.is_file(), a.is_dir(), d.is_dir())
+    print((d / "b.bin").write_bytes(b"\\x00\\x01"), (d / "b.bin").read_bytes(), (d / "b.bin").stat().st_size)
+    sub = d / "s" / "t"
+    sub.mkdir(parents=True)
+    (sub / "c.txt").touch()
+    print(sorted(x.name for x in d.iterdir()), [x.name for x in d.glob("*.txt")])
+    print(sorted(x.relative_to(d).as_posix() for x in d.rglob("*.txt")), sorted(x.relative_to(d).as_posix() for x in d.glob("**/*")))
+    for bad in [lambda: d.mkdir(), lambda: (d / "no" / "x").mkdir(), lambda: (d / "none").read_text(), lambda: (d / "none").unlink()]:
+        try:
+            bad()
+        except OSError as e:
+            print(type(e).__name__, isinstance(e, OSError))
+    d.mkdir(exist_ok=True)
+    (d / "none").unlink(missing_ok=True)
+    with a.open("a") as f:
+        f.write("!")
+    with open(a) as f:
+        print(f.read())
+    n = a.rename(d / "z.txt")
+    print(n.name, a.exists(), n.exists(), n.samefile(d / "z.txt"))
+    n.replace(a)
+    a.unlink()
+    (sub / "c.txt").unlink()
+    sub.rmdir()
+    print(sorted(x.name for x in d.iterdir()), isinstance(d, PurePath), type(d) is type(Path()), Path().resolve() == Path.cwd().resolve())
+    print(Path("x") / "y" == Path("x/y"), Path("a/b.c").suffix, str(Path("a") / "b") == os.path.join("a", "b"), Path("q").is_absolute(), Path("q").absolute().is_absolute())
+    print([(os.path.basename(r), sorted(ds), sorted(fs)) for r, ds, fs in d.walk()][0][1:])
+    print(os.fspath(Path("w")), Path.home().is_absolute(), Path("~").expanduser() == Path.home(), Path("m").exists())
+    return "\\n".join(out)
+''',
+    "yield_in_expressions": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def drive(g, values):
+        r = [next(g)]
+        for v in values:
+            try:
+                r.append(g.send(v))
+            except StopIteration as e:
+                r.append(("end", e.value))
+                break
+        return r
+    def note(x):
+        out.append("note " + str(x))
+        return x
+    def add():
+        total = 10
+        total += yield "a"
+        total = total * (yield "b") + note(1)
+        return total
+    print(drive(add(), [1, 2]))
+    def order():
+        return [note(1), (yield "x"), note(2), (yield "y")]
+    print(drive(order(), ["p", "q"]))
+    def nested():
+        x = yield (yield 1)
+        return x
+    print(drive(nested(), ["in", "out"]))
+    def loops():
+        seen = []
+        while (yield len(seen)):
+            seen.append((yield "item"))
+            if len(seen) == 3:
+                break
+        else:
+            seen.append("else")
+        return seen
+    print(drive(loops(), [True, "a", True, "b", False]))
+    print(drive(loops(), [True, "a", True, "b", True, "c"]))
+    def tests():
+        if (yield "if") and note("rhs") and (yield "and"):
+            return "yes"
+        elif (yield "elif") or (yield "or"):
+            return "other"
+        return "no"
+    print(drive(tests(), [1, 2]))
+    print(drive(tests(), [0, 0, 5]))
+    print(drive(tests(), [1, 0, 0, 0]))
+    def pick():
+        d = {"k": (yield "k"), **(yield "rest")}
+        d["n"] = f"{(yield 'fmt')!r:>5}"
+        d[(yield "key")] = (yield "value")
+        return d, (yield "t") if (yield "c") else (yield "e")
+    print(drive(pick(), [1, {"z": 2}, "s", "val", "key", True, "T"]))
+    print(drive(pick(), [1, {"z": 2}, "s", "val", "key", False, "E"]))
+    def chain():
+        return 1 < (yield "a") < (yield "b")
+    print(drive(chain(), [2, 3]))
+    print(drive(chain(), [0]))
+    def each():
+        r = []
+        for x in (yield "iter"):
+            r.append(x * (yield x))
+        r.extend([v + 1 for v in (yield "comp")])
+        if (n := (yield "walrus")) > 3:
+            r.append(n)
+        r[0] += yield "aug"
+        assert (yield "assert"), "msg"
+        r.append(max((yield 1), (yield 2), key=lambda v: -v))
+        return r
+    print(drive(each(), [[1, 2], 10, 20, [5], 7, 100, True, 3, 4]))
+    def fails():
+        try:
+            raise ValueError((yield "raise"))
+        except ValueError as e:
+            return e.args
+    print(drive(fails(), ["why"]))
+    return "\\n".join(out)
+''',
+    "enum_new_members": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import enum
+    class Kind(enum.IntEnum):
+        A = "first"
+        B = "second"
+        def __new__(cls, description):
+            value = len(cls.__members__)
+            member = int.__new__(cls, value)
+            member._value_ = value
+            member.description = description
+            return member
+        def __str__(self):
+            return self.name
+    print(Kind.A.value, Kind.B.value, Kind.B, repr(Kind.B), Kind.B.description, Kind.B > Kind.A, Kind(1))
+    class Planet(enum.Enum):
+        X = (1, 2)
+        Y = (3, 4)
+        def __new__(cls, a, b):
+            obj = object.__new__(cls)
+            obj._value_ = len(cls.__members__) + a
+            return obj
+    print([p.value for p in Planet], list(Planet.__members__))
+    return "\\n".join(out)
+''',
+    "string_formatter": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import string
+    class F(string.Formatter):
+        def get_value(self, key, args, kwargs):
+            if isinstance(key, str):
+                return kwargs.get(key, "<" + key + ">")
+            return super().get_value(key, args, kwargs)
+        def convert_field(self, value, conversion):
+            if conversion == "u":
+                return str(value).upper()
+            return super().convert_field(value, conversion)
+    f = F()
+    print(f.format("{} {} {a} {b!r:>5}|{c!u}", 1, 2.5, b="x", c="low"))
+    print(f.format("{0[1]} {0[0]:03d} {{x}} {1:{w}}", [7, "q"], "z", w=4) + "|")
+    print(list(string.Formatter().parse("a{{b{x.y[0]!s:>{w}}c}}")))
+    for bad in ["{", "}", "{a", "{!", "{a!r", "{a!rx}", "{} {0}", "{0} {}", "{a:{b}", "{!z}"]:
+        try:
+            print(string.Formatter().format(bad, 1, a=1, b=2))
+        except (ValueError, KeyError, IndexError) as e:
+            print(type(e).__name__, e)
+    print(string.capwords(" aBc  dEf "), string.capwords("a-b", "-"), len(string.printable))
+    return "\\n".join(out)
+''',
+    "pathlib_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from pathlib import Path, PosixPath, WindowsPath
+    import tempfile, os
+    d = Path(tempfile.mkdtemp())
+    for n in ["a/x.py", "a/b/y.py", "a/b/.h", "c/z.txt", "top.py"]:
+        p = d / n
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(n)
+    rel = lambda it: sorted(x.relative_to(d).as_posix() for x in it)
+    for pat in ["*", "*/", "**", "**/", "**/*.py", "a/*", "a/**/*.py", "*/b", "a/x.py", "[ac]/*", "?op.py", "../*/top.py", "**/b/*"]:
+        print(pat, rel(d.glob(pat)) if ".." not in pat else len(list(d.glob(pat))) > 0)
+    print(rel(d.rglob("y.*")), rel(d.rglob("B", case_sensitive=True)), rel(d.rglob("B", case_sensitive=False)))
+    for pat in ["", "/x"]:
+        try:
+            list(d.glob(pat))
+        except (ValueError, NotImplementedError) as e:
+            print(type(e).__name__, e)
+    c = (d / "a").copy(d / "copy")
+    print(c.name, rel(c.rglob("*")), (c / "b" / "y.py").read_text())
+    m = (d / "top.py").move_into(d / "c")
+    print(rel([m]), m.info.is_file(), m.info.is_dir(), m.info.exists(), (d / "top.py").exists())
+    for i in sorted((d / "c").iterdir()):
+        print(i.name, i.info.is_file(), i.is_symlink(), i.suffix)
+    print(sorted(os.listdir(d)), os.path.join(d, "q") == str(d / "q"), os.path.exists(d / "a"))
+    print(Path.from_uri((d / "a b").as_uri()) == d / "a b", d.owner is not None)
+    try:
+        (WindowsPath if os.name == "posix" else PosixPath)("x")
+    except NotImplementedError as e:
+        print(type(e).__name__)
+    try:
+        (d / "a").rmdir()
+    except OSError as e:
+        print("OSError")
+    print(len({Path("a"), Path("a/"), Path("b")}), f"{Path('w')}", "%s" % Path("w"), Path("a") < Path("b"))
+    return "\\n".join(out)
+''',
+    "inspect_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import inspect, functools
+    class A:
+        "doc of A"
+        x = 1
+        def m(self, a, *, b=2):
+            """Method.
+
+                Indented.
+            """
+        @staticmethod
+        def s(q): pass
+        @classmethod
+        def c(cls, z=None): pass
+        @property
+        def p(self): return 1
+    class B(A):
+        def m(self, a, *, b=2): pass
+    b = B()
+    for n in ["m", "s", "c"]:
+        print(n, inspect.signature(getattr(b, n)), inspect.signature(getattr(B, n)))
+    print(inspect.getdoc(B.m), inspect.getdoc(B), inspect.getdoc(b.m) == inspect.getdoc(A.m))
+    print(inspect.isclass(B), inspect.isclass(b), inspect.ismethod(b.m), inspect.ismethod(B.m), inspect.isfunction(B.m), inspect.isfunction(len), inspect.isbuiltin(len))
+    print([n for n, v in inspect.getmembers(b, inspect.ismethod)], [c.__name__ for c in inspect.getmro(B)])
+    def base(a, b, c=3, *args, d, e=5, **kw): pass
+    part = functools.partial(base, 1, d=4)
+    print(inspect.signature(part), part.args, part.keywords, part.func is base)
+    @functools.wraps(base)
+    def w(*args, **kwargs): return base(*args, **kwargs)
+    print(inspect.signature(w), inspect.signature(w, follow_wrapped=False), inspect.unwrap(w) is base)
+    sig = inspect.signature(base)
+    print(sig.replace(return_annotation=int), sig == inspect.signature(base), list(sig.parameters))
+    print(sig.bind_partial(1, 2).arguments, inspect.getcallargs(base, 1, 2, d=9))
+    p = sig.parameters["c"].replace(default=10)
+    print(p, repr(p), p.name, p.default, p.annotation is inspect.Parameter.empty)
+    def gen(): yield 1
+    print(inspect.isgeneratorfunction(gen), inspect.isgeneratorfunction(base), inspect.isgenerator(gen()))
+    def gf(): return [i for i in range(3)]
+    print(gf.__code__.co_flags & inspect.CO_VARARGS, base.__code__.co_flags & inspect.CO_VARKEYWORDS)
+    print(inspect.cleandoc("a\\n    b\\n      c\\n"))
+    for bad in [3, "x"]:
+        try:
+            inspect.signature(bad)
+        except TypeError as e:
+            print(e)
+    return "\\n".join(out)
+''',
+    "class_documentation": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import types
+    class A:
+        "doc of A"
+        def m(self): pass
+    class B(A):
+        def __eq__(self, other): return True
+    class C:
+        pass
+    a, b = A(), B()
+    print(A.__doc__, B.__doc__, C.__doc__, a.__doc__, b.__doc__, C().__doc__)
+    a.__doc__ = "own"
+    print(a.__doc__, getattr(B, "__doc__", "none"), hasattr(C, "__doc__"))
+    B.__doc__ = "set"
+    print(B.__doc__, b.__doc__, A.__doc__)
+    print(type(a.__eq__).__name__, type(a.__init__).__name__, type(b.__eq__).__name__, type(a.m).__name__)
+    print(isinstance(a.__lt__, types.MethodType), isinstance(a.__lt__, types.MethodWrapperType), isinstance(b.__eq__, types.MethodType))
+    return "\\n".join(out)
+''',
+    "class_doc_kinds": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import enum, dataclasses, collections
+    class E(enum.Enum):
+        """Doc E."""
+        A = 1
+        B = 2
+    @dataclasses.dataclass
+    class D:
+        """Doc D."""
+        x: int = 1
+    class N(collections.namedtuple("N", "a b")):
+        """Doc N."""
+    class P:
+        @property
+        def p(self):
+            """Doc p."""
+            return 1
+        @staticmethod
+        def s():
+            """Doc s."""
+    class X(Exception):
+        """Doc X."""
+    print(E.__doc__, list(E), D.__doc__, N.__doc__, N(1, 2), P.p.__doc__, P.s.__doc__, P().s.__doc__, X.__doc__, X("a").__doc__, type(P()).__doc__)
+    print([k for k in vars(D) if k == "__doc__"], [f.name for f in dataclasses.fields(D)])
+    return "\\n".join(out)
+''',
+    "error_texts": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import collections
+    def two(v):
+        a, b = v
+    def star(v):
+        a, *b, c = v
+    def attempt(fn, *args):
+        try:
+            fn(*args)
+        except (ValueError, IndexError) as e:
+            print(e)
+    for v in [[1, 2, 3], (1, 2, 3), {1: 1, 2: 2, 3: 3}, {1, 2, 3}, "abc", iter([1, 2, 3]), range(3), b"abc", [1], "a", iter([1])]:
+        attempt(two, v)
+    attempt(star, [1])
+    for v in [[1], (1,), range(3), collections.deque([1])]:
+        attempt(v.index, 5)
+    attempt([1].remove, 5)
+    attempt(collections.deque([1]).remove, 5)
+    return "\\n".join(out)
+''',
+    "lru_cache_info": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import functools
+    @functools.lru_cache(maxsize=2)
+    def f(x):
+        return x
+    f(1); f(1); f(2); f(3)
+    i = f.cache_info()
+    print(i, i.hits, i.misses, i.maxsize, i.currsize, i == (1, 3, 2, 2))
+    f(3); f(1); f(3); f(2); f(3); f(1)
+    print(f.cache_info())
+    calls = []
+    @functools.lru_cache(maxsize=None, typed=True)
+    def g(x, y=0):
+        calls.append((x, y))
+    g(1); g(1.0); g(1); g(1, y=2); g(1, y=2); g(True)
+    @functools.lru_cache(maxsize=0)
+    def h(x):
+        calls.append(x)
+    h(1); h(1)
+    print(calls, g.cache_info(), h.cache_info())
+    f.cache_clear()
+    print(f.cache_info())
+    return "\\n".join(out)
+''',
+    "statistics_functions": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import statistics as st
+    from fractions import Fraction as F
+    from decimal import Decimal as D
+    d = [2.5, 3.25, 5.5, 11.25, 11.5, 4.0]
+    print(st.mean(d), st.fmean(d), st.median(d), st.median_low(d), st.median_high(d), st.stdev(d), st.pstdev(d), st.variance(d), st.pvariance(d))
+    print(st.mean([1, 2, 3, 4, 4]), st.mean([F(3, 7), F(1, 21), F(5, 3)]), st.mean([D("0.5"), D("0.75"), D("0.625")]), st.mean([1, 2]))
+    print(st.mode([1, 1, 2, 3]), st.multimode("aabbc"), st.geometric_mean([54, 24, 36]), st.harmonic_mean([40, 60]), st.harmonic_mean([40, 60], weights=[5, 30]))
+    print(st.quantiles([1, 2, 3, 4, 5, 6, 7], n=4), st.quantiles(d, n=5, method="inclusive"), st.median_grouped([1, 3, 3, 5, 7], interval=2))
+    x, y = [1, 2, 3, 4, 5, 6, 7, 8, 9], [9, 8, 7, 6, 5, 4, 3, 2, 1.5]
+    print(st.covariance(x, y), st.correlation(x, y), st.linear_regression(x, y), st.correlation(x, y, method="ranked"))
+    n = st.NormalDist(100, 15)
+    print(n, n.cdf(120), n.pdf(100), n.inv_cdf(0.95), n + 5, n * 2, n.zscore(130), round(n.overlap(st.NormalDist(110, 10)), 12), n.quantiles(4))
+    print(st.NormalDist.from_samples([1, 2, 3, 4]), st.fmean([1, 2, 3], weights=[3, 1, 1]))
+    for bad in [lambda: st.mean([]), lambda: st.stdev([1]), lambda: st.mode([])]:
+        try:
+            bad()
+        except st.StatisticsError as e:
+            print(type(e).__name__, isinstance(e, ValueError), e)
+    return "\\n".join(out)
+''',
+    "heapq_layout": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import heapq
+    h = []
+    for x in [5, 3, 8, 1, 9, 2, 7]:
+        heapq.heappush(h, x)
+        print(h)
+    print(heapq.heappop(h), h, heapq.heappushpop(h, 0), heapq.heapreplace(h, 6), h)
+    g = [9, 8, 7, 6, 5, 4]
+    heapq.heapify(g)
+    print(g, list(heapq.merge([1, 4, 7], [2, 5], [3])), list(heapq.merge(["b", "ccc"], ["aa"], key=len)), list(heapq.merge([3, 1], [2], reverse=True)))
+    print(heapq.nlargest(3, [4, 1, 7, 3]), heapq.nsmallest(2, ["bb", "a", "ccc"], key=len), heapq.nlargest(1, [2, 5]))
+    m = [1, 5, 3]
+    heapq.heapify_max(m)
+    heapq.heappush_max(m, 9)
+    print(m, heapq.heappop_max(m))
+    try:
+        heapq.heappop([])
+    except IndexError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "json_classes": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import json, datetime, io
+    class E(json.JSONEncoder):
+        def default(self, o):
+            if isinstance(o, datetime.date):
+                return o.isoformat()
+            if isinstance(o, set):
+                return sorted(o)
+            return super().default(o)
+    print(json.dumps({"d": datetime.date(2024, 1, 2), "s": {3, 1}, "f": 1e100, "u": "\\u00e9\\n", 1: True, "n": None}, cls=E, indent=2))
+    print(E(sort_keys=True).encode({"b": [], "a": {}, "c": (1, 2.5)}), "".join(json.JSONEncoder(separators=(",", ":")).iterencode([1, {"a": "x"}])))
+    b = io.StringIO()
+    json.dump({"s": {2}}, b, cls=E)
+    print(b.getvalue())
+    try:
+        json.dumps({"x": object}, cls=E)
+    except TypeError as e:
+        print(e)
+    class D(json.JSONDecoder):
+        def __init__(self, **kw):
+            super().__init__(object_hook=self.hook, **kw)
+        def hook(self, d):
+            return {k.upper(): v for k, v in d.items()}
+    print(json.loads('{"a": [1, 2.50, true], "b": {"c": null, "d": "\\\\u00e9x"}}', cls=D))
+    print(json.JSONDecoder().raw_decode('[1, 2] tail'), json.JSONDecoder().decode(' {"a": -1e3} '))
+    try:
+        json.JSONDecoder().decode("[1,")
+    except json.JSONDecodeError as e:
+        print(e, e.pos)
+    return "\\n".join(out)
+''',
+    "counter_set_operators": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from collections import Counter
+    a, b = Counter("abracadabra"), Counter(a=1, z=3, b=5)
+    print(a & b, a | b, b | a)
+    a &= b
+    print(a)
+    a |= Counter(q=2)
+    print(a, Counter(a=1) <= Counter(a=2), Counter(a=1, b=0) == Counter(a=1), Counter(a=3) >= Counter(a=4))
+    return "\\n".join(out)
+''',
+    "redirect_streams": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import builtins, io, sys
+    from contextlib import redirect_stdout, redirect_stderr, ContextDecorator
+    s, e = io.StringIO(), io.StringIO()
+    with redirect_stdout(s) as t:
+        builtins.print("hi", end="!")
+        with redirect_stdout(e):
+            builtins.print("inner")
+        sys.stdout.write("w")
+    with redirect_stderr(e):
+        builtins.print("err", file=sys.stderr)
+    print(repr(s.getvalue()), repr(e.getvalue()), t is s)
+    old = sys.stdout
+    sys.stdout = io.StringIO()
+    builtins.print("kept")
+    kept, sys.stdout = sys.stdout, old
+    print(repr(kept.getvalue()))
+    class track(ContextDecorator):
+        def __enter__(self):
+            print("enter")
+            return self
+        def __exit__(self, *exc):
+            print("exit")
+            return False
+    @track()
+    def work(x):
+        print("work", x)
+    work(1)
+    work(2)
+    return "\\n".join(out)
+''',
+    "math_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import math
+    print(math.dist([0, 0], [3, 4]), math.dist((1.5, 2, 3), (4, 0.25, 9)), round(math.cbrt(27), 12), math.cbrt(-8.0), math.exp2(10), math.exp2(0.5))
+    print(math.frexp(8.5), math.frexp(-0.1), math.frexp(0.0), math.frexp(5e-324), math.ldexp(0.75, 4), math.ldexp(1.0, -1074), math.modf(-3.25), math.modf(4), math.modf(float("inf")))
+    print(math.gamma(5), math.gamma(0.5), math.lgamma(10), math.lgamma(-0.5), math.pow(2, 10), math.pow(2, 0.5), math.pow(-8, 3), math.remainder(7, 2), math.remainder(5, 2), math.remainder(-7.5, 2))
+    print(math.ulp(1.0), math.ulp(0.0), math.ulp(1e300), math.nextafter(1.0, 2), math.nextafter(1.0, 0), math.nextafter(0.0, -1), math.nextafter(1.0, 2, steps=3), math.fma(0.1, 10, -1))
+    for bad in [lambda: math.pow(-8, 1/3), lambda: math.gamma(0), lambda: math.gamma(-1), lambda: math.dist([1], [1, 2]), lambda: math.pow(0, -1), lambda: math.ldexp(1.0, 5000), lambda: math.gamma(200)]:
+        try:
+            print(bad())
+        except (ValueError, OverflowError) as e:
+            print(type(e).__name__, e)
+    return "\\n".join(out)
+''',
+    "random_distributions": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import random
+    r = random.Random(7)
+    print(r.gammavariate(2.0, 3.0), r.gammavariate(1.0, 2.0), r.gammavariate(0.4, 1.0), r.betavariate(2, 3))
+    print(r.paretovariate(3), r.weibullvariate(1, 1.5), r.vonmisesvariate(0, 4), r.vonmisesvariate(1, 1e-9))
+    print(r.binomialvariate(10, 0.3), r.binomialvariate(100, 0.4), r.binomialvariate(5, 1.0), r.randbytes(5))
+    random.seed(3)
+    print(random.betavariate(1, 2), random.gammavariate(3, 1), random.randbytes(3))
+    return "\\n".join(out)
+''',
+    "dict_changed_in_loop": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    def attempt(d, change, view=lambda d: d):
+        seen = []
+        try:
+            for k in view(d):
+                seen.append(k)
+                change(d, k)
+        except RuntimeError as e:
+            print(seen, e)
+        else:
+            print(seen, "ok")
+    attempt({"a": 1, "b": 2}, lambda d, k: d.update({k + "x": 1}))
+    attempt({"a": 1, "b": 2}, lambda d, k: d.pop(k))
+    attempt({"a": 1, "b": 2}, lambda d, k: d.update({k: 5}))
+    attempt({"a": 1, "b": 2}, lambda d, k: d.pop(k[0]), lambda d: d.items())
+    attempt({"a": 1, "b": 2}, lambda d, k: d.update({k: 5, 9: 9}), lambda d: d.values())
+    attempt({1, 2}, lambda s, k: s.add(k + 10))
+    attempt({1}, lambda s, k: s.discard(k))
+    attempt({"a": 1, "b": 2}, lambda d, k: d.pop(k), lambda d: list(d))
+    d = {"a": 1, "b": 2}
+    try:
+        print({k: d.pop(k) for k in d})
+    except RuntimeError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "complex_format": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    z = 2 + 3.14159j
+    print(f"{z:.1f}", f"{z:.3e}", f"{z:g}", f"{z:>20.2f}|", f"{z:<+20.2f}|", f"{z}", f"{z:.3}", f"{1e6+2j:,.0f}", f"{-z:.2f}", format(z, ""), f"{complex('nan'):.1f}", f"{1-0j:.1f}")
+    for spec in ["=10", "05", "d"]:
+        try:
+            print(format(z, spec))
+        except ValueError as e:
+            print(e)
+    return "\\n".join(out)
+''',
+    "literal_repr": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    from typing import Literal, Optional, get_args
+    print(Literal["a", 1], Literal[None, True], Optional[Literal["x"]], get_args(Literal["a", 1]), Literal["a"] == Literal["a"], Literal[1, 2] == Literal[2, 1])
+    return "\\n".join(out)
+''',
+    "unhashable_messages": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    for fn in [lambda: {}[[]], lambda: {[]: 1}, lambda: {[1]}, lambda: hash([]), lambda: [] in {}, lambda: {} in {1}, lambda: {}.get([]), lambda: {1}.add({}), lambda: dict([([], 1)]), lambda: {(1, []): 2}, lambda: {}.pop([]), lambda: set([[]]), lambda: {}.setdefault({}, 1), lambda: {}.__setitem__([], 1), lambda: {1}.discard([])]:
+        try:
+            fn()
+        except TypeError as e:
+            print(e)
+        except KeyError as e:
+            print("KeyError", e)
+    return "\\n".join(out)
+''',
+    "converted_modules_small": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import colorsys, graphlib, pprint, secrets, tomllib
+    print(colorsys.rgb_to_hsv(.2, .4, .6), colorsys.hsv_to_rgb(.5, .5, .5), colorsys.rgb_to_hls(.1, .2, .3), colorsys.hls_to_rgb(.1, .2, .3), colorsys.rgb_to_yiq(.1, .2, .3))
+    print(list(graphlib.TopologicalSorter({"d": {"b", "c"}, "b": {"a"}, "c": {"b"}}).static_order()))
+    try:
+        graphlib.TopologicalSorter({1: [2], 2: [1]}).prepare()
+    except graphlib.CycleError as e:
+        print(e)
+    print(pprint.pformat({"b": list(range(30)), "a": "x" * 30, "c": {"k" * 20: ["v" * 20] * 3}}, width=60))
+    print(pprint.pformat([[1, 2], (3,), {"z": 1, "a": {1, 2}}]), pprint.pformat({"b": 1, "a": 2}, sort_dicts=False), pprint.pformat([1, [2, [3]]], depth=2), pprint.saferepr({"b": 1, "a": 2}))
+    print(len(secrets.token_hex(4)), len(secrets.token_bytes(5)), secrets.choice([3]), secrets.randbelow(1), secrets.compare_digest("a", "a"), type(secrets.token_urlsafe(8)).__name__)
+    doc = """
+    title = "T"
+    n = 1_000
+    f = 1.5e3
+    on = true
+    when = 2024-01-02T03:04:05Z
+    arr = [1, 2,
+      3]
+    [a.b]
+    c = 'raw\\\\x'
+    [[p]]
+    x = {y = 1, "z w" = "\\\\u00e9"}
+    [[p]]
+    x = 0xff
+    """
+    print(tomllib.loads(doc))
+    try:
+        tomllib.loads("a = ")
+    except tomllib.TOMLDecodeError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "operator_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import operator as op
+    a = [1]
+    print(op.iadd(a, [2]), a, op.concat([1], [2]), op.countOf([1, 2, 1], 1), op.indexOf([4, 5], 5), op.length_hint([1, 2]), op.is_none(None), op.is_not_none(1), op.call(max, 1, 5), op.imul(3, 4), op.isub(3, 4), op.ior({1}, {2}), op.ipow(2, 3), op.itruediv(1, 2), op.ifloordiv(7, 2), op.imod(7, 4), op.iand(6, 3), op.ixor(6, 3), op.ilshift(1, 3), op.irshift(8, 1), op.iconcat([1], [3]))
+    try:
+        op.indexOf([1], 9)
+    except ValueError as e:
+        print(e)
+    return "\\n".join(out)
+''',
+    "number_format": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    for v, specs in [(1234567.891, [",", "_", ",.2f", "015,.1f", "+.3e", "F", "%", ".0%", "#.3g", "n", "*^20,.1f", ".3"]),
+                     (1234567, [",", "_", "x", "#X", "_b", "#_x", "012,", "+d", "=+12", "e", ".2f", "c" if False else "o"]),
+                     (float("inf"), ["F", "010", ",", "+f"]), (float("nan"), ["F", "e", "5"]), (-0.0, ["", ".1f", "z.1f", "g"]),
+                     (1000.0, ["#.3g", "#.4g", "#.5G", "g", ".2g"]), (True, ["d", "", "5", ","])]:
+        print(*[format(v, s) for s in specs], sep="") if False else print("|".join(format(v, s) for s in specs))
+    for v, s in [(5, ".2d"), (5, ",_"), (5, "s"), (1.5, "d"), ("a", "d"), ("a", "=5"), ("a", ","), (10**20, "c"), (-1, "c"), (5, ",x"), (1.5, "_n")]:
+        try:
+            print(format(v, s))
+        except (ValueError, OverflowError) as e:
+            print(type(e).__name__, e)
+    return "\\n".join(out)
+''',
+    "complex_arithmetic": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    inf = float("inf")
+    values = [2+3j, -1.5-0.5j, 1e200+1e200j, complex(0, -0.0), 3, -2.5, True, inf, 10**20]
+    for a in values:
+        for b in values:
+            if isinstance(a, complex) or isinstance(b, complex):
+                row = [a + b, a - b, a * b]
+                try:
+                    row.append(a / b)
+                except ZeroDivisionError as e:
+                    row.append(str(e))
+                print(*row)
+    return "\\n".join(out)
+''',
+    "heapq_max": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import heapq
+    h = [5, 1, 8, 3, 9, 2]
+    heapq.heapify_max(h)
+    print(h)
+    heapq.heappush_max(h, 7)
+    print(h, heapq.heappop_max(h), h)
+    print(heapq.heapreplace_max(h, 0), h, heapq.heappushpop_max(h, 10), heapq.heappushpop_max(h, 4), h)
+    print(list(heapq.merge([1, 4], [2, 3], key=lambda v: v)), list(heapq.merge([4, 1], [3, 2], reverse=True)))
+    print(heapq.nlargest(2, ["aa", "b", "cccc"], key=len), heapq.nsmallest(0, [1]))
+    class Task:
+        def __init__(self, n): self.n = n
+        def __lt__(self, other): return self.n < other.n
+        def __repr__(self): return f"T{self.n}"
+    q = []
+    for n in [3, 1, 2]:
+        heapq.heappush(q, Task(n))
+    print(q, heapq.heappushpop(q, Task(0)), heapq.heapreplace(q, Task(9)), q)
+    q = [None]
+    print(heapq.heappop(q), q)
+    for call in (lambda: heapq.heappop([]), lambda: heapq.heapreplace([], 1), lambda: heapq.heappush((), 1), lambda: heapq.heapify([1, "a"])):
+        try:
+            call()
+        except (IndexError, TypeError) as e:
+            print(type(e).__name__, e)
+    return "\\n".join(out)
+''',
+    "json_subclasses": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import io, json
+    class Chunks(json.JSONEncoder):
+        def iterencode(self, o, _one_shot=False):
+            for part in super().iterencode(o, _one_shot):
+                yield part.upper()
+    print(json.dumps({"a": [1, "b", None]}, cls=Chunks))
+    class Sets(json.JSONEncoder):
+        def __init__(self, *, tag="set", **kw):
+            super().__init__(**kw)
+            self.tag = tag
+        def default(self, o):
+            if isinstance(o, set):
+                return {self.tag: sorted(o)}
+            return super().default(o)
+    print(json.dumps({"s": {3, 1}}, cls=Sets, tag="S", indent=1, sort_keys=True))
+    f = io.StringIO()
+    json.dump([{2}, 1.5], f, cls=Sets)
+    print(f.getvalue())
+    class Dec(json.JSONDecoder):
+        def decode(self, s):
+            return ("decoded", super().decode(s))
+    print(json.loads(' {"a": 1} ', cls=Dec), json.load(io.StringIO("[1]"), cls=Dec))
+    print(json.JSONDecoder().raw_decode('{"a": 1.5} tail'), json.JSONDecoder().raw_decode("xx 12", 3))
+    print(json.JSONDecoder(parse_float=str, parse_int=lambda s: s + "!").decode("[1, 2.5]"))
+    print(json.JSONDecoder(object_pairs_hook=list).decode('{"a": 1, "a": 2}'))
+    print(json.dumps({(1, 2): 1, "b": 2}, skipkeys=True), json.dumps({(1, 2): 1}, skipkeys=True))
+    for call in (lambda: json.dumps(float("nan"), allow_nan=False), lambda: json.dumps([{1}], cls=Sets, nope=1), lambda: json.loads("1", nope=1),
+                 lambda: json.JSONDecoder().raw_decode(" 1"), lambda: json.dumps(object, cls=Sets), lambda: json.dumps({(1,): 1})):
+        try:
+            print(call())
+        except (ValueError, TypeError) as e:
+            print(type(e).__name__, e)
+    return "\\n".join(out)
+''',
+    "contextlib_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import contextlib, io, sys, os, tempfile
+    class Track(contextlib.ContextDecorator):
+        def __enter__(self): print("in"); return self
+        def __exit__(self, *exc): print("out", exc[0] is None); return False
+    @Track()
+    def work(x):
+        "doc"
+        print("work", x)
+        return x * 2
+    print(work(4), work.__name__, work.__doc__)
+    @contextlib.contextmanager
+    def tag(name):
+        print("<" + name + ">")
+        try:
+            yield
+        finally:
+            print("</" + name + ">")
+    @tag("b")
+    def bold(): print("text"); return 1
+    print(bold(), bold())
+    here = os.getcwd()
+    with tempfile.TemporaryDirectory() as d:
+        with contextlib.chdir(d):
+            print(os.getcwd() == here)
+        print(os.getcwd() == here)
+    import builtins
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf) as target:
+        builtins.print("hidden")
+        with contextlib.redirect_stdout(io.StringIO()):
+            builtins.print("deeper")
+        builtins.print("again")
+    print(repr(buf.getvalue()), target is buf)
+    return "\\n".join(out)
+''',
+    "random_more": '''
+def f():
+    out = []
+    def print(*args):
+        out.append(" ".join(str(a) for a in args))
+    import random
+    r = random.Random(3)
+    print(r.sample(["red", "blue"], counts=[4, 2], k=5), r.randbytes(5), r.random())
+    for call in (lambda: r.sample([1, 2], counts=[1], k=1), lambda: r.sample([1, 2], counts=[1, 1], k=3), lambda: r.binomialvariate(-1)):
+        try:
+            print(call())
+        except ValueError as e:
+            print(e)
+    s = random.SystemRandom()
+    values = [s.random() for _ in range(50)]
+    print(all(0 <= v < 1 for v in values), len(set(values)) == 50, all(1 <= s.randint(1, 6) <= 6 for _ in range(50)))
+    x = list(range(20))
+    s.shuffle(x)
+    print(sorted(x) == list(range(20)), len(s.sample(range(100), 5)), s.choice("a"), s.getrandbits(100) < 2**100, s.getrandbits(0))
+    try:
+        s.getstate()
+    except NotImplementedError as e:
+        print(e)
+    import secrets
+    print(len(secrets.token_hex(8)), len(secrets.token_bytes(4)), secrets.randbelow(1), secrets.compare_digest("a", "a"))
+    return "\\n".join(out)
+''',
 }
 
 OUTPUT = Path(__file__).parent.parent / "packages/pyport/tests/testthat/fixtures/python-semantics.json"

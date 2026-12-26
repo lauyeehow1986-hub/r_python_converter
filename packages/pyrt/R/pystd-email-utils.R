@@ -24,6 +24,7 @@ py_module(converted_stdlib, "email.utils", {
   specialsre <- py_method(re, "compile")("[][\\\\()<>@,:;\".]")
   escapesre <- py_method(re, "compile")("[\\\\\"]")
   `_has_surrogates` <- function(s) {
+    "_has_surrogates"
     py_check_args(s)
     .py_exc_1 <- py_catch({
       py_method(s, "encode")()
@@ -41,11 +42,13 @@ py_module(converted_stdlib, "email.utils", {
     py_none()
   }
   `_sanitize` <- function(string) {
+    "_sanitize"
     py_check_args(string)
     original_bytes <- py_method(string, "encode")("utf-8", "surrogateescape")
     return(py_method(original_bytes, "decode")("utf-8", "replace"))
   }
   formataddr <- function(pair, charset = "utf-8") {
+    "formataddr"
     py_check_args(pair, charset)
     .py_unp_2 <- py_unpack(pair, 2L)
     name <- .py_unp_2[[1L]]
@@ -80,6 +83,7 @@ py_module(converted_stdlib, "email.utils", {
     return(address)
   }
   `_iter_escaped_chars` <- function(addr) {
+    "_iter_escaped_chars"
     py_check_args(addr)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -124,6 +128,7 @@ py_module(converted_stdlib, "email.utils", {
     })
   }
   `_strip_quoted_realnames` <- function(addr) {
+    "_strip_quoted_realnames"
     py_check_args(addr)
     if (py_bool((!py_in("\"", addr)))) {
       return(addr)
@@ -156,8 +161,10 @@ py_module(converted_stdlib, "email.utils", {
     return(py_method("", "join")(result))
   }
   supports_strict_parsing <- TRUE
-  getaddresses <- function(fieldvalues, strict = TRUE) {
+  getaddresses <- function(fieldvalues, ..., strict = TRUE) {
+    "getaddresses"
     py_check_args(fieldvalues, strict)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool((!py_bool(strict)))) {
       `all` <- py_method(COMMASPACE, "join")((function(.py_source) {
         force(.py_source)
@@ -206,6 +213,7 @@ py_module(converted_stdlib, "email.utils", {
     return(result)
   }
   `_check_parenthesis` <- function(addr) {
+    "_check_parenthesis"
     py_check_args(addr)
     addr <- `_strip_quoted_realnames`(addr)
     opens <- 0L
@@ -228,6 +236,7 @@ py_module(converted_stdlib, "email.utils", {
     return(py_eq(opens, 0L))
   }
   `_pre_parse_validation` <- function(email_header_fields) {
+    "_pre_parse_validation"
     py_check_args(email_header_fields)
     accepted_values <- py_list()
     .py_it_26 <- py_iter(email_header_fields)
@@ -243,6 +252,7 @@ py_module(converted_stdlib, "email.utils", {
     return(accepted_values)
   }
   `_post_parse_validation` <- function(parsed_email_header_tuples) {
+    "_post_parse_validation"
     py_check_args(parsed_email_header_tuples)
     accepted_values <- py_list()
     .py_it_28 <- py_iter(parsed_email_header_tuples)
@@ -258,10 +268,12 @@ py_module(converted_stdlib, "email.utils", {
     return(accepted_values)
   }
   `_format_timetuple_and_zone` <- function(timetuple, zone) {
+    "_format_timetuple_and_zone"
     py_check_args(timetuple, zone)
     return(py_mod("%s, %02d %s %04d %02d:%02d:%02d %s", py_tuple(list(py_getitem(py_list(list("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")), py_getitem(timetuple, 6L)), py_getitem(timetuple, 2L), py_getitem(py_list(list("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")), py_sub(py_getitem(timetuple, 1L), 1L)), py_getitem(timetuple, 0L), py_getitem(timetuple, 3L), py_getitem(timetuple, 4L), py_getitem(timetuple, 5L), zone))))
   }
   formatdate <- function(timeval = py_none(), localtime = FALSE, usegmt = FALSE) {
+    "formatdate"
     py_check_args(timeval, localtime, usegmt)
     if (py_bool(py_is(timeval, py_none()))) {
       timeval <- py_method(time, "time")()
@@ -276,6 +288,7 @@ py_module(converted_stdlib, "email.utils", {
     return(format_datetime(dt, usegmt))
   }
   format_datetime <- function(dt, usegmt = FALSE) {
+    "format_datetime"
     py_check_args(dt, usegmt)
     now <- py_method(dt, "timetuple")()
     if (py_bool(usegmt)) {
@@ -291,6 +304,7 @@ py_module(converted_stdlib, "email.utils", {
     return(`_format_timetuple_and_zone`(now, zone))
   }
   make_msgid <- function(idstring = py_none(), domain = py_none()) {
+    "make_msgid"
     py_check_args(idstring, domain)
     random <- py_random
     socket <- py_stdlib("socket")
@@ -309,6 +323,7 @@ py_module(converted_stdlib, "email.utils", {
     return(msgid)
   }
   parsedate_to_datetime <- function(data) {
+    "parsedate_to_datetime"
     py_check_args(data)
     parsed_date_tz <- `_parsedate_tz`(data)
     if (py_bool(py_is(parsed_date_tz, py_none()))) {
@@ -335,8 +350,10 @@ py_module(converted_stdlib, "email.utils", {
     }
     py_none()
   }
-  parseaddr <- function(addr, strict = TRUE) {
+  parseaddr <- function(addr, ..., strict = TRUE) {
+    "parseaddr"
     py_check_args(addr, strict)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool((!py_bool(strict)))) {
       addrs <- py_getattr(`_AddressList`(addr), "addresslist")
       if (py_bool((!py_bool(addrs)))) {
@@ -358,6 +375,7 @@ py_module(converted_stdlib, "email.utils", {
     return(py_getitem(addrs, 0L))
   }
   unquote <- function(str) {
+    "unquote"
     py_check_args(str)
     if (py_bool(py_gt(py_builtin("len")(str), 1L))) {
       if (py_bool(({ .py_bool_34 <- py_method(str, "startswith")("\""); if (!py_bool(.py_bool_34)) .py_bool_34 else py_method(str, "endswith")("\"") }))) {
@@ -370,6 +388,7 @@ py_module(converted_stdlib, "email.utils", {
     return(str)
   }
   decode_rfc2231 <- function(s) {
+    "decode_rfc2231"
     py_check_args(s)
     parts <- py_method(s, "split")(TICK, 2L)
     if (py_bool(py_le(py_builtin("len")(parts), 2L))) {
@@ -378,6 +397,7 @@ py_module(converted_stdlib, "email.utils", {
     return(parts)
   }
   encode_rfc2231 <- function(s, charset = py_none(), language = py_none()) {
+    "encode_rfc2231"
     py_check_args(s, charset, language)
     s <- py_method(py_getattr(urllib, "parse"), "quote")(s, safe = "", encoding = ({ .py_bool_36 <- charset; if (py_bool(.py_bool_36)) .py_bool_36 else "ascii" }))
     if (py_bool(({ .py_bool_37 <- py_is(charset, py_none()); if (!py_bool(.py_bool_37)) .py_bool_37 else py_is(language, py_none()) }))) {
@@ -390,6 +410,7 @@ py_module(converted_stdlib, "email.utils", {
   }
   rfc2231_continuation <- py_method(re, "compile")("^(?P<name>\\w+)\\*((?P<num>[0-9]+)\\*?)?$", py_getattr(re, "ASCII"))
   decode_params <- function(params) {
+    "decode_params"
     py_check_args(params)
     new_params <- py_list(list(py_getitem(params, 0L)))
     rfc2231_params <- py_dict()
@@ -496,6 +517,7 @@ py_module(converted_stdlib, "email.utils", {
     return(new_params)
   }
   collapse_rfc2231_value <- function(value, errors = "replace", fallback_charset = "us-ascii") {
+    "collapse_rfc2231_value"
     py_check_args(value, errors, fallback_charset)
     if (py_bool(({ .py_bool_59 <- (!py_bool(py_builtin("isinstance")(value, py_builtin("tuple")))); if (py_bool(.py_bool_59)) .py_bool_59 else py_ne(py_builtin("len")(value), 3L) }))) {
       return(unquote(value))
@@ -523,6 +545,7 @@ py_module(converted_stdlib, "email.utils", {
     py_none()
   }
   localtime <- function(dt = py_none()) {
+    "localtime"
     py_check_args(dt)
     if (py_bool(py_is(dt, py_none()))) {
       dt <- py_method(py_getattr(datetime, "datetime"), "now")()

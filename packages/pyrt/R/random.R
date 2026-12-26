@@ -43,8 +43,9 @@ uint32_words_to_py_int <- function(words) {
 #' `gmp::bigz`, `bool`, `str`, and `bytes`), `random()`, `getrandbits()`,
 #' `_randbelow()`, `randrange()`, `randint()`, `choice()`, `shuffle()`,
 #' `sample()`, `choices()`, `uniform()`, `triangular()`, `gauss()`,
-#' `normalvariate()`, `expovariate()`, `lognormvariate()`, `getstate()`, and
-#' `setstate()` match CPython's `random` module bit-for-bit. R's own RNG is
+#' `normalvariate()`, `expovariate()`, `lognormvariate()`, `gammavariate()`,
+#' `betavariate()`, `vonmisesvariate()`, `paretovariate()`, `weibullvariate()`,
+#' `binomialvariate()`, `randbytes()`, `getstate()`, and `setstate()` match CPython's `random` module bit-for-bit. R's own RNG is
 #' never touched. `py_random` is a pre-instantiated module-like object exposing
 #' the same functions at top level (`py_random$seed(42L)`,
 #' `py_random$random()`, etc.).
@@ -170,8 +171,16 @@ py_random_generator <- function(a = NULL) {
 
   # Exact port of CPython's `Random.sample(population, k)` (pool copy for small
   # populations, hash set tracking for larger ones).
-  self$sample <- function(population, k) {
+  self$sample <- function(population, k, counts = NULL) {
     pop <- coerce_items(population)
+    if (!is.null(counts)) {
+      ends <- cumsum(as.numeric(coerce_items(counts)))
+      if (length(ends) != length(pop)) py_raise("ValueError", "The number of counts does not match the population")
+      total <- if (length(ends) > 0L) ends[[length(ends)]] else 0
+      if (total < 0) py_raise("ValueError", "Counts must be non-negative")
+      chosen <- as.numeric(unlist(self$sample(py_range(as.integer(total)), k)$as_r_list()))
+      return(py_list(pop[findInterval(chosen, ends) + 1L]))
+    }
     n <- length(pop)
     k <- as.integer(k)
     if (k < 0L || k > n) {
@@ -315,8 +324,73 @@ py_random_generator <- function(a = NULL) {
     invisible(NULL)
   }
 
+  self$randbytes <- function(n) {
+    py_getattr(self$getrandbits(py_mul(n, 8L)), "to_bytes")(n, "little")
+  }
+
+  for (name in c(
+    "vonmisesvariate", "gammavariate", "betavariate", "paretovariate", "weibullvariate", "binomialvariate"
+  )) {
+    self[[name]] <- converted_distribution(self, name)
+  }
+
   self$seed(a)
   class(self) <- c("pyrt_Random", "pyrt_container")
+  self
+}
+
+converted_distribution <- function(self, name) {
+  force(name)
+  function(...) py_getattr(load_module(converted_stdlib, "_pyrt_random")$module, name)(self, ...)
+}
+
+# `random.SystemRandom`: the same functions with random bits of the operating system.
+system_random_generator <- function(x = NULL) {
+  self <- py_random_generator(0L)
+  random_words <- function(n) {
+    bytes <- matrix(as.double(as.integer(.Call(ffi_random, 4L * n))), nrow = 4L)
+    colSums(bytes * c(1, 256, 65536, 16777216))
+  }
+  self$getrandbits <- function(k) {
+    k <- as.integer(index_value(k))
+    if (k < 0L) py_raise("ValueError", "number of bits must be non-negative")
+    if (k == 0L) return(0L)
+    n <- (k + 31L) %/% 32L
+    words <- random_words(n)
+    words[[n]] <- words[[n]] %/% 2^(32L * n - k)
+    uint32_words_to_py_int(words)
+  }
+  self$random <- function() {
+    words <- random_words(2L)
+    (words[[1L]] %/% 32 * 67108864 + words[[2L]] %/% 64) / 9007199254740992
+  }
+  self$randbytes <- function(n) .Call(ffi_random, as.integer(index_value(n)))
+  self$`_randbelow` <- function(n) {
+    n <- as_bigz_exact(n)
+    if (n <= 0L) return(0L)
+    k <- gmp::sizeinbase(n, 2L)
+    repeat {
+      r <- self$getrandbits(k)
+      if (as_bigz_exact(r) < n) return(r)
+    }
+  }
+  self$shuffle <- function(x) {
+    for (i in rev(seq_len(max(0L, py_len(x) - 1L)))) {
+      j <- self$`_randbelow`(i + 1L)
+      held <- py_getitem(x, i)
+      py_setitem(x, i, py_getitem(x, j))
+      py_setitem(x, j, held)
+    }
+    invisible(NULL)
+  }
+  self$gauss <- function(mu = 0.0, sigma = 1.0) {
+    angle <- self$random() * 2 * pi
+    mu + cos(angle) * sqrt(-2 * log(1 - self$random())) * sigma
+  }
+  self$seed <- function(...) invisible(NULL)
+  self$getstate <- self$setstate <- function(...) {
+    py_raise("NotImplementedError", "System entropy source does not have state.")
+  }
   self
 }
 
@@ -330,4 +404,5 @@ py_random <- NULL
   # Also expose the `Random` constructor on `py_random$Random` so
   # `random$Random(seed)` works directly in generated code.
   py_random$Random <- py_random_generator
+  py_random$SystemRandom <- system_random_generator
 }

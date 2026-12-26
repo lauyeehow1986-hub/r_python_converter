@@ -9,6 +9,7 @@ py_module(converted_stdlib, "base64", {
   `__all__` <- py_list(list("encode", "decode", "encodebytes", "decodebytes", "b64encode", "b64decode", "b32encode", "b32decode", "b32hexencode", "b32hexdecode", "b16encode", "b16decode", "b85encode", "b85decode", "a85encode", "a85decode", "z85encode", "z85decode", "standard_b64encode", "standard_b64decode", "urlsafe_b64encode", "urlsafe_b64decode"))
   bytes_types <- py_tuple(list(py_builtin("bytes"), py_builtin("bytearray")))
   `_bytes_from_decode_data` <- py_function(function(s) {
+    "_bytes_from_decode_data"
     py_check_args(s)
     if (py_bool(py_builtin("isinstance")(s, py_builtin("str")))) {
       .py_exc_1 <- py_catch({
@@ -42,6 +43,7 @@ py_module(converted_stdlib, "base64", {
     py_none()
   }, "_bytes_from_decode_data")
   b64encode <- py_function(function(s, altchars = py_none()) {
+    "b64encode"
     py_check_args(s, altchars)
     encoded <- py_method(binascii, "b2a_base64")(s, newline = FALSE)
     if (py_bool((!py_is(altchars, py_none())))) {
@@ -51,6 +53,7 @@ py_module(converted_stdlib, "base64", {
     return(encoded)
   }, "b64encode", doc = "Encode the bytes-like object s using Base64 and return a bytes object.\n\nOptional altchars should be a byte string of length 2 which specifies an\nalternative alphabet for the '+' and '/' characters.  This allows an\napplication to e.g. generate url or filesystem safe Base64 strings.\n")
   b64decode <- py_function(function(s, altchars = py_none(), validate = FALSE) {
+    "b64decode"
     py_check_args(s, altchars, validate)
     s <- `_bytes_from_decode_data`(s)
     if (py_bool((!py_is(altchars, py_none())))) {
@@ -61,20 +64,24 @@ py_module(converted_stdlib, "base64", {
     return(py_method(binascii, "a2b_base64")(s, strict_mode = validate))
   }, "b64decode", doc = "Decode the Base64 encoded bytes-like object or ASCII string s.\n\nOptional altchars must be a bytes-like object or ASCII string of length 2\nwhich specifies the alternative alphabet used instead of the '+' and '/'\ncharacters.\n\nThe result is returned as a bytes object.  A binascii.Error is raised if\ns is incorrectly padded.\n\nIf validate is False (the default), characters that are neither in the\nnormal base-64 alphabet nor the alternative alphabet are discarded prior\nto the padding check.  If validate is True, these non-alphabet characters\nin the input result in a binascii.Error.\nFor more information about the strict base64 check, see:\n\nhttps://docs.python.org/3.11/library/binascii.html#binascii.a2b_base64\n")
   standard_b64encode <- py_function(function(s) {
+    "standard_b64encode"
     py_check_args(s)
     return(b64encode(s))
   }, "standard_b64encode", doc = "Encode bytes-like object s using the standard Base64 alphabet.\n\nThe result is returned as a bytes object.\n")
   standard_b64decode <- py_function(function(s) {
+    "standard_b64decode"
     py_check_args(s)
     return(b64decode(s))
   }, "standard_b64decode", doc = "Decode bytes encoded with the standard Base64 alphabet.\n\nArgument s is a bytes-like object or ASCII string to decode.  The result\nis returned as a bytes object.  A binascii.Error is raised if the input\nis incorrectly padded.  Characters that are not in the standard alphabet\nare discarded prior to the padding check.\n")
   `_urlsafe_encode_translation` <- py_method(py_builtin("bytes"), "maketrans")(as.raw(base::c(0x2bL, 0x2fL)), as.raw(base::c(0x2dL, 0x5fL)))
   `_urlsafe_decode_translation` <- py_method(py_builtin("bytes"), "maketrans")(as.raw(base::c(0x2dL, 0x5fL)), as.raw(base::c(0x2bL, 0x2fL)))
   urlsafe_b64encode <- py_function(function(s) {
+    "urlsafe_b64encode"
     py_check_args(s)
     return(py_method(b64encode(s), "translate")(`_urlsafe_encode_translation`))
   }, "urlsafe_b64encode", doc = "Encode bytes using the URL- and filesystem-safe Base64 alphabet.\n\nArgument s is a bytes-like object to encode.  The result is returned as a\nbytes object.  The alphabet uses '-' instead of '+' and '_' instead of\n'/'.\n")
   urlsafe_b64decode <- py_function(function(s) {
+    "urlsafe_b64decode"
     py_check_args(s)
     s <- `_bytes_from_decode_data`(s)
     s <- py_method(s, "translate")(`_urlsafe_decode_translation`)
@@ -88,6 +95,7 @@ py_module(converted_stdlib, "base64", {
   `_b32tab2` <- py_dict()
   `_b32rev` <- py_dict()
   `_b32encode` <- py_function(function(alphabet, s) {
+    "_b32encode"
     py_check_args(alphabet, s)
     if (py_bool((!py_in(alphabet, `_b32tab2`)))) {
       b32tab <- (function() {
@@ -130,7 +138,8 @@ py_module(converted_stdlib, "base64", {
     encoded <- py_builtin("bytearray")()
     from_bytes <- py_getattr(py_builtin("int"), "from_bytes")
     b32tab2 <- py_getitem(`_b32tab2`, alphabet)
-    for (i in py_range_seq(0L, py_builtin("len")(s), 5L)) {
+    for (.py_i_11 in py_range_seq(0L, py_builtin("len")(s), 5L)) {
+      i <- .py_i_11
       `c` <- py_callable(from_bytes)(py_getitem(s, py_slice(i, py_add(i, 5L), NULL)))
       encoded <- py_inplace("add", encoded, py_add(py_add(py_add(py_getitem(b32tab2, py_rshift(`c`, 30L)), py_getitem(b32tab2, py_bitand(py_rshift(`c`, 20L), 1023L))), py_getitem(b32tab2, py_bitand(py_rshift(`c`, 10L), 1023L))), py_getitem(b32tab2, py_bitand(`c`, 1023L))))
     }
@@ -146,20 +155,22 @@ py_module(converted_stdlib, "base64", {
     return(py_builtin("bytes")(encoded))
   }, "_b32encode")
   `_b32decode` <- py_function(function(alphabet, s, `casefold` = FALSE, map01 = py_none()) {
+    "_b32decode"
     py_check_args(alphabet, s, `casefold`, map01)
+    .py_env <- environment()
     if (py_bool((!py_in(alphabet, `_b32rev`)))) {
       py_setitem(`_b32rev`, alphabet, (function() {
-        .py_comp_11 <- py_dict()
-        .py_it_12 <- py_iter(py_builtin("enumerate")(alphabet))
+        .py_comp_12 <- py_dict()
+        .py_it_13 <- py_iter(py_builtin("enumerate")(alphabet))
         while (TRUE) {
-          .py_step_13 <- py_iter_step(.py_it_12)
-          if (.py_step_13$stopped) break
-          .py_unp_14 <- py_unpack(.py_step_13$value, 2L)
-          k <- .py_unp_14[[1L]]
-          v <- .py_unp_14[[2L]]
-          .py_comp_11$set(v, k)
+          .py_step_14 <- py_iter_step(.py_it_13)
+          if (.py_step_14$stopped) break
+          .py_unp_15 <- py_unpack(.py_step_14$value, 2L)
+          k <- .py_unp_15[[1L]]
+          v <- .py_unp_15[[2L]]
+          .py_comp_12$set(v, k)
         }
-        .py_comp_11
+        .py_comp_12
       })())
     }
     s <- `_bytes_from_decode_data`(s)
@@ -179,34 +190,35 @@ py_module(converted_stdlib, "base64", {
     padchars <- py_sub(l, py_builtin("len")(s))
     decoded <- py_builtin("bytearray")()
     b32rev <- py_getitem(`_b32rev`, alphabet)
-    for (i in py_range_seq(0L, py_builtin("len")(s), 8L)) {
+    for (.py_i_19 in py_range_seq(0L, py_builtin("len")(s), 8L)) {
+      i <- .py_i_19
       quanta <- py_getitem(s, py_slice(i, py_add(i, 8L), NULL))
       acc <- 0L
-      .py_exc_17 <- py_catch({
-        .py_it_15 <- py_iter(quanta)
+      .py_exc_18 <- py_catch({
+        .py_it_16 <- py_iter(quanta)
         while (TRUE) {
-          .py_step_16 <- py_iter_step(.py_it_15)
-          if (.py_step_16$stopped) break
-          `c` <- .py_step_16$value
+          .py_step_17 <- py_iter_step(.py_it_16)
+          if (.py_step_17$stopped) break
+          `c` <- .py_step_17$value
           acc <- py_add(py_lshift(acc, 5L), py_getitem(b32rev, `c`))
         }
       })
-      if (!is.null(.py_exc_17)) {
-        if (py_exc_matches(.py_exc_17, py_builtin("KeyError"))) {
-          py_handle(.py_exc_17, {
+      if (!is.null(.py_exc_18)) {
+        if (py_exc_matches(.py_exc_18, py_builtin("KeyError"))) {
+          py_handle(.py_exc_18, {
             py_raise(py_method(binascii, "Error")("Non-base32 digit found"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_17)
+          py_reraise(.py_exc_18)
         }
       }
       decoded <- py_inplace("add", decoded, py_method(acc, "to_bytes")(5L))
     }
-    if (py_bool(({ .py_bool_18 <- py_mod(l, 8L); if (py_bool(.py_bool_18)) .py_bool_18 else (!py_in(padchars, py_set(list(0L, 1L, 3L, 4L, 6L)))) }))) {
+    if (py_bool(({ .py_bool_20 <- py_mod(l, 8L); if (py_bool(.py_bool_20)) .py_bool_20 else (!py_in(padchars, py_set(list(0L, 1L, 3L, 4L, 6L)))) }))) {
       py_raise(py_method(binascii, "Error")("Incorrect padding"), cause = NULL)
     }
-    if (py_bool(({ .py_bool_19 <- padchars; if (!py_bool(.py_bool_19)) .py_bool_19 else decoded }))) {
-      acc <- py_inplace("lshift", acc, py_mul(5L, padchars))
+    if (py_bool(({ .py_bool_21 <- padchars; if (!py_bool(.py_bool_21)) .py_bool_21 else decoded }))) {
+      acc <- py_inplace("lshift", py_local("acc", .py_env), py_mul(5L, padchars))
       last <- py_method(acc, "to_bytes")(5L)
       leftover <- py_floordiv(py_sub(43L, py_mul(5L, padchars)), 8L)
       py_setitem(decoded, py_slice(py_neg(5L), NULL, NULL), py_getitem(last, py_slice(NULL, leftover, NULL)))
@@ -214,30 +226,36 @@ py_module(converted_stdlib, "base64", {
     return(py_builtin("bytes")(decoded))
   }, "_b32decode")
   b32encode <- py_function(function(s) {
+    "b32encode"
     py_check_args(s)
     return(`_b32encode`(`_b32alphabet`, s))
   }, "b32encode")
   py_setattr(b32encode, "__doc__", py_method(`_B32_ENCODE_DOCSTRING`, "format")(encoding = "base32"))
   b32decode <- py_function(function(s, `casefold` = FALSE, map01 = py_none()) {
+    "b32decode"
     py_check_args(s, `casefold`, map01)
     return(`_b32decode`(`_b32alphabet`, s, `casefold`, map01))
   }, "b32decode")
   py_setattr(b32decode, "__doc__", py_method(`_B32_DECODE_DOCSTRING`, "format")(encoding = "base32", extra_args = `_B32_DECODE_MAP01_DOCSTRING`))
   b32hexencode <- py_function(function(s) {
+    "b32hexencode"
     py_check_args(s)
     return(`_b32encode`(`_b32hexalphabet`, s))
   }, "b32hexencode")
   py_setattr(b32hexencode, "__doc__", py_method(`_B32_ENCODE_DOCSTRING`, "format")(encoding = "base32hex"))
   b32hexdecode <- py_function(function(s, `casefold` = FALSE) {
+    "b32hexdecode"
     py_check_args(s, `casefold`)
     return(`_b32decode`(`_b32hexalphabet`, s, `casefold`))
   }, "b32hexdecode")
   py_setattr(b32hexdecode, "__doc__", py_method(`_B32_DECODE_DOCSTRING`, "format")(encoding = "base32hex", extra_args = ""))
   b16encode <- py_function(function(s) {
+    "b16encode"
     py_check_args(s)
     return(py_method(py_method(binascii, "hexlify")(s), "upper")())
   }, "b16encode", doc = "Encode the bytes-like object s using Base16 and return a bytes object.\n    ")
   b16decode <- py_function(function(s, `casefold` = FALSE) {
+    "b16decode"
     py_check_args(s, `casefold`)
     s <- `_bytes_from_decode_data`(s)
     if (py_bool(`casefold`)) {
@@ -253,6 +271,7 @@ py_module(converted_stdlib, "base64", {
   `_A85START` <- as.raw(base::c(0x3cL, 0x7eL))
   `_A85END` <- as.raw(base::c(0x7eL, 0x3eL))
   `_85encode` <- py_function(function(b, chars, chars2, pad = FALSE, foldnuls = FALSE, foldspaces = FALSE) {
+    "_85encode"
     py_check_args(b, chars, chars2, pad, foldnuls, foldspaces)
     if (py_bool((!py_bool(py_builtin("isinstance")(b, bytes_types))))) {
       b <- py_method(py_builtin("memoryview")(b), "tobytes")()
@@ -263,17 +282,17 @@ py_module(converted_stdlib, "base64", {
     }
     words <- py_method(py_method(struct, "Struct")(py_mod("!%dI", py_floordiv(py_builtin("len")(b), 4L))), "unpack")(b)
     chunks <- (function() {
-      .py_comp_20 <- list()
-      .py_it_23 <- py_iter(words)
+      .py_comp_22 <- list()
+      .py_it_25 <- py_iter(words)
       while (TRUE) {
-        .py_step_24 <- py_iter_step(.py_it_23)
-        if (.py_step_24$stopped) break
-        word <- .py_step_24$value
-        .py_comp_20[length(.py_comp_20) + 1L] <- list((if (py_bool(({ .py_bool_21 <- foldnuls; if (!py_bool(.py_bool_21)) .py_bool_21 else (!py_bool(word)) }))) as.raw(base::c(0x7aL)) else (if (py_bool(({ .py_bool_22 <- foldspaces; if (!py_bool(.py_bool_22)) .py_bool_22 else py_eq(word, 538976288L) }))) as.raw(base::c(0x79L)) else py_add(py_add(py_getitem(chars2, py_floordiv(word, 614125L)), py_getitem(chars2, py_mod(py_floordiv(word, 85L), 7225L))), py_getitem(chars, py_mod(word, 85L))))))
+        .py_step_26 <- py_iter_step(.py_it_25)
+        if (.py_step_26$stopped) break
+        word <- .py_step_26$value
+        .py_comp_22[length(.py_comp_22) + 1L] <- list((if (py_bool(({ .py_bool_23 <- foldnuls; if (!py_bool(.py_bool_23)) .py_bool_23 else (!py_bool(word)) }))) as.raw(base::c(0x7aL)) else (if (py_bool(({ .py_bool_24 <- foldspaces; if (!py_bool(.py_bool_24)) .py_bool_24 else py_eq(word, 538976288L) }))) as.raw(base::c(0x79L)) else py_add(py_add(py_getitem(chars2, py_floordiv(word, 614125L)), py_getitem(chars2, py_mod(py_floordiv(word, 85L), 7225L))), py_getitem(chars, py_mod(word, 85L))))))
       }
-      py_list(.py_comp_20)
+      py_list(.py_comp_22)
     })()
-    if (py_bool(({ .py_bool_25 <- padding; if (!py_bool(.py_bool_25)) .py_bool_25 else (!py_bool(pad)) }))) {
+    if (py_bool(({ .py_bool_27 <- padding; if (!py_bool(.py_bool_27)) .py_bool_27 else (!py_bool(pad)) }))) {
       if (py_bool(py_eq(py_getitem(chunks, py_neg(1L)), as.raw(base::c(0x7aL))))) {
         py_setitem(chunks, py_neg(1L), py_mul(py_getitem(chars, 0L), 5L))
       }
@@ -281,36 +300,35 @@ py_module(converted_stdlib, "base64", {
     }
     return(py_method(raw(0L), "join")(chunks))
   }, "_85encode")
-  a85encode <- py_function(function(b, foldspaces = FALSE, wrapcol = 0L, pad = FALSE, adobe = FALSE) {
+  a85encode <- py_function(function(b, ..., foldspaces = FALSE, wrapcol = 0L, pad = FALSE, adobe = FALSE) {
+    "a85encode"
     py_check_args(b, foldspaces, wrapcol, pad, adobe)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool(py_is(py_global("_a85chars2", .py_mod_env), py_none()))) {
       assign("_a85chars", (function() {
-        .py_comp_26 <- list()
-        .py_it_27 <- py_iter(py_builtin("range")(33L, 118L))
-        while (TRUE) {
-          .py_step_28 <- py_iter_step(.py_it_27)
-          if (.py_step_28$stopped) break
-          i <- .py_step_28$value
-          .py_comp_26[length(.py_comp_26) + 1L] <- list(py_builtin("bytes")(py_tuple(list(i))))
+        .py_comp_28 <- list()
+        for (.py_step_30 in py_range_seq(33L, 118L)) {
+          i <- .py_step_30
+          .py_comp_28[length(.py_comp_28) + 1L] <- list(py_builtin("bytes")(py_tuple(list(i))))
         }
-        py_list(.py_comp_26)
+        py_list(.py_comp_28)
       })(), envir = .py_mod_env)
       assign("_a85chars2", (function() {
-        .py_comp_29 <- list()
-        .py_it_32 <- py_iter(py_global("_a85chars", .py_mod_env))
+        .py_comp_31 <- list()
+        .py_it_34 <- py_iter(py_global("_a85chars", .py_mod_env))
         while (TRUE) {
-          .py_step_33 <- py_iter_step(.py_it_32)
-          if (.py_step_33$stopped) break
-          a <- .py_step_33$value
-          .py_it_30 <- py_iter(py_global("_a85chars", .py_mod_env))
+          .py_step_35 <- py_iter_step(.py_it_34)
+          if (.py_step_35$stopped) break
+          a <- .py_step_35$value
+          .py_it_32 <- py_iter(py_global("_a85chars", .py_mod_env))
           while (TRUE) {
-            .py_step_31 <- py_iter_step(.py_it_30)
-            if (.py_step_31$stopped) break
-            b <- .py_step_31$value
-            .py_comp_29[length(.py_comp_29) + 1L] <- list(py_add(a, b))
+            .py_step_33 <- py_iter_step(.py_it_32)
+            if (.py_step_33$stopped) break
+            b <- .py_step_33$value
+            .py_comp_31[length(.py_comp_31) + 1L] <- list(py_add(a, b))
           }
         }
-        py_list(.py_comp_29)
+        py_list(.py_comp_31)
       })(), envir = .py_mod_env)
     }
     result <- `_85encode`(b, py_global("_a85chars", .py_mod_env), py_global("_a85chars2", .py_mod_env), pad, TRUE, foldspaces)
@@ -320,15 +338,12 @@ py_module(converted_stdlib, "base64", {
     if (py_bool(wrapcol)) {
       wrapcol <- py_builtin("max")((if (py_bool(adobe)) 2L else 1L), wrapcol)
       chunks <- (function() {
-        .py_comp_34 <- list()
-        .py_it_35 <- py_iter(py_builtin("range")(0L, py_builtin("len")(result), wrapcol))
-        while (TRUE) {
-          .py_step_36 <- py_iter_step(.py_it_35)
-          if (.py_step_36$stopped) break
-          i <- .py_step_36$value
-          .py_comp_34[length(.py_comp_34) + 1L] <- list(py_getitem(result, py_slice(i, py_add(i, wrapcol), NULL)))
+        .py_comp_36 <- list()
+        for (.py_step_38 in py_range_seq(0L, py_builtin("len")(result), wrapcol)) {
+          i <- .py_step_38
+          .py_comp_36[length(.py_comp_36) + 1L] <- list(py_getitem(result, py_slice(i, py_add(i, wrapcol), NULL)))
         }
-        py_list(.py_comp_34)
+        py_list(.py_comp_36)
       })()
       if (py_bool(adobe)) {
         if (py_bool(py_gt(py_add(py_builtin("len")(py_getitem(chunks, py_neg(1L))), 2L), wrapcol))) {
@@ -342,8 +357,10 @@ py_module(converted_stdlib, "base64", {
     }
     return(result)
   }, "a85encode", doc = "Encode bytes-like object b using Ascii85 and return a bytes object.\n\nfoldspaces is an optional flag that uses the special short sequence 'y'\ninstead of 4 consecutive spaces (ASCII 0x20) as supported by 'btoa'. This\nfeature is not supported by the standard encoding used in PDF.\n\nIf wrapcol is non-zero, insert a newline (b'\\n') character after at most\nevery wrapcol characters.\n\npad controls whether zero-padding applied to the end of the input\nis fully retained in the output encoding, as done by btoa,\nproducing an exact multiple of 5 bytes of output.\n\nadobe controls whether the encoded byte sequence is framed with <~\nand ~>, as in a PostScript base-85 string literal.  Note that\nwhile ASCII85Decode streams in PDF documents must be terminated\nwith ~>, they must not use a leading <~.\n\n")
-  a85decode <- py_function(function(b, foldspaces = FALSE, adobe = FALSE, ignorechars = as.raw(base::c(0x20L, 0x09L, 0x0aL, 0x0dL, 0x0bL))) {
+  a85decode <- py_function(function(b, ..., foldspaces = FALSE, adobe = FALSE, ignorechars = as.raw(base::c(0x20L, 0x09L, 0x0aL, 0x0dL, 0x0bL))) {
+    "a85decode"
     py_check_args(b, foldspaces, adobe, ignorechars)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     b <- `_bytes_from_decode_data`(b)
     if (py_bool(adobe)) {
       if (py_bool((!py_bool(py_method(b, "endswith")(`_A85END`))))) {
@@ -361,32 +378,32 @@ py_module(converted_stdlib, "base64", {
     curr <- py_list()
     curr_append <- py_getattr(curr, "append")
     curr_clear <- py_getattr(curr, "clear")
-    .py_it_37 <- py_iter(py_add(b, py_mul(as.raw(base::c(0x75L)), 4L)))
+    .py_it_39 <- py_iter(py_add(b, py_mul(as.raw(base::c(0x75L)), 4L)))
     while (TRUE) {
-      .py_step_38 <- py_iter_step(.py_it_37)
-      if (.py_step_38$stopped) break
-      x <- .py_step_38$value
-      if (py_bool(({ .py_cmp_39 <- py_getitem(as.raw(base::c(0x21L)), 0L); .py_cmp_40 <- x; if (py_le(.py_cmp_39, .py_cmp_40)) { .py_cmp_41 <- py_getitem(as.raw(base::c(0x75L)), 0L); py_le(.py_cmp_40, .py_cmp_41) } else FALSE }))) {
+      .py_step_40 <- py_iter_step(.py_it_39)
+      if (.py_step_40$stopped) break
+      x <- .py_step_40$value
+      if (py_bool(({ .py_cmp_41 <- py_getitem(as.raw(base::c(0x21L)), 0L); .py_cmp_42 <- x; if (py_le(.py_cmp_41, .py_cmp_42)) { .py_cmp_43 <- py_getitem(as.raw(base::c(0x75L)), 0L); py_le(.py_cmp_42, .py_cmp_43) } else FALSE }))) {
         py_callable(curr_append)(x)
         if (py_bool(py_eq(py_builtin("len")(curr), 5L))) {
           acc <- 0L
-          .py_it_42 <- py_iter(curr)
+          .py_it_44 <- py_iter(curr)
           while (TRUE) {
-            .py_step_43 <- py_iter_step(.py_it_42)
-            if (.py_step_43$stopped) break
-            x <- .py_step_43$value
+            .py_step_45 <- py_iter_step(.py_it_44)
+            if (.py_step_45$stopped) break
+            x <- .py_step_45$value
             acc <- py_add(py_mul(85L, acc), py_sub(x, 33L))
           }
-          .py_exc_44 <- py_catch({
+          .py_exc_46 <- py_catch({
             py_callable(decoded_append)(py_callable(packI)(acc))
           })
-          if (!is.null(.py_exc_44)) {
-            if (py_exc_matches(.py_exc_44, py_getattr(struct, "error"), fallback = base::c("error"))) {
-              py_handle(.py_exc_44, {
+          if (!is.null(.py_exc_46)) {
+            if (py_exc_matches(.py_exc_46, py_getattr(struct, "error"), fallback = base::c("error"))) {
+              py_handle(.py_exc_46, {
                 py_raise("ValueError", "Ascii85 overflow", cause = py_none())
               })
             } else {
-              py_reraise(.py_exc_44)
+              py_reraise(.py_exc_46)
             }
           }
           py_callable(curr_clear)()
@@ -396,7 +413,7 @@ py_module(converted_stdlib, "base64", {
           py_raise("ValueError", "z inside Ascii85 5-tuple", cause = NULL)
         }
         py_callable(decoded_append)(as.raw(base::c(0x00L, 0x00L, 0x00L, 0x00L)))
-      } else if (py_bool(({ .py_bool_45 <- foldspaces; if (!py_bool(.py_bool_45)) .py_bool_45 else py_eq(x, py_getitem(as.raw(base::c(0x79L)), 0L)) }))) {
+      } else if (py_bool(({ .py_bool_47 <- foldspaces; if (!py_bool(.py_bool_47)) .py_bool_47 else py_eq(x, py_getitem(as.raw(base::c(0x79L)), 0L)) }))) {
         if (py_bool(curr)) {
           py_raise("ValueError", "y inside Ascii85 5-tuple", cause = NULL)
         }
@@ -419,50 +436,52 @@ py_module(converted_stdlib, "base64", {
   `_b85chars2` <- py_none()
   `_b85dec` <- py_none()
   b85encode <- py_function(function(b, pad = FALSE) {
+    "b85encode"
     py_check_args(b, pad)
     if (py_bool(py_is(py_global("_b85chars2", .py_mod_env), py_none()))) {
       assign("_b85chars", (function() {
-        .py_comp_46 <- list()
-        .py_it_47 <- py_iter(`_b85alphabet`)
+        .py_comp_48 <- list()
+        .py_it_49 <- py_iter(`_b85alphabet`)
         while (TRUE) {
-          .py_step_48 <- py_iter_step(.py_it_47)
-          if (.py_step_48$stopped) break
-          i <- .py_step_48$value
-          .py_comp_46[length(.py_comp_46) + 1L] <- list(py_builtin("bytes")(py_tuple(list(i))))
+          .py_step_50 <- py_iter_step(.py_it_49)
+          if (.py_step_50$stopped) break
+          i <- .py_step_50$value
+          .py_comp_48[length(.py_comp_48) + 1L] <- list(py_builtin("bytes")(py_tuple(list(i))))
         }
-        py_list(.py_comp_46)
+        py_list(.py_comp_48)
       })(), envir = .py_mod_env)
       assign("_b85chars2", (function() {
-        .py_comp_49 <- list()
-        .py_it_52 <- py_iter(py_global("_b85chars", .py_mod_env))
+        .py_comp_51 <- list()
+        .py_it_54 <- py_iter(py_global("_b85chars", .py_mod_env))
         while (TRUE) {
-          .py_step_53 <- py_iter_step(.py_it_52)
-          if (.py_step_53$stopped) break
-          a <- .py_step_53$value
-          .py_it_50 <- py_iter(py_global("_b85chars", .py_mod_env))
+          .py_step_55 <- py_iter_step(.py_it_54)
+          if (.py_step_55$stopped) break
+          a <- .py_step_55$value
+          .py_it_52 <- py_iter(py_global("_b85chars", .py_mod_env))
           while (TRUE) {
-            .py_step_51 <- py_iter_step(.py_it_50)
-            if (.py_step_51$stopped) break
-            b <- .py_step_51$value
-            .py_comp_49[length(.py_comp_49) + 1L] <- list(py_add(a, b))
+            .py_step_53 <- py_iter_step(.py_it_52)
+            if (.py_step_53$stopped) break
+            b <- .py_step_53$value
+            .py_comp_51[length(.py_comp_51) + 1L] <- list(py_add(a, b))
           }
         }
-        py_list(.py_comp_49)
+        py_list(.py_comp_51)
       })(), envir = .py_mod_env)
     }
     return(`_85encode`(b, py_global("_b85chars", .py_mod_env), py_global("_b85chars2", .py_mod_env), pad))
   }, "b85encode", doc = "Encode bytes-like object b in base85 format and return a bytes object.\n\nThe input is padded with b'' so its length is a multiple of 4\nbytes before encoding.  If pad is true, all the resulting\ncharacters are retained in the output, which will always be a\nmultiple of 5 bytes.\n")
   b85decode <- py_function(function(b) {
+    "b85decode"
     py_check_args(b)
     if (py_bool(py_is(py_global("_b85dec", .py_mod_env), py_none()))) {
       b85dec_tmp <- py_mul(py_list(list(py_none())), 256L)
-      .py_it_54 <- py_iter(py_builtin("enumerate")(`_b85alphabet`))
+      .py_it_56 <- py_iter(py_builtin("enumerate")(`_b85alphabet`))
       while (TRUE) {
-        .py_step_55 <- py_iter_step(.py_it_54)
-        if (.py_step_55$stopped) break
-        .py_unp_56 <- py_unpack(.py_step_55$value, 2L)
-        i <- .py_unp_56[[1L]]
-        `c` <- .py_unp_56[[2L]]
+        .py_step_57 <- py_iter_step(.py_it_56)
+        if (.py_step_57$stopped) break
+        .py_unp_58 <- py_unpack(.py_step_57$value, 2L)
+        i <- .py_unp_58[[1L]]
+        `c` <- .py_unp_58[[2L]]
         py_setitem(b85dec_tmp, `c`, i)
       }
       assign("_b85dec", b85dec_tmp, envir = .py_mod_env)
@@ -472,48 +491,49 @@ py_module(converted_stdlib, "base64", {
     b <- py_add(b, py_mul(as.raw(base::c(0x7eL)), padding))
     out <- py_list()
     packI <- py_getattr(py_method(struct, "Struct")("!I"), "pack")
-    for (i in py_range_seq(0L, py_builtin("len")(b), 5L)) {
+    for (.py_i_66 in py_range_seq(0L, py_builtin("len")(b), 5L)) {
+      i <- .py_i_66
       chunk <- py_getitem(b, py_slice(i, py_add(i, 5L), NULL))
       acc <- 0L
-      .py_exc_59 <- py_catch({
-        .py_it_57 <- py_iter(chunk)
+      .py_exc_61 <- py_catch({
+        .py_it_59 <- py_iter(chunk)
         while (TRUE) {
-          .py_step_58 <- py_iter_step(.py_it_57)
-          if (.py_step_58$stopped) break
-          `c` <- .py_step_58$value
+          .py_step_60 <- py_iter_step(.py_it_59)
+          if (.py_step_60$stopped) break
+          `c` <- .py_step_60$value
           acc <- py_add(py_mul(acc, 85L), py_getitem(py_global("_b85dec", .py_mod_env), `c`))
         }
       })
-      if (!is.null(.py_exc_59)) {
-        if (py_exc_matches(.py_exc_59, py_builtin("TypeError"))) {
-          py_handle(.py_exc_59, {
-            .py_it_60 <- py_iter(py_builtin("enumerate")(chunk))
+      if (!is.null(.py_exc_61)) {
+        if (py_exc_matches(.py_exc_61, py_builtin("TypeError"))) {
+          py_handle(.py_exc_61, {
+            .py_it_62 <- py_iter(py_builtin("enumerate")(chunk))
             while (TRUE) {
-              .py_step_61 <- py_iter_step(.py_it_60)
-              if (.py_step_61$stopped) break
-              .py_unp_62 <- py_unpack(.py_step_61$value, 2L)
-              j <- .py_unp_62[[1L]]
-              `c` <- .py_unp_62[[2L]]
+              .py_step_63 <- py_iter_step(.py_it_62)
+              if (.py_step_63$stopped) break
+              .py_unp_64 <- py_unpack(.py_step_63$value, 2L)
+              j <- .py_unp_64[[1L]]
+              `c` <- .py_unp_64[[2L]]
               if (py_bool(py_is(py_getitem(py_global("_b85dec", .py_mod_env), `c`), py_none()))) {
                 py_raise("ValueError", py_mod("bad base85 character at position %d", py_add(i, j)), cause = py_none())
               }
             }
-            py_reraise(.py_exc_59)
+            py_reraise(.py_exc_61)
           })
         } else {
-          py_reraise(.py_exc_59)
+          py_reraise(.py_exc_61)
         }
       }
-      .py_exc_63 <- py_catch({
+      .py_exc_65 <- py_catch({
         py_method(out, "append")(py_callable(packI)(acc))
       })
-      if (!is.null(.py_exc_63)) {
-        if (py_exc_matches(.py_exc_63, py_getattr(struct, "error"), fallback = base::c("error"))) {
-          py_handle(.py_exc_63, {
+      if (!is.null(.py_exc_65)) {
+        if (py_exc_matches(.py_exc_65, py_getattr(struct, "error"), fallback = base::c("error"))) {
+          py_handle(.py_exc_65, {
             py_raise("ValueError", py_mod("base85 overflow in hunk starting at byte %d", i), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_63)
+          py_reraise(.py_exc_65)
         }
       }
     }
@@ -528,24 +548,26 @@ py_module(converted_stdlib, "base64", {
   `_z85_decode_translation` <- py_method(py_builtin("bytes"), "maketrans")(py_add(`_z85alphabet`, `_z85_b85_decode_diff`), py_add(`_b85alphabet`, py_mul(as.raw(base::c(0x00L)), py_builtin("len")(`_z85_b85_decode_diff`))))
   `_z85_encode_translation` <- py_method(py_builtin("bytes"), "maketrans")(`_b85alphabet`, `_z85alphabet`)
   z85encode <- py_function(function(s) {
+    "z85encode"
     py_check_args(s)
     return(py_method(b85encode(s), "translate")(`_z85_encode_translation`))
   }, "z85encode", doc = "Encode bytes-like object b in z85 format and return a bytes object.")
   z85decode <- py_function(function(s) {
+    "z85decode"
     py_check_args(s)
     s <- `_bytes_from_decode_data`(s)
     s <- py_method(s, "translate")(`_z85_decode_translation`)
-    .py_exc_64 <- py_catch({
+    .py_exc_67 <- py_catch({
       return(b85decode(s))
     })
-    if (!is.null(.py_exc_64)) {
-      if (py_exc_matches(.py_exc_64, py_builtin("ValueError"))) {
-        e <- py_exc_value(.py_exc_64)
-        py_handle(.py_exc_64, {
+    if (!is.null(.py_exc_67)) {
+      if (py_exc_matches(.py_exc_67, py_builtin("ValueError"))) {
+        e <- py_exc_value(.py_exc_67)
+        py_handle(.py_exc_67, {
           py_raise("ValueError", py_method(py_getitem(py_getattr(e, "args"), 0L), "replace")("base85", "z85"), cause = py_none())
         })
       } else {
-        py_reraise(.py_exc_64)
+        py_reraise(.py_exc_67)
       }
     }
     py_none()
@@ -553,10 +575,12 @@ py_module(converted_stdlib, "base64", {
   MAXLINESIZE <- 76L
   MAXBINSIZE <- py_mul(py_floordiv(MAXLINESIZE, 4L), 3L)
   encode <- py_function(function(input, output) {
+    "encode"
     py_check_args(input, output)
+    .py_env <- environment()
     while (py_bool((s <- py_method(input, "read")(MAXBINSIZE)))) {
-      while (py_bool(({ .py_bool_65 <- py_lt(py_builtin("len")(s), MAXBINSIZE); if (!py_bool(.py_bool_65)) .py_bool_65 else (ns <- py_method(input, "read")(py_sub(MAXBINSIZE, py_builtin("len")(s)))) }))) {
-        s <- py_inplace("add", s, ns)
+      while (py_bool(({ .py_bool_68 <- py_lt(py_builtin("len")(s), MAXBINSIZE); if (!py_bool(.py_bool_68)) .py_bool_68 else (ns <- py_method(input, "read")(py_sub(MAXBINSIZE, py_builtin("len")(s)))) }))) {
+        s <- py_inplace("add", s, py_local("ns", .py_env))
       }
       line <- py_method(binascii, "b2a_base64")(s)
       py_method(output, "write")(line)
@@ -564,6 +588,7 @@ py_module(converted_stdlib, "base64", {
     py_none()
   }, "encode", doc = "Encode a file; input and output are binary files.")
   decode <- py_function(function(input, output) {
+    "decode"
     py_check_args(input, output)
     while (py_bool((line <- py_method(input, "readline")()))) {
       s <- py_method(binascii, "a2b_base64")(line)
@@ -572,19 +597,20 @@ py_module(converted_stdlib, "base64", {
     py_none()
   }, "decode", doc = "Decode a file; input and output are binary files.")
   `_input_type_check` <- py_function(function(s) {
+    "_input_type_check"
     py_check_args(s)
-    .py_exc_66 <- py_catch({
+    .py_exc_69 <- py_catch({
       m <- py_builtin("memoryview")(s)
     })
-    if (!is.null(.py_exc_66)) {
-      if (py_exc_matches(.py_exc_66, py_builtin("TypeError"))) {
-        err <- py_exc_value(.py_exc_66)
-        py_handle(.py_exc_66, {
+    if (!is.null(.py_exc_69)) {
+      if (py_exc_matches(.py_exc_69, py_builtin("TypeError"))) {
+        err <- py_exc_value(.py_exc_69)
+        py_handle(.py_exc_69, {
           msg <- py_mod("expected bytes-like object, not %s", py_getattr(py_getattr(s, "__class__"), "__name__"))
           py_raise("TypeError", msg, cause = err)
         })
       } else {
-        py_reraise(.py_exc_66)
+        py_reraise(.py_exc_69)
       }
     }
     if (py_bool((!py_in(py_getattr(m, "format"), py_tuple(list("c", "b", "B")))))) {
@@ -598,50 +624,55 @@ py_module(converted_stdlib, "base64", {
     py_none()
   }, "_input_type_check")
   encodebytes <- py_function(function(s) {
+    "encodebytes"
     py_check_args(s)
     `_input_type_check`(s)
     pieces <- py_list()
-    for (i in py_range_seq(0L, py_builtin("len")(s), MAXBINSIZE)) {
+    for (.py_i_70 in py_range_seq(0L, py_builtin("len")(s), MAXBINSIZE)) {
+      i <- .py_i_70
       chunk <- py_getitem(s, py_slice(i, py_add(i, MAXBINSIZE), NULL))
       py_method(pieces, "append")(py_method(binascii, "b2a_base64")(chunk))
     }
     return(py_method(raw(0L), "join")(pieces))
   }, "encodebytes", doc = "Encode a bytestring into a bytes object containing multiple lines\nof base-64 data.")
   decodebytes <- py_function(function(s) {
+    "decodebytes"
     py_check_args(s)
     `_input_type_check`(s)
     return(py_method(binascii, "a2b_base64")(s))
   }, "decodebytes", doc = "Decode a bytestring of base-64 data into a bytes object.")
   main <- py_function(function() {
+    "main"
+    .py_env <- environment()
     sys <- py_stdlib("sys")
     getopt <- get0("getopt", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("getopt"))
     usage <- py_fstring("usage: ", py_format(py_getitem(py_getattr(sys, "argv"), 0L), "", -1L), " [-h|-d|-e|-u] [file|-]\n        -h: print this help message and exit\n        -d, -u: decode\n        -e: encode (default)")
-    .py_exc_68 <- py_catch({
-      .py_unp_67 <- py_unpack(py_method(getopt, "getopt")(py_getitem(py_getattr(sys, "argv"), py_slice(1L, NULL, NULL)), "hdeu"), 2L)
-      opts <- .py_unp_67[[1L]]
-      `args` <- .py_unp_67[[2L]]
+    .py_exc_72 <- py_catch({
+      .py_unp_71 <- py_unpack(py_method(getopt, "getopt")(py_getitem(py_getattr(sys, "argv"), py_slice(1L, NULL, NULL)), "hdeu"), 2L)
+      opts <- .py_unp_71[[1L]]
+      `args` <- .py_unp_71[[2L]]
     })
-    if (!is.null(.py_exc_68)) {
-      if (py_exc_matches(.py_exc_68, py_getattr(getopt, "error"), fallback = base::c("error"))) {
-        msg <- py_exc_value(.py_exc_68)
-        py_handle(.py_exc_68, {
+    if (!is.null(.py_exc_72)) {
+      if (py_exc_matches(.py_exc_72, py_getattr(getopt, "error"), fallback = base::c("error"))) {
+        msg <- py_exc_value(.py_exc_72)
+        py_handle(.py_exc_72, {
           py_setattr(sys, "stdout", py_getattr(sys, "stderr"))
           py_builtin("print")(msg)
           py_builtin("print")(usage)
           py_method(sys, "exit")(2L)
         })
       } else {
-        py_reraise(.py_exc_68)
+        py_reraise(.py_exc_72)
       }
     }
     func <- encode
-    .py_it_69 <- py_iter(opts)
+    .py_it_73 <- py_iter(py_local("opts", .py_env))
     while (TRUE) {
-      .py_step_70 <- py_iter_step(.py_it_69)
-      if (.py_step_70$stopped) break
-      .py_unp_71 <- py_unpack(.py_step_70$value, 2L)
-      o <- .py_unp_71[[1L]]
-      a <- .py_unp_71[[2L]]
+      .py_step_74 <- py_iter_step(.py_it_73)
+      if (.py_step_74$stopped) break
+      .py_unp_75 <- py_unpack(.py_step_74$value, 2L)
+      o <- .py_unp_75[[1L]]
+      a <- .py_unp_75[[2L]]
       if (py_bool(py_eq(o, "-e"))) {
         func <- encode
       }
@@ -656,10 +687,10 @@ py_module(converted_stdlib, "base64", {
         return(py_none())
       }
     }
-    if (py_bool(({ .py_bool_72 <- `args`; if (!py_bool(.py_bool_72)) .py_bool_72 else py_ne(py_getitem(`args`, 0L), "-") }))) {
-      .py_mgr_73 <- py_builtin("open")(py_getitem(`args`, 0L), "rb")
-      f <- py_enter(.py_mgr_73)
-      py_with_block(.py_mgr_73, {
+    if (py_bool(({ .py_bool_76 <- py_local("args", .py_env); if (!py_bool(.py_bool_76)) .py_bool_76 else py_ne(py_getitem(py_local("args", .py_env), 0L), "-") }))) {
+      .py_mgr_77 <- py_builtin("open")(py_getitem(py_local("args", .py_env), 0L), "rb")
+      f <- py_enter(.py_mgr_77)
+      py_with_block(.py_mgr_77, {
         py_callable(func)(f, py_getattr(py_getattr(sys, "stdout"), "buffer"))
       })
     } else {

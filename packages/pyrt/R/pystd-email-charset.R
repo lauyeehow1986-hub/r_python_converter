@@ -20,6 +20,7 @@ py_module(converted_stdlib, "email.charset", {
   ALIASES <- py_dict(list(list("latin_1", "iso-8859-1"), list("latin-1", "iso-8859-1"), list("latin_2", "iso-8859-2"), list("latin-2", "iso-8859-2"), list("latin_3", "iso-8859-3"), list("latin-3", "iso-8859-3"), list("latin_4", "iso-8859-4"), list("latin-4", "iso-8859-4"), list("latin_5", "iso-8859-9"), list("latin-5", "iso-8859-9"), list("latin_6", "iso-8859-10"), list("latin-6", "iso-8859-10"), list("latin_7", "iso-8859-13"), list("latin-7", "iso-8859-13"), list("latin_8", "iso-8859-14"), list("latin-8", "iso-8859-14"), list("latin_9", "iso-8859-15"), list("latin-9", "iso-8859-15"), list("latin_10", "iso-8859-16"), list("latin-10", "iso-8859-16"), list("cp949", "ks_c_5601-1987"), list("euc_jp", "euc-jp"), list("euc_kr", "euc-kr"), list("ascii", "us-ascii")))
   CODEC_MAP <- py_dict(list(list("us-ascii", py_none())))
   add_charset <- function(charset, header_enc = py_none(), body_enc = py_none(), output_charset = py_none()) {
+    "add_charset"
     py_check_args(charset, header_enc, body_enc, output_charset)
     if (py_bool(py_eq(body_enc, SHORTEST))) {
       py_raise("ValueError", "SHORTEST not allowed for body_enc", cause = NULL)
@@ -28,16 +29,19 @@ py_module(converted_stdlib, "email.charset", {
     py_none()
   }
   add_alias <- function(alias, canonical) {
+    "add_alias"
     py_check_args(alias, canonical)
     py_setitem(ALIASES, alias, canonical)
     py_none()
   }
   add_codec <- function(charset, codecname) {
+    "add_codec"
     py_check_args(charset, codecname)
     py_setitem(CODEC_MAP, charset, codecname)
     py_none()
   }
   `_encode` <- function(string, codec) {
+    "_encode"
     py_check_args(string, codec)
     if (py_bool(py_eq(codec, UNKNOWN8BIT))) {
       return(py_method(string, "encode")("ascii", "surrogateescape"))
@@ -51,6 +55,7 @@ py_module(converted_stdlib, "email.charset", {
     .py_cdict_1[["__init__"]] <- (function() {
       .py_def_3 <- DEFAULT_CHARSET
       function(self, input_charset = .py_def_3) {
+        "Charset.__init__"
         py_check_args(self, input_charset)
         .py_exc_4 <- py_catch({
           if (py_bool(py_builtin("isinstance")(input_charset, py_builtin("str")))) {
@@ -86,14 +91,17 @@ py_module(converted_stdlib, "email.charset", {
       }
     })()
     .py_cdict_1[["__repr__"]] <- function(self) {
+      "Charset.__repr__"
       py_check_args(self)
       return(py_method(py_getattr(self, "input_charset"), "lower")())
     }
     .py_cdict_1[["__eq__"]] <- function(self, other) {
+      "Charset.__eq__"
       py_check_args(self, other)
       return(py_eq(py_builtin("str")(self), py_method(py_builtin("str")(other), "lower")()))
     }
     .py_cdict_1[["get_body_encoding"]] <- function(self) {
+      "Charset.get_body_encoding"
       py_check_args(self)
       py_assert(py_ne(py_getattr(self, "body_encoding"), SHORTEST), NULL)
       if (py_bool(py_eq(py_getattr(self, "body_encoding"), QP))) {
@@ -106,10 +114,12 @@ py_module(converted_stdlib, "email.charset", {
       py_none()
     }
     .py_cdict_1[["get_output_charset"]] <- function(self) {
+      "Charset.get_output_charset"
       py_check_args(self)
       return(({ .py_bool_6 <- py_getattr(self, "output_charset"); if (py_bool(.py_bool_6)) .py_bool_6 else py_getattr(self, "input_charset") }))
     }
     .py_cdict_1[["header_encode"]] <- function(self, string) {
+      "Charset.header_encode"
       py_check_args(self, string)
       codec <- ({ .py_bool_7 <- py_getattr(self, "output_codec"); if (py_bool(.py_bool_7)) .py_bool_7 else "us-ascii" })
       header_bytes <- `_encode`(string, codec)
@@ -120,6 +130,7 @@ py_module(converted_stdlib, "email.charset", {
       return(py_method(encoder_module, "header_encode")(header_bytes, codec))
     }
     .py_cdict_1[["header_encode_lines"]] <- function(self, string, maxlengths) {
+      "Charset.header_encode_lines"
       py_check_args(self, string, maxlengths)
       codec <- ({ .py_bool_8 <- py_getattr(self, "output_codec"); if (py_bool(.py_bool_8)) .py_bool_8 else "us-ascii" })
       header_bytes <- `_encode`(string, codec)
@@ -157,6 +168,7 @@ py_module(converted_stdlib, "email.charset", {
       return(lines)
     }
     .py_cdict_1[["_get_encoder"]] <- function(self, header_bytes) {
+      "Charset._get_encoder"
       py_check_args(self, header_bytes)
       if (py_bool(py_eq(py_getattr(self, "header_encoding"), BASE64))) {
         return(py_getattr(email, "base64mime"))
@@ -176,6 +188,7 @@ py_module(converted_stdlib, "email.charset", {
       py_none()
     }
     .py_cdict_1[["body_encode"]] <- function(self, string) {
+      "Charset.body_encode"
       py_check_args(self, string)
       if (py_bool((!py_bool(string)))) {
         return(string)

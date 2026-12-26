@@ -6,7 +6,7 @@
 \alias{py_random}
 \title{Bit-exact CPython \code{random.Random} generator and module-level \code{py_random}}
 \format{
-An object of class \code{pyrt_Random} (inherits from \code{pyrt_container}) of length 20.
+An object of class \code{pyrt_Random} (inherits from \code{pyrt_container}) of length 28.
 }
 \usage{
 py_random_generator(a = NULL)
@@ -27,8 +27,9 @@ whose Mersenne Twister (\code{MT19937}) state, \code{version = 2} seeding (for \
 \code{gmp::bigz}, \code{bool}, \code{str}, and \code{bytes}), \code{random()}, \code{getrandbits()},
 \verb{_randbelow()}, \code{randrange()}, \code{randint()}, \code{choice()}, \code{shuffle()},
 \code{sample()}, \code{choices()}, \code{uniform()}, \code{triangular()}, \code{gauss()},
-\code{normalvariate()}, \code{expovariate()}, \code{lognormvariate()}, \code{getstate()}, and
-\code{setstate()} match CPython's \code{random} module bit-for-bit. R's own RNG is
+\code{normalvariate()}, \code{expovariate()}, \code{lognormvariate()}, \code{gammavariate()},
+\code{betavariate()}, \code{vonmisesvariate()}, \code{paretovariate()}, \code{weibullvariate()},
+\code{binomialvariate()}, \code{randbytes()}, \code{getstate()}, and \code{setstate()} match CPython's \code{random} module bit-for-bit. R's own RNG is
 never touched. \code{py_random} is a pre-instantiated module-like object exposing
 the same functions at top level (\code{py_random$seed(42L)},
 \code{py_random$random()}, etc.).

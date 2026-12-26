@@ -14,6 +14,7 @@ py_module(converted_stdlib, "_markupbase", {
   ParserBase <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self) {
+      "ParserBase.__init__"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "__class__"), ParserBase))) {
         py_raise("RuntimeError", "_markupbase.ParserBase must be subclassed", cause = NULL)
@@ -21,16 +22,19 @@ py_module(converted_stdlib, "_markupbase", {
       py_none()
     }
     .py_cdict_1[["reset"]] <- function(self) {
+      "ParserBase.reset"
       py_check_args(self)
       py_setattr(self, "lineno", 1L)
       py_setattr(self, "offset", 0L)
       py_none()
     }
     .py_cdict_1[["getpos"]] <- function(self) {
+      "ParserBase.getpos"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "lineno"), py_getattr(self, "offset"))))
     }
     .py_cdict_1[["updatepos"]] <- function(self, i, j) {
+      "ParserBase.updatepos"
       py_check_args(self, i, j)
       if (py_bool(py_ge(i, j))) {
         return(j)
@@ -48,6 +52,7 @@ py_module(converted_stdlib, "_markupbase", {
     }
     .py_cdict_1["_decl_otherchars"] <- list("")
     .py_cdict_1[["parse_declaration"]] <- function(self, i) {
+      "ParserBase.parse_declaration"
       py_check_args(self, i)
       rawdata <- py_getattr(self, "rawdata")
       j <- py_add(i, 2L)
@@ -115,6 +120,7 @@ py_module(converted_stdlib, "_markupbase", {
       return(py_neg(1L))
     }
     .py_cdict_1[["parse_marked_section"]] <- function(self, i, report = 1L) {
+      "ParserBase.parse_marked_section"
       py_check_args(self, i, report)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_eq(py_getitem(rawdata, py_slice(i, py_add(i, 3L), NULL)), "<!["), "unexpected call to parse_marked_section()")
@@ -141,6 +147,7 @@ py_module(converted_stdlib, "_markupbase", {
       return(py_method(`match`, "end")(0L))
     }
     .py_cdict_1[["parse_comment"]] <- function(self, i, report = 1L) {
+      "ParserBase.parse_comment"
       py_check_args(self, i, report)
       rawdata <- py_getattr(self, "rawdata")
       if (py_bool(py_ne(py_getitem(rawdata, py_slice(i, py_add(i, 4L), NULL)), "<!--"))) {
@@ -157,6 +164,7 @@ py_module(converted_stdlib, "_markupbase", {
       return(py_method(`match`, "end")(0L))
     }
     .py_cdict_1[["_parse_doctype_subset"]] <- function(self, i, declstartpos) {
+      "ParserBase._parse_doctype_subset"
       py_check_args(self, i, declstartpos)
       rawdata <- py_getattr(self, "rawdata")
       n <- py_builtin("len")(rawdata)
@@ -237,6 +245,7 @@ py_module(converted_stdlib, "_markupbase", {
       return(py_neg(1L))
     }
     .py_cdict_1[["_parse_doctype_element"]] <- function(self, i, declstartpos) {
+      "ParserBase._parse_doctype_element"
       py_check_args(self, i, declstartpos)
       .py_unp_9 <- py_unpack(py_method(self, "_scan_name")(i, declstartpos), 2L)
       name <- .py_unp_9[[1L]]
@@ -251,6 +260,7 @@ py_module(converted_stdlib, "_markupbase", {
       return(py_neg(1L))
     }
     .py_cdict_1[["_parse_doctype_attlist"]] <- function(self, i, declstartpos) {
+      "ParserBase._parse_doctype_attlist"
       py_check_args(self, i, declstartpos)
       rawdata <- py_getattr(self, "rawdata")
       .py_unp_10 <- py_unpack(py_method(self, "_scan_name")(i, declstartpos), 2L)
@@ -329,6 +339,7 @@ py_module(converted_stdlib, "_markupbase", {
       py_none()
     }
     .py_cdict_1[["_parse_doctype_notation"]] <- function(self, i, declstartpos) {
+      "ParserBase._parse_doctype_notation"
       py_check_args(self, i, declstartpos)
       .py_unp_14 <- py_unpack(py_method(self, "_scan_name")(i, declstartpos), 2L)
       name <- .py_unp_14[[1L]]
@@ -363,6 +374,7 @@ py_module(converted_stdlib, "_markupbase", {
       py_none()
     }
     .py_cdict_1[["_parse_doctype_entity"]] <- function(self, i, declstartpos) {
+      "ParserBase._parse_doctype_entity"
       py_check_args(self, i, declstartpos)
       rawdata <- py_getattr(self, "rawdata")
       if (py_bool(py_eq(py_getitem(rawdata, py_slice(i, py_add(i, 1L), NULL)), "%"))) {
@@ -413,6 +425,7 @@ py_module(converted_stdlib, "_markupbase", {
       py_none()
     }
     .py_cdict_1[["_scan_name"]] <- function(self, i, declstartpos) {
+      "ParserBase._scan_name"
       py_check_args(self, i, declstartpos)
       rawdata <- py_getattr(self, "rawdata")
       n <- py_builtin("len")(rawdata)
@@ -434,6 +447,7 @@ py_module(converted_stdlib, "_markupbase", {
       py_none()
     }
     .py_cdict_1[["unknown_decl"]] <- function(self, data) {
+      "ParserBase.unknown_decl"
       py_check_args(self, data)
       invisible(NULL)
       py_none()

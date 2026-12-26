@@ -398,6 +398,7 @@ namedtuple_base <- function(ctor) {
   cls <- make_builtin_class(typename, dict, builtin_base("tuple"))
   # Two namedtuple types may share a name, so only identity compares them.
   cls$builtin <- NULL
+  cls$fixed_attrs <- TRUE
   cls$new <- ctor
   type$base_class <- cls
   cls
@@ -419,7 +420,7 @@ is_plain_namedtuple_class <- function(bases, dict) {
 class_bodies <- new.env(parent = emptyenv())
 class_bodies$open <- list()
 
-hidden_members <- c(".py_fields", ".py_kw_only")
+hidden_members <- c(".py_fields", ".py_kw_only", ".py_annotate")
 
 make_type_class <- function() {
   dict <- list(

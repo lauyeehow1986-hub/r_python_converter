@@ -123,7 +123,7 @@ render_vignette_page <- function(rmd_path, out_html, title, logo_rel, active_tab
 %s
   </main>
   <footer class="footer">
-    Built with <strong>pyport</strong> 0.1.0 &amp; <strong>pyrt</strong> 0.1.0 &middot; MIT License &middot; <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub Repository</a>
+    Built with <strong>pyport</strong> %s &amp; <strong>pyrt</strong> %s &middot; MIT License &middot; <a href="https://github.com/lauyeehow1986-hub/r_python_converter">GitHub Repository</a>
   </footer>
 </body>
 </html>',
@@ -133,7 +133,9 @@ render_vignette_page <- function(rmd_path, out_html, title, logo_rel, active_tab
     if (active_tab == "pyrt") "active" else "",
     logo_rel,
     title,
-    body_html
+    body_html,
+    read.dcf("packages/pyport/DESCRIPTION", "Version")[[1L]],
+    read.dcf("packages/pyrt/DESCRIPTION", "Version")[[1L]]
   )
 
   con <- file(out_html, open = "wb")

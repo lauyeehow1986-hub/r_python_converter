@@ -352,3 +352,18 @@ test_that("R reads float literals of generated code exactly on every platform", 
   expect_identical(eval_python("def f(): return 5e-324")$f(), 2^-1074)
   expect_match(literal("1e300j"), "imaginary = pyrt::py_builtin(\"float\")(\"1e+300\")", fixed = TRUE)
 })
+
+test_that("code can read the docstring of its module", {
+  module <- '"""Tool.\n\n    Usage: x\n    """\ndef usage():\n    return __doc__\n'
+  expect_identical(eval_python(module)$usage(), "Tool.\n\nUsage: x\n")
+  expect_identical(eval_python("def f():\n    return __doc__ is None\n")$f(), TRUE)
+  changed <- '"""Hello {}"""\n__doc__ = __doc__.format("you")\ndef f():\n    return __doc__\n'
+  expect_identical(eval_python(changed)$f(), "Hello you")
+})
+
+test_that("running Python source text raises NotImplementedError", {
+  for (name in c("eval", "exec")) {
+    module <- eval_python(sprintf("def f():\n    return %s('1')\n", name))
+    expect_error(module$f(), sprintf("pyrt does not support %s()", name), fixed = TRUE, class = "NotImplementedError")
+  }
+})

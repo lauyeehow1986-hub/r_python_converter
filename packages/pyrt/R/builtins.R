@@ -22,6 +22,58 @@ read_float <- function(text) {
   text_to_double(gsub("_", "", text, fixed = TRUE))
 }
 
+# `float.hex()`.
+float_to_hex <- function(x) {
+  if (is.nan(x)) return("nan")
+  sign <- if (x < 0 || (x == 0 && 1 / x < 0)) "-" else ""
+  if (is.infinite(x)) return(paste0(sign, "inf"))
+  x <- abs(x)
+  if (x == 0) return(paste0(sign, "0x0.0p+0"))
+  power <- 0L
+  while (x >= 2) {
+    x <- x / 2
+    power <- power + 1L
+  }
+  while (x < 1 && power > -1022L) {
+    x <- x * 2
+    power <- power - 1L
+  }
+  # 52 bits after the point, as 20 bits and 32 bits.
+  high <- (x - trunc(x)) * 2^20
+  low <- (high - trunc(high)) * 2^16
+  digits <- sprintf("%05x%04x%04x", as.integer(high), as.integer(low), as.integer((low - trunc(low)) * 2^16))
+  sprintf("%s0x%d.%sp%+d", sign, as.integer(x), digits, power)
+}
+
+# `float.fromhex()`.
+hex_to_float <- function(text) {
+  low <- str_trim(tolower(text))
+  if (sub("^[-+]", "", low) %in% c("inf", "infinity", "nan")) return(read_float(low))
+  parts <- regmatches(low, regexec("^([-+]?)(?:0x)?([0-9a-f]*)(?:[.]([0-9a-f]*))?(?:p([-+]?[0-9]+))?$", low, perl = TRUE))[[1L]]
+  if (length(parts) == 0L || !nzchar(digits <- paste0(parts[[3L]], parts[[4L]]))) {
+    py_raise("ValueError", "invalid hexadecimal floating-point string")
+  }
+  sign <- if (parts[[2L]] == "-") -1 else 1
+  mantissa <- gmp::as.bigz(paste0("0x", digits))
+  if (mantissa == 0L) return(sign * 0)
+  power <- (if (nzchar(parts[[5L]])) as.numeric(parts[[5L]]) else 0) - 4 * nchar(parts[[4L]])
+  bits <- as.numeric(gmp::sizeinbase(mantissa, 2L))
+  # Round to the bits that a double has at this size, half to even.
+  extra <- bits - min(53, bits + power + 1074)
+  if (extra > bits + 1) return(sign * 0)
+  if (extra > 0) {
+    unit <- gmp::pow.bigz(gmp::as.bigz(2L), extra)
+    rest <- mantissa %% unit
+    mantissa <- mantissa %/% unit
+    if (rest * 2L > unit || (rest * 2L == unit && mantissa %% 2L == 1L)) mantissa <- mantissa + 1L
+    power <- power + extra
+  }
+  if (mantissa != 0L && as.numeric(gmp::sizeinbase(mantissa, 2L)) + power > 1024) {
+    py_raise("OverflowError", "hexadecimal value too large to represent as a float")
+  }
+  sign * as.double(mantissa) * 2^power
+}
+
 py_builtin_float <- function(x = 0.0) {
   if (inherits(x, "pyrt_instance")) {
     m <- py_getattr_default(x, "__float__", NULL)
@@ -32,7 +84,7 @@ py_builtin_float <- function(x = 0.0) {
   if (is.numeric(x) && length(x) == 1L) return(as.double(x))
   if (gmp::is.bigz(x)) return(big_to_double(x))
   if (is.character(x) && length(x) == 1L) {
-    value <- read_float(trimws(x))
+    value <- read_float(str_trim(x))
     if (is.na(value) && !is.nan(value)) {
       py_raise("ValueError", sprintf("could not convert string to float: %s", py_repr(x)))
     }
@@ -274,11 +326,21 @@ py_builtin_print <- function(..., sep = " ", end = "\n", file = NULL, flush = FA
   strs <- vapply(list(...), py_str, character(1))
   text <- paste0(paste(strs, collapse = if (is.null(sep)) " " else sep), if (is.null(end)) "\n" else end)
   if (is.null(file)) {
-    cat(text)
+    write_stdout(text)
   } else {
     py_getattr(file, "write")(text)
   }
   invisible(py_none())
+}
+
+# `sys.stdout` can be another object, for example in `redirect_stdout()`.
+write_stdout <- function(text) {
+  sys <- stdlib_cache$sys
+  if (is.null(sys) || identical(sys$stdout, sys$`__stdout__`)) {
+    cat(text)
+  } else if (!is.null(sys$stdout)) {
+    py_getattr(sys$stdout, "write")(text)
+  }
 }
 
 not_implemented <- structure(list(), class = "pyrt_not_implemented")
@@ -311,16 +373,33 @@ py_builtin_hash <- function(x) {
   as.integer(h)
 }
 
+# Two functions are the same object if their code and their surroundings are.
+function_id <- function(fn) {
+  env <- environment(fn)
+  place <- environmentName(env)
+  if (!nzchar(place)) {
+    place <- attr(env, "py_id", exact = TRUE)
+    if (is.null(place)) attr(env, "py_id") <- place <- next_object_id()
+  }
+  code <- c(place, attr(fn, "__qualname__", exact = TRUE), deparse(args(fn)), deparse(body(fn)))
+  py_builtin_hash(paste(code, collapse = "\n"))
+}
+
 py_builtin_id <- function(x) {
   x <- unwrap_cls(x)
+  if (is.function(x) && !is.primitive(x)) return(function_id(x))
   if (!is.environment(x)) return(py_builtin_hash(py_repr(x)))
   if (!exists(".id", envir = x, inherits = FALSE)) assign(".id", next_object_id(), envir = x)
   normalize_py_int(gmp::as.bigz(gsub("[^0-9]", "", .subset2(x, ".id"))))
 }
 
 py_builtin_vars <- function(x) {
+  if (inherits(x, "pyrt_class")) return(py_getattr(x, "__dict__"))
   if (!inherits(x, "pyrt_instance")) py_raise("TypeError", "vars() argument must have __dict__ attribute")
-  instance_dict(x)
+  if (isTRUE(.subset2(unwrap_cls(.subset2(x, "__class__")), "fixed_attrs"))) {
+    py_raise("TypeError", "vars() argument must have __dict__ attribute")
+  }
+  visible_dict(x)
 }
 
 # Attributes that CPython lists for every instance of a class.
@@ -380,8 +459,13 @@ py_builtin_complex <- function(real = 0, imag = 0) {
     if (!is.null(method)) return(method())
     as.complex(if (inherits(x, "pyrt_instance")) py_builtin_float(x) else x)
   }
-  z <- part(real) + part(imag) * 1i
-  z
+  a <- part(real)
+  if (missing(imag)) return(a)
+  b <- part(imag)
+  # Not `a + b * 1i`, which would lose the signs of zeros.
+  complex(
+    real = if (is.complex(imag)) Re(a) - Im(b) else Re(a), imaginary = if (is.complex(real)) Im(a) + Re(b) else Re(b)
+  )
 }
 
 py_builtin_callable <- function(x) {
@@ -495,10 +579,15 @@ builtin_value <- function(name) {
       if (name %in% c("BaseException", "Exception", names(py_exc_parents))) {
         return(make_builtin_exc_class(name))
       }
+      if (name %in% unsupported_builtins) return(unsupported_name(paste0(name, "()")))
       py_raise("NameError", sprintf("name '%s' is not defined", name))
     }
   )
 }
+
+# `globals()` and `locals()` without arguments work at the top level of a module,
+# where `pyport` translates them.
+unsupported_builtins <- c("eval", "exec", "globals", "locals", "breakpoint", "help", "aiter", "anext")
 
 #' @rdname py_builtin
 #' @export
@@ -548,6 +637,9 @@ py_split_varargs <- function(dots, vararg = TRUE, kwarg = TRUE) {
   }
   pos_items <- unname(dots[!is_kw])
   kw_items <- dots[is_kw]
+  if ((!vararg && length(pos_items) > 0L) || (!kwarg && length(kw_items) > 0L)) {
+    raise_call_error(sys.function(sys.parent()), supplied_names(sys.call(-1L), parent.frame(2L)))
+  }
   if (!vararg && length(pos_items) > 0L) {
     py_raise("TypeError", "function received unexpected positional arguments")
   }
