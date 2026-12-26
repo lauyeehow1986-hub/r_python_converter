@@ -166,3 +166,45 @@ test_that("keywords that abbreviate a parameter reach `**kwargs`", {
   expect_identical(got$alpha, 1L)
   expect_identical(py_repr(got$kwargs), "{'al': 5}")
 })
+
+test_that("a module can compute attributes with `__getattr__()` and `__dir__()`", {
+  ns <- local_modules()
+  py_module(ns$modules, "lazy", {
+    known <- 1L
+    `__getattr__` <- function(name) {
+      if (name == "made") return("made by __getattr__")
+      pyrt::py_raise("AttributeError", paste("no", name))
+    }
+    `__dir__` <- function() pyrt::py_list(list("made", "known"))
+  })
+  lazy <- py_import_module(ns$modules, "lazy")
+  expect_identical(lazy$known, 1L)
+  expect_identical(lazy$made, "made by __getattr__")
+  expect_identical(py_import_from(lazy, "made"), "made by __getattr__")
+  expect_error(lazy$other, "no other", class = "AttributeError")
+  expect_identical(py_getattr(lazy, "other", 5L), 5L)
+  expect_error(py_import_from(lazy, "other"), "cannot import name 'other' from 'lazy'", class = "ImportError")
+  expect_identical(py_repr(py_builtin("dir")(lazy)), "['known', 'made']")
+})
+
+test_that("R does not compile the code of a module while it loads", {
+  modules <- py_modules(new.env(parent = topenv()))
+  py_module(modules, "quick", {
+    level <- compiler::enableJIT(-1L)
+  })
+  py_module(modules, "broken", {
+    stop("broken")
+  })
+  before <- compiler::enableJIT(3L)
+  on.exit(compiler::enableJIT(before))
+  expect_identical(py_import_module(modules, "quick")$level, 0L)
+  expect_identical(compiler::enableJIT(-1L), 3L)
+  expect_error(py_import_module(modules, "broken"), "broken")
+  expect_identical(compiler::enableJIT(-1L), 3L)
+})
+
+test_that("modules of the standard library are read when they are first used", {
+  files <- list.files(stdlib_folder(), "[.]R$")
+  expect_setequal(sub("[.]R$", "", files), ls(converted_stdlib$registered, all.names = TRUE))
+  expect_identical(py_repr(py_stdlib("colorsys")$rgb_to_hls(1, 0, 0)), "(0.0, 0.5, 1.0)")
+})

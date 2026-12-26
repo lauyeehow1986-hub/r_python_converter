@@ -74,6 +74,17 @@ time_text <- function(t) {
   )
 }
 
+# R rounds the times of `proc.time()` to hundredths of a second on Windows.
+clock_info <- function(name) {
+  name <- need_text(name, "get_clock_info() argument 1 must be str, not %s")
+  if (!name %in% c("time", "monotonic", "perf_counter", "process_time")) py_raise("ValueError", "unknown clock")
+  is_wall <- name == "time"
+  build_types_module()$SimpleNamespace(
+    implementation = if (is_wall) "Sys.time()" else "proc.time()", monotonic = !is_wall, adjustable = is_wall,
+    resolution = if (is_wall) 1e-6 else 0.01
+  )
+}
+
 build_time_module <- function() {
   elapsed <- function() as.double(proc.time()[["elapsed"]])
   cpu <- function() sum(proc.time()[c("user.self", "sys.self")])
@@ -88,9 +99,11 @@ build_time_module <- function() {
     perf_counter_ns = function() nanoseconds(elapsed()),
     process_time = cpu,
     process_time_ns = function() nanoseconds(cpu()),
+    get_clock_info = clock_info,
     sleep = function(secs) {
+      secs <- real_number(secs)
       if (secs < 0) py_raise("ValueError", "sleep length must be non-negative")
-      Sys.sleep(secs)
+      sleep_with_threads(secs)
       py_none()
     },
     struct_time = struct_time_class(),
@@ -103,7 +116,7 @@ build_time_module <- function() {
       month <- values[[1L]] * 12 + values[[2L]] - 1
       ordinal <- ymd_to_ordinal(as.integer(month %/% 12), as.integer(month %% 12) + 1L, 1L) + values[[3L]] - 1
       seconds <- values[[4L]] * 3600 + values[[5L]] * 60 + values[[6L]]
-      out <- local_to_epoch(as.integer(ordinal + seconds %/% 86400), as.integer(seconds %% 86400))
+      out <- local_to_epoch((ordinal - 719163) * 86400 + seconds, if (values[[9L]] == 0L) 1L else 0L)
       if (is.na(out)) py_raise("OverflowError", "mktime argument out of range")
       out
     },

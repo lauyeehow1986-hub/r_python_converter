@@ -250,7 +250,7 @@ user_dict_class <- function(MutableMapping) {
     `__len__` = function(self) py_len(contents(self)),
     `__getitem__` = function(self, key) {
       if (!py_in(key, contents(self))) {
-        missing_key <- py_getattr_default(self, "__missing__", NULL)
+        missing_key <- special_method(self, "__missing__")
         if (!is.null(missing_key)) return(missing_key(key))
       }
       py_getitem(contents(self), key)
@@ -477,13 +477,16 @@ generic_alias_class <- function() {
       py_none()
     },
     `__call__` = function(.self, ...) own_value(.self, "__origin__")(...),
+    `__or__` = function(self, other) if (is_type_like(other)) make_union(self, other) else not_implemented,
+    `__ror__` = function(self, other) if (is_type_like(other)) make_union(other, self) else not_implemented,
     `__getattr__` = function(self, name) py_getattr(own_value(self, "__origin__"), name),
     `__eq__` = function(self, other) {
       if (!inherits(other, "pyrt_instance") || !same_class(unwrap_cls(py_type(self)), unwrap_cls(py_type(other)))) {
         return(not_implemented)
       }
       if (is_literal(self) && is_literal(other)) return(same_literals(self, other))
-      py_eq(own_value(self, "__origin__"), own_value(other, "__origin__")) &&
+      is.null(instance_value(self, "_form")) == is.null(instance_value(other, "_form")) &&
+        py_eq(own_value(self, "__origin__"), own_value(other, "__origin__")) &&
         py_eq(own_value(self, "__args__"), own_value(other, "__args__"))
     },
     `__hash__` = function(self) {
@@ -494,7 +497,7 @@ generic_alias_class <- function() {
       args <- vapply(py_collect(own_value(self, "__args__")), if (is_literal(self)) py_repr else type_text, character(1))
       form <- instance_value(self, "_form")
       if (is.null(form)) form <- own_value(self, "__origin__")
-      sprintf("%s[%s]", type_text(form), paste(args, collapse = ", "))
+      sprintf("%s[%s]", type_text(form), if (length(args) == 0L) "()" else paste(args, collapse = ", "))
     }
   ))
 }

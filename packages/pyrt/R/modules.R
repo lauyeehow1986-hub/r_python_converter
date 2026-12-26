@@ -59,7 +59,10 @@ py_modules <- function(env, dependencies = character()) {
 py_module <- function(modules, name, body = NULL, native = FALSE) {
   record <- new.env(parent = emptyenv())
   record$name <- name
-  record$body <- substitute(body)
+  body <- substitute(body)
+  # R loads each variable of an installed package when it is used. Inside of the
+  # registry, the code of all modules would load together.
+  if (!is.null(body)) assign(code_variable(name), body, envir = modules$package)
   record$state <- if (native) "loaded" else "new"
   record$env <- if (native) modules$package else new.env(parent = modules$package)
   if (!native) attr(record$env, "py_module") <- TRUE
@@ -68,6 +71,8 @@ py_module <- function(modules, name, body = NULL, native = FALSE) {
   assign(name, record, envir = modules$registered)
   invisible(NULL)
 }
+
+code_variable <- function(name) paste0(".py_code_", name)
 
 #' @rdname py_modules
 #' @export
@@ -168,9 +173,30 @@ make_mod_env <- function(...) {
   env
 }
 
-# Modules of the standard library that are converted from their Python source, in
-# the files `pystd-*.R`.
+# Modules of the standard library that are converted from their Python source. The
+# files in `inst/pystd` have their code, and `pystd-names.R` registers them.
 converted_stdlib <- py_modules(environment())
+
+# The folder is `inst/pystd` when the package is loaded from its source.
+stdlib_folder <- function() {
+  folders <- file.path(getNamespaceInfo(topenv(), "path"), c("pystd", "inst/pystd"))
+  folders[dir.exists(folders)][[1L]]
+}
+
+module_code <- function(modules, name) {
+  if (!identical(modules, converted_stdlib)) return(get0(code_variable(name), envir = modules$package, inherits = FALSE))
+  file <- file.path(stdlib_folder(), paste0(name, ".R"))
+  parse(file, keep.source = FALSE, encoding = "UTF-8")[[1L]]
+}
+
+# Most code of a module runs only once, when it loads. By default, R would first
+# compile each class and each loop in it, which takes several times as long as
+# running them. Functions are compiled as usual when they are used later.
+eval_module <- function(code, env) {
+  level <- compiler::enableJIT(0L)
+  on.exit(compiler::enableJIT(level))
+  eval(code, env)
+}
 
 is_converted_stdlib <- function(name) exists(name, envir = converted_stdlib$registered, inherits = FALSE)
 
@@ -183,6 +209,7 @@ add_converted_part <- function(module, part, names) {
       delayedAssign(from, py_getattr(load_module(converted_stdlib, part)$module, from), assign.env = module)
     })
   }
+  attr(module, "converted_names") <- c(attr(module, "converted_names", exact = TRUE), names)
   module
 }
 
@@ -278,11 +305,11 @@ load_module <- function(modules, name, replace = TRUE) {
     assign("__path__", py_list(if (nzchar(folder)) list(native_path(folder)) else list()), envir = record$env)
   }
   # Python would have stopped at the import, which other modules may expect.
-  withCallingHandlers(eval(record$body, record$env), pyrt_exception = function(e) {
+  code <- module_code(modules, name)
+  withCallingHandlers(eval_module(code, record$env), pyrt_exception = function(e) {
     if (is.null(e$unsupported_module) || !is.null(active_exc$current)) return()
     py_raise("ModuleNotFoundError", sprintf("No module named '%s' (pyrt does not support it)", e$unsupported_module))
   })
-  record$body <- NULL
   record$state <- "loaded"
 
   parent <- get0(sub("[.][^.]*$", "", name), envir = modules$registered, inherits = FALSE)
@@ -324,7 +351,7 @@ dynamic_import <- function(name, package = NULL) {
     modules <- get0(".py_modules", envir = env)
     if (!is.null(modules) && !is.null(registry_of(modules, name))) return(py_import_module(modules, name))
   }
-  loaded <- sys_modules()$get(name)
+  loaded <- find_imported(name)
   if (!is.null(loaded)) return(loaded)
   parts <- strsplit(name, ".", fixed = TRUE)[[1L]]
   if (!parts[[1L]] %in% py_stdlib_names()) {
@@ -352,6 +379,32 @@ py_builtin_import <- function(name, globals = NULL, locals = NULL, fromlist = NU
   dynamic_import(sub("[.].*$", "", data_of(name)))
 }
 
+# A module that is in `sys.modules` or that an importer in `sys.meta_path` knows,
+# or `NULL`.
+find_imported <- function(name) {
+  modules <- sys_modules()
+  if (modules$contains(name)) return(modules$get(name))
+  for (finder in py_collect(py_getattr(py_stdlib("sys"), "meta_path"))) {
+    spec <- py_getattr(finder, "find_spec")(name, NULL)
+    if (is.null(spec)) next
+    loader <- py_getattr(spec, "loader")
+    module <- py_getattr(loader, "create_module")(spec)
+    if (is.null(module)) module <- py_getattr(py_stdlib("types"), "ModuleType")(name)
+    modules$set(name, module)
+    run_import(function() py_getattr(loader, "exec_module")(module), name)
+    return(modules$get(name))
+  }
+  NULL
+}
+
+# Forgets the module `name` if running its code fails.
+run_import <- function(run, name) {
+  done <- FALSE
+  on.exit(if (!done && sys_modules()$contains(name)) sys_modules()$delitem(name))
+  run()
+  done <- TRUE
+}
+
 # `sys.modules`: the modules that were imported so far.
 sys_modules <- function() {
   if (is.null(stdlib_cache$.modules)) stdlib_cache$.modules <- py_dict()
@@ -374,6 +427,11 @@ package_module_getattr <- function(mod, attr, default = missing_sentinel) {
   if (identical(.subset2(mod, ".modules"), converted_stdlib)) {
     submodule <- import_submodule(mod, attr)
     if (!is.null(submodule)) return(submodule)
+  }
+  compute <- get0("__getattr__", envir = target, mode = "function", inherits = FALSE)
+  if (!is.null(compute)) {
+    if (inherits(default, "pyrt_missing")) return(compute(attr))
+    return(tryCatch(compute(attr), AttributeError = function(e) default))
   }
   if (!inherits(default, "pyrt_missing")) return(default)
   py_raise("AttributeError", sprintf("module '%s' has no attribute '%s'", .subset2(mod, "__name__"), attr))

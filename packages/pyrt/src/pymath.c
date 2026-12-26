@@ -209,6 +209,9 @@ SEXP ffi_math(SEXP name, SEXP values) {
   else if (!strcmp(f, "lgamma")) out = lgamma_of(x);
   else if (!strcmp(f, "cbrt")) out = cbrt(x);
   else if (!strcmp(f, "exp2")) out = exp2(x);
+  else if (!strcmp(f, "erf")) out = erf(x);
+  else if (!strcmp(f, "erfc")) out = erfc(x);
+  else if (!strcmp(f, "copysign")) out = copysign(x, y);
   else if (!strcmp(f, "pow")) out = pow(x, y);
   else if (!strcmp(f, "fmod")) out = fmod(x, y);
   else if (!strcmp(f, "remainder")) out = remainder(x, y);

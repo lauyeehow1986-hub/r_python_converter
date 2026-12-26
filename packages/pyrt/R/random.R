@@ -84,7 +84,7 @@ py_random_generator <- function(a = NULL) {
       return(invisible(NULL))
     }
     if (is.character(a) && length(a) == 1L) {
-      raw_b <- charToRaw(enc2utf8(a))
+      raw_b <- str_encode(a)
       .Call(ffi_mt_seed_bytes, self$.ptr, raw_b)
       return(invisible(NULL))
     }

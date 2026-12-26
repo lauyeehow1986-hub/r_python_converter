@@ -36,13 +36,28 @@
     </div>
 
     <section>
-      <p>These scripts run <strong>short functions written or generated for this project, not published Python packages</strong>, and passing them does not show that a given package will convert. None compares with a live Python. For measured conversion results, see the <a href="conversion-guide.html">Conversion Guide</a>.</p>
+      <p>This page first lists the published packages that were converted and compared with CPython. The rest describes the bulk regression scripts in <code>tools/</code>. The scripts run <strong>short functions written or generated for this project, not published Python packages</strong>, and passing them does not show that a given package will convert. None compares with a live Python. For measured conversion results, see the <a href="conversion-guide.html">Conversion Guide</a>.</p>
       <table>
         <thead><tr><th>Suite</th><th>Tests</th><th>Distinct functions</th><th>What a pass means</th></tr></thead>
         <tbody>
           <tr><td>Biomedical formulas</td><td>1,000</td><td>not counted</td><td>The result equals a stored expected value</td></tr>
           <tr><td>Generated algorithms, 1,001–10,000</td><td>9,000</td><td>about 100</td><td>The result equals a stored expected value</td></tr>
           <tr><td>Generated algorithms, 10,001–100,000</td><td>90,000</td><td>about 100</td><td>The code ran; the result is not checked</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Published Packages Compared with CPython</h2>
+      <p>For each of these 39 packages from PyPI, a short program calls the main functions. The converted package and the original run it, and the results are compared. The programs cover a small part of each package, so a match does not show that all of it works. Measured with 0.4.0 in December 2026.</p>
+      <table>
+        <thead><tr><th>Result</th><th>Packages</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Same result as CPython</strong> (34)</td><td><code>annotated-types</code>, <code>backoff</code>, <code>blinker</code>, <code>boolean.py</code>, <code>click</code>, <code>colorama</code>, <code>cycler</code>, <code>defusedxml</code>, <code>docstring-parser</code>, <code>einops</code>, <code>fqdn</code>, <code>h11</code>, <code>iniconfig</code>, <code>jsonpatch</code>, <code>jsonpointer</code>, <code>lark</code>, <code>markdown-it-py</code>, <code>mdurl</code>, <code>packageurl-python</code>, <code>pathable</code>, <code>pluggy</code>, <code>python-multipart</code>, <code>rfc3339-validator</code>, <code>shellingham</code>, <code>six</code>, <code>sniffio</code>, <code>sortedcontainers</code>, <code>tenacity</code>, <code>toml</code>, <code>uri-template</code>, <code>wasabi</code>, <code>webcolors</code>, <code>webencodings</code>, <code>wsproto</code></td></tr>
+          <tr><td>Fails: <code>compile()</code> of generated code</td><td><code>attrs</code>, and <code>outcome</code>, which needs <code>attrs</code></td></tr>
+          <tr><td>Fails: <code>exec()</code> of generated code</td><td><code>pycparser</code></td></tr>
+          <tr><td>Fails: line numbers in tracebacks</td><td><code>pyparsing</code></td></tr>
+          <tr><td>Fails: private names of the module <code>typing</code></td><td><code>typing_extensions</code></td></tr>
         </tbody>
       </table>
     </section>

@@ -85,6 +85,36 @@ build_sysconfig_module <- function() {
   )
 }
 
+module_spec_class <- function() {
+  if (is.null(stdlib_cache$.module_spec)) {
+    stdlib_cache$.module_spec <- py_class("ModuleSpec", list(), list(
+      `__module__` = "importlib.machinery",
+      `__init__` = function(self, name, loader, origin = NULL, loader_state = NULL, is_package = NULL) {
+        py_setattr(self, "name", name)
+        py_setattr(self, "loader", loader)
+        py_setattr(self, "origin", origin)
+        py_setattr(self, "loader_state", loader_state)
+        py_setattr(self, "submodule_search_locations", if (py_bool(is_package)) py_list())
+        py_none()
+      },
+      parent = py_property(function(self) {
+        name <- py_getattr(self, "name")
+        if (!is.null(py_getattr(self, "submodule_search_locations"))) return(name)
+        if (grepl(".", name, fixed = TRUE)) sub("[.][^.]*$", "", name) else ""
+      })
+    ))
+  }
+  stdlib_cache$.module_spec
+}
+
+spec_from_loader <- function(name, loader, origin = NULL, is_package = NULL) {
+  if (is.null(is_package)) {
+    asks <- py_getattr(loader, "is_package", missing_sentinel_import)
+    if (!identical(asks, missing_sentinel_import)) is_package <- asks(name)
+  }
+  module_spec_class()(name, loader, origin = origin, is_package = is_package)
+}
+
 build_importlib_module <- function() {
   refused <- function(name) unsupported_name(paste0("'importlib.", name, "'"))
   machinery <- make_mod_env(
@@ -96,12 +126,12 @@ build_importlib_module <- function() {
     SourcelessFileLoader = unsupported_type("importlib.machinery.SourcelessFileLoader"),
     ExtensionFileLoader = unsupported_type("importlib.machinery.ExtensionFileLoader"),
     PathFinder = unsupported_type("importlib.machinery.PathFinder"),
-    ModuleSpec = unsupported_type("importlib.machinery.ModuleSpec")
+    ModuleSpec = module_spec_class()
   )
   # Files and data of installed Python packages do not exist here.
-  part <- function(module, names) {
+  part <- function(module, names, works = list()) {
     items <- lapply(names, function(name) refused(paste0(module, ".", name)))
-    env <- do.call(make_mod_env, stats::setNames(items, names))
+    env <- do.call(make_mod_env, c(stats::setNames(items, names), works))
     assign("__name__", paste0("importlib.", module), envir = env)
     env
   }
@@ -109,9 +139,9 @@ build_importlib_module <- function() {
   make_mod_env(
     machinery = machinery,
     util = part("util", c(
-      "find_spec", "module_from_spec", "spec_from_file_location", "spec_from_loader", "cache_from_source",
-      "source_from_cache", "MAGIC_NUMBER"
-    )),
+      "find_spec", "module_from_spec", "spec_from_file_location", "cache_from_source", "source_from_cache",
+      "MAGIC_NUMBER"
+    ), list(spec_from_loader = spec_from_loader)),
     resources = add_converted_part(part("resources", character()), "_pyrt_resources", c(
       "files", "as_file", "path", "read_text", "read_binary", "open_text", "open_binary", "is_resource"
     )),

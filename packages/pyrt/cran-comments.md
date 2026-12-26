@@ -1,9 +1,10 @@
 ## Update
 
 * Registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines.
-* Corrects operations that gave a different result from Python, and adds functions that `pyport` 0.2.0 needs. No exported function was removed.
+* Corrects operations that gave a different result from Python, and adds functions and Python modules that `pyport` 0.4.0 needs. No exported function was removed.
 * New system requirements: zlib, and optionally OpenSSL (>= 1.1.1) for the Python module `ssl`. `configure` looks for OpenSSL; the package installs without it.
-* The files `R/pystd-*.R` are translated from the Python standard library. `inst/COPYRIGHTS` has the license, and `Authors@R` names the copyright holder.
+* The R files in `inst/pystd` are translated from the Python standard library. The package reads one of them when the Python module is first used, so that installing and loading stay fast. `inst/COPYRIGHTS` has the license, and `Authors@R` names the copyright holder.
+* Versions 0.2.0 and 0.3.0 were not submitted. `NEWS.md` lists their changes too.
 
 ## R CMD check results
 
@@ -17,4 +18,4 @@
 
 ## Reverse dependencies
 
-`pyport` imports `pyrt`. `pyport` 0.2.0 was checked against this version, with no errors or warnings.
+`pyport` imports `pyrt`. `pyport` 0.4.0 was checked against this version, with no errors or warnings. It will be submitted after `pyrt` is accepted.

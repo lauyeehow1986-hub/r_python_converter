@@ -38,7 +38,13 @@ builtin_reduce <- function(self) {
   is_a <- function(...) instance_of_any(self, c(...))
   type <- py_type(self)
   data <- data_of(self)
-  state <- function() py_getattr(self, "__getstate__")()
+  state <- function() {
+    if (inherits(self, "pyrt_instance")) return(py_getattr(self, "__getstate__")())
+    attrs <- if (inherits(self, "pyrt_exception")) self$attrs
+    if (length(attrs) > 0L && length(names <- exception_attr_names(attrs)) > 0L) {
+      named_list_dict(mget(names, envir = attrs))
+    }
+  }
   given <- function(value) if (!is_py_none(value)) list(value)
   if (is_a("set", "frozenset")) return(list(type, py_tuple(list(py_list(py_collect(data)))), state()))
   if (is_a("bytearray")) return(list(type, py_tuple(list(bytes_of(data))), state()))
@@ -54,6 +60,31 @@ builtin_reduce <- function(self) {
   if (inherits(self, "pyrt_slice")) {
     return(list(type, py_tuple(lapply(c("start", "stop", "step"), function(name) py_getattr(self, name)))))
   }
+  NULL
+}
+
+unpicklable_types <- c("pyrt_generator", "pyrt_coroutine", "pyrt_async_generator", "pyrt_module")
+
+# What `__reduce__()` gives for a value that is no instance of a Python class:
+# its parts, the name of a global, or `NULL`.
+plain_reduce <- function(x) {
+  if (is_py_ellipsis(x)) return("Ellipsis")
+  if (is_not_implemented(x)) return("NotImplemented")
+  if (inherits(x, "pyrt_slice")) return(object_reduce(x))
+  if (inherits(x, "pyrt_range")) return(py_tuple(list(type_object("range"), py_tuple(list(x$start, x$stop, x$step)))))
+  if (inherits(x, "pyrt_re_Pattern")) {
+    return(py_tuple(list(
+      py_getattr(py_stdlib("re"), "_compile"), py_tuple(list(py_getattr(x, "pattern"), py_getattr(x, "flags")))
+    )))
+  }
+  if (inherits(x, c("pyrt_deque", "pyrt_defaultdict", "pyrt_exception"))) return(object_reduce(x))
+  if (inherits(x, "pyrt_Counter")) {
+    return(py_tuple(list(py_type(x), py_tuple(list(py_builtin("dict")(x))))))
+  }
+  if (inherits(x, "pyrt_OrderedDict")) {
+    return(py_tuple(list(py_type(x), py_tuple(list()), NULL, NULL, py_iter(x$items()))))
+  }
+  if (is.function(x) && is.null(builtin_type_name(x)) && is_builtin_function(x)) return(builtin_function_name(x))
   NULL
 }
 
@@ -132,7 +163,7 @@ build_copy_module <- function() {
   copy_fn <- function(x) {
     if (inherits(x, "pyrt_exception") && !is.null(x$instance)) x <- x$instance
     if (inherits(x, "pyrt_instance")) {
-      own <- py_getattr_default(x, "__copy__", NULL)
+      own <- special_method(x, "__copy__")
       if (!is.null(own)) return(own())
       parts <- reduced(x)
       if (!is.null(parts)) return(rebuild(x, parts, identity))
@@ -170,7 +201,7 @@ build_copy_module <- function() {
         if (inherits(x, "pyrt_namedtuple")) return(attr(x, "nt_make", exact = TRUE)(items))
         return(py_tuple(items))
       }
-      if (inherits(x, "pyrt_frozenset")) return(py_frozenset(py_list(copy_items(x$.items))))
+      if (inherits(x, "pyrt_frozenset")) return(py_frozenset(py_list(copy_items(set_elements(x)))))
       if (is_memoryview(x)) py_raise("TypeError", "cannot pickle 'memoryview' object")
       if (is_bytearray(x)) return(remember(x, x$copy()))
       # Register the empty copy first, so an object that contains itself ends.
@@ -179,8 +210,9 @@ build_copy_module <- function() {
         out$clear()
         for (i in seq_along(x$.keys)) out$set(recurse(x$.keys[[i]]), recurse(x$.vals[[i]]))
       } else if (inherits(x, "pyrt_set")) {
+        items <- set_elements(x)
         out$clear()
-        for (item in x$.items) out$add(recurse(item))
+        for (item in items) out$add(recurse(item))
       } else {
         items <- copy_items(x$.items)
         out$.items <- items

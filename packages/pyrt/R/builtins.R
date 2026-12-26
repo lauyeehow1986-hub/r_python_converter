@@ -76,21 +76,23 @@ hex_to_float <- function(text) {
 
 py_builtin_float <- function(x = 0.0) {
   if (inherits(x, "pyrt_instance")) {
-    m <- py_getattr_default(x, "__float__", NULL)
+    m <- special_method(x, "__float__")
     if (!is.null(m)) return(as.double(data_of(m())))
     x <- data_of(x)
   }
   if (is.logical(x) && length(x) == 1L) return(if (isTRUE(x)) 1.0 else 0.0)
   if (is.numeric(x) && length(x) == 1L) return(as.double(x))
   if (gmp::is.bigz(x)) return(big_to_double(x))
+  given <- x
+  if (!is.null(bytes_of(x))) x <- bytes_decode(bytes_of(x), "latin-1")
   if (is.character(x) && length(x) == 1L) {
     value <- read_float(str_trim(x))
     if (is.na(value) && !is.nan(value)) {
-      py_raise("ValueError", sprintf("could not convert string to float: %s", py_repr(x)))
+      py_raise("ValueError", sprintf("could not convert string to float: %s", py_repr(given)))
     }
     return(value)
   }
-  py_raise("TypeError", "float() argument must be a string or a real number")
+  py_raise("TypeError", sprintf("float() argument must be a string or a real number, not '%s'", type_label(given)))
 }
 
 py_builtin_list <- function(x = NULL) {
@@ -105,7 +107,8 @@ py_builtin_tuple <- function(x = NULL) {
 
 py_builtin_set <- function(x = NULL) {
   if (is.null(x)) return(py_set())
-  py_set(py_collect(x))
+  # The order can depend on the kind of `x`.
+  py_set(if (inherits(x, c("pyrt_dict", "pyrt_set"))) x else py_collect(x))
 }
 
 py_builtin_dict <- function(x = NULL, ...) {
@@ -222,38 +225,28 @@ py_builtin_sorted <- function(iterable, key = NULL, reverse = FALSE) {
 py_builtin_map <- function(fn, ...) {
   force(fn)
   iters <- lapply(list(...), py_iter)
-  py_generator(function() {
+  if (length(iters) == 0L) py_raise("TypeError", "map() must have at least two arguments.")
+  make_iterator(function() {
     args <- vector("list", length(iters))
     for (i in seq_along(iters)) {
-      nxt <- tryCatch(
-        list(ok = TRUE, val = py_next(iters[[i]])),
-        StopIteration = function(e) list(ok = FALSE)
-      )
-      if (!nxt$ok) return(py_stop_iteration())
-      args[i] <- list(nxt$val)
+      cell <- py_next_cell(iters[[i]])
+      if (cell$stopped) return(list(stopped = TRUE, value = NULL))
+      args[i] <- list(cell$value)
     }
-    py_yield(py_call(fn, args))
-  })
+    list(stopped = FALSE, value = py_call(fn, args))
+  }, "map")
 }
 
 py_builtin_filter <- function(fn, iterable) {
   force(fn)
   it <- py_iter(iterable)
-  py_generator(function() {
+  make_iterator(function() {
     repeat {
-      nxt <- tryCatch(
-        list(ok = TRUE, val = py_next(it)),
-        StopIteration = function(e) list(ok = FALSE)
-      )
-      if (!nxt$ok) return(py_stop_iteration())
-      keep <- if (is_py_none(fn) || is.null(fn)) {
-        py_bool(nxt$val)
-      } else {
-        py_bool(py_call(fn, list(nxt$val)))
-      }
-      if (keep) return(py_yield(nxt$val))
+      cell <- py_next_cell(it)
+      if (cell$stopped) return(list(stopped = TRUE, value = NULL))
+      if (py_bool(if (is.null(fn)) cell$value else py_call(fn, list(cell$value)))) return(cell)
     }
-  })
+  }, "filter")
 }
 
 py_builtin_ord <- function(c) {
@@ -262,14 +255,13 @@ py_builtin_ord <- function(c) {
   if (!is.character(c) || length(c) != 1L || nchar(c) != 1L) {
     py_raise("TypeError", "ord() expected a character of length 1")
   }
-  utf8ToInt(c)[[1L]]
+  text_points(c)[[1L]]
 }
 
 py_builtin_chr <- function(i) {
   code <- as_bigz_exact(i)
   if (code < 0L || code > 0x10FFFFL) py_raise("ValueError", "chr() arg not in range(0x110000)")
-  if (code == 0L) return(unsupported_name(nul_character))
-  intToUtf8(as.integer(code), allow_surrogate_pairs = FALSE)
+  points_text(as.integer(code))
 }
 
 py_builtin_hex <- function(x) {
@@ -289,7 +281,7 @@ py_builtin_bin <- function(x) {
 
 py_builtin_round <- function(number, ndigits = NULL) {
   if (inherits(number, "pyrt_instance")) {
-    fn <- py_getattr_default(number, "__round__", NULL)
+    fn <- special_method(number, "__round__")
     if (!is.null(fn)) return(if (is.null(ndigits)) fn() else fn(ndigits))
   }
   if (!is_num_scalar(number)) {
@@ -333,11 +325,18 @@ py_builtin_print <- function(..., sep = " ", end = "\n", file = NULL, flush = FA
   invisible(py_none())
 }
 
+# R cannot write a NUL to its console, and Python writes no surrogates.
+console_text <- function(text) {
+  if (has_nul(text)) refuse_unsupported("a NUL character in text for the console")
+  if (has_held(text)) str_encode(text)
+  text
+}
+
 # `sys.stdout` can be another object, for example in `redirect_stdout()`.
 write_stdout <- function(text) {
   sys <- stdlib_cache$sys
   if (is.null(sys) || identical(sys$stdout, sys$`__stdout__`)) {
-    cat(text)
+    cat(console_text(text))
   } else if (!is.null(sys$stdout)) {
     py_getattr(sys$stdout, "write")(text)
   }
@@ -359,15 +358,9 @@ py_builtin_hash <- function(x) {
     own_hash <- find_in_mro(cls_field(x$`__class__`, "mro"), "__hash__")
     if (own_hash$found && exists("hash_key", envir = own_hash$owner, inherits = FALSE)) return(own_hash$attr(x))
   }
+  hash <- python_hash(x)
+  if (!is.null(hash)) return(normalize_py_int(gmp::as.bigz(.Call(ffi_hash_text, hash))))
   key <- hash_key(x)
-  if (is_num_scalar(x) && is.double(x) && is.finite(x)) return(rational_hash(float_ratio(x)))
-  if (grepl("^num:-?[0-9]+$", key)) {
-    n <- gmp::as.bigz(sub("^num:", "", key))
-    modulus <- gmp::as.bigz("2305843009213693951")
-    h <- abs(n) %% modulus
-    if (n < 0L) h <- -h
-    return(if (h == -1L) -2L else normalize_py_int(h))
-  }
   h <- 7
   for (cp in utf8ToInt(enc2utf8(key))) h <- (h * 31 + cp) %% 2147483629
   as.integer(h)
@@ -395,6 +388,7 @@ py_builtin_id <- function(x) {
 
 py_builtin_vars <- function(x) {
   if (inherits(x, "pyrt_class")) return(py_getattr(x, "__dict__"))
+  if (inherits(x, "pyrt_exception")) return(py_getattr(x, "__dict__"))
   if (!inherits(x, "pyrt_instance")) py_raise("TypeError", "vars() argument must have __dict__ attribute")
   if (isTRUE(.subset2(unwrap_cls(.subset2(x, "__class__")), "fixed_attrs"))) {
     py_raise("TypeError", "vars() argument must have __dict__ attribute")
@@ -411,21 +405,27 @@ object_attributes <- c(
 )
 
 py_builtin_dir <- function(object) {
+  if (inherits(object, "pyrt_package_module")) {
+    compute <- get0("__dir__", envir = .subset2(object, ".target"), mode = "function", inherits = FALSE)
+    if (!is.null(compute)) return(py_builtin_sorted(compute()))
+  }
   if (inherits(object, "pyrt_module")) return(py_builtin_sorted(py_list(as.list(names(object)))))
   is_class <- inherits(object, "pyrt_class")
   if (!is_class && !inherits(object, "pyrt_instance")) {
     refuse_unsupported(sprintf("dir() for '%s' objects", type_label(object)))
   }
-  if (!is_class && !is.null(method <- user_dir(object))) return(py_builtin_sorted(method()))
+  if (!is_class && !is.null(method <- user_method(object, "__dir__"))) return(py_builtin_sorted(method(object)))
+  py_builtin_sorted(object_dir(object))
+}
+
+# `object.__dir__()`
+object_dir <- function(object) {
+  is_class <- inherits(object, "pyrt_class")
+  if (!is_class && inherits(object, "pyrt_module")) return(py_list(as.list(names(object))))
   env <- unwrap_cls(if (is_class) object else .subset2(object, "__class__"))
   found <- unlist(lapply(.subset2(env, "mro"), function(cls) names(cls_field(cls, "dict"))))
   if (!is_class) found <- c(found, names(.subset2(object, "__dict__")))
-  py_builtin_sorted(py_list(as.list(unique(c(found, object_attributes)))))
-}
-
-user_dir <- function(object) {
-  hit <- find_in_mro(cls_field(.subset2(object, "__class__"), "mro"), "__dir__")
-  if (hit$found) bind_descriptor(hit$attr, object, unwrap_cls(.subset2(object, "__class__")))
+  py_list(as.list(unique(c(found[!startsWith(found, ".")], object_attributes))))
 }
 
 py_builtin_slice <- function(...) {
@@ -470,7 +470,7 @@ py_builtin_complex <- function(real = 0, imag = 0) {
 
 py_builtin_callable <- function(x) {
   is.function(x) || inherits(x, "pyrt_class") ||
-    (inherits(x, "pyrt_instance") && !is.null(py_getattr_default(x, "__call__", NULL)))
+    (inherits(x, "pyrt_instance") && !is.null(call_method_of(x)))
 }
 
 #' Retrieve a Python built-in function or exception constructor by name
@@ -502,7 +502,7 @@ py_builtin <- function(name) {
 builtin_types <- c(
   "int", "float", "bool", "str", "list", "tuple", "dict", "set", "frozenset",
   "bytes", "bytearray", "memoryview", "complex", "range", "slice", "type",
-  "property", "staticmethod", "classmethod"
+  "property", "staticmethod", "classmethod", "map", "filter", "zip", "enumerate", "reversed"
 )
 
 builtin_value <- function(name) {
@@ -516,6 +516,8 @@ builtin_value <- function(name) {
     zip = py_zip,
     reversed = py_reversed,
     iter = py_iter,
+    aiter = builtin_aiter,
+    anext = builtin_anext,
     `next` = py_next,
     int = py_int,
     float = py_builtin_float,
@@ -540,10 +542,10 @@ builtin_value <- function(name) {
     filter = py_builtin_filter,
     isinstance = py_isinstance,
     issubclass = py_issubclass,
-    getattr = py_getattr,
-    setattr = py_setattr,
-    hasattr = py_hasattr,
-    delattr = py_delattr,
+    getattr = builtin_getattr,
+    setattr = builtin_setattr,
+    hasattr = builtin_hasattr,
+    delattr = builtin_delattr,
     super = py_super,
     property = py_property,
     staticmethod = py_staticmethod,
@@ -562,12 +564,13 @@ builtin_value <- function(name) {
     id = py_builtin_id,
     vars = py_builtin_vars,
     dir = py_builtin_dir,
-    format = function(value, format_spec = "") py_format(value, format_spec),
+    format = builtin_format,
     frozenset = py_frozenset,
     bytes = py_builtin_bytes,
     slice = py_builtin_slice,
     complex = py_builtin_complex,
     NotImplemented = not_implemented,
+    Ellipsis = py_ellipsis(),
     bytearray = py_builtin_bytearray,
     memoryview = py_builtin_memoryview,
     compile = py_builtin_compile,
@@ -587,13 +590,13 @@ builtin_value <- function(name) {
 
 # `globals()` and `locals()` without arguments work at the top level of a module,
 # where `pyport` translates them.
-unsupported_builtins <- c("eval", "exec", "globals", "locals", "breakpoint", "help", "aiter", "anext")
+unsupported_builtins <- c("eval", "exec", "globals", "locals", "breakpoint", "help")
 
 #' @rdname py_builtin
 #' @export
 py_builtin_names <- function() {
   c(
-    "len", "range", "enumerate", "zip", "reversed", "iter", "next",
+    "len", "range", "enumerate", "zip", "reversed", "iter", "next", "aiter", "anext",
     "bytearray", "memoryview", "open", "input", "compile", "__import__", "BaseExceptionGroup", "ExceptionGroup",
     "int", "float", "bool", "str", "repr", "ascii", "abs", "divmod", "pow",
     "min", "max", "sum", "all", "any", "sorted", "list", "tuple", "dict", "set",
@@ -601,7 +604,7 @@ py_builtin_names <- function() {
     "hasattr", "delattr", "super", "property", "staticmethod", "classmethod",
     "ord", "chr", "hex", "oct", "bin", "round", "print", "callable",
     "type", "object", "hash", "id", "vars", "format", "frozenset", "bytes",
-    "slice", "complex", "NotImplemented", "dir",
+    "slice", "complex", "NotImplemented", "Ellipsis", "dir",
     "BaseException", "Exception", "IOError", "EnvironmentError", names(py_exc_parents)
   )
 }
@@ -699,3 +702,28 @@ py_assert <- function(test, msg = NULL) {
   invisible(py_none())
 }
 
+# Names of attributes can be objects of classes derived from `str`.
+attribute_name <- function(name) {
+  if (is.character(name)) return(name)
+  if (!py_isinstance(name, py_builtin("str"))) {
+    py_raise("TypeError", sprintf("attribute name must be string, not '%s'", type_label(name)))
+  }
+  data_of(name)
+}
+
+# Named functions, so that `f is getattr` holds.
+builtin_getattr <- function(obj, name, default = missing_sentinel) py_getattr(obj, attribute_name(name), default)
+
+builtin_setattr <- function(obj, name, value) {
+  py_setattr(obj, attribute_name(name), value)
+  NULL
+}
+
+builtin_hasattr <- function(obj, name) py_hasattr(obj, attribute_name(name))
+
+builtin_delattr <- function(obj, name) {
+  py_delattr(obj, attribute_name(name))
+  NULL
+}
+
+builtin_format <- function(value, format_spec = "") py_format(value, format_spec)

@@ -49,8 +49,11 @@ such as session reuse and pre-shared keys, raise an error.
 \item \code{SSLContext.wrap_bio()} without \code{server_hostname} raises \code{ValueError} at the
 handshake instead of at once if the context checks host names.
 \item \code{socket} has TCP over IPv4 and IPv6 only.
-\item \code{threading} cannot start threads, \code{subprocess} cannot run programs and
-\code{ctypes} cannot call system libraries.
+\item Threads of \code{threading} do not run at the same time. A thread runs when
+another one waits, and up to the point where it waits itself or ends.
+\item \code{subprocess} has no \code{preexec_fn}, \code{pass_fds}, \code{user} and \code{group}, and
+\code{asyncio} cannot run programs.
+\item \code{ctypes} cannot call system libraries, and \code{pdb} cannot debug.
 \item Callbacks of \code{weakref} run when R collects garbage, not at the last use.
 \item The \code{idna} text encoding accepts ASCII names only.
 }

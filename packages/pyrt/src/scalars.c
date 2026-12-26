@@ -7,6 +7,7 @@
 
 #include <R.h>
 #include <Rinternals.h>
+#include <Rversion.h>
 #include <limits.h>
 #include <math.h>
 #include <stdint.h>
@@ -111,6 +112,28 @@ static SEXP comparison(const char *op, int order) {
   }
 }
 
+/* Text keeps surrogates as U+10D800 to U+10DFFF and a NUL as U+10D7FF
+   (surrogates.R). */
+static int is_held_nul(const unsigned char *p) { return p[0] == 0xf4 && p[1] == 0x8d && p[2] == 0x9f && p[3] == 0xbf; }
+static int is_held(const unsigned char *p) { return p[0] == 0xf4 && p[1] == 0x8d && p[2] >= 0xa0; }
+
+/* Compares UTF-8 text by code points, which its bytes are in the order of. */
+static int text_order(const char *x, const char *y) {
+  const unsigned char *a = (const unsigned char *) x, *b = (const unsigned char *) y;
+  size_t i = 0;
+  while (a[i] != 0 && a[i] == b[i]) i++;
+  if (a[i] == b[i]) return 0;
+  size_t start = i;
+  while (start > 0 && (a[start] & 0xc0) == 0x80) start--;
+  if (is_held_nul(a + start)) return b[start] == 0 ? 1 : -1;
+  if (is_held_nul(b + start)) return a[start] == 0 ? -1 : 1;
+  if (a[start] >= 0xee && b[start] >= 0xee) {
+    int held_a = is_held(a + start), held_b = is_held(b + start);
+    if (held_a != held_b) return held_a ? -1 : 1;
+  }
+  return a[i] < b[i] ? -1 : 1;
+}
+
 static SEXP str_op(const char *op, SEXP x, SEXP y) {
   if (op[0] == '+') {
     const char *a = Rf_translateCharUTF8(x);
@@ -123,8 +146,7 @@ static SEXP str_op(const char *op, SEXP x, SEXP y) {
     return Rf_ScalarString(Rf_mkCharLenCE(joined, (int) (na + nb), CE_UTF8));
   }
   if (!is_comparison(op)) return R_NilValue;
-  /* The bytes of UTF-8 are in the order of the code points. */
-  return comparison(op, x == y ? 0 : strcmp(Rf_translateCharUTF8(x), Rf_translateCharUTF8(y)));
+  return comparison(op, x == y ? 0 : text_order(Rf_translateCharUTF8(x), Rf_translateCharUTF8(y)));
 }
 
 static SEXP int_op(const char *op, const scalar_t *x, const scalar_t *y) {
@@ -323,6 +345,57 @@ SEXP ffi_call_kind(SEXP call) {
   return ScalarInteger(kind);
 }
 
+static SEXP variable_of(SEXP env, SEXP symbol) {
+#if R_VERSION >= R_Version(4, 5, 0)
+  return R_getVarEx(symbol, env, FALSE, R_NilValue);
+#else
+  SEXP value = findVarInFrame(env, symbol);
+  if (TYPEOF(value) == PROMSXP) value = eval(value, env);
+  return value == R_UnboundValue ? R_NilValue : value;
+#endif
+}
+
+/* R keeps one copy of each string per encoding, so most names are the same object. */
+static int same_name(SEXP a, SEXP b) {
+  if (a == b) return 1;
+  if (a == NA_STRING || b == NA_STRING || getCharCE(a) == getCharCE(b)) return 0;
+  const void *vmax = vmaxget();
+  int same = strcmp(translateCharUTF8(a), translateCharUTF8(b)) == 0;
+  vmaxset(vmax);
+  return same;
+}
+
+/* The first class of `mro` that has the attribute `name` in its `dict`. */
+SEXP ffi_find_in_mro(SEXP mro, SEXP name) {
+  static SEXP dict_symbol = NULL;
+  if (dict_symbol == NULL) dict_symbol = install("dict");
+  if (TYPEOF(mro) != VECSXP || TYPEOF(name) != STRSXP || XLENGTH(name) != 1) error("invalid class or attribute name");
+  const char *fields[] = {"found", "attr", "owner", ""};
+  SEXP hit = PROTECT(mkNamed(VECSXP, fields));
+  SET_VECTOR_ELT(hit, 0, ScalarLogical(FALSE));
+  SEXP wanted = STRING_ELT(name, 0);
+  for (R_xlen_t i = 0; i < XLENGTH(mro); i++) {
+    SEXP cls = VECTOR_ELT(mro, i);
+    if (TYPEOF(cls) != ENVSXP) error("invalid class");
+    SEXP dict = PROTECT(variable_of(cls, dict_symbol));
+    SEXP names = PROTECT(getAttrib(dict, R_NamesSymbol));
+    if (TYPEOF(dict) == VECSXP && TYPEOF(names) == STRSXP) {
+      for (R_xlen_t k = 0; k < XLENGTH(names); k++) {
+        if (same_name(STRING_ELT(names, k), wanted)) {
+          SET_VECTOR_ELT(hit, 0, ScalarLogical(TRUE));
+          SET_VECTOR_ELT(hit, 1, VECTOR_ELT(dict, k));
+          SET_VECTOR_ELT(hit, 2, cls);
+          UNPROTECT(3);
+          return hit;
+        }
+      }
+    }
+    UNPROTECT(2);
+  }
+  UNPROTECT(1);
+  return hit;
+}
+
 typedef struct { double hi, lo; } double_length_t;
 
 static double_length_t exact_sum(double a, double b) {
@@ -348,4 +421,72 @@ SEXP ffi_sumprod(SEXP p, SEXP q) {
   }
   double_length_t last = exact_sum(lo, hi);
   return Rf_ScalarReal(tiny + last.lo + last.hi);
+}
+
+/* Characters of strings. A string is UTF-8, where the bytes 10xxxxxx continue a
+ * character. */
+
+static int starts_character(char byte) { return ((unsigned char) byte & 0xC0) != 0x80; }
+
+/* The byte where the character `n` after `at` starts, at most `end`. */
+static const char *skip_characters(const char *at, const char *end, R_xlen_t n) {
+  while (n > 0 && at < end) {
+    at++;
+    while (at < end && !starts_character(*at)) at++;
+    n--;
+  }
+  return at;
+}
+
+static R_xlen_t count_characters(const char *at, const char *end) {
+  R_xlen_t n = 0;
+  for (; at < end; at++) n += starts_character(*at);
+  return n;
+}
+
+/* `s[start:stop]`; `one` is TRUE for `s[start]`, which is NULL outside `s`. */
+SEXP ffi_text_part(SEXP s, SEXP start, SEXP stop, SEXP one) {
+  const char *text = Rf_translateCharUTF8(STRING_ELT(s, 0));
+  const char *end = text + strlen(text);
+  R_xlen_t from = Rf_asInteger(start), to = Rf_asInteger(stop);
+  int single = Rf_asLogical(one);
+  if (from < 0 || (to < 0 && !single)) {
+    R_xlen_t n = count_characters(text, end);
+    if (from < 0) from += n;
+    if (to < 0) to += n;
+    if (from < 0) {
+      if (single) return R_NilValue;
+      from = 0;
+    }
+  }
+  const char *first = skip_characters(text, end, from);
+  if (single && first == end) return R_NilValue;
+  R_xlen_t n = single ? 1 : to - from;
+  const char *last = n > 0 ? skip_characters(first, end, n) : first;
+  return Rf_ScalarString(Rf_mkCharLenCE(first, (int) (last - first), CE_UTF8));
+}
+
+/* Which strings have a character from U+10D7FF to U+10DFFF, which stand for NUL
+ * and the surrogates: the bytes F4 8D 9F BF and F4 8D A0..BF xx. */
+SEXP ffi_has_held(SEXP texts) {
+  R_xlen_t n = XLENGTH(texts);
+  SEXP out = PROTECT(Rf_allocVector(LGLSXP, n));
+  for (R_xlen_t i = 0; i < n; i++) {
+    const unsigned char *at = (const unsigned char *) CHAR(STRING_ELT(texts, i));
+    int held = 0;
+    while (!held && (at = (const unsigned char *) strchr((const char *) at, 0xF4)) != NULL) {
+      held = at[1] == 0x8D && ((at[2] == 0x9F && at[3] == 0xBF) || (at[2] >= 0xA0 && at[2] <= 0xBF));
+      at++;
+    }
+    LOGICAL(out)[i] = held;
+  }
+  UNPROTECT(1);
+  return out;
+}
+
+/* Whether a string has only characters below 128. */
+SEXP ffi_text_is_plain(SEXP s) {
+  const char *at = CHAR(STRING_ELT(s, 0));
+  while (*at != '\0' && (unsigned char) *at < 0x80) at++;
+  return Rf_ScalarLogical(*at == '\0');
 }

@@ -138,6 +138,19 @@ build_elif_chain <- function(alts, env) {
   list(ast_node("If", test = cond, body = body, orelse = rest, .ts_node = first))
 }
 
+# `value as name` in a `with` statement. The grammar puts it inside the last part of `a if b else c` and `lambda: x`.
+trailing_as_pattern <- function(node) {
+  repeat {
+    last <- named_non_extra(node)
+    node <- switch(treesitter::node_type(node),
+      as_pattern = return(node),
+      conditional_expression = last[[3L]],
+      lambda = treesitter::node_child_by_field_name(node, "body"),
+      return(NULL)
+    )
+  }
+}
+
 parse_with_stmt <- function(node, env) {
   is_async <- has_unnamed_token(node, "async")
   ch <- named_non_extra(node)
@@ -145,14 +158,12 @@ parse_with_stmt <- function(node, env) {
   item_nodes <- named_non_extra(clause)
   items <- lapply(item_nodes, function(it) {
     val_node <- treesitter::node_child_by_field_name(it, "value")
-    if (identical(treesitter::node_type(val_node), "as_pattern")) {
-      sub_ch <- named_non_extra(val_node)
-      ctx_expr <- cst_to_ast(sub_ch[[1L]], env)
-      alias_node <- treesitter::node_child_by_field_name(val_node, "alias")
+    ctx_expr <- cst_to_ast(val_node, env)
+    opt_vars <- NULL
+    pattern <- trailing_as_pattern(val_node)
+    if (!is.null(pattern)) {
+      alias_node <- treesitter::node_child_by_field_name(pattern, "alias")
       opt_vars <- set_ctx(cst_to_ast(named_non_extra(alias_node)[[1L]], env), "Store")
-    } else {
-      ctx_expr <- cst_to_ast(val_node, env)
-      opt_vars <- NULL
     }
     ast_node("withitem", context_expr = ctx_expr, optional_vars = opt_vars, .ts_node = it)
   })
@@ -540,7 +551,7 @@ parse_subscript <- function(node, env) {
   # Multiple comma-separated subscripts (`x[a, b]`) or trailing comma (`x[a,]`)
   # form a Tuple slice in Python 3.9+.
   has_comma <- has_unnamed_token(node, ",")
-  sl <- if (length(subs) == 1L && !has_comma) {
+  sl <- if (length(subs) == 1L && !has_comma && !is_py_ast(subs[[1L]], "Starred")) {
     subs[[1L]]
   } else {
     ast_node("Tuple", elts = subs, ctx = ast_op("Load"), .ts_node = node)

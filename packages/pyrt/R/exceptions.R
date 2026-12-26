@@ -156,13 +156,19 @@ py_exception <- function(type = "Exception", ..., value = NULL) {
       value = val,
       `__cause__` = NULL,
       # Attributes that the code sets, shared by all copies of the condition.
-      attrs = new.env(parent = emptyenv())
+      attrs = new.env(hash = FALSE, parent = emptyenv())
     ),
     class = unique(c(mro, "pyrt_exception", "error", "condition"))
   )
 }
 
 active_exc <- new.env(parent = emptyenv())
+
+# Python shows a traceback only for an exception that was raised.
+mark_raised <- function(exc) {
+  attrs <- if (!is.null(exc$instance)) exc$instance$`__dict__` else exc$attrs
+  if (is.environment(attrs)) assign(".raised", TRUE, envir = attrs)
+}
 
 #' @rdname py_exception
 #' @export
@@ -178,7 +184,7 @@ py_raise <- function(exc = NULL, ..., cause = NULL) {
   } else {
     exc <- as_raisable(exc, ...)
   }
-  if (!is.null(cause)) {
+  if (!missing(cause)) {
     if (is.character(cause) && length(cause) == 1L) {
       cause <- py_exception(cause)
     }
@@ -187,10 +193,16 @@ py_raise <- function(exc = NULL, ..., cause = NULL) {
       cause <- as_raisable(cause)
       exc$`__cause__` <- cause
     }
+    # That a cause was set hides the exception that was handled before, even if
+    # the cause is `None`.
+    value <- if (!is.null(cause)) py_exc_value(cause)
     if (!is.null(exc$instance)) {
-      assign("__cause__", py_exc_value(cause), envir = exc$instance$`__dict__`)
+      assign("__cause__", value, envir = exc$instance$`__dict__`)
+    } else if (is.environment(exc$attrs)) {
+      assign("__cause__", value, envir = exc$attrs)
     }
   }
+  mark_raised(exc)
   context <- active_exc$current
   if (!is.null(context) && !identical(context, exc) && is.null(exc$`__context__`)) {
     exc$`__context__` <- context
@@ -328,7 +340,7 @@ as_py_exception <- function(e) {
   if (inherits(e, "pyrt_exception")) return(e)
   msg <- conditionMessage(e)
   grab <- function(fmt) {
-    m <- regmatches(msg, regexec(r_msg_pattern(fmt), msg))[[1L]]
+    m <- regmatches(msg, regexec(paste0("(?s)", r_msg_pattern(fmt)), msg, perl = TRUE))[[1L]]
     if (length(m) >= 2L) m[[2L]] else NULL
   }
   type_msgs <- c(
@@ -354,6 +366,7 @@ as_py_exception <- function(e) {
     py_exception("RuntimeError", msg)
   }
   out$r_condition <- e
+  mark_raised(out)
   out
 }
 
@@ -554,8 +567,18 @@ exit_manager <- function(mgr, exc = NULL) {
 #' @rdname pyrt-blocks
 #' @export
 py_enter <- function(mgr) {
-  py_getattr(mgr, "__exit__")
-  py_getattr(mgr, "__enter__")()
+  manager_method(mgr, "__exit__")
+  manager_method(mgr, "__enter__")()
+}
+
+manager_method <- function(mgr, name) {
+  is_instance <- inherits(mgr, "pyrt_instance")
+  method <- if (is_instance) special_method(mgr, name) else py_getattr(mgr, name, missing_sentinel_import)
+  if (!is.null(method) && !identical(method, missing_sentinel_import)) return(method)
+  py_raise("TypeError", sprintf(
+    "'%s' object does not support the context manager protocol (missed %s method)",
+    if (is_instance) qualified_class_name(unwrap_cls(.subset2(mgr, "__class__"))) else type_label(mgr), name
+  ))
 }
 
 #' @rdname pyrt-blocks

@@ -1,4 +1,5 @@
-# `keyword`, and `ast.literal_eval()`. The rest of `ast` needs a Python parser.
+# `keyword`, and `ast.literal_eval()`. The rest of `ast` is converted, except
+# `ast.parse()`, which needs a Python parser.
 
 python_keywords <- c(
   "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del",
@@ -71,8 +72,7 @@ literal_unescape <- function(body, as_bytes) {
     if (as_bytes) return(as.raw(code %% 256))
     if (code == 0) refuse_unsupported("the character U+0000 in a str")
     if (code > 0x10ffff) literal_syntax_error("(unicode error) 'unicodeescape' codec can't decode bytes: illegal Unicode character")
-    if (code >= 0xd800 && code <= 0xdfff) refuse_unsupported("a surrogate in a str")
-    intToUtf8(code)
+    points_text(code)
   }
   same <- function(text) if (as_bytes) charToRaw(text) else text
   decoded <- lapply(found, function(escape) {
@@ -101,7 +101,7 @@ literal_string <- function(token) {
   quotes <- if (grepl("^('''|\"\"\")", body)) 3L else 1L
   body <- gsub("\r\n?", "\n", substr(body, quotes + 1L, nchar(body) - quotes))
   as_bytes <- grepl("b", prefix)
-  if (as_bytes && grepl("[^\\x01-\\x7f]", body, perl = TRUE)) {
+  if (as_bytes && !text_is_ascii(body)) {
     literal_syntax_error("bytes can only contain ASCII literal characters")
   }
   if (!grepl("r", prefix)) return(literal_unescape(body, as_bytes))
@@ -258,7 +258,30 @@ literal_eval <- function(node_or_string) {
   )
 }
 
-build_ast_module <- function() make_mod_env(literal_eval = literal_eval)
+# Classes of the nodes of a syntax tree.
+ast_nodes <- c(
+  "AST", "Add", "And", "AnnAssign", "Assert", "Assign", "AsyncFor", "AsyncFunctionDef", "AsyncWith", "Attribute",
+  "AugAssign", "Await", "BinOp", "BitAnd", "BitOr", "BitXor", "BoolOp", "Break", "Call", "ClassDef", "Compare",
+  "Constant", "Continue", "Del", "Delete", "Dict", "DictComp", "Div", "Eq", "ExceptHandler", "Expr", "Expression",
+  "FloorDiv", "For", "FormattedValue", "FunctionDef", "FunctionType", "GeneratorExp", "Global", "Gt", "GtE", "If",
+  "IfExp", "Import", "ImportFrom", "In", "Interactive", "Interpolation", "Invert", "Is", "IsNot", "JoinedStr",
+  "LShift", "Lambda", "List", "ListComp", "Load", "Lt", "LtE", "MatMult", "Match", "MatchAs", "MatchClass",
+  "MatchMapping", "MatchOr", "MatchSequence", "MatchSingleton", "MatchStar", "MatchValue", "Mod", "Module", "Mult",
+  "Name", "NamedExpr", "Nonlocal", "Not", "NotEq", "NotIn", "Or", "ParamSpec", "Pass", "Pow", "RShift", "Raise",
+  "Return", "Set", "SetComp", "Slice", "Starred", "Store", "Sub", "Subscript", "TemplateStr", "Try", "TryStar",
+  "Tuple", "TypeAlias", "TypeIgnore", "TypeVar", "TypeVarTuple", "UAdd", "USub", "UnaryOp", "While", "With",
+  "Yield", "YieldFrom", "alias", "arg", "arguments", "boolop", "cmpop", "comprehension", "excepthandler", "expr",
+  "expr_context", "keyword", "match_case", "mod", "operator", "pattern", "stmt", "type_ignore", "type_param",
+  "unaryop", "withitem"
+)
+
+build_ast_module <- function() {
+  module <- add_converted_part(make_mod_env(literal_eval = literal_eval), "_ast", ast_nodes)
+  add_converted_part(module, "_pyrt_ast", c(
+    "dump", "copy_location", "fix_missing_locations", "increment_lineno", "iter_fields", "iter_child_nodes",
+    "get_docstring", "get_source_segment", "walk", "compare", "NodeVisitor", "NodeTransformer", "unparse"
+  ))
+}
 
 # `compile()` for a check of the syntax: names and constants joined by `and`,
 # `or`, `not` and brackets. The code object cannot run.

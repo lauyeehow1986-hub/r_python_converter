@@ -33,10 +33,4 @@ never_instantiated <- sprintf("'%s'", c(
   "ipaddress.IPv4Address", "ipaddress.IPv6Address"
 ))
 
-# `chr(0)` can be a member of a set and differs from all other values. R cannot
-# hold it as text, so that every other use of it raises an error.
-nul_character <- "text with the character chr(0), which R cannot hold"
-
-is_nul_character <- function(x) is_unsupported(x) && identical(unsupported_label(x), nul_character)
-
 has_no_instances <- function(x) unsupported_label(x) %in% never_instantiated

@@ -178,3 +178,151 @@ def sum_to(n):
 })
 
 
+
+native_fixture <- function(...) test_path("fixtures", "native", ...)
+
+has_compiler <- function() {
+  dir <- tempfile()
+  dir.create(dir)
+  old <- setwd(dir)
+  on.exit({
+    setwd(old)
+    unlink(dir, recursive = TRUE)
+  })
+  writeLines("int one(void) { return 1; }", "one.c")
+  r <- file.path(R.home("bin"), "R")
+  status <- suppressWarnings(system2(r, c("CMD", "SHLIB", "one.c"), stdout = FALSE, stderr = FALSE))
+  identical(as.integer(status), 0L)
+}
+
+test_that("modules written in C give the same results as in CPython", {
+  skip_on_cran()
+  skip_if_not(has_compiler(), "no C compiler")
+  dir <- tempfile()
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  dest <- file.path(dir, "nativeext")
+  result <- suppressMessages(convert(native_fixture("nativeext"), dest))
+
+  # A module with a type of its own is left out, and the Python code copes.
+  codes <- vapply(result$diagnostics, function(d) d$code, character(1))
+  messages <- vapply(result$diagnostics, function(d) d$message, character(1))
+  expect_equal(sum(codes == "PYPORT_NATIVE_UNSUPPORTED"), 1L)
+  expect_match(messages[codes == "PYPORT_NATIVE_UNSUPPORTED"], "nativeext._counter.*PyTypeObject")
+
+  lib <- file.path(dir, "lib")
+  dir.create(lib)
+  r <- file.path(R.home("bin"), "R")
+  log <- system2(r, c("CMD", "INSTALL", "--no-test-load", "-l", shQuote(lib), shQuote(dest)), stdout = TRUE, stderr = TRUE)
+  expect_null(attr(log, "status"), info = paste(log, collapse = "\n"))
+
+  script <- file.path(dir, "run.R")
+  out <- file.path(dir, "out.txt")
+  writeLines(c(
+    sprintf(".libPaths(c(%s, .libPaths()))", deparse(normalizePath(lib, "/"))),
+    "ns <- asNamespace('nativeext')",
+    "text <- pyrt::py_import_module(ns$.py_modules, 'nativeext.checks')$results()",
+    sprintf("con <- file(%s, 'wb')", deparse(file.path(normalizePath(dir, "/"), "out.txt"))),
+    "writeBin(charToRaw(enc2utf8(paste0(text, '\\n'))), con)",
+    "close(con)"
+  ), script)
+  log <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", shQuote(script)), stdout = TRUE, stderr = TRUE,
+                 env = if (.Platform$OS.type != "windows") paste0("R_LIBS=", paste(.libPaths(), collapse = ":")) else character())
+  expect_null(attr(log, "status"), info = paste(utils::tail(log, 20), collapse = "\n"))
+  read <- function(path) readLines(path, encoding = "UTF-8", warn = FALSE)
+  expect_equal(read(out), read(native_fixture("expected.txt")))
+})
+
+# ---- Finding and choosing C modules ----
+
+native_package <- function(files) {
+  dir <- tempfile("native-")
+  for (name in names(files)) {
+    dir.create(dirname(file.path(dir, name)), recursive = TRUE, showWarnings = FALSE)
+    writeLines(files[[name]], file.path(dir, name))
+  }
+  dir
+}
+
+c_module_code <- function(name, extra = character(), body = "Py_RETURN_NONE;") {
+  c(
+    "#include <Python.h>", extra,
+    sprintf("static PyObject *run(PyObject *self, PyObject *args) { %s }", body),
+    "static PyMethodDef methods[] = {{\"run\", run, METH_NOARGS, NULL}, {NULL, NULL, 0, NULL}};",
+    sprintf("static struct PyModuleDef module = {PyModuleDef_HEAD_INIT, \"%s\", NULL, -1, methods};", name),
+    sprintf("PyMODINIT_FUNC PyInit_%s(void) { return PyModule_Create(&module); }", name)
+  )
+}
+
+test_that("setup.py gives the names and the build settings of C modules", {
+  dir <- native_package(list(
+    "setup.py" = c(
+      "import os", "from setuptools import setup, Extension", "BASE = ['src/a.c']",
+      "setup(ext_modules=[",
+      "    Extension('pkg._a', BASE + [os.path.join('src', 'more.c')], define_macros=[('N', '3'), ('FAST', None)],",
+      "              include_dirs=['./include']),",
+      "])"
+    ),
+    "src/a.c" = c_module_code("_a"), "src/more.c" = "int more;", "src/b.c" = c_module_code("_b"),
+    "pkg/_c.c" = c_module_code("_c"), "pkg/__init__.py" = ""
+  ))
+  found <- find_extensions(dir, c("src/a.c", "src/more.c", "src/b.c", "pkg/_c.c"), "pkg._b")
+  names(found) <- vapply(found, function(ext) ext$name, character(1))
+  expect_setequal(names(found), c("pkg._a", "pkg._b", "pkg._c"))
+  expect_identical(found[["pkg._a"]]$sources, c("src/a.c", "src/more.c"))
+  expect_identical(found[["pkg._a"]]$include_dirs, "include")
+  expect_identical(vapply(found[["pkg._a"]]$macros, macro_flag, ""), c("'-DN=3'", "'-DFAST'"))
+  expect_identical(found[["pkg._c"]]$sources, "pkg/_c.c")
+})
+
+test_that("the converter ignores code that a build for CPython 3 leaves out", {
+  code <- c_active_code(paste(c(
+    "#if PY_MAJOR_VERSION < 3", "old", "#elif defined(PYPY_VERSION)", "pypy", "#else", "new", "#endif",
+    "#ifdef _WIN32", "windows", "#else", "other", "#endif",
+    "#if PY_VERSION_HEX >= 0x03070000L && !defined(Py_LIMITED_API)", "modern", "#else", "limited", "#endif",
+    "#ifndef Py_DEBUG", "release", "#endif"
+  ), collapse = "\n"))
+  expect_identical(strsplit(code, "\n")[[1]], c("new", "windows", "other", "modern", "release"))
+  expect_identical(c_condition("system(1)"), NA)
+})
+
+test_that("comments and text in C code are not read as code", {
+  code <- c_code_only("a /* PyType_Ready */ \"PyFoo \\\" // x\" // PyBar\n'\"' b\n#include \"x.h\"")
+  expect_identical(code, "a   \"\"  \n0 b\n#include \"x.h\"")
+  expect_identical(local_includes(code), "x.h")
+})
+
+test_that("the converter names what it does not support in C code", {
+  expect_identical(unsupported_c_api("PyLong_FromLong(1); PyGen_New(f); static int Py_own(int a) {\n} Py_own(1);"), "PyGen_New")
+})
+
+test_that("a C module that cannot be converted is left out, and the fallback is used", {
+  skip_on_cran()
+  skip_if_not(has_compiler())
+  dir <- native_package(list(
+    "setup.py" = "from setuptools import setup\nsetup(name='fallpkg', version='1.0', license='MIT')",
+    LICENSE = "MIT License",
+    "fallpkg/__init__.py" = c(
+      "try:", "    from fallpkg._fast import run", "    kind = 'c'", "except ImportError:", "    kind = 'python'",
+      "from fallpkg import _good, _broken_user", "def kinds():", "    return [kind, _good.run() is None, _broken_user.kind]"
+    ),
+    "fallpkg/_broken_user.py" = c("try:", "    import fallpkg._broken", "    kind = 'c'", "except ImportError:", "    kind = 'python'"),
+    "fallpkg/_fast.c" = c_module_code("_fast", body = "return PyGen_New(NULL);"),
+    "fallpkg/_good.c" = c_module_code("_good"),
+    "fallpkg/_broken.c" = c_module_code("_broken", "this is not C;"),
+    "fallpkg/_cy.pyx" = "def f(): pass"
+  ))
+  out <- tempfile("out-")
+  result <- suppressMessages(convert(dir, out))
+  native <- Filter(function(d) d$code == "PYPORT_NATIVE_UNSUPPORTED", result$diagnostics)
+  messages <- vapply(native, function(d) d$message, "")
+  expect_length(messages, 3L)
+  expect_match(messages, "'fallpkg._fast'.*PyGen_New", all = FALSE)
+  expect_match(messages, "'fallpkg._broken'.*does not compile", all = FALSE)
+  expect_match(messages, "'fallpkg._cy'.*Cython", all = FALSE)
+  expect_false(any(vapply(result$diagnostics, function(d) d$code == "PYPORT_MODULE_NOT_LOADED", NA)))
+  code <- readLines(file.path(out, "R", "90-native-modules.R"))
+  expect_length(grep("py_module(", code, fixed = TRUE), 1L)
+  expect_true(file.exists(file.path(out, "src", "fallpkg", "_good.c")))
+  expect_false(file.exists(file.path(out, "src", "fallpkg", "_fast.c")))
+})

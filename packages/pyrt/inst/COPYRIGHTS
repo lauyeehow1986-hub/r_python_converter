@@ -8,16 +8,16 @@ from the following sources.
 
 2. Python standard library
    Files: R/stdlib*.R, R/exception-groups.R, R/format.R, R/random.R,
-   R/pystd-*.R, src/pymath.c
+   inst/pystd/*.R, src/pymath.c
    Copyright (c) 2001 Python Software Foundation; All Rights Reserved
    Reimplementations of standard library modules in R and C. Parts follow the
    algorithms and use the messages of the Python code, for example of
    Lib/_pydecimal.py, Modules/mathmodule.c and Python/formatter_unicode.c.
    Summary of changes: rewritten on top of the classes
    and containers of this package; features without an R equivalent are left
-   out. The files R/pystd-*.R are modules of CPython 3.14 that were translated
+   out. The files inst/pystd/*.R are modules of CPython 3.14 that were translated
    to R by the program 'pyport', some after small changes for features that R
-   lacks. R/pystd-_pyrt_resources.R and R/pystd-_pyrt_ctypes.R were written for
+   lacks. inst/pystd/_pyrt_resources.R and inst/pystd/_pyrt_ctypes.R were written for
    this package. License: Python Software Foundation License Version 2, below.
 
 pyrt links to zlib and, if it is present, to OpenSSL. It contains no code of

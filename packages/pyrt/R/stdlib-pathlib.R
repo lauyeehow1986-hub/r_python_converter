@@ -94,7 +94,7 @@ build_pathlib_module <- function() {
   split_name <- function(self) {
     name <- name_of(self)
     bare <- sub("^\\.+", "", name)
-    dot <- regexpr("\\.[^.]*$", name)[[1L]]
+    dot <- regexpr("\\.[^.]*$", name, perl = TRUE)[[1L]]
     stem <- if (dot > 0L) substr(name, 1L, dot - 1L) else name
     list(
       stem = if (nzchar(sub("^\\.+", "", stem))) stem else name,
@@ -152,7 +152,7 @@ build_pathlib_module <- function() {
       raw <- lapply(list(...), function(arg) {
         if (is_pure(arg)) return(if (identical(parser_of(arg), parser_of(self))) slots(arg)$.raw else list(as_posix(arg)))
         if (inherits(arg, "pyrt_instance") && !has_data(arg)) {
-          fspath <- py_getattr_default(arg, "__fspath__", NULL)
+          fspath <- special_method(arg, "__fspath__")
           if (!is.null(fspath)) arg <- fspath()
         }
         if (!is.character(data_of(arg))) {

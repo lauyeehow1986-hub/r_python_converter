@@ -25,7 +25,7 @@ url_text <- function(x, what = "a URL") {
 # `text` before and after the first or last `mark`. The mark is absent if the
 # result has one element.
 url_cut <- function(text, mark, last = FALSE) {
-  hits <- gregexpr(mark, text, fixed = TRUE)[[1L]]
+  hits <- literal_matches(mark, text)
   if (hits[[1L]] < 0L) return(text)
   hit <- if (last) hits[[length(hits)]] else hits[[1L]]
   c(substr(text, 1L, hit - 1L), substring(text, hit + nchar(mark)))

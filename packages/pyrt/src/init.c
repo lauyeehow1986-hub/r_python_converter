@@ -29,10 +29,25 @@ extern SEXP ffi_math(SEXP, SEXP);
 extern SEXP ffi_math_norm(SEXP);
 extern SEXP ffi_scalar_neg(SEXP);
 extern SEXP ffi_call_kind(SEXP);
+extern SEXP ffi_find_in_mro(SEXP, SEXP);
+extern SEXP ffi_text_part(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_has_held(SEXP);
+extern SEXP ffi_text_is_plain(SEXP);
 extern SEXP ffi_scalar_hash_key(SEXP);
 extern SEXP ffi_index_sync(SEXP, SEXP);
 extern SEXP ffi_index_find(SEXP, SEXP, SEXP);
+extern SEXP ffi_hash(SEXP, SEXP);
+extern SEXP ffi_hash_text(SEXP);
+extern SEXP ffi_set_add(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_set_discard(SEXP, SEXP);
+extern SEXP ffi_set_pop(SEXP);
+extern SEXP ffi_set_reserve(SEXP, SEXP);
+extern SEXP ffi_set_compact(SEXP);
+extern SEXP ffi_set_copy(SEXP, SEXP);
+extern SEXP ffi_set_order(SEXP);
 extern SEXP ffi_digest(SEXP, SEXP);
+extern SEXP ffi_sha3(SEXP, SEXP, SEXP, SEXP);
+extern SEXP ffi_blake2(SEXP, SEXP, SEXP);
 extern SEXP ffi_weakref_new(SEXP, SEXP);
 extern SEXP ffi_weakref_key(SEXP);
 extern SEXP ffi_zlib_open(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -55,6 +70,7 @@ extern SEXP ffi_sock_poll(SEXP, SEXP, SEXP);
 extern SEXP ffi_sock_resolve(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP ffi_sock_message(SEXP, SEXP);
 extern SEXP ffi_sock_hostname(void);
+extern SEXP ffi_sock_names(SEXP, SEXP, SEXP, SEXP);
 extern SEXP ffi_sock_pton(SEXP, SEXP);
 extern SEXP ffi_sock_ntop(SEXP, SEXP);
 extern SEXP ffi_sock_constants(void);
@@ -81,6 +97,15 @@ extern SEXP ffi_tls_random(SEXP);
 extern SEXP ffi_tls_system_store(SEXP);
 extern SEXP ffi_stat(SEXP, SEXP);
 extern SEXP ffi_random(SEXP);
+extern SEXP ffi_pipe_open(void);
+extern SEXP ffi_pipe_read(SEXP, SEXP);
+extern SEXP ffi_pipe_write(SEXP, SEXP, SEXP);
+extern SEXP ffi_pipe_close(SEXP);
+extern SEXP ffi_program_start(SEXP);
+extern SEXP ffi_program_poll(SEXP, SEXP);
+extern SEXP ffi_program_signal(SEXP, SEXP);
+extern SEXP ffi_program_positions(SEXP);
+extern SEXP ffi_pause(SEXP);
 
 static const R_CallMethodDef CallEntries[] = {
     {"ffi_mt_new", (DL_FUNC) &ffi_mt_new, 0},
@@ -108,10 +133,25 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_math_norm", (DL_FUNC) &ffi_math_norm, 1},
     {"ffi_scalar_neg", (DL_FUNC) &ffi_scalar_neg, 1},
     {"ffi_call_kind", (DL_FUNC) &ffi_call_kind, 1},
+    {"ffi_find_in_mro", (DL_FUNC) &ffi_find_in_mro, 2},
+    {"ffi_text_part", (DL_FUNC) &ffi_text_part, 4},
+    {"ffi_has_held", (DL_FUNC) &ffi_has_held, 1},
+    {"ffi_text_is_plain", (DL_FUNC) &ffi_text_is_plain, 1},
     {"ffi_scalar_hash_key", (DL_FUNC) &ffi_scalar_hash_key, 1},
     {"ffi_index_sync", (DL_FUNC) &ffi_index_sync, 2},
     {"ffi_index_find", (DL_FUNC) &ffi_index_find, 3},
+    {"ffi_hash", (DL_FUNC) &ffi_hash, 2},
+    {"ffi_hash_text", (DL_FUNC) &ffi_hash_text, 1},
+    {"ffi_set_add", (DL_FUNC) &ffi_set_add, 4},
+    {"ffi_set_discard", (DL_FUNC) &ffi_set_discard, 2},
+    {"ffi_set_pop", (DL_FUNC) &ffi_set_pop, 1},
+    {"ffi_set_reserve", (DL_FUNC) &ffi_set_reserve, 2},
+    {"ffi_set_compact", (DL_FUNC) &ffi_set_compact, 1},
+    {"ffi_set_copy", (DL_FUNC) &ffi_set_copy, 2},
+    {"ffi_set_order", (DL_FUNC) &ffi_set_order, 1},
     {"ffi_digest", (DL_FUNC) &ffi_digest, 2},
+    {"ffi_sha3", (DL_FUNC) &ffi_sha3, 4},
+    {"ffi_blake2", (DL_FUNC) &ffi_blake2, 3},
     {"ffi_weakref_new", (DL_FUNC) &ffi_weakref_new, 2},
     {"ffi_weakref_key", (DL_FUNC) &ffi_weakref_key, 1},
     {"ffi_zlib_open", (DL_FUNC) &ffi_zlib_open, 6},
@@ -134,6 +174,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_sock_resolve", (DL_FUNC) &ffi_sock_resolve, 6},
     {"ffi_sock_message", (DL_FUNC) &ffi_sock_message, 2},
     {"ffi_sock_hostname", (DL_FUNC) &ffi_sock_hostname, 0},
+    {"ffi_sock_names", (DL_FUNC) &ffi_sock_names, 4},
     {"ffi_sock_pton", (DL_FUNC) &ffi_sock_pton, 2},
     {"ffi_sock_ntop", (DL_FUNC) &ffi_sock_ntop, 2},
     {"ffi_sock_constants", (DL_FUNC) &ffi_sock_constants, 0},
@@ -160,6 +201,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_tls_system_store", (DL_FUNC) &ffi_tls_system_store, 1},
     {"ffi_stat", (DL_FUNC) &ffi_stat, 2},
     {"ffi_random", (DL_FUNC) &ffi_random, 1},
+    {"ffi_pipe_open", (DL_FUNC) &ffi_pipe_open, 0},
+    {"ffi_pipe_read", (DL_FUNC) &ffi_pipe_read, 2},
+    {"ffi_pipe_write", (DL_FUNC) &ffi_pipe_write, 3},
+    {"ffi_pipe_close", (DL_FUNC) &ffi_pipe_close, 1},
+    {"ffi_program_start", (DL_FUNC) &ffi_program_start, 1},
+    {"ffi_program_poll", (DL_FUNC) &ffi_program_poll, 2},
+    {"ffi_program_signal", (DL_FUNC) &ffi_program_signal, 2},
+    {"ffi_program_positions", (DL_FUNC) &ffi_program_positions, 1},
+    {"ffi_pause", (DL_FUNC) &ffi_pause, 1},
     {NULL, NULL, 0}};
 
 void R_init_pyrt(DllInfo* dll) {

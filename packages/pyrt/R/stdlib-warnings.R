@@ -19,6 +19,18 @@ running_modules <- function() {
   found
 }
 
+# The name of the module whose code runs now, or `NULL`. The code outside of
+# functions runs in the environment of the module itself.
+calling_module_name <- function() {
+  for (n in rev(seq_len(sys.nframe()))) {
+    for (env in list(sys.frame(n), environment(sys.function(n)))) {
+      module <- if (!is.null(env)) get0(".py_mod_env", envir = env)
+      if (!is.null(module)) return(get0("__name__", envir = module, inherits = FALSE))
+    }
+  }
+  NULL
+}
+
 # ---- warnings ----------------------------------------------------------------
 
 warning_actions <- c("error", "ignore", "always", "all", "default", "module", "once")
@@ -35,6 +47,8 @@ default_warning_filters <- function() {
   )
   c(list(new_warning_filter("default", py_builtin("DeprecationWarning"), module = "__main__$")), ignored)
 }
+
+deprecated_message <- "{name!r} is deprecated and slated for removal in Python {remove}"
 
 build_warnings_module <- function() {
   state <- new.env(parent = emptyenv())
@@ -207,8 +221,8 @@ build_warnings_module <- function() {
     WarningMessage = WarningMessage,
     showwarning = showwarning,
     formatwarning = formatwarning,
-    `_deprecated` = function(name, message = "{name!r} is deprecated and slated for removal in Python {remove}",
-                             remove, `_version` = NULL) {
+    `_DEPRECATED_MSG` = deprecated_message,
+    `_deprecated` = function(name, message = deprecated_message, remove, `_version` = NULL) {
       remove <- vapply(py_collect(remove), as.integer, integer(1))
       gone <- paste(remove, collapse = ".")
       now <- vapply(py_collect(py_getattr(py_stdlib("sys"), "version_info"))[1:2], as.integer, integer(1))
@@ -250,10 +264,15 @@ exception_only_lines <- function(exc) {
 }
 
 exception_lines <- function(exc, chain = TRUE, seen = list()) {
+  if (is_exception_group(exc)) {
+    traceback <- py_getattr(py_stdlib("traceback"), "TracebackException")
+    lines <- py_getattr(py_getattr(traceback, "from_exception")(exc), "format")(chain = chain)
+    return(vapply(py_collect(lines), identity, character(1)))
+  }
   before <- NULL
   if (chain) {
     cause <- py_getattr(exc, "__cause__", NULL)
-    context <- if (!isTRUE(py_getattr(exc, "__suppress_context__", FALSE))) py_getattr(exc, "__context__", NULL)
+    context <- if (!py_bool(py_getattr(exc, "__suppress_context__"))) py_getattr(exc, "__context__", NULL)
     earlier <- if (is.null(cause)) context else cause
     if (!is.null(earlier) && !any(vapply(seen, identical, logical(1), earlier))) {
       before <- c(
@@ -266,7 +285,10 @@ exception_lines <- function(exc, chain = TRUE, seen = list()) {
       )
     }
   }
-  c(before, "Traceback (most recent call last):\n", exception_only_lines(exc))
+  c(
+    before, if (py_getattr(exc, ".raised", FALSE)) "Traceback (most recent call last):\n",
+    exception_only_lines(exc)
+  )
 }
 
 # R does not keep the lines of Python code, so a traceback has none.
@@ -286,7 +308,7 @@ build_traceback_module <- function() {
     if (is.null(exc)) "NoneType: None\n" else paste(exception_lines(exc, py_bool(chain)), collapse = "")
   }
   no_frames <- function(...) py_list()
-  make_mod_env(
+  add_converted_part(make_mod_env(
     format_exc = format_exc,
     print_exc = function(limit = NULL, file = NULL, chain = TRUE) write_lines(format_exc(limit, chain), file),
     format_exception = function(exc, value = none, tb = NULL, limit = NULL, chain = TRUE) {
@@ -297,6 +319,7 @@ build_traceback_module <- function() {
     },
     format_exception_only = function(exc, value = none, ...) shown(exception_only_lines(pick(exc, value))),
     extract_tb = no_frames, extract_stack = no_frames, format_tb = no_frames, format_stack = no_frames,
+    clear_frames = function(tb) py_none(),
     print_tb = function(...) py_none(), print_stack = function(...) py_none()
-  )
+  ), "_pyrt_traceback", c("TracebackException", "StackSummary", "walk_stack", "walk_tb"))
 }

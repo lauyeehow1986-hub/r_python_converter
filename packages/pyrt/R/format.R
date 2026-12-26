@@ -46,6 +46,10 @@ parse_spec <- function(spec, value) {
   parsed
 }
 
+unsupported_format <- function(value) {
+  py_raise("TypeError", sprintf("unsupported format string passed to %s.__format__", type_label(value)))
+}
+
 #' @rdname py_str
 #' @export
 py_format <- function(value, spec = "", conversion = -1L) {
@@ -57,8 +61,8 @@ py_format <- function(value, spec = "", conversion = -1L) {
 
   spec <- data_of(spec)
   if (inherits(value, "pyrt_instance")) {
-    ffn <- py_getattr_default(value, "__format__", NULL)
-    if (!is.null(ffn)) return(as.character(ffn(spec)))
+    ffn <- user_method(value, "__format__")
+    if (!is.null(ffn)) return(as.character(ffn(value, spec)))
     if (nzchar(spec) && has_data(value)) value <- data_of(value)
   }
   if (!nzchar(spec)) return(py_str(value))
@@ -78,7 +82,7 @@ py_format <- function(value, spec = "", conversion = -1L) {
     ""
   }
   if (!nzchar(kind)) {
-    py_raise("TypeError", sprintf("unsupported format string passed to %s.__format__", type_label(value)))
+    unsupported_format(value)
   }
 
   how <- parse_spec(spec, value)
@@ -137,7 +141,7 @@ format_whole <- function(value, how) {
       py_raise("OverflowError", "Python int too large to convert to C long")
     }
     if (number < 0L || number > 0x10ffffL) py_raise("OverflowError", "%c arg not in range(0x110000)")
-    return(apply_padding(intToUtf8(as.integer(number)), "", how$width, how$align, how$fill))
+    return(apply_padding(points_text(as.integer(number)), "", how$width, how$align, how$fill))
   }
   size <- abs(number)
   digits <- switch(how$type,

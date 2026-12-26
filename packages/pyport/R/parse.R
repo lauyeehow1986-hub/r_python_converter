@@ -44,7 +44,7 @@ parse_python <- function(code,
     stop(cond)
   }
 
-  env <- list(filename = filename, source_bytes_str = text)
+  env <- list(filename = filename, source_bytes = charToRaw(text))
   mod <- cst_to_ast(root, env)
   if (mode == "eval") {
     if (length(mod$body) != 1L || !identical(mod$body[[1L]]$kind, "Expr")) {
@@ -180,7 +180,25 @@ set_ctx <- function(expr, ctx_name) {
 
 # ---- Main CST -> AST dispatcher ---------------------------------------------
 
+# The grammar reads `*f(x)` outside a call as `(*f)(x)`. This moves the star to
+# where Python has it: around the whole expression.
+hoist_star <- function(expr) {
+  field <- switch(expr$kind, Call = "func", Attribute = , Subscript = "value", BinOp = , Compare = "left", BoolOp = "values")
+  if (is.null(field)) return(expr)
+  first <- if (field == "values") expr$values[[1L]] else expr[[field]]
+  if (!is_py_ast(first, "Starred")) return(expr)
+  if (field == "values") expr$values[[1L]] <- first$value else expr[[field]] <- first$value
+  first$value <- expr
+  attr(first, "loc") <- attr(expr, "loc")
+  first
+}
+
 cst_to_ast <- function(node, env, decorators = list()) {
+  out <- convert_node(node, env, decorators)
+  if (is.null(out)) NULL else hoist_star(out)
+}
+
+convert_node <- function(node, env, decorators) {
   if (is.null(node)) return(NULL)
   tp <- treesitter::node_type(node)
 
@@ -360,6 +378,8 @@ cst_to_ast <- function(node, env, decorators = list()) {
       value <- cst_to_ast(treesitter::node_child_by_field_name(node, "value"), env)
       ast_node("NamedExpr", target = target, value = value, .ts_node = node)
     },
+    # `parse_with_stmt()` takes the name.
+    as_pattern = cst_to_ast(named_non_extra(node)[[1L]], env),
     lambda = {
       p_node <- treesitter::node_child_by_field_name(node, "parameters")
       args <- parse_parameters(p_node, env)

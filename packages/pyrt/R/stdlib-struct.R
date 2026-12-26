@@ -24,7 +24,7 @@ parse_struct_format <- function(format, fail) {
   order <- if (grepl("^[@=<>!]", format)) substr(format, 1L, 1L) else "@"
   sizes <- if (order == "@") struct_native_sizes() else struct_standard_sizes
   rest <- sub("^[@=<>!]", "", format)
-  items <- regmatches(rest, gregexpr("[0-9]*[^0-9]", rest))[[1L]]
+  items <- regmatches(rest, gregexpr("[0-9]*[^0-9]", rest, perl = TRUE))[[1L]]
   if (sum(nchar(items)) < nchar(rest)) fail("repeat count given without format specifier")
 
   offset <- 0L
@@ -54,7 +54,7 @@ struct_is_signed <- function(code) code %in% c("b", "h", "i", "l", "q", "n")
 
 struct_int_to_bytes <- function(value, field, fail) {
   value <- data_of(value)
-  index <- if (is.logical(value) || is_int_like(value)) NULL else py_getattr_default(value, "__index__", NULL)
+  index <- if (is.logical(value) || is_int_like(value)) NULL else special_method(value, "__index__")
   if (!is.null(index)) value <- index()
   if (!is.logical(value) && !is_int_like(value)) fail("required argument is not an integer")
   value <- as_bigz_exact(value)

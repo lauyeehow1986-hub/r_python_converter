@@ -328,3 +328,18 @@ test_that("help pages break usage lines that are too wide for R CMD check", {
   ))
   expect_identical(usage("short"), "short(a, b = 1L)")
 })
+
+test_that("`__package__` is the package of each module", {
+  result <- convert_files(list(
+    "src/mypkg/__init__.py" = "from . import alpha\nfrom .sub import deep\nhere = __package__",
+    "src/mypkg/alpha.py" = "import logging\nlog = logging.getLogger(__package__)\ndef name():\n    return log.name",
+    "src/mypkg/sub/__init__.py" = "here = __package__",
+    "src/mypkg/sub/deep.py" = "if __package__ is None:\n    __package__ = 'other'\nhere = __package__"
+  ))
+  ns <- load_converted(result)
+  mypkg <- pyrt::py_import_module(ns$.py_modules, "mypkg")
+  expect_identical(mypkg$here, "mypkg")
+  expect_identical(mypkg$alpha$name(), "mypkg")
+  expect_identical(mypkg$sub$here, "mypkg.sub")
+  expect_identical(mypkg$sub$deep$here, "mypkg.sub")
+})

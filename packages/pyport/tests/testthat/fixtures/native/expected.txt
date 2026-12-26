@@ -1,0 +1,265 @@
+numbers 0: (1, 0, 0, 0.5, 0.25, -1, 0)
+numbers 1: (1, 2, 3, 4.0, 5.0, 6, 1)
+numbers 2: (-5, -6, 255, 1.5, 0.75, 1099511627776, 0)
+numbers 3: (1, 0, 0, 0.5, 0.25, -1, 0)
+numbers 4: TypeError: parse_numbers() takes at least 1 argument (0 given)
+numbers 5: TypeError: 'str' object cannot be interpreted as an integer
+numbers 6: TypeError: 'float' object cannot be interpreted as an integer
+numbers 7: OverflowError: Python int too large to convert to C long
+numbers 8: OverflowError: Python int too large to convert to C long
+numbers 9: OverflowError: signed short integer is greater than maximum
+numbers 10: OverflowError: signed short integer is less than minimum
+numbers 11: OverflowError: unsigned byte integer is greater than maximum
+numbers 12: OverflowError: unsigned byte integer is less than minimum
+numbers 13: TypeError: must be real number, not str
+numbers 14: (1, 1, 1, 1.152921504606847e+18, 0.25, -1, 0)
+numbers 15: OverflowError: Python int too large to convert to C ssize_t
+numbers 16: TypeError: parse_numbers() takes at most 7 arguments (8 given)
+numbers 17: (2147483647, 0, 0, 0.5, 0.25, -1, 0)
+numbers 18: (-2147483648, 0, 0, 0.5, 0.25, -1, 0)
+numbers 19: TypeError: 'NoneType' object cannot be interpreted as an integer
+numbers 20: (4, 0, 0, 0.5, 0.25, -1, 0)
+gcd 0: 6
+gcd 1: 6
+gcd 2: 1099511627776
+gcd 3: OverflowError: int too big to convert
+gcd 4: TypeError: gcd() takes exactly 2 arguments (1 given)
+gcd 5: TypeError: gcd() takes exactly 2 arguments (3 given)
+gcd 6: TypeError: 'str' object cannot be interpreted as an integer
+gcd 7: 0
+gcd 8: 3
+gcd 9: TypeError: gcd() takes no keyword arguments
+text_arguments 0: {'s': 'abc', 'z': 'unset', 'y': b'', 'size': 0}
+text_arguments 1: {'s': 'é€😀', 'z': None, 'y': b'\x00\x01', 'size': 2}
+text_arguments 2: {'s': 'a', 'z': 'b', 'y': b'', 'size': 0}
+text_arguments 3: ValueError: embedded null character
+text_arguments 4: TypeError: argument 1 must be str, not bytes
+text_arguments 5: TypeError: argument 1 must be str, not int
+text_arguments 6: TypeError: argument 2 must be str or None, not int
+text_arguments 7: TypeError: a bytes-like object is required, not 'str'
+text_arguments 8: TypeError: argument 1 must be str, not None
+text_arguments 9: {'s': '', 'z': 'unset', 'y': b'', 'size': 0}
+text_arguments 10: TypeError: argument 3 must be read-only bytes-like object, not bytearray
+objects 0: [[], 't', None, 'x']
+objects 1: [[1], 'é', {}, 'z']
+objects 2: TypeError: argument 1 must be list, not tuple
+objects 3: TypeError: argument 2 must be str, not bytes
+objects 4: TypeError: argument 4 must be a unicode character, not a string of length 2
+objects 5: TypeError: argument 4 must be a unicode character, not int
+objects 6: TypeError: argument 2 must be str, not int
+nested 0: 'p=1,2'
+nested 1: TypeError: need a point and a label
+nested 2: 'p=1,2'
+nested 3: TypeError: need a point and a label
+nested 4: TypeError: 'str' object cannot be interpreted as an integer
+nested 5: TypeError: need a point and a label
+keywords 0: (1, 2, 'none', False)
+keywords 1: (1, 3, 'none', False)
+keywords 2: (4, 2, 'none', False)
+keywords 3: (1, 5, 'n', True)
+keywords 4: TypeError: parse_keywords() missing required argument 'width' (pos 1)
+keywords 5: TypeError: parse_keywords() takes at most 2 positional arguments (3 given)
+keywords 6: TypeError: argument for parse_keywords() given by name ('width') and position (1)
+keywords 7: TypeError: parse_keywords() got an unexpected keyword argument 'other'
+keywords 8: TypeError: parse_keywords() argument 3 must be str, not int
+keywords 9: TypeError: parse_keywords() missing required argument 'width' (pos 1)
+keywords 10: (1, 2, 'é', False)
+converted 0: 2
+converted 1: ValueError: 3 is odd
+converted 2: TypeError: 'str' object cannot be interpreted as an integer
+converted 3: TypeError: function takes exactly 1 argument (0 given)
+converted 4: 294
+converted 5: 510
+converted 6: 294
+converted 7: TypeError: a bytes-like object is required, not 'str'
+converted 8: 0
+converted 9: True
+converted 10: False
+converted 11: TypeError: unpack expected at least 1 argument, got 0
+converted 12: TypeError: unpack expected at most 2 arguments, got 3
+calls 0: None
+calls 1: TypeError: nativeext._core.no_args() takes no arguments (1 given)
+calls 2: TypeError: nativeext._core.no_args() takes no keyword arguments
+calls 3: TypeError: nativeext._core.kind_of() takes exactly one argument (0 given)
+calls 4: TypeError: nativeext._core.kind_of() takes exactly one argument (2 given)
+calls 5: TypeError: nativeext._core.kind_of() takes no keyword arguments
+calls 6: 0.0
+calls 7: 4.5
+calls 8: TypeError: must be real number, not str
+calls 9: TypeError: nativeext._core.sum_fast() takes no keyword arguments
+calls 10: '1.2'
+calls 11: builtin_function_or_method
+calls 12: gcd
+calls 13: Greatest common divisor.
+calls 14: True
+kinds 0: 'none'
+kinds 1: 'bool'
+kinds 2: 'int'
+kinds 3: 'int'
+kinds 4: 'int subclass'
+kinds 5: 'float'
+kinds 6: 'str'
+kinds 7: 'bytes'
+kinds 8: 'bytearray'
+kinds 9: 'list'
+kinds 10: 'tuple'
+kinds 11: 'dict'
+kinds 12: 'set'
+kinds 13: 'set'
+kinds 14: 'type'
+kinds 15: 'callable'
+kinds 16: 'other: Ellipsis'
+kinds 17: (True, False, <class 'list'>)
+kinds 18: (False, True, <class 'int'>)
+kinds 19: (False, False, <class 'bool'>)
+kinds 20: (False, False, <class 'str'>)
+kinds 21: (False, False, <class 'NoneType'>)
+kinds 22: (False, False, <class 'nativeext.checks.Count'>)
+kinds 23: (False, False, <class 'type'>)
+integers 0: [(0, 0), 0]
+integers 1: [(-1, 0), 18446744073709551615]
+integers 2: [(5, 0), 5]
+integers 3: [(2147483648, 0), 2147483648]
+integers 4: [(-9223372036854775808, 0), 9223372036854775808]
+integers 5: [(9223372036854775807, 0), 9223372036854775807]
+integers 6: [(-1, 1), 9223372036854775808]
+integers 7: [(-1, -1), 9223372036854775807]
+integers 8: [(-1, 1), 7]
+integers 9: TypeError: 'str' object cannot be interpreted as an integer
+integers 10: TypeError: 'float' object cannot be interpreted as an integer
+integers 11: 3
+integers 12: -3
+integers 13: OverflowError: Python int too large to convert to C ssize_t
+integers 14: OverflowError: Python int too large to convert to C ssize_t
+integers 15: TypeError: an integer is required
+integers 16: TypeError: an integer is required
+integers 17: TypeError: an integer is required
+integers 18: 1
+integers 19: 3
+integers 20: -3
+integers 21: OverflowError: int too big to convert
+integers 22: OverflowError: int too big to convert
+integers 23: TypeError: 'float' object cannot be interpreted as an integer
+integers 24: TypeError: 'str' object cannot be interpreted as an integer
+integers 25: TypeError: 'NoneType' object cannot be interpreted as an integer
+integers 26: 1
+integers 27: 3
+integers 28: OverflowError: can't convert negative int to unsigned
+integers 29: 9223372036854775808
+integers 30: OverflowError: can't convert negative int to unsigned
+integers 31: TypeError: an integer is required
+integers 32: TypeError: an integer is required
+integers 33: TypeError: an integer is required
+integers 34: 1
+integers 35: 3.0
+integers 36: -3.0
+integers 37: 9.223372036854776e+18
+integers 38: -1.1805916207174113e+21
+integers 39: 2.5
+integers 40: TypeError: must be real number, not str
+integers 41: TypeError: must be real number, not NoneType
+integers 42: 1.0
+integers 43: 3
+integers 44: -3
+integers 45: IndexError: cannot fit 'int' into an index-sized integer
+integers 46: IndexError: cannot fit 'int' into an index-sized integer
+integers 47: TypeError: 'float' object cannot be interpreted as an integer
+integers 48: TypeError: 'str' object cannot be interpreted as an integer
+integers 49: TypeError: 'NoneType' object cannot be interpreted as an integer
+integers 50: 1
+integers 51: KeyError: 'nothing'
+integers 52: KeyError: 'nothing'
+integers 53: KeyError: 'nothing'
+integers 54: KeyError: 'nothing'
+integers 55: KeyError: 'nothing'
+integers 56: KeyError: 'nothing'
+integers 57: KeyError: 'nothing'
+integers 58: KeyError: 'nothing'
+integers 59: OverflowError: int too large to convert to float
+arithmetic 0: [9, 5, 14, 3.5, 3, 1, (3, 1)]
+arithmetic 1: [-5.0, -9.0, -14.0, -3.5, -4.0, 1.0, (-4.0, 1.0)]
+arithmetic 2: [1, 1, 0, None, None, None, None]
+arithmetic 3: [1180591620717411303427, 1180591620717411303421, 3541774862152233910272, 3.935305402391371e+20, 393530540239137101141, 1, (393530540239137101141, 1)]
+arithmetic 4: TypeError: can only concatenate str (not "int") to str
+arithmetic 5: [2, 0, 1, 1.0, 1, 0, (1, 0)]
+containers 0: [0, 1, 4, 9, 16]
+containers 1: []
+containers 2: ValueError: size must not be negative
+containers 3: TypeError: an integer is required
+containers 4: {1: 'a', (2, 3): 'b'}
+containers 5: TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+containers 6: TypeError: expected dict, not <class 'list'>
+containers 7: {'b': 1, 'a': 3, 'n': 2}
+containers 8: {1: 2, None: 2}
+containers 9: TypeError: 'int' object is not iterable
+containers 10: TypeError: cannot use 'list' as a dict key (unhashable type: 'list')
+containers 11: ZeroDivisionError: division by zero
+containers 12: (4, (3, 2, 1, None), [2, 1], None)
+containers 13: [3, 2, 1, None]
+containers 14: 2
+containers 15: IndexError: list index out of range
+containers 16: IndexError: tuple index out of range
+containers 17: IndexError: list index out of range
+calls_back 0: {'upper': 'A,B,C', 'parts': ['a', 'b,c'], 'missing': 1, 'size': 5}
+calls_back 1: AttributeError: 'int' object has no attribute 'upper'
+calls_back 2: 11
+calls_back 3: 6
+calls_back 4: KeyError: 'inner'
+calls_back 5: TypeError: first argument must be callable
+calls_back 6: TypeError: check_calls_back.<locals>.add() missing 1 required positional argument: 'a'
+calls_back 7: (1, False, 1)
+calls_back 8: (0, False, 1)
+calls_back 9: TypeError: '<' not supported between instances of 'int' and 'str'
+calls_back 10: (0, True, 0)
+calls_back 11: 2
+errors 0: CoreError: core failed
+errors 1: CoreError
+errors 2: True
+errors 3: ('core failed',)
+errors 4: ('nothing',)
+references 0: None
+references 1: [1, 2, 3]
+references 2: {'k': 'v'}
+references 3: None
+references 4: [0, 1, 4]
+references 5: end
+module 0: 100
+module 1: 1.2
+module 2: Functions written in C.
+module 3: 1
+module 4: Counter
+escape 0: 'a&lt;b&amp;c'
+escape 1: 'plain'
+escape 2: 'é&lt;'
+escape 3: '€&amp;'
+escape 4: '😀&lt;x'
+escape 5: ''
+escape 6: TypeError: expected str
+escape 7: '\x00&lt;'
+text 0: (3, 3, 99, b'abc')
+text 1: (3, 9, 128512, b'\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80')
+text 2: (0, 0, 0, b'')
+text 3: (2, 2, 0, b'a\x00')
+text 4: UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+text 5: TypeError: bad argument type for built-in operation
+text 6: ['bananaan', 'bananaanan', 'an', ['b', '', 'a'], 'bbananaana', 1, 1]
+text 7: ['é€😀x€', 'é€😀x€€', '€😀', ['é', '😀x'], 'éé€😀x😀x', 1, -1]
+text 8: ValueError: empty separator
+text 9: TypeError: argument 2 must be str, not int
+text 10: "-7|   42|42   |00042|7|ff|-3|9|-9|k|%|text|te|   ab|u|é|'é'|'\\xe9'|fallback"
+text 11: '-7|   42|42   |00042|7|ff|-3|9|-9|k|%|text|te|   ab|u|None|None|None|fallback'
+text 12: "-7|   42|42   |00042|7|ff|-3|9|-9|k|%|text|te|   ab|u|[1, 'x']|[1, 'x']|[1, 'x']|fallback"
+bytes 0: b'cba'
+bytes 1: b''
+bytes 2: b'b\x00a'
+bytes 3: TypeError: expected bytes, str found
+bytes 4: b'87654321'
+bytes 5: b'aaa'
+bytes 6: b''
+bytes 7: b'aaaaaaaaaa'
+bytes 8: 'abc'
+bytes 9: 'é€'
+bytes 10: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+bytes 11: '�a'
+bytes 12: 'a'
+bytes 13: 'a\x00b'

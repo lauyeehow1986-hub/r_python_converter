@@ -49,7 +49,7 @@ need_path <- function(ok, path) {
 
 fs_path <- function(path) {
   if (is.character(data_of(path)) || is_bytes(data_of(path))) return(path)
-  method <- py_getattr_default(path, "__fspath__", NULL)
+  method <- special_method(path, "__fspath__")
   if (is.null(method)) {
     py_raise("TypeError", sprintf("expected str, bytes or os.PathLike object, not %s", type_label(path)))
   }
@@ -63,16 +63,17 @@ os_file_functions <- function() {
     py_none()
   }
   remove <- function(path) {
-    path <- file_path(path)
-    need_path(file.exists(path), path)
-    if (dir.exists(path)) py_raise("PermissionError", 13L, "Permission denied", path)
+    name <- file_path(path)
+    path <- native_text(name)
+    need_path(file.exists(path) || exists_as_link(path), name)
+    if (dir.exists(path) && !exists_as_link(path)) py_raise("PermissionError", 13L, "Permission denied", name)
     removed <- suppressWarnings(file.remove(path))
     if (!removed) {
       # Windows keeps a file that is still open. It may no longer be in use.
       gc()
       removed <- suppressWarnings(file.remove(path))
     }
-    done(removed, "remove file", path)
+    done(removed, "remove file", name)
   }
   list(
     environ = environ_mapping(),
@@ -89,27 +90,30 @@ os_file_functions <- function() {
     remove = remove,
     unlink = remove,
     mkdir = function(path, mode = 511L) {
-      path <- file_path(path)
-      if (file.exists(path)) os_error_exists(path)
-      need_path(dir.exists(dirname(path)), path)
-      done(dir.create(path, showWarnings = FALSE), "create directory", path)
+      name <- file_path(path)
+      path <- native_text(name)
+      if (file.exists(path)) os_error_exists(name)
+      need_path(dir.exists(dirname(path)), name)
+      done(dir.create(path, showWarnings = FALSE), "create directory", name)
     },
     makedirs = function(name, mode = 511L, exist_ok = FALSE) {
       name <- file_path(name)
-      if (dir.exists(name) && py_bool(exist_ok)) return(py_none())
-      if (file.exists(name)) os_error_exists(name)
-      done(dir.create(name, showWarnings = FALSE, recursive = TRUE), "create directory", name)
+      path <- native_text(name)
+      if (dir.exists(path) && py_bool(exist_ok)) return(py_none())
+      if (file.exists(path)) os_error_exists(name)
+      done(dir.create(path, showWarnings = FALSE, recursive = TRUE), "create directory", name)
     },
     rmdir = function(path) {
-      path <- file_path(path)
-      need_path(file.exists(path), path)
-      if (!dir.exists(path)) py_raise("NotADirectoryError", 20L, "Not a directory", path)
+      name <- file_path(path)
+      path <- native_text(name)
+      need_path(file.exists(path), name)
+      if (!dir.exists(path)) py_raise("NotADirectoryError", 20L, "Not a directory", name)
       if (length(list.files(path, all.files = TRUE, no.. = TRUE)) > 0L) {
-        raise_errno("ENOTEMPTY", "Directory not empty", path)
+        raise_errno("ENOTEMPTY", "Directory not empty", name)
       }
-      done(unlink(path, recursive = TRUE) == 0L, "remove directory", path)
+      done(unlink(path, recursive = TRUE) == 0L, "remove directory", name)
     },
-    access = function(path, mode) file.access(file_path(path), as.integer(mode))[[1L]] == 0L,
+    access = function(path, mode) file.access(native_text(path), as.integer(mode))[[1L]] == 0L,
     F_OK = 0L, X_OK = 1L, W_OK = 2L, R_OK = 4L,
     getpid = function() Sys.getpid(),
     pathsep = .Platform$path.sep,
@@ -434,182 +438,6 @@ build_logging_module <- function() {
   ))
 }
 
-# ---- threading ---------------------------------------------------------------
-
-# R code runs in one thread, so a lock only has to keep count.
-lock_class <- function(name, reentrant) {
-  held <- function(self) get(".held", envir = self, inherits = FALSE)
-  acquire <- function(self, blocking = TRUE, timeout = -1) {
-    if (held(self) > 0L && !reentrant) {
-      if (!py_bool(blocking) || timeout >= 0) return(FALSE)
-      py_raise("RuntimeError", "waiting for a lock that is already held would never end in R")
-    }
-    assign(".held", held(self) + 1L, envir = self)
-    TRUE
-  }
-  release <- function(self) {
-    if (held(self) == 0L) {
-      py_raise("RuntimeError", if (reentrant) "cannot release un-acquired lock" else "release unlocked lock")
-    }
-    assign(".held", held(self) - 1L, envir = self)
-    py_none()
-  }
-  py_class(name, dict = list(
-    `__init__` = function(self) {
-      assign(".held", 0L, envir = self)
-      py_none()
-    },
-    acquire = acquire,
-    release = release,
-    locked = function(self) held(self) > 0L,
-    `__enter__` = acquire,
-    `__exit__` = function(self, exc_type, exc, tb) {
-      release(self)
-      py_none()
-    }
-  ))
-}
-
-# R has one thread, so nobody can wake a waiting one. A wait with a time limit
-# ends when that is over, and another wait is an error.
-wait_for_nobody <- function(timeout) {
-  if (is.null(timeout)) py_raise("RuntimeError", "waiting for another thread would never end in R")
-  if (timeout > 0) Sys.sleep(timeout)
-  FALSE
-}
-
-condition_class <- function() {
-  lock_of <- function(self) get(".lock", envir = self, inherits = FALSE)
-  pass_on <- function(name) {
-    force(name)
-    function(self, ...) py_getattr(lock_of(self), name)(...)
-  }
-  py_class("Condition", dict = list(
-    `__init__` = function(self, lock = NULL) {
-      assign(".lock", if (is.null(lock)) py_stdlib("threading")$RLock() else lock, envir = self)
-      py_none()
-    },
-    acquire = pass_on("acquire"),
-    release = pass_on("release"),
-    `__enter__` = pass_on("__enter__"),
-    `__exit__` = pass_on("__exit__"),
-    wait = function(self, timeout = NULL) {
-      if (!py_getattr(lock_of(self), "locked")()) py_raise("RuntimeError", "cannot wait on un-acquired lock")
-      wait_for_nobody(timeout)
-    },
-    wait_for = function(self, predicate, timeout = NULL) {
-      result <- predicate()
-      if (!py_bool(result)) {
-        wait_for_nobody(timeout)
-        result <- predicate()
-      }
-      result
-    },
-    notify = function(self, n = 1L) {
-      if (!py_getattr(lock_of(self), "locked")()) py_raise("RuntimeError", "cannot notify on un-acquired lock")
-      py_none()
-    },
-    notify_all = function(self) py_getattr(self, "notify")()
-  ))
-}
-
-event_class <- function() {
-  py_class("Event", dict = list(
-    `__init__` = function(self) {
-      assign(".flag", FALSE, envir = self)
-      py_none()
-    },
-    is_set = function(self) get(".flag", envir = self),
-    set = function(self) {
-      assign(".flag", TRUE, envir = self)
-      py_none()
-    },
-    clear = function(self) {
-      assign(".flag", FALSE, envir = self)
-      py_none()
-    },
-    wait = function(self, timeout = NULL) get(".flag", envir = self) || wait_for_nobody(timeout)
-  ))
-}
-
-semaphore_class <- function(name, bounded) {
-  count <- function(self) get(".count", envir = self)
-  acquire <- function(self, blocking = TRUE, timeout = NULL) {
-    if (count(self) == 0L) {
-      if (!py_bool(blocking)) return(FALSE)
-      return(wait_for_nobody(timeout))
-    }
-    assign(".count", count(self) - 1L, envir = self)
-    TRUE
-  }
-  release <- function(self, n = 1L) {
-    if (bounded && count(self) + n > get(".limit", envir = self)) {
-      py_raise("ValueError", "Semaphore released too many times")
-    }
-    assign(".count", count(self) + n, envir = self)
-    py_none()
-  }
-  py_class(name, dict = list(
-    `__init__` = function(self, value = 1L) {
-      if (value < 0L) py_raise("ValueError", "semaphore initial value must be >= 0")
-      assign(".count", value, envir = self)
-      assign(".limit", value, envir = self)
-      py_none()
-    },
-    acquire = acquire,
-    release = release,
-    `__enter__` = acquire,
-    `__exit__` = function(self, ...) release(self)
-  ))
-}
-
-build_threading_module <- function() {
-  # Threads can be made and described, but not started.
-  thread_class <- py_class("Thread", dict = list(
-    `__init__` = function(self, group = NULL, target = NULL, name = NULL, args = py_tuple(), kwargs = NULL, daemon = NULL) {
-      py_setattr(self, "name", if (is.null(name)) "Thread-1" else name)
-      py_setattr(self, "daemon", !is.null(daemon) && py_bool(daemon))
-      py_setattr(self, "ident", NULL)
-      for (part in c("target", "args", "kwargs")) assign(paste0("_", part), get(part), envir = .subset2(self, "__dict__"))
-      py_none()
-    },
-    run = function(self) {
-      attrs <- .subset2(self, "__dict__")
-      target <- get0("_target", envir = attrs)
-      if (!is.null(target)) py_call(target, py_collect(get0("_args", envir = attrs)))
-      py_none()
-    },
-    start = function(self) refuse_unsupported("Thread.start(), as R runs one thread,"),
-    join = function(self, timeout = NULL) py_raise("RuntimeError", "cannot join thread before it is started"),
-    is_alive = function(self) !is.null(py_getattr(self, "ident")),
-    getName = function(self) py_getattr(self, "name")
-  ))
-  main <- thread_class(name = "MainThread")
-  py_setattr(main, "ident", Sys.getpid())
-  make_mod_env(
-    Lock = lock_class("lock", FALSE),
-    RLock = lock_class("RLock", TRUE),
-    local = py_class("local"),
-    get_ident = function() Sys.getpid(),
-    Condition = condition_class(),
-    Event = event_class(),
-    Semaphore = semaphore_class("Semaphore", FALSE),
-    BoundedSemaphore = semaphore_class("BoundedSemaphore", TRUE),
-    Thread = thread_class,
-    Timer = unsupported_name("'threading.Timer'"),
-    current_thread = function() main,
-    main_thread = function() main,
-    active_count = function() 1L,
-    enumerate = function() py_list(list(main)),
-    TIMEOUT_MAX = 4294967
-  )
-}
-
-build_thread_module <- function() {
-  threading <- py_stdlib("threading")
-  make_mod_env(allocate_lock = threading$Lock, RLock = threading$RLock, get_ident = threading$get_ident)
-}
-
 # ---- base64 and binascii -----------------------------------------------------
 
 base64_chars <- charToRaw("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
@@ -621,7 +449,7 @@ need_bytes <- function(x) {
 ascii_bytes <- function(x) {
   x <- data_of(x)
   if (!is.character(x)) return(need_bytes(x))
-  out <- charToRaw(x)
+  out <- str_encode(x, errors = "surrogatepass")
   if (any(out > as.raw(127L))) py_raise("ValueError", "string argument should contain only ASCII characters")
   out
 }
@@ -702,5 +530,9 @@ build_binascii_module <- function() {
 
 build_builtins_module <- function() {
   known <- py_builtin_names()
-  do.call(make_mod_env, stats::setNames(lapply(known, py_builtin), known))
+  builtins <- c(
+    stats::setNames(lapply(known, py_builtin), known),
+    list(eval = unsupported_name("eval()"), exec = unsupported_name("exec()"))
+  )
+  do.call(make_mod_env, builtins)
 }

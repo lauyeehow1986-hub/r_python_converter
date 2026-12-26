@@ -100,6 +100,19 @@ test_that("ctypes can declare functions of a system library but not call them", 
   fn <- py_getattr(library, "some_function")
   py_setattr(fn, "argtypes", py_list(list(py_getattr(ctypes, "c_int"))))
   expect_error(py_call(fn, 1L), "cannot call system libraries")
+  declared <- py_getattr(ctypes, "CFUNCTYPE")(NULL)(py_tuple(list("abs", library)))
+  expect_error(py_call(declared, list(1L)), "'abs'.*cannot call system libraries")
+  on_windows <- .Platform$OS.type == "windows"
+  expect_identical(py_hasattr(ctypes, "WINFUNCTYPE"), on_windows)
+  skip_if_not(on_windows)
+  kernel <- py_getattr(py_getattr(ctypes, "windll"), "kernel32")
+  expect_identical(py_call(py_getattr(kernel, "GetStdHandle"), list(-10L)), -10L)
+  expect_error(py_call(py_getattr(kernel, "GetLastError")), "cannot call system libraries")
+})
+
+test_that("exec exists by name but refuses to run", {
+  exec <- py_getattr(py_stdlib("builtins"), "exec")
+  expect_error(exec("x = 1"), "exec")
 })
 
 test_that("a TLS object without a server name is refused before the handshake", {
@@ -164,4 +177,19 @@ test_that("text converts to the nearest number without help from `long double`",
   expect_identical(text_to_double("-1.7976931348623157e308"), -.Machine$double.xmax)
   expect_identical(text_to_double("5e-324"), 2^-1074)
   expect_identical(text_to_double(c("1e999", "x", "", "1 ", NA)), c(Inf, NA, NA, NA, NA))
+})
+
+test_that("pdb can be imported and extended but refuses to debug", {
+  pdb <- py_stdlib("pdb")
+  debugger <- py_getattr(pdb, "Pdb")()
+  expect_error(py_getattr(pdb, "set_trace")(), "browser()", fixed = TRUE)
+  expect_error(py_getattr(debugger, "set_trace")(), "browser()", fixed = TRUE)
+})
+
+test_that("a class namespace with contents is refused", {
+  type_class <- py_builtin("type")
+  meta <- py_class("Meta", bases = list(type_class), dict = list(
+    `__prepare__` = py_classmethod(function(cls, name, bases, ...) py_dict(a = 1L))
+  ))
+  expect_error(py_class("A", kwds = list(metaclass = meta)), "__prepare__", fixed = TRUE)
 })

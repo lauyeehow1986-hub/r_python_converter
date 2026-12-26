@@ -1,0 +1,6 @@
+[project]
+name = "nativeext"
+version = "0.1.0"
+description = "Python package with extension modules written in C"
+license = "MIT"
+authors = [{name = "Example Author"}]

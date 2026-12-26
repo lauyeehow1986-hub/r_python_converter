@@ -382,6 +382,23 @@ SEXP ffi_sock_resolve(SEXP host, SEXP port, SEXP family, SEXP type, SEXP proto, 
   return res;
 }
 
+/* The names of the host and the service at an address, or an error code. */
+SEXP ffi_sock_names(SEXP family, SEXP host, SEXP port, SEXP flags) {
+  int code = start_sockets();
+  if (code != 0) return Rf_ScalarInteger(code);
+  struct sockaddr_storage address;
+  socklen_t size;
+  if (!make_address(Rf_asInteger(family), host, port, &address, &size)) return Rf_ScalarInteger(EAI_NONAME);
+  char name[1025] = "", service[64] = "";
+  code = getnameinfo((struct sockaddr*) &address, size, name, sizeof(name), service, sizeof(service), Rf_asInteger(flags));
+  if (code != 0) return Rf_ScalarInteger(code);
+  SEXP res = PROTECT(Rf_allocVector(STRSXP, 2));
+  SET_STRING_ELT(res, 0, Rf_mkChar(name));
+  SET_STRING_ELT(res, 1, Rf_mkChar(service));
+  UNPROTECT(1);
+  return res;
+}
+
 SEXP ffi_sock_message(SEXP code, SEXP resolving) {
 #ifdef _WIN32
   char text[512] = "";
@@ -449,7 +466,8 @@ SEXP ffi_sock_constants(void) {
       ONE(AF_UNSPEC), ONE(AF_INET), ONE(AF_INET6), ONE(SOCK_STREAM), ONE(SOCK_DGRAM), ONE(SOL_SOCKET),
       ONE(SO_KEEPALIVE), ONE(SO_REUSEADDR), ONE(SO_ERROR), ONE(SO_SNDBUF), ONE(SO_RCVBUF), ONE(SO_TYPE),
       ONE(SO_BROADCAST), ONE(SO_LINGER), ONE(SHUT_RD), ONE(SHUT_WR), ONE(SHUT_RDWR),
-      ONE(AI_PASSIVE), ONE(AI_CANONNAME), ONE(AI_NUMERICHOST), ONE(MSG_PEEK), ONE(TCP_NODELAY), ONE(SOMAXCONN),
+      ONE(AI_PASSIVE), ONE(AI_CANONNAME), ONE(AI_NUMERICHOST), ONE(NI_NAMEREQD), ONE(NI_NUMERICHOST), ONE(NI_NUMERICSERV), ONE(NI_NOFQDN), ONE(NI_DGRAM),
+      ONE(MSG_PEEK), ONE(TCP_NODELAY), ONE(SOMAXCONN),
       ONE(EAI_AGAIN), ONE(EAI_FAIL), ONE(EAI_FAMILY), ONE(EAI_NONAME), ONE(EAI_SERVICE), ONE(EAI_SOCKTYPE),
       ONE(IPPROTO_IP), ONE(IPPROTO_TCP), ONE(IPPROTO_UDP), ONE(IPPROTO_IPV6), ONE(IPV6_V6ONLY),
 #ifdef TCP_KEEPINTVL

@@ -36,7 +36,7 @@ byte_value <- function(x, message = "byte must be in range(0, 256)") {
 # The integer behind `x`, or `TypeError`.
 index_value <- function(x) {
   if (inherits(x, "pyrt_instance")) {
-    method <- if (!has_data(x)) py_getattr_default(x, "__index__", NULL)
+    method <- if (!has_data(x)) special_method(x, "__index__")
     x <- if (is.null(method)) data_of(x) else method()
   }
   if (is_int_like(x) || (is.logical(x) && length(x) == 1L)) return(x)
@@ -720,7 +720,7 @@ buffer_iter <- function(x) {
     if (i >= buffer_length(x)) return(list(stopped = TRUE, value = NULL))
     i <<- i + 1L
     list(stopped = FALSE, value = buffer_getitem(x, i - 1L))
-  })
+  }, if (is_bytearray(x)) "bytearray_iterator" else "memory_iterator")
 }
 
 #' @export

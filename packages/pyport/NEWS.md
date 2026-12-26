@@ -1,3 +1,27 @@
+# pyport 0.4.0
+
+## Breaking changes
+
+* Generated packages need `pyrt` 0.4.0 or later.
+* `async` functions return coroutines instead of running straight through.
+
+## New features
+
+* C extension modules written with the Python C API are converted together with the package, when they define functions only. `convert()` compiles them and checks that they load. Types written in C, and calls that the bridge does not have, are refused with the diagnostic `PYPORT_NATIVE_UNSUPPORTED`. `PYPORT_NATIVE_NOT_CHECKED` marks code that could not be compiled.
+* Rust extension modules written with PyO3 are converted when they define functions of simple types.
+* `async` and `await`, asynchronous generators and comprehensions.
+* Type parameters, as in `def f[T](x)` and `class C[T]`, and `type` statements.
+* `locals()` in functions, and `vars()` and `dir()` without arguments.
+* `exec()` of constant text in the code of a module is translated together with the module.
+* Functions know their line in the Python file, in packages that read `co_firstlineno`.
+
+## Fixes
+
+* Strings can hold the NUL character, so the diagnostic `PYPORT_NUL_IN_STR` is gone.
+* `with a if b else c as d:` and `with lambda: x as d:` are read correctly.
+* Star imports take the names of modules with a dot, such as `from os.path import *`.
+* f-strings keep the spaces in `{x = }`, and their format specifications can have escapes.
+
 # pyport 0.3.0
 
 ## Breaking changes

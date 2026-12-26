@@ -205,7 +205,7 @@ builtin_methods <- function(name) {
     ),
     frozenset = c(
       comparison_dunders(ordering), binary_dunders(sets), size_dunders(), hash_of_data,
-      data_methods(setdiff(container_methods(py_set()), c("add", "remove", "discard", "pop", "clear", "update")))
+      data_methods(setdiff(container_methods(py_set()), set_changing_methods))
     ),
     tuple = c(
       comparison_dunders(ordering), binary_dunders(c("add", "mul")), size_dunders(), item_dunders(FALSE),
@@ -329,6 +329,12 @@ make_builtin_class <- function(name, dict = list(), parent = py_object_class) {
 # Class environment for one entry in the list of bases of a new class.
 as_base <- function(base, name = "") {
   base <- unwrap_cls(base)
+  if (is_generic_alias(base)) return(as_base(own_value(base, "__origin__"), name))
+  if (inherits(base, "pyrt_typing_form")) {
+    if (base$name == "Any") return(py_object_class)
+    origin <- form_origin(base)
+    if (!inherits(origin, "pyrt_typing_form")) return(as_base(origin, name))
+  }
   if (inherits(base, "pyrt_class")) return(base)
   if (is_namedtuple_type(base)) return(namedtuple_base(base))
   if (is.character(base) && length(base) == 1L) return(builtin_exc_env(base))
@@ -439,6 +445,7 @@ make_type_class <- function() {
       wrap_callable_class(py_class_env(name, bases = base_envs, dict = dict, kwds = list(...), metaclass = meta))
     }),
     `__init__` = function(.self, ...) py_none(),
+    `__prepare__` = py_classmethod(function(.mcs, .name = NULL, .bases = NULL, ...) py_dict()),
     `__call__` = function(.self, ...) .subset2(unwrap_cls(.self), "instantiate")(...),
     `__instancecheck__` = function(self, instance) instance_of(instance, self, hooks = FALSE),
     `__subclasscheck__` = function(self, subclass) subclass_of(subclass, self, hooks = FALSE),
@@ -509,16 +516,21 @@ metaclass_method <- function(x, name) {
 
 # Class statement whose metaclass has its own `__new__` or `__init__`.
 class_from_metaclass <- function(name, bases, dict, kwds, meta) {
-  prepare <- find_in_mro(.subset2(meta, "mro"), "__prepare__")
-  if (prepare$found) {
-    py_raise("NotImplementedError", sprintf("pyrt does not support `__prepare__` (class '%s')", name))
+  shown_bases <- py_tuple(lapply(bases, function(b) if (is.environment(b)) wrap_callable_class(b) else b))
+  if (!isTRUE(.subset2(find_in_mro(.subset2(meta, "mro"), "__prepare__")$owner, "builtin"))) {
+    # The class body has run by now, so it cannot have used a namespace with contents or rules of its own.
+    namespace <- do.call(class_getattr(wrap_callable_class(meta), "__prepare__"), c(list(name, shown_bases), kwds), quote = TRUE)
+    if (!inherits(namespace, "pyrt_dict") || !identical(type_label(namespace), "dict") || length(namespace$.keys) > 0L) {
+      py_raise("NotImplementedError", sprintf(
+        "pyrt does not support a `__prepare__` that returns anything but an empty dict (class '%s')", name
+      ))
+    }
   }
   is_hidden <- names(dict) %in% hidden_members
   depth <- length(class_bodies$open)
   class_bodies$open[[depth + 1L]] <- list(name = name, hidden = dict[is_hidden])
   on.exit(class_bodies$open <- class_bodies$open[seq_len(depth)])
-  args <- list(name, py_tuple(lapply(bases, function(b) if (is.environment(b)) wrap_callable_class(b) else b)),
-               named_list_dict(dict))
+  args <- list(name, shown_bases, named_list_dict(dict))
   do.call(.subset2(meta, "new"), c(args, kwds), quote = TRUE)
 }
 
