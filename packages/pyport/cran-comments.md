@@ -17,6 +17,7 @@
 ## Test environments
 
 * Local Windows 11 x64 (R 4.5.2 ucrt, Rtools45 GCC 14.3.0)
+* GitHub Actions, no notes: Ubuntu 26.04 (R-devel, R 4.6.2, R 4.5.3), Windows Server 2025 (R 4.6.2) and macOS 26 arm64 (R 4.6.2)
 
 ## Notes for CRAN reviewers
 

@@ -15,7 +15,8 @@
 ## Test environments
 
 * Local Windows 11 x64 (R 4.5.2 ucrt, Rtools45 GCC 14.3.0)
+* GitHub Actions, no notes: Ubuntu 26.04 (R-devel, R 4.6.2, R 4.5.3), Windows Server 2025 (R 4.6.2) and macOS 26 arm64 (R 4.6.2)
 
 ## Reverse dependencies
 
-`pyport` imports `pyrt`. `pyport` 0.4.0 was checked against this version, with no errors or warnings. It will be submitted after `pyrt` is accepted.
+`pyport` imports `pyrt`. The version on CRAN, 0.1.0, and the coming 0.4.0 were checked against this version, with no errors or warnings. `pyport` 0.4.0 will be submitted after `pyrt` is accepted.

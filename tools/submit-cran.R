@@ -1,53 +1,70 @@
 #!/usr/bin/env Rscript
 # tools/submit-cran.R
 #
-# Prepares `pyrt` 0.1.0 and `pyport` 0.1.0 source tarballs in `dist/` for CRAN
-# submission and optionally submits them to CRAN's web submission portal
-# (`https://xmpalantir.wu.ac.at/cransubmit/index2.php`).
+# Builds the source packages for CRAN in `dist/` and, with `--submit`, uploads
+# one of them. Run it from the root of the repository. `pyrt` goes first:
+# `pyport` can only be submitted once CRAN has the version of `pyrt` it needs.
 #
 # Usage:
-#   Rscript tools/submit-cran.R                      # build & verify dist/*.tar.gz
-#   Rscript tools/submit-cran.R --submit pyrt        # upload dist/pyrt_0.1.0.tar.gz to CRAN
-#   Rscript tools/submit-cran.R --submit pyport      # upload dist/pyport_0.1.0.tar.gz to CRAN
+#   Rscript tools/submit-cran.R                      # build both packages
+#   Rscript tools/submit-cran.R --submit pyrt        # upload the built pyrt
+#   Rscript tools/submit-cran.R --submit pyport      # upload the built pyport
+#
+# CRAN then sends the maintainer an email with a link to confirm.
 
-suppressPackageStartupMessages({
-  pkgload::load_all("packages/pyrt", quiet = TRUE)
-  pkgload::load_all("packages/pyport", quiet = TRUE)
-})
+description <- function(package) read.dcf(file.path("packages", package, "DESCRIPTION"))[1L, ]
 
-dir.create("dist", showWarnings = FALSE)
+tarball <- function(package) {
+  file.path("dist", sprintf("%s_%s.tar.gz", package, description(package)[["Version"]]))
+}
 
-b_pyrt <- build_r_package("packages/pyrt", dest_dir = "dist", binary = TRUE)
-b_pyport <- build_r_package("packages/pyport", dest_dir = "dist", binary = TRUE)
-
-cat("Built CRAN artifacts in dist/:\n")
-cat("  -", b_pyrt$source_pkg, "\n")
-cat("  -", b_pyrt$binary_pkg, "\n")
-cat("  -", b_pyport$source_pkg, "\n")
-cat("  -", b_pyport$binary_pkg, "\n")
-
-check_maintainer <- function(pkg_dir) {
-  desc <- read.dcf(file.path(pkg_dir, "DESCRIPTION"))
-  authors <- desc[1L, "Authors@R"]
-  if (grepl("example\\.com|pyport authors", authors)) {
-    stop(paste0(
-      "CRAN requires a real human maintainer name and working email address in ",
-      file.path(pkg_dir, "DESCRIPTION"),
-      " (`Authors@R`) before submitting, because CRAN sends a confirmation link to that email.\n",
-      "Update `Authors@R` with your real First/Last name and email, then re-run `--submit`."
-    ))
+build <- function() {
+  dir.create("dist", showWarnings = FALSE)
+  # The vignettes of pyport run with the pyrt built here, not with an installed one.
+  lib <- tempfile("lib")
+  dir.create(lib)
+  .libPaths(c(lib, .libPaths()))
+  for (package in c("pyrt", "pyport")) {
+    pkgbuild::build(file.path("packages", package), dest_path = "dist", quiet = TRUE)
+    if (package == "pyrt") {
+      utils::install.packages(tarball(package), lib = lib, repos = NULL, type = "source", quiet = TRUE)
+    }
+    cat(sprintf("%s: %.1f MB\n", tarball(package), file.size(tarball(package)) / 1e6))
   }
 }
 
-args <- commandArgs(trailingOnly = TRUE)
-if (length(args) >= 2L && args[[1L]] == "--submit") {
-  target <- args[[2L]]
-  pkg_dir <- file.path("packages", target)
-  check_maintainer(pkg_dir)
-  tarball <- file.path("dist", sprintf("%s_0.1.0.tar.gz", target))
-  if (!file.exists(tarball)) {
-    stop(sprintf("Tarball not found: '%s'. Run without --submit first.", tarball))
+# The version of pyrt that pyport needs.
+needed_pyrt <- function() {
+  imports <- description("pyport")[["Imports"]]
+  sub(".*\\bpyrt\\s*\\(>=\\s*([0-9.-]+)\\s*\\).*", "\\1", gsub("\n", " ", imports))
+}
+
+check_order <- function(on_cran) {
+  needed <- needed_pyrt()
+  if (!"pyrt" %in% rownames(on_cran) || package_version(on_cran["pyrt", "Version"]) < needed) {
+    stop(sprintf("CRAN does not have pyrt %s yet. Submit pyrt first and wait until it is published.", needed))
   }
-  cat("Submitting", tarball, "to CRAN via devtools:::upload_cran...\n")
-  devtools:::upload_cran(pkg = pkg_dir, built_path = tarball)
+}
+
+submit <- function(package) {
+  if (!package %in% c("pyrt", "pyport")) stop("Name the package to submit: pyrt or pyport.")
+  if (!file.exists(tarball(package))) {
+    stop(sprintf("'%s' does not exist. Run this script without --submit first.", tarball(package)))
+  }
+  if (package == "pyport") {
+    check_order(utils::available.packages(repos = "https://cran.r-project.org", type = "source"))
+  }
+  cat("Submitting", tarball(package), "to CRAN\n")
+  devtools:::upload_cran(pkg = file.path("packages", package), built_path = tarball(package))
+}
+
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  if (length(args) == 0L) {
+    build()
+  } else if (length(args) == 2L && args[[1L]] == "--submit") {
+    submit(args[[2L]])
+  } else {
+    stop("Usage: Rscript tools/submit-cran.R [--submit pyrt|pyport]")
+  }
 }
