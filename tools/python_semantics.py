@@ -7347,7 +7347,7 @@ def f():
     return repr(out)
 ''',
     'signal_module': '''\
-import signal
+import signal, sys
 def f():
     seen = []
     def handler(num, frame):
@@ -7364,11 +7364,15 @@ def f():
     out.append(signal.signal(signal.SIGTERM, signal.SIG_IGN))
     signal.raise_signal(signal.SIGTERM)
     out.append(signal.signal(signal.SIGTERM, signal.SIG_DFL))
-    for bad in (lambda: signal.signal(signal.SIGINT, 7), lambda: signal.signal(999, handler), lambda: signal.getsignal(999)):
+    for bad in (lambda: signal.signal(signal.SIGINT, 7), lambda: signal.getsignal(999)):
         try:
             bad()
         except (TypeError, ValueError, OSError) as e:
             out.append((type(e).__name__, str(e)))
+    try:
+        signal.signal(999, handler)
+    except ValueError as e:
+        out.append(str(e) == ("invalid signal value" if sys.platform == "win32" else "signal number out of range"))
     out.append(signal.SIGINT in signal.valid_signals())
     return repr(out)
 ''',
@@ -8474,7 +8478,7 @@ def f():
     s = '😀 naïve\\n😀b\\n'
     out = [f'é{n:>4}|😀{n:\\u00e9^5}|{n = }|é{n=:>{n}}|', io.StringIO(s).readline(), list(io.StringIO(s, newline=''))]
     b = io.StringIO('😀😀\\r\\nx', newline='\\r\\n')
-    out += [b.readline(), b.read(), os.path.split('😀😀/b😀.txt'), os.path.splitext('😀😀.a😀.txt'), os.path.join('😀', 'b')]
+    out += [b.readline(), b.read(), os.path.split('😀😀/b😀.txt'), os.path.splitext('😀😀.a😀.txt'), os.path.join('😀', 'b') == '😀' + os.sep + 'b']
     p = pathlib.PurePosixPath('/x😀/😀😀.tar.gz')
     out += [p.stem, p.suffix, p.parent.name, p.with_suffix('.z').name, s.splitlines(), s.split(), s.find('b'), s.partition('naïve')]
     out += [re.search('b', s).span(), re.sub('n', '😀', s), s.rfind('😀'), s.index('😀', 1), s.expandtabs(), s.title(), s.center(20, '😀')]
