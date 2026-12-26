@@ -26,6 +26,10 @@
 #' @param orelse Optional zero-argument function run when `py_for()` completes
 #'   normally without breaking.
 #' @param ... Iterables passed to `py_zip()`.
+#' @param sentinel If given, `x` is a function without arguments. The iterator
+#'   calls it for each item and ends when it returns this value.
+#' @param strict Whether `py_zip()` raises `ValueError` for iterables of
+#'   different lengths.
 #' @returns `py_iter()` and `py_generator()` return `pyrt_iterator` objects;
 #'   `py_next()` returns the next element; `py_collect()` returns an R `list` of
 #'   all remaining elements.
@@ -34,7 +38,8 @@
 #' it <- py_iter(py_range(1L, 6L, 2L))
 #' py_next(it)
 #' py_collect(it)
-py_iter <- function(x) {
+py_iter <- function(x, sentinel) {
+  if (!missing(sentinel)) return(sentinel_iterator(x, sentinel))
   if (inherits(x, "pyrt_iterator")) return(x)
   if (!is.null(method <- metaclass_method(x, "__iter__"))) return(py_iter(method()))
   if (!is.null(members <- enum_members(x))) return(py_iter(py_list(unname(canonical_members(members)))))
@@ -103,6 +108,21 @@ py_iter <- function(x) {
 
   i <- 0L
   n <- length(items)
+  # A dict or a set must keep its size in a loop.
+  source <- if (inherits(x, "pyrt_dict_view")) .subset2(x, ".of") else if (inherits(x, c("pyrt_dict", "pyrt_set"))) x
+  if (!is.null(source)) {
+    part <- if (inherits(source, "pyrt_set")) ".items" else ".keys"
+    return(make_iterator(function() {
+      if (length(.subset2(source, part)) != n) {
+        n <<- -1L
+        kind <- if (part == ".items") "Set" else "dictionary"
+        py_raise("RuntimeError", paste(kind, "changed size during iteration"))
+      }
+      i <<- i + 1L
+      if (i > n) list(stopped = TRUE, value = NULL)
+      else list(stopped = FALSE, value = items[[i]])
+    }))
+  }
   make_iterator(function() {
     i <<- i + 1L
     if (i > n) list(stopped = TRUE, value = NULL)
@@ -110,13 +130,27 @@ py_iter <- function(x) {
   })
 }
 
+sentinel_iterator <- function(call, sentinel) {
+  force(sentinel)
+  if (!py_builtin_callable(call)) py_raise("TypeError", "iter(v, w): v must be callable")
+  call <- py_callable(call)
+  make_iterator(function() {
+    cell <- py_try(
+      list(stopped = FALSE, value = call()),
+      handlers = list(StopIteration = function(e) list(stopped = TRUE, value = NULL))
+    )
+    if (cell$stopped || py_eq(cell$value, sentinel)) list(stopped = TRUE, value = NULL) else cell
+  })
+}
+
 make_iterator <- function(pull_fn) {
+  force(pull_fn)
   env <- new.env(parent = emptyenv())
-  env$.exhausted <- FALSE
+  exhausted <- FALSE
   env$.pull <- function() {
-    if (env$.exhausted) return(list(stopped = TRUE, value = NULL))
+    if (exhausted) return(list(stopped = TRUE, value = NULL))
     res <- pull_fn()
-    if (isTRUE(res$stopped)) env$.exhausted <- TRUE
+    if (res$stopped) exhausted <<- TRUE
     res
   }
   class(env) <- "pyrt_iterator"
@@ -126,7 +160,7 @@ make_iterator <- function(pull_fn) {
 # Internal non-raising step used by `py_in()`, `py_collect()`, `py_for()`, etc.
 py_next_cell <- function(it) {
   if (inherits(it, "pyrt_iterator")) {
-    return(it$.pull())
+    return(.subset2(it, ".pull")())
   }
   if (inherits(it, "pyrt_instance")) {
     nfn <- py_getattr_default(it, "__next__", NULL)
@@ -151,6 +185,7 @@ py_next <- function(x, default = missing_sentinel) {
 #' @rdname py_iter
 #' @export
 py_collect <- function(x) {
+  if (inherits(x, "pyrt_list")) return(.subset2(x, ".items"))
   it <- py_iter(x)
   out <- list()
   repeat {
@@ -167,7 +202,7 @@ py_collect <- function(x) {
 #' @rdname py_iter
 #' @export
 py_iter_step <- function(x) {
-  py_next_cell(x)
+  if (inherits(x, "pyrt_iterator")) .subset2(x, ".pull")() else py_next_cell(x)
 }
 
 #' @rdname py_iter
@@ -192,20 +227,21 @@ py_stop_iteration <- function(value = NULL) {
 #' @export
 py_generator <- function(step_fn) {
   env <- new.env(parent = emptyenv())
-  env$.exhausted <- FALSE
-  env$.started <- FALSE
-  env$.cont <- step_fn
+  exhausted <- FALSE
+  started <- FALSE
+  current <- step_fn
   env$.advance <- function(sent = NULL, thrown = NULL) {
-    if (env$.exhausted) {
+    if (exhausted) {
       if (!is.null(thrown)) stop(thrown)
       return(list(stopped = TRUE, value = NULL))
     }
-    env$.started <- TRUE
-    finished <- FALSE
-    on.exit(if (!finished) env$.exhausted <- TRUE, add = TRUE)
-    res <- tryCatch(
+    started <<- TRUE
+    # Stays so if the generator raises.
+    exhausted <<- TRUE
+    # A calling handler, because `tryCatch()` at each step costs far more.
+    res <- withCallingHandlers(
       {
-        r <- if (is.null(thrown)) resume_cont(env$.cont, sent) else throw_into(env$.cont, thrown)
+        r <- if (is.null(thrown)) resume_cont(current, sent) else throw_into(current, thrown)
         while (inherits(r, "pyrt_bounce")) {
           r <- r$thunk()
         }
@@ -215,18 +251,17 @@ py_generator <- function(step_fn) {
         stop(py_exception("RuntimeError", "generator raised StopIteration"))
       }
     )
-    finished <- TRUE
-    if (!is.null(res$cont)) env$.cont <- res$cont
-    if (isTRUE(res$stopped)) env$.exhausted <- TRUE
+    if (!is.null(res$cont)) current <<- res$cont
+    exhausted <<- isTRUE(res$stopped)
     res
   }
-  env$.pull <- function() env$.advance()
+  env$.pull <- env$.advance
   value_or_stop <- function(cell) {
     if (cell$stopped) py_raise("StopIteration", value = cell$value)
     cell$value
   }
   env$send <- function(value = NULL) {
-    if (!env$.started && !is.null(value)) {
+    if (!started && !is.null(value)) {
       py_raise("TypeError", "can't send non-None value to a just-started generator")
     }
     value_or_stop(env$.advance(sent = value))
@@ -236,9 +271,9 @@ py_generator <- function(step_fn) {
     value_or_stop(env$.advance(thrown = exc))
   }
   env$close <- function() {
-    if (env$.exhausted) return(invisible(NULL))
-    if (!env$.started) {
-      env$.exhausted <- TRUE
+    if (exhausted) return(invisible(NULL))
+    if (!started) {
+      exhausted <<- TRUE
       return(invisible(NULL))
     }
     cell <- tryCatch(
@@ -309,11 +344,13 @@ py_gen_block <- function(body, on_exc = NULL, on_exit = NULL) {
   run <- function(first) {
     res <- tryCatch(
       {
-        r <- first()
-        while (inherits(r, "pyrt_bounce") && !inherits(r$thunk, "pyrt_leave")) {
-          r <- r$thunk()
-        }
-        r
+        with_call_errors({
+          r <- first()
+          while (inherits(r, "pyrt_bounce") && !inherits(r$thunk, "pyrt_leave")) {
+            r <- r$thunk()
+          }
+          r
+        })
       },
       error = function(e) structure(list(condition = e), class = "pyrt_block_error")
     )
@@ -385,17 +422,14 @@ py_for <- function(x, body, orelse = NULL) {
 #' @rdname py_iter
 #' @export
 py_range_seq <- function(start, stop = NULL, step = 1L) {
-  start <- data_of(start)
-  stop <- data_of(stop)
-  step <- data_of(step)
   if (is.null(stop)) {
-    stop <- as.integer(start)
+    stop <- range_bound(start)
     start <- 0L
   } else {
-    start <- as.integer(start)
-    stop <- as.integer(stop)
+    start <- range_bound(start)
+    stop <- range_bound(stop)
   }
-  step <- as.integer(step)
+  step <- range_bound(step)
   if (step == 0L) py_raise("ValueError", "range() arg 3 must not be zero")
   if ((step > 0L && start >= stop) || (step < 0L && start <= stop)) {
     integer()
@@ -406,21 +440,26 @@ py_range_seq <- function(start, stop = NULL, step = 1L) {
   }
 }
 
+range_bound <- function(x) {
+  if (is.integer(x) && !is.object(x)) return(x)
+  value <- index_value(x)
+  if (is.logical(value)) return(as.integer(value))
+  if (!is.integer(value)) py_raise("OverflowError", "pyrt supports ranges up to 2147483647 only")
+  value
+}
+
 #' @rdname py_iter
 #' @export
 py_range <- function(start, stop = NULL, step = 1L) {
-  start <- data_of(start)
-  stop <- data_of(stop)
-  step <- data_of(step)
-  ints <- py_range_seq(start, stop, step)
   if (is.null(stop)) {
-    stop <- as.integer(start)
+    stop <- range_bound(start)
     start <- 0L
   } else {
-    start <- as.integer(start)
-    stop <- as.integer(stop)
+    start <- range_bound(start)
+    stop <- range_bound(stop)
   }
-  step <- as.integer(step)
+  step <- range_bound(step)
+  ints <- py_range_seq(start, stop, step)
   r <- list(
     start = start,
     stop = stop,
@@ -429,6 +468,20 @@ py_range <- function(start, stop = NULL, step = 1L) {
   )
   class(r) <- "pyrt_range"
   r
+}
+
+range_attr <- function(x, attr) {
+  matches <- function(value) which(vapply(x$items, function(item) py_eq(item, value), logical(1)))
+  switch(attr,
+    start = ,
+    stop = ,
+    step = x[[attr]],
+    count = function(value) length(matches(value)),
+    index = function(value) {
+      if (length(found <- matches(value)) == 0L) py_raise("ValueError", "range.index(x): x not in range")
+      found[[1L]] - 1L
+    }
+  )
 }
 
 #' @export
@@ -458,8 +511,14 @@ py_enumerate <- function(x, start = 0L) {
 
 #' @rdname py_iter
 #' @export
-py_zip <- function(...) {
-  iters <- lapply(list(...), py_iter)
+py_zip <- function(..., strict = FALSE) {
+  iterables <- list(...)
+  unknown <- names(iterables)[nzchar(names(iterables))]
+  if (length(unknown) > 0L) {
+    py_raise("TypeError", sprintf("zip() got an unexpected keyword argument '%s'", unknown[[1L]]))
+  }
+  strict <- py_bool(strict)
+  iters <- lapply(unname(iterables), function(x) py_iter(x))
   if (length(iters) == 0L) {
     return(make_iterator(function() list(stopped = TRUE, value = NULL)))
   }
@@ -467,11 +526,24 @@ py_zip <- function(...) {
     row <- vector("list", length(iters))
     for (i in seq_along(iters)) {
       cell <- py_next_cell(iters[[i]])
-      if (cell$stopped) return(list(stopped = TRUE, value = NULL))
+      if (cell$stopped) {
+        if (strict) check_same_length(iters, i)
+        return(list(stopped = TRUE, value = NULL))
+      }
       row[i] <- list(cell$value)
     }
     list(stopped = FALSE, value = py_tuple(row))
   })
+}
+
+# `zip(strict=True)`, when the iterator number `ended` is the first to end.
+check_same_length <- function(iters, ended) {
+  complain <- function(i, what) {
+    others <- if (i == 2L) "argument 1" else sprintf("arguments 1-%d", i - 1L)
+    py_raise("ValueError", sprintf("zip() argument %d is %s than %s", i, what, others))
+  }
+  if (ended > 1L) complain(ended, "shorter")
+  for (i in seq_along(iters)[-1L]) if (!py_next_cell(iters[[i]])$stopped) complain(i, "longer")
 }
 
 #' @rdname py_iter

@@ -63,18 +63,21 @@ py_module(converted_stdlib, "hmac", {
   })(py_iter(py_builtin("range")(256L))))
   digest_size <- py_none()
   `_get_digest_constructor` <- function(digest_like) {
+    "_get_digest_constructor"
     py_check_args(digest_like)
     if (py_bool(py_builtin("callable")(digest_like))) {
       return(digest_like)
     }
     if (py_bool(py_builtin("isinstance")(digest_like, py_builtin("str")))) {
       digest_wrapper <- function(d = raw(0L)) {
+        "_get_digest_constructor.<locals>.digest_wrapper"
         py_check_args(d)
         hashlib <- py_stdlib("hashlib")
         return(py_method(hashlib, "new")(digest_like, d))
       }
     } else {
       digest_wrapper <- function(d = raw(0L)) {
+        "_get_digest_constructor.<locals>.digest_wrapper"
         py_check_args(d)
         return(py_method(digest_like, "new")(d))
       }
@@ -86,6 +89,7 @@ py_module(converted_stdlib, "hmac", {
     .py_cdict_9["blocksize"] <- list(64L)
     .py_cdict_9["__slots__"] <- list(py_tuple(list("_hmac", "_inner", "_outer", "block_size", "digest_size")))
     .py_cdict_9[["__init__"]] <- function(self, key, msg = py_none(), digestmod = "") {
+      "HMAC.__init__"
       py_check_args(self, key, msg, digestmod)
       if (py_bool((!py_bool(py_builtin("isinstance")(key, py_tuple(list(py_builtin("bytes"), py_builtin("bytearray")))))))) {
         py_raise("TypeError", py_fstring("key: expected bytes or bytearray, but got ", py_format(py_getattr(py_builtin("type")(key), "__name__"), "", 114L)), cause = NULL)
@@ -97,6 +101,7 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     }
     .py_cdict_9[["_HMAC__init"]] <- function(self, key, msg, digestmod) {
+      "HMAC.__init"
       py_check_args(self, key, msg, digestmod)
       if (py_bool(({ .py_bool_11 <- `_hashopenssl`; if (!py_bool(.py_bool_11)) .py_bool_11 else py_builtin("isinstance")(digestmod, py_tuple(list(py_builtin("str"), `_functype`))) }))) {
         .py_exc_12 <- py_catch({
@@ -132,6 +137,7 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     }
     .py_cdict_9[["_init_openssl_hmac"]] <- function(self, key, msg, digestmod) {
+      "HMAC._init_openssl_hmac"
       py_check_args(self, key, msg, digestmod)
       py_setattr(self, "_hmac", py_method(`_hashopenssl`, "hmac_new")(key, msg, digestmod = digestmod))
       .py_rhs_15 <- py_none()
@@ -143,6 +149,7 @@ py_module(converted_stdlib, "hmac", {
     }
     .py_cdict_9["_init_hmac"] <- list(.py_cdict_9[["_init_openssl_hmac"]])
     .py_cdict_9[["_init_builtin_hmac"]] <- function(self, key, msg, digestmod) {
+      "HMAC._init_builtin_hmac"
       py_check_args(self, key, msg, digestmod)
       py_setattr(self, "_hmac", py_method(`_hmac`, "new")(key, msg, digestmod = digestmod))
       .py_rhs_16 <- py_none()
@@ -153,6 +160,7 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     }
     .py_cdict_9[["_init_old"]] <- function(self, key, msg, digestmod) {
+      "HMAC._init_old"
       py_check_args(self, key, msg, digestmod)
       `warnings` <- py_stdlib("warnings")
       digest_cons <- `_get_digest_constructor`(digestmod)
@@ -183,6 +191,7 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     }
     .py_cdict_9[["name"]] <- py_property(function(self) {
+      "HMAC.name"
       py_check_args(self)
       if (py_bool(py_getattr(self, "_hmac"))) {
         return(py_getattr(py_getattr(self, "_hmac"), "name"))
@@ -192,12 +201,14 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     })
     .py_cdict_9[["update"]] <- function(self, msg) {
+      "HMAC.update"
       py_check_args(self, msg)
       inst <- ({ .py_bool_17 <- py_getattr(self, "_hmac"); if (py_bool(.py_bool_17)) .py_bool_17 else py_getattr(self, "_inner") })
       py_method(inst, "update")(msg)
       py_none()
     }
     .py_cdict_9[["copy"]] <- function(self) {
+      "HMAC.copy"
       py_check_args(self)
       other <- py_method(py_getattr(self, "__class__"), "__new__")(py_getattr(self, "__class__"))
       py_setattr(other, "digest_size", py_getattr(self, "digest_size"))
@@ -215,6 +226,7 @@ py_module(converted_stdlib, "hmac", {
       return(other)
     }
     .py_cdict_9[["_current"]] <- function(self) {
+      "HMAC._current"
       py_check_args(self)
       if (py_bool(py_getattr(self, "_hmac"))) {
         return(py_getattr(self, "_hmac"))
@@ -226,11 +238,13 @@ py_module(converted_stdlib, "hmac", {
       py_none()
     }
     .py_cdict_9[["digest"]] <- function(self) {
+      "HMAC.digest"
       py_check_args(self)
       h <- py_method(self, "_current")()
       return(py_method(h, "digest")())
     }
     .py_cdict_9[["hexdigest"]] <- function(self) {
+      "HMAC.hexdigest"
       py_check_args(self)
       h <- py_method(self, "_current")()
       return(py_method(h, "hexdigest")())
@@ -239,10 +253,12 @@ py_module(converted_stdlib, "hmac", {
     .py_cls_10
   })()
   new <- function(key, msg = py_none(), digestmod = "") {
+    "new"
     py_check_args(key, msg, digestmod)
     return(HMAC(key, msg, digestmod))
   }
   digest <- function(key, msg, digest) {
+    "digest"
     py_check_args(key, msg, digest)
     if (py_bool(({ .py_bool_19 <- `_hashopenssl`; if (!py_bool(.py_bool_19)) .py_bool_19 else py_builtin("isinstance")(digest, py_tuple(list(py_builtin("str"), `_functype`))) }))) {
       .py_exc_20 <- py_catch({
@@ -281,6 +297,7 @@ py_module(converted_stdlib, "hmac", {
     return(`_compute_digest_fallback`(key, msg, digest))
   }
   `_compute_digest_fallback` <- function(key, msg, digest) {
+    "_compute_digest_fallback"
     py_check_args(key, msg, digest)
     digest_cons <- `_get_digest_constructor`(digest)
     inner <- py_callable(digest_cons)()

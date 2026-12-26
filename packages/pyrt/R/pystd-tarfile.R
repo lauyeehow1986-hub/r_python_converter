@@ -82,6 +82,7 @@ py_module(converted_stdlib, "tarfile", {
     ENCODING <- py_method(sys, "getfilesystemencoding")()
   }
   stn <- function(s, `length`, encoding, errors) {
+    "stn"
     py_check_args(s, `length`, encoding, errors)
     if (py_bool(py_is(s, py_none()))) {
       py_raise("ValueError", "metadata cannot contain None", cause = NULL)
@@ -90,6 +91,7 @@ py_module(converted_stdlib, "tarfile", {
     return(py_add(py_getitem(s, py_slice(NULL, `length`, NULL)), py_mul(py_sub(`length`, py_builtin("len")(s)), NUL)))
   }
   nts <- function(s, encoding, errors) {
+    "nts"
     py_check_args(s, encoding, errors)
     p <- py_method(s, "find")(as.raw(base::c(0x00L)))
     if (py_bool(py_ne(p, py_neg(1L)))) {
@@ -98,10 +100,12 @@ py_module(converted_stdlib, "tarfile", {
     return(py_method(s, "decode")(encoding, errors))
   }
   nti <- function(s) {
+    "nti"
     py_check_args(s)
     if (py_bool(py_in(py_getitem(s, 0L), py_tuple(base::list(128L, 255L))))) {
       n <- 0L
-      for (i in py_range_seq(py_sub(py_builtin("len")(s), 1L))) {
+      for (.py_i_3 in py_range_seq(py_sub(py_builtin("len")(s), 1L))) {
+        i <- .py_i_3
         n <- py_inplace("lshift", n, 8L)
         n <- py_inplace("add", n, py_getitem(s, py_add(i, 1L)))
       }
@@ -109,38 +113,40 @@ py_module(converted_stdlib, "tarfile", {
         n <- py_neg(py_sub(py_pow(256L, py_sub(py_builtin("len")(s), 1L)), n))
       }
     } else {
-      .py_exc_4 <- py_catch({
+      .py_exc_5 <- py_catch({
         s <- nts(s, "ascii", "strict")
-        n <- py_builtin("int")(({ .py_bool_3 <- py_method(s, "strip")(); if (py_bool(.py_bool_3)) .py_bool_3 else "0" }), 8L)
+        n <- py_builtin("int")(({ .py_bool_4 <- py_method(s, "strip")(); if (py_bool(.py_bool_4)) .py_bool_4 else "0" }), 8L)
       })
-      if (!is.null(.py_exc_4)) {
-        if (py_exc_matches(.py_exc_4, py_builtin("ValueError"))) {
-          py_handle(.py_exc_4, {
+      if (!is.null(.py_exc_5)) {
+        if (py_exc_matches(.py_exc_5, py_builtin("ValueError"))) {
+          py_handle(.py_exc_5, {
             py_raise(InvalidHeaderError("invalid header"), cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_4)
+          py_reraise(.py_exc_5)
         }
       }
     }
     return(n)
   }
   itn <- (function() {
-    .py_def_5 <- DEFAULT_FORMAT
-    function(n, digits = 8L, `format` = .py_def_5) {
+    .py_def_6 <- DEFAULT_FORMAT
+    function(n, digits = 8L, `format` = .py_def_6) {
+      "itn"
       py_check_args(n, digits, `format`)
       original_n <- n
       n <- py_builtin("int")(n)
-      if (py_bool(({ .py_cmp_6 <- 0L; .py_cmp_7 <- n; if (py_le(.py_cmp_6, .py_cmp_7)) { .py_cmp_8 <- py_pow(8L, py_sub(digits, 1L)); py_lt(.py_cmp_7, .py_cmp_8) } else FALSE }))) {
+      if (py_bool(({ .py_cmp_7 <- 0L; .py_cmp_8 <- n; if (py_le(.py_cmp_7, .py_cmp_8)) { .py_cmp_9 <- py_pow(8L, py_sub(digits, 1L)); py_lt(.py_cmp_8, .py_cmp_9) } else FALSE }))) {
         s <- py_add(py_builtin("bytes")(py_mod("%0*o", py_tuple(base::list(py_sub(digits, 1L), n))), "ascii"), NUL)
-      } else if (py_bool(({ .py_bool_12 <- py_eq(`format`, GNU_FORMAT); if (!py_bool(.py_bool_12)) .py_bool_12 else ({ .py_cmp_9 <- py_neg(py_pow(256L, py_sub(digits, 1L))); .py_cmp_10 <- n; if (py_le(.py_cmp_9, .py_cmp_10)) { .py_cmp_11 <- py_pow(256L, py_sub(digits, 1L)); py_lt(.py_cmp_10, .py_cmp_11) } else FALSE }) }))) {
+      } else if (py_bool(({ .py_bool_13 <- py_eq(`format`, GNU_FORMAT); if (!py_bool(.py_bool_13)) .py_bool_13 else ({ .py_cmp_10 <- py_neg(py_pow(256L, py_sub(digits, 1L))); .py_cmp_11 <- n; if (py_le(.py_cmp_10, .py_cmp_11)) { .py_cmp_12 <- py_pow(256L, py_sub(digits, 1L)); py_lt(.py_cmp_11, .py_cmp_12) } else FALSE }) }))) {
         if (py_bool(py_ge(n, 0L))) {
           s <- py_builtin("bytearray")(py_list(base::list(128L)))
         } else {
           s <- py_builtin("bytearray")(py_list(base::list(255L)))
           n <- py_add(py_pow(256L, digits), n)
         }
-        for (i in py_range_seq(py_sub(digits, 1L))) {
+        for (.py_i_14 in py_range_seq(py_sub(digits, 1L))) {
+          i <- .py_i_14
           py_method(s, "insert")(1L, py_bitand(n, 255L))
           n <- py_inplace("rshift", n, 8L)
         }
@@ -151,16 +157,18 @@ py_module(converted_stdlib, "tarfile", {
     }
   })()
   calc_chksums <- function(buf) {
+    "calc_chksums"
     py_check_args(buf)
     unsigned_chksum <- py_add(256L, py_builtin("sum")(py_method(struct, "unpack_from")("148B8x356B", buf)))
     signed_chksum <- py_add(256L, py_builtin("sum")(py_method(struct, "unpack_from")("148b8x356b", buf)))
     return(py_tuple(base::list(unsigned_chksum, signed_chksum)))
   }
   copyfileobj <- (function() {
-    .py_def_13 <- py_builtin("OSError")
-    function(src, dst, `length` = py_none(), exception = .py_def_13, bufsize = py_none()) {
+    .py_def_15 <- py_builtin("OSError")
+    function(src, dst, `length` = py_none(), exception = .py_def_15, bufsize = py_none()) {
+      "copyfileobj"
       py_check_args(src, dst, `length`, exception, bufsize)
-      bufsize <- ({ .py_bool_14 <- bufsize; if (py_bool(.py_bool_14)) .py_bool_14 else py_mul(16L, 1024L) })
+      bufsize <- ({ .py_bool_16 <- bufsize; if (py_bool(.py_bool_16)) .py_bool_16 else py_mul(16L, 1024L) })
       if (py_bool(py_eq(`length`, 0L))) {
         return(py_none())
       }
@@ -168,10 +176,11 @@ py_module(converted_stdlib, "tarfile", {
         py_method(shutil, "copyfileobj")(src, dst, bufsize)
         return(py_none())
       }
-      .py_unp_15 <- py_unpack(py_builtin("divmod")(`length`, bufsize), 2L)
-      blocks <- .py_unp_15[[1L]]
-      remainder <- .py_unp_15[[2L]]
-      for (b in py_range_seq(blocks)) {
+      .py_unp_17 <- py_unpack(py_builtin("divmod")(`length`, bufsize), 2L)
+      blocks <- .py_unp_17[[1L]]
+      remainder <- .py_unp_17[[2L]]
+      for (.py_i_18 in py_range_seq(blocks)) {
+        b <- .py_i_18
         buf <- py_method(src, "read")(bufsize)
         if (py_bool(py_lt(py_builtin("len")(buf), bufsize))) {
           py_raise(py_callable(exception)("unexpected end of data"), cause = NULL)
@@ -190,6 +199,7 @@ py_module(converted_stdlib, "tarfile", {
   })()
   `_EXTHEADER_READ_CHUNK` <- py_mul(1024L, 1024L)
   `_safe_read` <- function(fileobj, size) {
+    "_safe_read"
     py_check_args(fileobj, size)
     if (py_bool(py_le(size, `_EXTHEADER_READ_CHUNK`))) {
       return(py_method(fileobj, "read")(size))
@@ -206,6 +216,7 @@ py_module(converted_stdlib, "tarfile", {
     return(py_method(raw(0L), "join")(chunks))
   }
   `_safe_print` <- function(s) {
+    "_safe_print"
     py_check_args(s)
     encoding <- py_builtin("getattr")(py_getattr(sys, "stdout"), "encoding", py_none())
     if (py_bool((!py_is(encoding, py_none())))) {
@@ -215,63 +226,64 @@ py_module(converted_stdlib, "tarfile", {
     py_none()
   }
   TarError <- (function() {
-    .py_cdict_16 <- base::list()
-    .py_cls_17 <- py_class("TarError", bases = base::list(py_builtin("Exception")), dict = .py_cdict_16)
-    .py_cls_17
+    .py_cdict_19 <- base::list()
+    .py_cls_20 <- py_class("TarError", bases = base::list(py_builtin("Exception")), dict = .py_cdict_19)
+    .py_cls_20
   })()
   ExtractError <- (function() {
-    .py_cdict_18 <- base::list()
-    .py_cls_19 <- py_class("ExtractError", bases = base::list(TarError), dict = .py_cdict_18)
-    .py_cls_19
+    .py_cdict_21 <- base::list()
+    .py_cls_22 <- py_class("ExtractError", bases = base::list(TarError), dict = .py_cdict_21)
+    .py_cls_22
   })()
   ReadError <- (function() {
-    .py_cdict_20 <- base::list()
-    .py_cls_21 <- py_class("ReadError", bases = base::list(TarError), dict = .py_cdict_20)
-    .py_cls_21
+    .py_cdict_23 <- base::list()
+    .py_cls_24 <- py_class("ReadError", bases = base::list(TarError), dict = .py_cdict_23)
+    .py_cls_24
   })()
   CompressionError <- (function() {
-    .py_cdict_22 <- base::list()
-    .py_cls_23 <- py_class("CompressionError", bases = base::list(TarError), dict = .py_cdict_22)
-    .py_cls_23
+    .py_cdict_25 <- base::list()
+    .py_cls_26 <- py_class("CompressionError", bases = base::list(TarError), dict = .py_cdict_25)
+    .py_cls_26
   })()
   StreamError <- (function() {
-    .py_cdict_24 <- base::list()
-    .py_cls_25 <- py_class("StreamError", bases = base::list(TarError), dict = .py_cdict_24)
-    .py_cls_25
+    .py_cdict_27 <- base::list()
+    .py_cls_28 <- py_class("StreamError", bases = base::list(TarError), dict = .py_cdict_27)
+    .py_cls_28
   })()
   HeaderError <- (function() {
-    .py_cdict_26 <- base::list()
-    .py_cls_27 <- py_class("HeaderError", bases = base::list(TarError), dict = .py_cdict_26)
-    .py_cls_27
+    .py_cdict_29 <- base::list()
+    .py_cls_30 <- py_class("HeaderError", bases = base::list(TarError), dict = .py_cdict_29)
+    .py_cls_30
   })()
   EmptyHeaderError <- (function() {
-    .py_cdict_28 <- base::list()
-    .py_cls_29 <- py_class("EmptyHeaderError", bases = base::list(HeaderError), dict = .py_cdict_28)
-    .py_cls_29
+    .py_cdict_31 <- base::list()
+    .py_cls_32 <- py_class("EmptyHeaderError", bases = base::list(HeaderError), dict = .py_cdict_31)
+    .py_cls_32
   })()
   TruncatedHeaderError <- (function() {
-    .py_cdict_30 <- base::list()
-    .py_cls_31 <- py_class("TruncatedHeaderError", bases = base::list(HeaderError), dict = .py_cdict_30)
-    .py_cls_31
+    .py_cdict_33 <- base::list()
+    .py_cls_34 <- py_class("TruncatedHeaderError", bases = base::list(HeaderError), dict = .py_cdict_33)
+    .py_cls_34
   })()
   EOFHeaderError <- (function() {
-    .py_cdict_32 <- base::list()
-    .py_cls_33 <- py_class("EOFHeaderError", bases = base::list(HeaderError), dict = .py_cdict_32)
-    .py_cls_33
+    .py_cdict_35 <- base::list()
+    .py_cls_36 <- py_class("EOFHeaderError", bases = base::list(HeaderError), dict = .py_cdict_35)
+    .py_cls_36
   })()
   InvalidHeaderError <- (function() {
-    .py_cdict_34 <- base::list()
-    .py_cls_35 <- py_class("InvalidHeaderError", bases = base::list(HeaderError), dict = .py_cdict_34)
-    .py_cls_35
+    .py_cdict_37 <- base::list()
+    .py_cls_38 <- py_class("InvalidHeaderError", bases = base::list(HeaderError), dict = .py_cdict_37)
+    .py_cls_38
   })()
   SubsequentHeaderError <- (function() {
-    .py_cdict_36 <- base::list()
-    .py_cls_37 <- py_class("SubsequentHeaderError", bases = base::list(HeaderError), dict = .py_cdict_36)
-    .py_cls_37
+    .py_cdict_39 <- base::list()
+    .py_cls_40 <- py_class("SubsequentHeaderError", bases = base::list(HeaderError), dict = .py_cdict_39)
+    .py_cls_40
   })()
   `_LowLevelFile` <- (function() {
-    .py_cdict_38 <- base::list()
-    .py_cdict_38[["__init__"]] <- function(self, name, `mode`) {
+    .py_cdict_41 <- base::list()
+    .py_cdict_41[["__init__"]] <- function(self, name, `mode`) {
+      "_LowLevelFile.__init__"
       py_check_args(self, name, `mode`)
       `mode` <- py_getitem(py_dict(base::list(base::list("r", py_getattr(os, "O_RDONLY")), base::list("w", py_bitor(py_bitor(py_getattr(os, "O_WRONLY"), py_getattr(os, "O_CREAT")), py_getattr(os, "O_TRUNC"))))), `mode`)
       if (py_bool(py_builtin("hasattr")(os, "O_BINARY"))) {
@@ -280,26 +292,30 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "fd", py_method(os, "open")(name, `mode`, 438L))
       py_none()
     }
-    .py_cdict_38[["close"]] <- function(self) {
+    .py_cdict_41[["close"]] <- function(self) {
+      "_LowLevelFile.close"
       py_check_args(self)
       py_method(os, "close")(py_getattr(self, "fd"))
       py_none()
     }
-    .py_cdict_38[["read"]] <- function(self, size) {
+    .py_cdict_41[["read"]] <- function(self, size) {
+      "_LowLevelFile.read"
       py_check_args(self, size)
       return(py_method(os, "read")(py_getattr(self, "fd"), size))
     }
-    .py_cdict_38[["write"]] <- function(self, s) {
+    .py_cdict_41[["write"]] <- function(self, s) {
+      "_LowLevelFile.write"
       py_check_args(self, s)
       py_method(os, "write")(py_getattr(self, "fd"), s)
       py_none()
     }
-    .py_cls_39 <- py_class("_LowLevelFile", bases = base::list(), dict = .py_cdict_38)
-    .py_cls_39
+    .py_cls_42 <- py_class("_LowLevelFile", bases = base::list(), dict = .py_cdict_41)
+    .py_cls_42
   })()
   `_Stream` <- (function() {
-    .py_cdict_40 <- base::list()
-    .py_cdict_40[["__init__"]] <- function(self, name, `mode`, comptype, fileobj, bufsize, compresslevel, preset) {
+    .py_cdict_43 <- base::list()
+    .py_cdict_43[["__init__"]] <- function(self, name, `mode`, comptype, fileobj, bufsize, compresslevel, preset) {
+      "_Stream.__init__"
       py_check_args(self, name, `mode`, comptype, fileobj, bufsize, compresslevel, preset)
       py_setattr(self, "_extfileobj", TRUE)
       if (py_bool(py_is(fileobj, py_none()))) {
@@ -318,18 +334,18 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "buf", raw(0L))
       py_setattr(self, "pos", 0L)
       py_setattr(self, "closed", FALSE)
-      .py_exc_46 <- py_catch({
+      .py_exc_49 <- py_catch({
         if (py_bool(py_eq(comptype, "gz"))) {
-          .py_exc_42 <- py_catch({
+          .py_exc_45 <- py_catch({
             zlib <- py_stdlib("zlib")
           })
-          if (!is.null(.py_exc_42)) {
-            if (py_exc_matches(.py_exc_42, py_builtin("ImportError"))) {
-              py_handle(.py_exc_42, {
+          if (!is.null(.py_exc_45)) {
+            if (py_exc_matches(.py_exc_45, py_builtin("ImportError"))) {
+              py_handle(.py_exc_45, {
                 py_raise(CompressionError("zlib module is not available"), cause = py_none())
               })
             } else {
-              py_reraise(.py_exc_42)
+              py_reraise(.py_exc_45)
             }
           }
           py_setattr(self, "zlib", zlib)
@@ -341,16 +357,16 @@ py_module(converted_stdlib, "tarfile", {
             py_method(self, "_init_write_gz")(compresslevel)
           }
         } else if (py_bool(py_eq(comptype, "bz2"))) {
-          .py_exc_43 <- py_catch({
+          .py_exc_46 <- py_catch({
             bz2 <- get0("bz2", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("bz2", strict = TRUE))
           })
-          if (!is.null(.py_exc_43)) {
-            if (py_exc_matches(.py_exc_43, py_builtin("ImportError"))) {
-              py_handle(.py_exc_43, {
+          if (!is.null(.py_exc_46)) {
+            if (py_exc_matches(.py_exc_46, py_builtin("ImportError"))) {
+              py_handle(.py_exc_46, {
                 py_raise(CompressionError("bz2 module is not available"), cause = py_none())
               })
             } else {
-              py_reraise(.py_exc_43)
+              py_reraise(.py_exc_46)
             }
           }
           if (py_bool(py_eq(`mode`, "r"))) {
@@ -361,16 +377,16 @@ py_module(converted_stdlib, "tarfile", {
             py_setattr(self, "cmp", py_method(bz2, "BZ2Compressor")(compresslevel))
           }
         } else if (py_bool(py_eq(comptype, "xz"))) {
-          .py_exc_44 <- py_catch({
+          .py_exc_47 <- py_catch({
             lzma <- get0("lzma", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("lzma", strict = TRUE))
           })
-          if (!is.null(.py_exc_44)) {
-            if (py_exc_matches(.py_exc_44, py_builtin("ImportError"))) {
-              py_handle(.py_exc_44, {
+          if (!is.null(.py_exc_47)) {
+            if (py_exc_matches(.py_exc_47, py_builtin("ImportError"))) {
+              py_handle(.py_exc_47, {
                 py_raise(CompressionError("lzma module is not available"), cause = py_none())
               })
             } else {
-              py_reraise(.py_exc_44)
+              py_reraise(.py_exc_47)
             }
           }
           if (py_bool(py_eq(`mode`, "r"))) {
@@ -381,16 +397,16 @@ py_module(converted_stdlib, "tarfile", {
             py_setattr(self, "cmp", py_method(lzma, "LZMACompressor")(preset = preset))
           }
         } else if (py_bool(py_eq(comptype, "zst"))) {
-          .py_exc_45 <- py_catch({
+          .py_exc_48 <- py_catch({
             zstd <- py_import_from(py_stdlib("compression"), "zstd")
           })
-          if (!is.null(.py_exc_45)) {
-            if (py_exc_matches(.py_exc_45, py_builtin("ImportError"))) {
-              py_handle(.py_exc_45, {
+          if (!is.null(.py_exc_48)) {
+            if (py_exc_matches(.py_exc_48, py_builtin("ImportError"))) {
+              py_handle(.py_exc_48, {
                 py_raise(CompressionError("compression.zstd module is not available"), cause = py_none())
               })
             } else {
-              py_reraise(.py_exc_45)
+              py_reraise(.py_exc_48)
             }
           }
           if (py_bool(py_eq(`mode`, "r"))) {
@@ -404,25 +420,27 @@ py_module(converted_stdlib, "tarfile", {
           py_raise(CompressionError(py_mod("unknown compression type %r", comptype)), cause = NULL)
         }
       })
-      if (!is.null(.py_exc_46)) {
-        py_handle(.py_exc_46, {
+      if (!is.null(.py_exc_49)) {
+        py_handle(.py_exc_49, {
           if (py_bool((!py_bool(py_getattr(self, "_extfileobj"))))) {
             py_method(py_getattr(self, "fileobj"), "close")()
           }
           py_setattr(self, "closed", TRUE)
-          py_reraise(.py_exc_46)
+          py_reraise(.py_exc_49)
         })
       }
       py_none()
     }
-    .py_cdict_40[["__del__"]] <- function(self) {
+    .py_cdict_43[["__del__"]] <- function(self) {
+      "_Stream.__del__"
       py_check_args(self)
-      if (py_bool(({ .py_bool_47 <- py_builtin("hasattr")(self, "closed"); if (!py_bool(.py_bool_47)) .py_bool_47 else (!py_bool(py_getattr(self, "closed"))) }))) {
+      if (py_bool(({ .py_bool_50 <- py_builtin("hasattr")(self, "closed"); if (!py_bool(.py_bool_50)) .py_bool_50 else (!py_bool(py_getattr(self, "closed"))) }))) {
         py_method(self, "close")()
       }
       py_none()
     }
-    .py_cdict_40[["_init_write_gz"]] <- function(self, compresslevel) {
+    .py_cdict_43[["_init_write_gz"]] <- function(self, compresslevel) {
+      "_Stream._init_write_gz"
       py_check_args(self, compresslevel)
       py_setattr(self, "cmp", py_method(py_getattr(self, "zlib"), "compressobj")(compresslevel, py_getattr(py_getattr(self, "zlib"), "DEFLATED"), py_neg(py_getattr(py_getattr(self, "zlib"), "MAX_WBITS")), py_getattr(py_getattr(self, "zlib"), "DEF_MEM_LEVEL"), 0L))
       timestamp <- py_method(struct, "pack")("<L", py_builtin("int")(py_method(time, "time")()))
@@ -434,7 +452,8 @@ py_module(converted_stdlib, "tarfile", {
       py_method(self, "_Stream__write")(py_add(py_method(py_getattr(self, "name"), "encode")("iso-8859-1", "replace"), NUL))
       py_none()
     }
-    .py_cdict_40[["write"]] <- function(self, s) {
+    .py_cdict_43[["write"]] <- function(self, s) {
+      "_Stream.write"
       py_check_args(self, s)
       if (py_bool(py_eq(py_getattr(self, "comptype"), "gz"))) {
         py_setattr(self, "crc", py_method(py_getattr(self, "zlib"), "crc32")(s, py_getattr(self, "crc")))
@@ -446,7 +465,8 @@ py_module(converted_stdlib, "tarfile", {
       py_method(self, "_Stream__write")(s)
       py_none()
     }
-    .py_cdict_40[["_Stream__write"]] <- function(self, s) {
+    .py_cdict_43[["_Stream__write"]] <- function(self, s) {
+      "_Stream.__write"
       py_check_args(self, s)
       py_setattr(self, "buf", py_inplace("add", py_getattr(self, "buf"), s))
       while (py_bool(py_gt(py_builtin("len")(py_getattr(self, "buf")), py_getattr(self, "bufsize")))) {
@@ -455,17 +475,18 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_40[["close"]] <- function(self) {
+    .py_cdict_43[["close"]] <- function(self) {
+      "_Stream.close"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         return(py_none())
       }
       py_setattr(self, "closed", TRUE)
       py_finally({
-        if (py_bool(({ .py_bool_48 <- py_eq(py_getattr(self, "mode"), "w"); if (!py_bool(.py_bool_48)) .py_bool_48 else py_ne(py_getattr(self, "comptype"), "tar") }))) {
+        if (py_bool(({ .py_bool_51 <- py_eq(py_getattr(self, "mode"), "w"); if (!py_bool(.py_bool_51)) .py_bool_51 else py_ne(py_getattr(self, "comptype"), "tar") }))) {
           py_setattr(self, "buf", py_inplace("add", py_getattr(self, "buf"), py_method(py_getattr(self, "cmp"), "flush")()))
         }
-        if (py_bool(({ .py_bool_49 <- py_eq(py_getattr(self, "mode"), "w"); if (!py_bool(.py_bool_49)) .py_bool_49 else py_getattr(self, "buf") }))) {
+        if (py_bool(({ .py_bool_52 <- py_eq(py_getattr(self, "mode"), "w"); if (!py_bool(.py_bool_52)) .py_bool_52 else py_getattr(self, "buf") }))) {
           py_method(py_getattr(self, "fileobj"), "write")(py_getattr(self, "buf"))
           py_setattr(self, "buf", raw(0L))
           if (py_bool(py_eq(py_getattr(self, "comptype"), "gz"))) {
@@ -480,7 +501,8 @@ py_module(converted_stdlib, "tarfile", {
       })
       py_none()
     }
-    .py_cdict_40[["_init_read_gz"]] <- function(self) {
+    .py_cdict_43[["_init_read_gz"]] <- function(self) {
+      "_Stream._init_read_gz"
       py_check_args(self)
       py_setattr(self, "cmp", py_method(py_getattr(self, "zlib"), "decompressobj")(py_neg(py_getattr(py_getattr(self, "zlib"), "MAX_WBITS"))))
       py_setattr(self, "dbuf", raw(0L))
@@ -499,7 +521,7 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_bitand(flag, 8L))) {
         while (py_bool(TRUE)) {
           s <- py_method(self, "_Stream__read")(1L)
-          if (py_bool(({ .py_bool_50 <- (!py_bool(s)); if (py_bool(.py_bool_50)) .py_bool_50 else py_eq(s, NUL) }))) {
+          if (py_bool(({ .py_bool_53 <- (!py_bool(s)); if (py_bool(.py_bool_53)) .py_bool_53 else py_eq(s, NUL) }))) {
             break
           }
         }
@@ -507,7 +529,7 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_bitand(flag, 16L))) {
         while (py_bool(TRUE)) {
           s <- py_method(self, "_Stream__read")(1L)
-          if (py_bool(({ .py_bool_51 <- (!py_bool(s)); if (py_bool(.py_bool_51)) .py_bool_51 else py_eq(s, NUL) }))) {
+          if (py_bool(({ .py_bool_54 <- (!py_bool(s)); if (py_bool(.py_bool_54)) .py_bool_54 else py_eq(s, NUL) }))) {
             break
           }
         }
@@ -517,17 +539,20 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_40[["tell"]] <- function(self) {
+    .py_cdict_43[["tell"]] <- function(self) {
+      "_Stream.tell"
       py_check_args(self)
       return(py_getattr(self, "pos"))
     }
-    .py_cdict_40[["seek"]] <- function(self, pos = 0L) {
+    .py_cdict_43[["seek"]] <- function(self, pos = 0L) {
+      "_Stream.seek"
       py_check_args(self, pos)
       if (py_bool(py_ge(py_sub(pos, py_getattr(self, "pos")), 0L))) {
-        .py_unp_52 <- py_unpack(py_builtin("divmod")(py_sub(pos, py_getattr(self, "pos")), py_getattr(self, "bufsize")), 2L)
-        blocks <- .py_unp_52[[1L]]
-        remainder <- .py_unp_52[[2L]]
-        for (i in py_range_seq(blocks)) {
+        .py_unp_55 <- py_unpack(py_builtin("divmod")(py_sub(pos, py_getattr(self, "pos")), py_getattr(self, "bufsize")), 2L)
+        blocks <- .py_unp_55[[1L]]
+        remainder <- .py_unp_55[[2L]]
+        for (.py_i_56 in py_range_seq(blocks)) {
+          i <- .py_i_56
           data <- py_method(self, "read")(py_getattr(self, "bufsize"))
           if (py_bool((!py_bool(data)))) {
             break
@@ -539,14 +564,16 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(py_getattr(self, "pos"))
     }
-    .py_cdict_40[["read"]] <- function(self, size) {
+    .py_cdict_43[["read"]] <- function(self, size) {
+      "_Stream.read"
       py_check_args(self, size)
       py_assert((!py_is(size, py_none())), NULL)
       buf <- py_method(self, "_read")(size)
       py_setattr(self, "pos", py_inplace("add", py_getattr(self, "pos"), py_builtin("len")(buf)))
       return(buf)
     }
-    .py_cdict_40[["_read"]] <- function(self, size) {
+    .py_cdict_43[["_read"]] <- function(self, size) {
+      "_Stream._read"
       py_check_args(self, size)
       if (py_bool(py_eq(py_getattr(self, "comptype"), "tar"))) {
         return(py_method(self, "_Stream__read")(size))
@@ -563,17 +590,17 @@ py_module(converted_stdlib, "tarfile", {
             break
           }
         }
-        .py_exc_53 <- py_catch({
+        .py_exc_57 <- py_catch({
           buf <- py_method(py_getattr(self, "cmp"), "decompress")(buf)
         })
-        if (!is.null(.py_exc_53)) {
-          if (py_exc_matches(.py_exc_53, py_getattr(self, "exception"), fallback = base::c("exception"))) {
-            e <- py_exc_value(.py_exc_53)
-            py_handle(.py_exc_53, {
+        if (!is.null(.py_exc_57)) {
+          if (py_exc_matches(.py_exc_57, py_getattr(self, "exception"), fallback = base::c("exception"))) {
+            e <- py_exc_value(.py_exc_57)
+            py_handle(.py_exc_57, {
               py_raise(ReadError("invalid compressed data"), cause = e)
             })
           } else {
-            py_reraise(.py_exc_53)
+            py_reraise(.py_exc_57)
           }
         }
         py_method(`t`, "append")(buf)
@@ -583,7 +610,8 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "dbuf", py_getitem(`t`, py_slice(size, NULL, NULL)))
       return(py_getitem(`t`, py_slice(NULL, size, NULL)))
     }
-    .py_cdict_40[["_Stream__read"]] <- function(self, size) {
+    .py_cdict_43[["_Stream__read"]] <- function(self, size) {
+      "_Stream.__read"
       py_check_args(self, size)
       `c` <- py_builtin("len")(py_getattr(self, "buf"))
       `t` <- py_list(base::list(py_getattr(self, "buf")))
@@ -599,27 +627,30 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "buf", py_getitem(`t`, py_slice(size, NULL, NULL)))
       return(py_getitem(`t`, py_slice(NULL, size, NULL)))
     }
-    .py_cls_41 <- py_class("_Stream", bases = base::list(), dict = .py_cdict_40)
-    .py_cls_41
+    .py_cls_44 <- py_class("_Stream", bases = base::list(), dict = .py_cdict_43)
+    .py_cls_44
   })()
   `_StreamProxy` <- (function() {
-    .py_cdict_54 <- base::list()
-    .py_cdict_54[["__init__"]] <- function(self, fileobj) {
+    .py_cdict_58 <- base::list()
+    .py_cdict_58[["__init__"]] <- function(self, fileobj) {
+      "_StreamProxy.__init__"
       py_check_args(self, fileobj)
       py_setattr(self, "fileobj", fileobj)
       py_setattr(self, "buf", py_method(py_getattr(self, "fileobj"), "read")(BLOCKSIZE))
       py_none()
     }
-    .py_cdict_54[["read"]] <- function(self, size) {
+    .py_cdict_58[["read"]] <- function(self, size) {
+      "_StreamProxy.read"
       py_check_args(self, size)
       py_setattr(self, "read", py_getattr(py_getattr(self, "fileobj"), "read"))
       return(py_getattr(self, "buf"))
     }
-    .py_cdict_54[["getcomptype"]] <- function(self) {
+    .py_cdict_58[["getcomptype"]] <- function(self) {
+      "_StreamProxy.getcomptype"
       py_check_args(self)
       if (py_bool(py_method(py_getattr(self, "buf"), "startswith")(as.raw(base::c(0x1fL, 0x8bL, 0x08L))))) {
         return("gz")
-      } else if (py_bool(({ .py_bool_56 <- py_eq(py_getitem(py_getattr(self, "buf"), py_slice(0L, 3L, NULL)), as.raw(base::c(0x42L, 0x5aL, 0x68L))); if (!py_bool(.py_bool_56)) .py_bool_56 else py_eq(py_getitem(py_getattr(self, "buf"), py_slice(4L, 10L, NULL)), as.raw(base::c(0x31L, 0x41L, 0x59L, 0x26L, 0x53L, 0x59L))) }))) {
+      } else if (py_bool(({ .py_bool_60 <- py_eq(py_getitem(py_getattr(self, "buf"), py_slice(0L, 3L, NULL)), as.raw(base::c(0x42L, 0x5aL, 0x68L))); if (!py_bool(.py_bool_60)) .py_bool_60 else py_eq(py_getitem(py_getattr(self, "buf"), py_slice(4L, 10L, NULL)), as.raw(base::c(0x31L, 0x41L, 0x59L, 0x26L, 0x53L, 0x59L))) }))) {
         return("bz2")
       } else if (py_bool(py_method(py_getattr(self, "buf"), "startswith")(py_tuple(base::list(as.raw(base::c(0x5dL, 0x00L, 0x00L, 0x80L)), as.raw(base::c(0xfdL, 0x37L, 0x7aL, 0x58L, 0x5aL))))))) {
         return("xz")
@@ -630,17 +661,19 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_54[["close"]] <- function(self) {
+    .py_cdict_58[["close"]] <- function(self) {
+      "_StreamProxy.close"
       py_check_args(self)
       py_method(py_getattr(self, "fileobj"), "close")()
       py_none()
     }
-    .py_cls_55 <- py_class("_StreamProxy", bases = base::list(py_builtin("object")), dict = .py_cdict_54)
-    .py_cls_55
+    .py_cls_59 <- py_class("_StreamProxy", bases = base::list(py_builtin("object")), dict = .py_cdict_58)
+    .py_cls_59
   })()
   `_FileInFile` <- (function() {
-    .py_cdict_57 <- base::list()
-    .py_cdict_57[["__init__"]] <- function(self, fileobj, offset, size, name, blockinfo = py_none()) {
+    .py_cdict_61 <- base::list()
+    .py_cdict_61[["__init__"]] <- function(self, fileobj, offset, size, name, blockinfo = py_none()) {
+      "_FileInFile.__init__"
       py_check_args(self, fileobj, offset, size, name, blockinfo)
       py_setattr(self, "fileobj", fileobj)
       py_setattr(self, "offset", offset)
@@ -655,13 +688,13 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "map", py_list())
       lastpos <- 0L
       realpos <- py_getattr(self, "offset")
-      .py_it_59 <- py_iter(blockinfo)
+      .py_it_63 <- py_iter(blockinfo)
       while (TRUE) {
-        .py_step_60 <- py_iter_step(.py_it_59)
-        if (.py_step_60$stopped) break
-        .py_unp_61 <- py_unpack(.py_step_60$value, 2L)
-        offset <- .py_unp_61[[1L]]
-        size <- .py_unp_61[[2L]]
+        .py_step_64 <- py_iter_step(.py_it_63)
+        if (.py_step_64$stopped) break
+        .py_unp_65 <- py_unpack(.py_step_64$value, 2L)
+        offset <- .py_unp_65[[1L]]
+        size <- .py_unp_65[[2L]]
         if (py_bool(py_gt(offset, lastpos))) {
           py_method(py_getattr(self, "map"), "append")(py_tuple(base::list(FALSE, lastpos, offset, py_none())))
         }
@@ -674,34 +707,41 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_57[["flush"]] <- function(self) {
+    .py_cdict_61[["flush"]] <- function(self) {
+      "_FileInFile.flush"
       py_check_args(self)
       invisible(NULL)
       py_none()
     }
-    .py_cdict_57[["mode"]] <- py_property(function(self) {
+    .py_cdict_61[["mode"]] <- py_property(function(self) {
+      "_FileInFile.mode"
       py_check_args(self)
       return("rb")
     })
-    .py_cdict_57[["readable"]] <- function(self) {
+    .py_cdict_61[["readable"]] <- function(self) {
+      "_FileInFile.readable"
       py_check_args(self)
       return(TRUE)
     }
-    .py_cdict_57[["writable"]] <- function(self) {
+    .py_cdict_61[["writable"]] <- function(self) {
+      "_FileInFile.writable"
       py_check_args(self)
       return(FALSE)
     }
-    .py_cdict_57[["seekable"]] <- function(self) {
+    .py_cdict_61[["seekable"]] <- function(self) {
+      "_FileInFile.seekable"
       py_check_args(self)
       return(py_method(py_getattr(self, "fileobj"), "seekable")())
     }
-    .py_cdict_57[["tell"]] <- function(self) {
+    .py_cdict_61[["tell"]] <- function(self) {
+      "_FileInFile.tell"
       py_check_args(self)
       return(py_getattr(self, "position"))
     }
-    .py_cdict_57[["seek"]] <- (function() {
-      .py_def_62 <- py_getattr(io, "SEEK_SET")
-      function(self, position, whence = .py_def_62) {
+    .py_cdict_61[["seek"]] <- (function() {
+      .py_def_66 <- py_getattr(io, "SEEK_SET")
+      function(self, position, whence = .py_def_66) {
+        "_FileInFile.seek"
         py_check_args(self, position, whence)
         if (py_bool(py_eq(whence, py_getattr(io, "SEEK_SET")))) {
           py_setattr(self, "position", py_builtin("min")(py_builtin("max")(position, 0L), py_getattr(self, "size")))
@@ -719,7 +759,8 @@ py_module(converted_stdlib, "tarfile", {
         return(py_getattr(self, "position"))
       }
     })()
-    .py_cdict_57[["read"]] <- function(self, size = py_none()) {
+    .py_cdict_61[["read"]] <- function(self, size = py_none()) {
+      "_FileInFile.read"
       py_check_args(self, size)
       if (py_bool(py_is(size, py_none()))) {
         size <- py_sub(py_getattr(self, "size"), py_getattr(self, "position"))
@@ -729,12 +770,12 @@ py_module(converted_stdlib, "tarfile", {
       buf <- raw(0L)
       while (py_bool(py_gt(size, 0L))) {
         while (py_bool(TRUE)) {
-          .py_unp_63 <- py_unpack(py_getitem(py_getattr(self, "map"), py_getattr(self, "map_index")), 4L)
-          data <- .py_unp_63[[1L]]
-          start <- .py_unp_63[[2L]]
-          `stop` <- .py_unp_63[[3L]]
-          offset <- .py_unp_63[[4L]]
-          if (py_bool(({ .py_cmp_64 <- start; .py_cmp_65 <- py_getattr(self, "position"); if (py_le(.py_cmp_64, .py_cmp_65)) { .py_cmp_66 <- `stop`; py_lt(.py_cmp_65, .py_cmp_66) } else FALSE }))) {
+          .py_unp_67 <- py_unpack(py_getitem(py_getattr(self, "map"), py_getattr(self, "map_index")), 4L)
+          data <- .py_unp_67[[1L]]
+          start <- .py_unp_67[[2L]]
+          `stop` <- .py_unp_67[[3L]]
+          offset <- .py_unp_67[[4L]]
+          if (py_bool(({ .py_cmp_68 <- start; .py_cmp_69 <- py_getattr(self, "position"); if (py_le(.py_cmp_68, .py_cmp_69)) { .py_cmp_70 <- `stop`; py_lt(.py_cmp_69, .py_cmp_70) } else FALSE }))) {
             break
           } else {
             py_setattr(self, "map_index", py_inplace("add", py_getattr(self, "map_index"), 1L))
@@ -759,115 +800,125 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(buf)
     }
-    .py_cdict_57[["readinto"]] <- function(self, b) {
+    .py_cdict_61[["readinto"]] <- function(self, b) {
+      "_FileInFile.readinto"
       py_check_args(self, b)
       buf <- py_method(self, "read")(py_builtin("len")(b))
       py_setitem(b, py_slice(NULL, py_builtin("len")(buf), NULL), buf)
       return(py_builtin("len")(buf))
     }
-    .py_cdict_57[["close"]] <- function(self) {
+    .py_cdict_61[["close"]] <- function(self) {
+      "_FileInFile.close"
       py_check_args(self)
       py_setattr(self, "closed", TRUE)
       py_none()
     }
-    .py_cls_58 <- py_class("_FileInFile", bases = base::list(py_builtin("object")), dict = .py_cdict_57)
-    .py_cls_58
+    .py_cls_62 <- py_class("_FileInFile", bases = base::list(py_builtin("object")), dict = .py_cdict_61)
+    .py_cls_62
   })()
   ExFileObject <- (function() {
-    .py_cdict_67 <- base::list()
-    .py_cdict_67[["__init__"]] <- function(self, tarfile, tarinfo) {
+    .py_cdict_71 <- base::list()
+    .py_cdict_71[["__init__"]] <- function(self, tarfile, tarinfo) {
+      "ExFileObject.__init__"
       py_check_args(self, tarfile, tarinfo)
       fileobj <- `_FileInFile`(py_getattr(tarfile, "fileobj"), py_getattr(tarinfo, "offset_data"), py_getattr(tarinfo, "size"), py_getattr(tarinfo, "name"), py_getattr(tarinfo, "sparse"))
-      py_method(py_super(.py_cls_68, self), "__init__")(fileobj)
+      py_method(py_super(.py_cls_72, self), "__init__")(fileobj)
       py_none()
     }
-    .py_cls_68 <- py_class("ExFileObject", bases = base::list(py_getattr(io, "BufferedReader")), dict = .py_cdict_67)
-    .py_cls_68
-  })()
-  FilterError <- (function() {
-    .py_cdict_69 <- base::list()
-    .py_cls_70 <- py_class("FilterError", bases = base::list(TarError), dict = .py_cdict_69)
-    .py_cls_70
-  })()
-  AbsolutePathError <- (function() {
-    .py_cdict_71 <- base::list()
-    .py_cdict_71[["__init__"]] <- function(self, tarinfo) {
-      py_check_args(self, tarinfo)
-      py_setattr(self, "tarinfo", tarinfo)
-      py_method(py_super(.py_cls_72, self), "__init__")(py_fstring("member ", py_format(py_getattr(tarinfo, "name"), "", 114L), " has an absolute path"))
-      py_none()
-    }
-    .py_cls_72 <- py_class("AbsolutePathError", bases = base::list(FilterError), dict = .py_cdict_71)
+    .py_cls_72 <- py_class("ExFileObject", bases = base::list(py_getattr(io, "BufferedReader")), dict = .py_cdict_71)
     .py_cls_72
   })()
-  OutsideDestinationError <- (function() {
+  FilterError <- (function() {
     .py_cdict_73 <- base::list()
-    .py_cdict_73[["__init__"]] <- function(self, tarinfo, path) {
-      py_check_args(self, tarinfo, path)
-      py_setattr(self, "tarinfo", tarinfo)
-      py_setattr(self, "_path", path)
-      py_method(py_super(.py_cls_74, self), "__init__")(py_add(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " would be extracted to ", py_format(path, "", 114L), ", "), "which is outside the destination"))
-      py_none()
-    }
-    .py_cls_74 <- py_class("OutsideDestinationError", bases = base::list(FilterError), dict = .py_cdict_73)
+    .py_cls_74 <- py_class("FilterError", bases = base::list(TarError), dict = .py_cdict_73)
     .py_cls_74
   })()
-  SpecialFileError <- (function() {
+  AbsolutePathError <- (function() {
     .py_cdict_75 <- base::list()
     .py_cdict_75[["__init__"]] <- function(self, tarinfo) {
+      "AbsolutePathError.__init__"
       py_check_args(self, tarinfo)
       py_setattr(self, "tarinfo", tarinfo)
-      py_method(py_super(.py_cls_76, self), "__init__")(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " is a special file"))
+      py_method(py_super(.py_cls_76, self), "__init__")(py_fstring("member ", py_format(py_getattr(tarinfo, "name"), "", 114L), " has an absolute path"))
       py_none()
     }
-    .py_cls_76 <- py_class("SpecialFileError", bases = base::list(FilterError), dict = .py_cdict_75)
+    .py_cls_76 <- py_class("AbsolutePathError", bases = base::list(FilterError), dict = .py_cdict_75)
     .py_cls_76
   })()
-  AbsoluteLinkError <- (function() {
+  OutsideDestinationError <- (function() {
     .py_cdict_77 <- base::list()
-    .py_cdict_77[["__init__"]] <- function(self, tarinfo) {
-      py_check_args(self, tarinfo)
+    .py_cdict_77[["__init__"]] <- function(self, tarinfo, path) {
+      "OutsideDestinationError.__init__"
+      py_check_args(self, tarinfo, path)
       py_setattr(self, "tarinfo", tarinfo)
-      py_method(py_super(.py_cls_78, self), "__init__")(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " is a link to an absolute path"))
+      py_setattr(self, "_path", path)
+      py_method(py_super(.py_cls_78, self), "__init__")(py_add(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " would be extracted to ", py_format(path, "", 114L), ", "), "which is outside the destination"))
       py_none()
     }
-    .py_cls_78 <- py_class("AbsoluteLinkError", bases = base::list(FilterError), dict = .py_cdict_77)
+    .py_cls_78 <- py_class("OutsideDestinationError", bases = base::list(FilterError), dict = .py_cdict_77)
     .py_cls_78
   })()
-  LinkOutsideDestinationError <- (function() {
+  SpecialFileError <- (function() {
     .py_cdict_79 <- base::list()
-    .py_cdict_79[["__init__"]] <- function(self, tarinfo, path) {
-      py_check_args(self, tarinfo, path)
+    .py_cdict_79[["__init__"]] <- function(self, tarinfo) {
+      "SpecialFileError.__init__"
+      py_check_args(self, tarinfo)
       py_setattr(self, "tarinfo", tarinfo)
-      py_setattr(self, "_path", path)
-      py_method(py_super(.py_cls_80, self), "__init__")(py_add(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " would link to ", py_format(path, "", 114L), ", "), "which is outside the destination"))
+      py_method(py_super(.py_cls_80, self), "__init__")(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " is a special file"))
       py_none()
     }
-    .py_cls_80 <- py_class("LinkOutsideDestinationError", bases = base::list(FilterError), dict = .py_cdict_79)
+    .py_cls_80 <- py_class("SpecialFileError", bases = base::list(FilterError), dict = .py_cdict_79)
     .py_cls_80
   })()
-  LinkFallbackError <- (function() {
+  AbsoluteLinkError <- (function() {
     .py_cdict_81 <- base::list()
-    .py_cdict_81[["__init__"]] <- function(self, tarinfo, path) {
+    .py_cdict_81[["__init__"]] <- function(self, tarinfo) {
+      "AbsoluteLinkError.__init__"
+      py_check_args(self, tarinfo)
+      py_setattr(self, "tarinfo", tarinfo)
+      py_method(py_super(.py_cls_82, self), "__init__")(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " is a link to an absolute path"))
+      py_none()
+    }
+    .py_cls_82 <- py_class("AbsoluteLinkError", bases = base::list(FilterError), dict = .py_cdict_81)
+    .py_cls_82
+  })()
+  LinkOutsideDestinationError <- (function() {
+    .py_cdict_83 <- base::list()
+    .py_cdict_83[["__init__"]] <- function(self, tarinfo, path) {
+      "LinkOutsideDestinationError.__init__"
       py_check_args(self, tarinfo, path)
       py_setattr(self, "tarinfo", tarinfo)
       py_setattr(self, "_path", path)
-      py_method(py_super(.py_cls_82, self), "__init__")(py_add(py_fstring("link ", py_format(py_getattr(tarinfo, "name"), "", 114L), " would be extracted as a "), py_fstring("copy of ", py_format(path, "", 114L), ", which was rejected")))
+      py_method(py_super(.py_cls_84, self), "__init__")(py_add(py_fstring(py_format(py_getattr(tarinfo, "name"), "", 114L), " would link to ", py_format(path, "", 114L), ", "), "which is outside the destination"))
       py_none()
     }
-    .py_cls_82 <- py_class("LinkFallbackError", bases = base::list(FilterError), dict = .py_cdict_81)
-    .py_cls_82
+    .py_cls_84 <- py_class("LinkOutsideDestinationError", bases = base::list(FilterError), dict = .py_cdict_83)
+    .py_cls_84
+  })()
+  LinkFallbackError <- (function() {
+    .py_cdict_85 <- base::list()
+    .py_cdict_85[["__init__"]] <- function(self, tarinfo, path) {
+      "LinkFallbackError.__init__"
+      py_check_args(self, tarinfo, path)
+      py_setattr(self, "tarinfo", tarinfo)
+      py_setattr(self, "_path", path)
+      py_method(py_super(.py_cls_86, self), "__init__")(py_add(py_fstring("link ", py_format(py_getattr(tarinfo, "name"), "", 114L), " would be extracted as a "), py_fstring("copy of ", py_format(path, "", 114L), ", which was rejected")))
+      py_none()
+    }
+    .py_cls_86 <- py_class("LinkFallbackError", bases = base::list(FilterError), dict = .py_cdict_85)
+    .py_cls_86
   })()
   `_FILTER_ERRORS` <- py_tuple(base::list(FilterError, py_builtin("OSError"), ExtractError))
   `_get_filtered_attrs` <- function(member, dest_path, for_data = TRUE) {
+    "_get_filtered_attrs"
     py_check_args(member, dest_path, for_data)
     new_attrs <- py_dict()
     name <- py_getattr(member, "name")
     dest_path <- py_method(py_getattr(os, "path"), "realpath")(dest_path, strict = py_getattr(py_getattr(os, "path"), "ALLOW_MISSING"))
     if (py_bool(py_method(name, "startswith")(py_tuple(base::list("/", py_getattr(os, "sep")))))) {
-      .py_rhs_83 <- py_method(py_getattr(member, "path"), "lstrip")(py_add("/", py_getattr(os, "sep")))
-      name <- .py_rhs_83
-      py_setitem(new_attrs, "name", .py_rhs_83)
+      .py_rhs_87 <- py_method(py_getattr(member, "path"), "lstrip")(py_add("/", py_getattr(os, "sep")))
+      name <- .py_rhs_87
+      py_setitem(new_attrs, "name", .py_rhs_87)
     }
     if (py_bool(py_method(py_getattr(os, "path"), "isabs")(name))) {
       py_raise(AbsolutePathError(member), cause = NULL)
@@ -880,12 +931,12 @@ py_module(converted_stdlib, "tarfile", {
     if (py_bool((!py_is(`mode`, py_none())))) {
       `mode` <- py_bitand(`mode`, 493L)
       if (py_bool(for_data)) {
-        if (py_bool(({ .py_bool_84 <- py_method(member, "isreg")(); if (py_bool(.py_bool_84)) .py_bool_84 else py_method(member, "islnk")() }))) {
+        if (py_bool(({ .py_bool_88 <- py_method(member, "isreg")(); if (py_bool(.py_bool_88)) .py_bool_88 else py_method(member, "islnk")() }))) {
           if (py_bool((!py_bool(py_bitand(`mode`, 64L))))) {
             `mode` <- py_inplace("and", `mode`, py_invert(73L))
           }
           `mode` <- py_inplace("or", `mode`, 384L)
-        } else if (py_bool(({ .py_bool_85 <- py_method(member, "isdir")(); if (py_bool(.py_bool_85)) .py_bool_85 else py_method(member, "issym")() }))) {
+        } else if (py_bool(({ .py_bool_89 <- py_method(member, "isdir")(); if (py_bool(.py_bool_89)) .py_bool_89 else py_method(member, "issym")() }))) {
           `mode` <- py_none()
         } else {
           py_raise(SpecialFileError(member), cause = NULL)
@@ -908,7 +959,7 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool((!py_is(py_getattr(member, "gname"), py_none())))) {
         py_setitem(new_attrs, "gname", py_none())
       }
-      if (py_bool(({ .py_bool_86 <- py_method(member, "islnk")(); if (py_bool(.py_bool_86)) .py_bool_86 else py_method(member, "issym")() }))) {
+      if (py_bool(({ .py_bool_90 <- py_method(member, "islnk")(); if (py_bool(.py_bool_90)) .py_bool_90 else py_method(member, "issym")() }))) {
         if (py_bool(py_method(py_getattr(os, "path"), "isabs")(py_getattr(member, "linkname")))) {
           py_raise(AbsoluteLinkError(member), cause = NULL)
         }
@@ -934,10 +985,12 @@ py_module(converted_stdlib, "tarfile", {
     return(new_attrs)
   }
   fully_trusted_filter <- function(member, dest_path) {
+    "fully_trusted_filter"
     py_check_args(member, dest_path)
     return(member)
   }
   tar_filter <- function(member, dest_path) {
+    "tar_filter"
     py_check_args(member, dest_path)
     new_attrs <- `_get_filtered_attrs`(member, dest_path, FALSE)
     if (py_bool(new_attrs)) {
@@ -946,6 +999,7 @@ py_module(converted_stdlib, "tarfile", {
     return(member)
   }
   data_filter <- function(member, dest_path) {
+    "data_filter"
     py_check_args(member, dest_path)
     new_attrs <- `_get_filtered_attrs`(member, dest_path, TRUE)
     if (py_bool(new_attrs)) {
@@ -957,9 +1011,10 @@ py_module(converted_stdlib, "tarfile", {
   `_KEEP` <- py_builtin("object")()
   `_header_length_prefix_re` <- py_method(re, "compile")(as.raw(base::c(0x28L, 0x5bL, 0x30L, 0x2dL, 0x39L, 0x5dL, 0x7bL, 0x31L, 0x2cL, 0x32L, 0x30L, 0x7dL, 0x29L, 0x20L)))
   TarInfo <- (function() {
-    .py_cdict_87 <- base::list()
-    .py_cdict_87["__slots__"] <- base::list(py_builtin("dict")(name = "Name of the archive member.", `mode` = "Permission bits.", uid = "User ID of the user who originally stored this member.", gid = "Group ID of the user who originally stored this member.", size = "Size in bytes.", mtime = "Time of last modification.", chksum = "Header checksum.", type = "File type.  type is usually one of these constants: REGTYPE,\nAREGTYPE, LNKTYPE, SYMTYPE, DIRTYPE, FIFOTYPE, CONTTYPE, CHRTYPE,\nBLKTYPE, GNUTYPE_SPARSE.", linkname = "Name of the target file name, which is only present in TarInfo\nobjects of type LNKTYPE and SYMTYPE.", uname = "User name.", gname = "Group name.", devmajor = "Device major number.", devminor = "Device minor number.", offset = "The tar header starts here.", offset_data = "The file's data starts here.", pax_headers = "A dictionary containing key-value pairs of an associated pax\nextended header.", sparse = "Sparse member information.", `_tarfile` = py_none(), `_sparse_structs` = py_none(), `_link_target` = py_none()))
-    .py_cdict_87[["__init__"]] <- function(self, name = "") {
+    .py_cdict_91 <- base::list()
+    .py_cdict_91["__slots__"] <- base::list(py_builtin("dict")(name = "Name of the archive member.", `mode` = "Permission bits.", uid = "User ID of the user who originally stored this member.", gid = "Group ID of the user who originally stored this member.", size = "Size in bytes.", mtime = "Time of last modification.", chksum = "Header checksum.", type = "File type.  type is usually one of these constants: REGTYPE,\nAREGTYPE, LNKTYPE, SYMTYPE, DIRTYPE, FIFOTYPE, CONTTYPE, CHRTYPE,\nBLKTYPE, GNUTYPE_SPARSE.", linkname = "Name of the target file name, which is only present in TarInfo\nobjects of type LNKTYPE and SYMTYPE.", uname = "User name.", gname = "Group name.", devmajor = "Device major number.", devminor = "Device minor number.", offset = "The tar header starts here.", offset_data = "The file's data starts here.", pax_headers = "A dictionary containing key-value pairs of an associated pax\nextended header.", sparse = "Sparse member information.", `_tarfile` = py_none(), `_sparse_structs` = py_none(), `_link_target` = py_none()))
+    .py_cdict_91[["__init__"]] <- function(self, name = "") {
+      "TarInfo.__init__"
       py_check_args(self, name)
       py_setattr(self, "name", name)
       py_setattr(self, "mode", 420L)
@@ -980,53 +1035,62 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "pax_headers", py_dict())
       py_none()
     }
-    .py_cdict_87[["tarfile"]] <- py_property(function(self) {
+    .py_cdict_91[["tarfile"]] <- py_property(function(self) {
+      "TarInfo.tarfile"
       py_check_args(self)
       `warnings` <- py_stdlib("warnings")
       py_method(`warnings`, "warn")(py_add("The undocumented \"tarfile\" attribute of TarInfo objects ", "is deprecated and will be removed in Python 3.16"), py_builtin("DeprecationWarning"), stacklevel = 2L)
       return(py_getattr(self, "_tarfile"))
     })
-    .py_cdict_87[["tarfile"]] <- .py_cdict_87[["tarfile"]]$setter(function(self, tarfile) {
+    .py_cdict_91[["tarfile"]] <- .py_cdict_91[["tarfile"]]$setter(function(self, tarfile) {
+      "TarInfo.tarfile"
       py_check_args(self, tarfile)
       `warnings` <- py_stdlib("warnings")
       py_method(`warnings`, "warn")(py_add("The undocumented \"tarfile\" attribute of TarInfo objects ", "is deprecated and will be removed in Python 3.16"), py_builtin("DeprecationWarning"), stacklevel = 2L)
       py_setattr(self, "_tarfile", tarfile)
       py_none()
     })
-    .py_cdict_87[["path"]] <- py_property(function(self) {
+    .py_cdict_91[["path"]] <- py_property(function(self) {
+      "TarInfo.path"
       py_check_args(self)
       return(py_getattr(self, "name"))
     })
-    .py_cdict_87[["path"]] <- .py_cdict_87[["path"]]$setter(function(self, name) {
+    .py_cdict_91[["path"]] <- .py_cdict_91[["path"]]$setter(function(self, name) {
+      "TarInfo.path"
       py_check_args(self, name)
       py_setattr(self, "name", name)
       py_none()
     })
-    .py_cdict_87[["linkpath"]] <- py_property(function(self) {
+    .py_cdict_91[["linkpath"]] <- py_property(function(self) {
+      "TarInfo.linkpath"
       py_check_args(self)
       return(py_getattr(self, "linkname"))
     })
-    .py_cdict_87[["linkpath"]] <- .py_cdict_87[["linkpath"]]$setter(function(self, linkname) {
+    .py_cdict_91[["linkpath"]] <- .py_cdict_91[["linkpath"]]$setter(function(self, linkname) {
+      "TarInfo.linkpath"
       py_check_args(self, linkname)
       py_setattr(self, "linkname", linkname)
       py_none()
     })
-    .py_cdict_87[["__repr__"]] <- function(self) {
+    .py_cdict_91[["__repr__"]] <- function(self) {
+      "TarInfo.__repr__"
       py_check_args(self)
       return(py_mod("<%s %r at %#x>", py_tuple(base::list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "name"), py_builtin("id")(self)))))
     }
-    .py_cdict_87[["replace"]] <- (function() {
-      .py_def_89 <- `_KEEP`
-      .py_def_90 <- `_KEEP`
-      .py_def_91 <- `_KEEP`
-      .py_def_92 <- `_KEEP`
+    .py_cdict_91[["replace"]] <- (function() {
       .py_def_93 <- `_KEEP`
       .py_def_94 <- `_KEEP`
       .py_def_95 <- `_KEEP`
       .py_def_96 <- `_KEEP`
       .py_def_97 <- `_KEEP`
-      function(self, name = .py_def_89, mtime = .py_def_90, `mode` = .py_def_91, linkname = .py_def_92, uid = .py_def_93, gid = .py_def_94, uname = .py_def_95, gname = .py_def_96, deep = TRUE, `_KEEP` = .py_def_97) {
+      .py_def_98 <- `_KEEP`
+      .py_def_99 <- `_KEEP`
+      .py_def_100 <- `_KEEP`
+      .py_def_101 <- `_KEEP`
+      function(self, ..., name = .py_def_93, mtime = .py_def_94, `mode` = .py_def_95, linkname = .py_def_96, uid = .py_def_97, gid = .py_def_98, uname = .py_def_99, gname = .py_def_100, deep = TRUE, `_KEEP` = .py_def_101) {
+        "TarInfo.replace"
         py_check_args(self, name, mtime, `mode`, linkname, uid, gid, uname, gname, deep, `_KEEP`)
+        if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
         if (py_bool(deep)) {
           result <- py_method(copy, "deepcopy")(self)
         } else {
@@ -1059,7 +1123,8 @@ py_module(converted_stdlib, "tarfile", {
         return(result)
       }
     })()
-    .py_cdict_87[["get_info"]] <- function(self) {
+    .py_cdict_91[["get_info"]] <- function(self) {
+      "TarInfo.get_info"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "mode"), py_none()))) {
         `mode` <- py_none()
@@ -1067,24 +1132,25 @@ py_module(converted_stdlib, "tarfile", {
         `mode` <- py_bitand(py_getattr(self, "mode"), 4095L)
       }
       info <- py_dict(base::list(base::list("name", py_getattr(self, "name")), base::list("mode", `mode`), base::list("uid", py_getattr(self, "uid")), base::list("gid", py_getattr(self, "gid")), base::list("size", py_getattr(self, "size")), base::list("mtime", py_getattr(self, "mtime")), base::list("chksum", py_getattr(self, "chksum")), base::list("type", py_getattr(self, "type")), base::list("linkname", py_getattr(self, "linkname")), base::list("uname", py_getattr(self, "uname")), base::list("gname", py_getattr(self, "gname")), base::list("devmajor", py_getattr(self, "devmajor")), base::list("devminor", py_getattr(self, "devminor"))))
-      if (py_bool(({ .py_bool_98 <- py_eq(py_getitem(info, "type"), DIRTYPE); if (!py_bool(.py_bool_98)) .py_bool_98 else (!py_bool(py_method(py_getitem(info, "name"), "endswith")("/"))) }))) {
+      if (py_bool(({ .py_bool_102 <- py_eq(py_getitem(info, "type"), DIRTYPE); if (!py_bool(.py_bool_102)) .py_bool_102 else (!py_bool(py_method(py_getitem(info, "name"), "endswith")("/"))) }))) {
         py_setitem(info, "name", py_inplace("add", py_getitem(info, "name"), "/"))
       }
       return(info)
     }
-    .py_cdict_87[["tobuf"]] <- (function() {
-      .py_def_99 <- DEFAULT_FORMAT
-      .py_def_100 <- ENCODING
-      function(self, `format` = .py_def_99, encoding = .py_def_100, errors = "surrogateescape") {
+    .py_cdict_91[["tobuf"]] <- (function() {
+      .py_def_103 <- DEFAULT_FORMAT
+      .py_def_104 <- ENCODING
+      function(self, `format` = .py_def_103, encoding = .py_def_104, errors = "surrogateescape") {
+        "TarInfo.tobuf"
         py_check_args(self, `format`, encoding, errors)
         info <- py_method(self, "get_info")()
-        .py_it_101 <- py_iter(py_method(info, "items")())
+        .py_it_105 <- py_iter(py_method(info, "items")())
         while (TRUE) {
-          .py_step_102 <- py_iter_step(.py_it_101)
-          if (.py_step_102$stopped) break
-          .py_unp_103 <- py_unpack(.py_step_102$value, 2L)
-          name <- .py_unp_103[[1L]]
-          value <- .py_unp_103[[2L]]
+          .py_step_106 <- py_iter_step(.py_it_105)
+          if (.py_step_106$stopped) break
+          .py_unp_107 <- py_unpack(.py_step_106$value, 2L)
+          name <- .py_unp_107[[1L]]
+          value <- .py_unp_107[[2L]]
           if (py_bool(py_is(value, py_none()))) {
             py_raise("ValueError", py_mod("%s may not be None", name), cause = NULL)
           }
@@ -1101,20 +1167,22 @@ py_module(converted_stdlib, "tarfile", {
         py_none()
       }
     })()
-    .py_cdict_87[["create_ustar_header"]] <- function(self, info, encoding, errors) {
+    .py_cdict_91[["create_ustar_header"]] <- function(self, info, encoding, errors) {
+      "TarInfo.create_ustar_header"
       py_check_args(self, info, encoding, errors)
       py_setitem(info, "magic", POSIX_MAGIC)
       if (py_bool(py_gt(py_builtin("len")(py_method(py_getitem(info, "linkname"), "encode")(encoding, errors)), LENGTH_LINK))) {
         py_raise("ValueError", "linkname is too long", cause = NULL)
       }
       if (py_bool(py_gt(py_builtin("len")(py_method(py_getitem(info, "name"), "encode")(encoding, errors)), LENGTH_NAME))) {
-        .py_unp_104 <- py_unpack(py_method(self, "_posix_split_name")(py_getitem(info, "name"), encoding, errors), 2L)
-        py_setitem(info, "prefix", .py_unp_104[[1L]])
-        py_setitem(info, "name", .py_unp_104[[2L]])
+        .py_unp_108 <- py_unpack(py_method(self, "_posix_split_name")(py_getitem(info, "name"), encoding, errors), 2L)
+        py_setitem(info, "prefix", .py_unp_108[[1L]])
+        py_setitem(info, "name", .py_unp_108[[2L]])
       }
       return(py_method(self, "_create_header")(info, USTAR_FORMAT, encoding, errors))
     }
-    .py_cdict_87[["create_gnu_header"]] <- function(self, info, encoding, errors) {
+    .py_cdict_91[["create_gnu_header"]] <- function(self, info, encoding, errors) {
+      "TarInfo.create_gnu_header"
       py_check_args(self, info, encoding, errors)
       py_setitem(info, "magic", GNU_MAGIC)
       buf <- raw(0L)
@@ -1126,57 +1194,58 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(py_add(buf, py_method(self, "_create_header")(info, GNU_FORMAT, encoding, errors)))
     }
-    .py_cdict_87[["create_pax_header"]] <- function(self, info, encoding) {
+    .py_cdict_91[["create_pax_header"]] <- function(self, info, encoding) {
+      "TarInfo.create_pax_header"
       py_check_args(self, info, encoding)
       py_setitem(info, "magic", POSIX_MAGIC)
       pax_headers <- py_method(py_getattr(self, "pax_headers"), "copy")()
-      .py_it_105 <- py_iter(py_tuple(base::list(py_tuple(base::list("name", "path", LENGTH_NAME)), py_tuple(base::list("linkname", "linkpath", LENGTH_LINK)), py_tuple(base::list("uname", "uname", 32L)), py_tuple(base::list("gname", "gname", 32L)))))
+      .py_it_109 <- py_iter(py_tuple(base::list(py_tuple(base::list("name", "path", LENGTH_NAME)), py_tuple(base::list("linkname", "linkpath", LENGTH_LINK)), py_tuple(base::list("uname", "uname", 32L)), py_tuple(base::list("gname", "gname", 32L)))))
       while (TRUE) {
-        .py_step_106 <- py_iter_step(.py_it_105)
-        if (.py_step_106$stopped) break
-        .py_unp_107 <- py_unpack(.py_step_106$value, 3L)
-        name <- .py_unp_107[[1L]]
-        hname <- .py_unp_107[[2L]]
-        `length` <- .py_unp_107[[3L]]
+        .py_step_110 <- py_iter_step(.py_it_109)
+        if (.py_step_110$stopped) break
+        .py_unp_111 <- py_unpack(.py_step_110$value, 3L)
+        name <- .py_unp_111[[1L]]
+        hname <- .py_unp_111[[2L]]
+        `length` <- .py_unp_111[[3L]]
         if (py_bool(py_in(hname, pax_headers))) {
           next
         }
-        .py_exc_108 <- py_catch({
+        .py_exc_112 <- py_catch({
           py_method(py_getitem(info, name), "encode")("ascii", "strict")
         })
-        if (!is.null(.py_exc_108)) {
-          if (py_exc_matches(.py_exc_108, py_builtin("UnicodeEncodeError"))) {
-            py_handle(.py_exc_108, {
+        if (!is.null(.py_exc_112)) {
+          if (py_exc_matches(.py_exc_112, py_builtin("UnicodeEncodeError"))) {
+            py_handle(.py_exc_112, {
               py_setitem(pax_headers, hname, py_getitem(info, name))
               next
             })
           } else {
-            py_reraise(.py_exc_108)
+            py_reraise(.py_exc_112)
           }
         }
         if (py_bool(py_gt(py_builtin("len")(py_getitem(info, name)), `length`))) {
           py_setitem(pax_headers, hname, py_getitem(info, name))
         }
       }
-      .py_it_109 <- py_iter(py_tuple(base::list(py_tuple(base::list("uid", 8L)), py_tuple(base::list("gid", 8L)), py_tuple(base::list("size", 12L)), py_tuple(base::list("mtime", 12L)))))
+      .py_it_113 <- py_iter(py_tuple(base::list(py_tuple(base::list("uid", 8L)), py_tuple(base::list("gid", 8L)), py_tuple(base::list("size", 12L)), py_tuple(base::list("mtime", 12L)))))
       while (TRUE) {
-        .py_step_110 <- py_iter_step(.py_it_109)
-        if (.py_step_110$stopped) break
-        .py_unp_111 <- py_unpack(.py_step_110$value, 2L)
-        name <- .py_unp_111[[1L]]
-        digits <- .py_unp_111[[2L]]
+        .py_step_114 <- py_iter_step(.py_it_113)
+        if (.py_step_114$stopped) break
+        .py_unp_115 <- py_unpack(.py_step_114$value, 2L)
+        name <- .py_unp_115[[1L]]
+        digits <- .py_unp_115[[2L]]
         needs_pax <- FALSE
         val <- py_getitem(info, name)
         val_is_float <- py_builtin("isinstance")(val, py_builtin("float"))
         val_int <- (if (py_bool(val_is_float)) py_builtin("round")(val) else val)
-        if (py_bool((!py_bool(({ .py_cmp_112 <- 0L; .py_cmp_113 <- val_int; if (py_le(.py_cmp_112, .py_cmp_113)) { .py_cmp_114 <- py_pow(8L, py_sub(digits, 1L)); py_lt(.py_cmp_113, .py_cmp_114) } else FALSE }))))) {
+        if (py_bool((!py_bool(({ .py_cmp_116 <- 0L; .py_cmp_117 <- val_int; if (py_le(.py_cmp_116, .py_cmp_117)) { .py_cmp_118 <- py_pow(8L, py_sub(digits, 1L)); py_lt(.py_cmp_117, .py_cmp_118) } else FALSE }))))) {
           py_setitem(info, name, 0L)
           needs_pax <- TRUE
         } else if (py_bool(val_is_float)) {
           py_setitem(info, name, val_int)
           needs_pax <- TRUE
         }
-        if (py_bool(({ .py_bool_115 <- needs_pax; if (!py_bool(.py_bool_115)) .py_bool_115 else (!py_in(name, pax_headers)) }))) {
+        if (py_bool(({ .py_bool_119 <- needs_pax; if (!py_bool(.py_bool_119)) .py_bool_119 else (!py_in(name, pax_headers)) }))) {
           py_setitem(pax_headers, name, py_builtin("str")(val))
         }
       }
@@ -1187,31 +1256,34 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(py_add(buf, py_method(self, "_create_header")(info, USTAR_FORMAT, "ascii", "replace")))
     }
-    .py_cdict_87[["create_pax_global_header"]] <- py_classmethod(function(cls, pax_headers) {
+    .py_cdict_91[["create_pax_global_header"]] <- py_classmethod(function(cls, pax_headers) {
+      "TarInfo.create_pax_global_header"
       py_check_args(cls, pax_headers)
       return(py_method(cls, "_create_pax_generic_header")(pax_headers, XGLTYPE, "utf-8"))
     })
-    .py_cdict_87[["_posix_split_name"]] <- function(self, name, encoding, errors) {
+    .py_cdict_91[["_posix_split_name"]] <- function(self, name, encoding, errors) {
+      "TarInfo._posix_split_name"
       py_check_args(self, name, encoding, errors)
       components <- py_method(name, "split")("/")
-      .py_broke_116 <- FALSE
-      .py_it_117 <- py_iter(py_builtin("range")(1L, py_builtin("len")(components)))
+      .py_broke_120 <- FALSE
+      .py_it_121 <- py_iter(py_builtin("range")(1L, py_builtin("len")(components)))
       while (TRUE) {
-        .py_step_118 <- py_iter_step(.py_it_117)
-        if (.py_step_118$stopped) break
-        i <- .py_step_118$value
+        .py_step_122 <- py_iter_step(.py_it_121)
+        if (.py_step_122$stopped) break
+        i <- .py_step_122$value
         prefix <- py_method("/", "join")(py_getitem(components, py_slice(NULL, i, NULL)))
         name <- py_method("/", "join")(py_getitem(components, py_slice(i, NULL, NULL)))
-        if (py_bool(({ .py_bool_119 <- py_le(py_builtin("len")(py_method(prefix, "encode")(encoding, errors)), LENGTH_PREFIX); if (!py_bool(.py_bool_119)) .py_bool_119 else py_le(py_builtin("len")(py_method(name, "encode")(encoding, errors)), LENGTH_NAME) }))) {
-          { .py_broke_116 <- TRUE; break }
+        if (py_bool(({ .py_bool_123 <- py_le(py_builtin("len")(py_method(prefix, "encode")(encoding, errors)), LENGTH_PREFIX); if (!py_bool(.py_bool_123)) .py_bool_123 else py_le(py_builtin("len")(py_method(name, "encode")(encoding, errors)), LENGTH_NAME) }))) {
+          { .py_broke_120 <- TRUE; break }
         }
       }
-      if (!.py_broke_116) {
+      if (!.py_broke_120) {
         py_raise("ValueError", "name is too long", cause = NULL)
       }
       return(py_tuple(base::list(prefix, name)))
     }
-    .py_cdict_87[["_create_header"]] <- py_staticmethod(function(info, `format`, encoding, errors) {
+    .py_cdict_91[["_create_header"]] <- py_staticmethod(function(info, `format`, encoding, errors) {
+      "TarInfo._create_header"
       py_check_args(info, `format`, encoding, errors)
       has_device_fields <- py_in(py_method(info, "get")("type"), py_tuple(base::list(CHRTYPE, BLKTYPE)))
       if (py_bool(has_device_fields)) {
@@ -1231,17 +1303,19 @@ py_module(converted_stdlib, "tarfile", {
       buf <- py_add(py_add(py_add(py_getitem(buf, py_slice(NULL, py_neg(364L), NULL)), py_builtin("bytes")(py_mod("%06o", chksum), "ascii")), as.raw(base::c(0x00L))), py_getitem(buf, py_slice(py_neg(357L), NULL, NULL)))
       return(buf)
     })
-    .py_cdict_87[["_create_payload"]] <- py_staticmethod(function(payload) {
+    .py_cdict_91[["_create_payload"]] <- py_staticmethod(function(payload) {
+      "TarInfo._create_payload"
       py_check_args(payload)
-      .py_unp_120 <- py_unpack(py_builtin("divmod")(py_builtin("len")(payload), BLOCKSIZE), 2L)
-      blocks <- .py_unp_120[[1L]]
-      remainder <- .py_unp_120[[2L]]
+      .py_unp_124 <- py_unpack(py_builtin("divmod")(py_builtin("len")(payload), BLOCKSIZE), 2L)
+      blocks <- .py_unp_124[[1L]]
+      remainder <- .py_unp_124[[2L]]
       if (py_bool(py_gt(remainder, 0L))) {
         payload <- py_inplace("add", payload, py_mul(py_sub(BLOCKSIZE, remainder), NUL))
       }
       return(payload)
     })
-    .py_cdict_87[["_create_gnu_long_header"]] <- py_classmethod(function(cls, name, type, encoding, errors) {
+    .py_cdict_91[["_create_gnu_long_header"]] <- py_classmethod(function(cls, name, type, encoding, errors) {
+      "TarInfo._create_gnu_long_header"
       py_check_args(cls, name, type, encoding, errors)
       name <- py_add(py_method(name, "encode")(encoding, errors), NUL)
       info <- py_dict()
@@ -1251,34 +1325,10 @@ py_module(converted_stdlib, "tarfile", {
       py_setitem(info, "magic", GNU_MAGIC)
       return(py_add(py_method(cls, "_create_header")(info, USTAR_FORMAT, encoding, errors), py_method(cls, "_create_payload")(name)))
     })
-    .py_cdict_87[["_create_pax_generic_header"]] <- py_classmethod(function(cls, pax_headers, type, encoding) {
+    .py_cdict_91[["_create_pax_generic_header"]] <- py_classmethod(function(cls, pax_headers, type, encoding) {
+      "TarInfo._create_pax_generic_header"
       py_check_args(cls, pax_headers, type, encoding)
       binary <- FALSE
-      .py_it_121 <- py_iter(py_method(pax_headers, "items")())
-      while (TRUE) {
-        .py_step_122 <- py_iter_step(.py_it_121)
-        if (.py_step_122$stopped) break
-        .py_unp_123 <- py_unpack(.py_step_122$value, 2L)
-        keyword <- .py_unp_123[[1L]]
-        value <- .py_unp_123[[2L]]
-        .py_exc_124 <- py_catch({
-          py_method(value, "encode")("utf-8", "strict")
-        })
-        if (!is.null(.py_exc_124)) {
-          if (py_exc_matches(.py_exc_124, py_builtin("UnicodeEncodeError"))) {
-            py_handle(.py_exc_124, {
-              binary <- TRUE
-              break
-            })
-          } else {
-            py_reraise(.py_exc_124)
-          }
-        }
-      }
-      records <- raw(0L)
-      if (py_bool(binary)) {
-        records <- py_inplace("add", records, as.raw(base::c(0x32L, 0x31L, 0x20L, 0x68L, 0x64L, 0x72L, 0x63L, 0x68L, 0x61L, 0x72L, 0x73L, 0x65L, 0x74L, 0x3dL, 0x42L, 0x49L, 0x4eL, 0x41L, 0x52L, 0x59L, 0x0aL)))
-      }
       .py_it_125 <- py_iter(py_method(pax_headers, "items")())
       while (TRUE) {
         .py_step_126 <- py_iter_step(.py_it_125)
@@ -1286,6 +1336,31 @@ py_module(converted_stdlib, "tarfile", {
         .py_unp_127 <- py_unpack(.py_step_126$value, 2L)
         keyword <- .py_unp_127[[1L]]
         value <- .py_unp_127[[2L]]
+        .py_exc_128 <- py_catch({
+          py_method(value, "encode")("utf-8", "strict")
+        })
+        if (!is.null(.py_exc_128)) {
+          if (py_exc_matches(.py_exc_128, py_builtin("UnicodeEncodeError"))) {
+            py_handle(.py_exc_128, {
+              binary <- TRUE
+              break
+            })
+          } else {
+            py_reraise(.py_exc_128)
+          }
+        }
+      }
+      records <- raw(0L)
+      if (py_bool(binary)) {
+        records <- py_inplace("add", records, as.raw(base::c(0x32L, 0x31L, 0x20L, 0x68L, 0x64L, 0x72L, 0x63L, 0x68L, 0x61L, 0x72L, 0x73L, 0x65L, 0x74L, 0x3dL, 0x42L, 0x49L, 0x4eL, 0x41L, 0x52L, 0x59L, 0x0aL)))
+      }
+      .py_it_129 <- py_iter(py_method(pax_headers, "items")())
+      while (TRUE) {
+        .py_step_130 <- py_iter_step(.py_it_129)
+        if (.py_step_130$stopped) break
+        .py_unp_131 <- py_unpack(.py_step_130$value, 2L)
+        keyword <- .py_unp_131[[1L]]
+        value <- .py_unp_131[[2L]]
         keyword <- py_method(keyword, "encode")("utf-8")
         if (py_bool(binary)) {
           value <- py_method(value, "encode")(encoding, "surrogateescape")
@@ -1293,9 +1368,9 @@ py_module(converted_stdlib, "tarfile", {
           value <- py_method(value, "encode")("utf-8")
         }
         l <- py_add(py_add(py_builtin("len")(keyword), py_builtin("len")(value)), 3L)
-        .py_rhs_128 <- 0L
-        n <- .py_rhs_128
-        p <- .py_rhs_128
+        .py_rhs_132 <- 0L
+        n <- .py_rhs_132
+        p <- .py_rhs_132
         while (py_bool(TRUE)) {
           n <- py_add(l, py_builtin("len")(py_builtin("str")(p)))
           if (py_bool(py_eq(n, p))) {
@@ -1312,12 +1387,15 @@ py_module(converted_stdlib, "tarfile", {
       py_setitem(info, "magic", POSIX_MAGIC)
       return(py_add(py_method(cls, "_create_header")(info, USTAR_FORMAT, "ascii", "replace"), py_method(cls, "_create_payload")(records)))
     })
-    .py_cdict_87[["frombuf"]] <- py_classmethod(function(cls, buf, encoding, errors) {
+    .py_cdict_91[["frombuf"]] <- py_classmethod(function(cls, buf, encoding, errors) {
+      "TarInfo.frombuf"
       py_check_args(cls, buf, encoding, errors)
       return(py_method(cls, "_frombuf")(buf, encoding, errors))
     })
-    .py_cdict_87[["_frombuf"]] <- py_classmethod(function(cls, buf, encoding, errors, dircheck = TRUE) {
+    .py_cdict_91[["_frombuf"]] <- py_classmethod(function(cls, buf, encoding, errors, ..., dircheck = TRUE) {
+      "TarInfo._frombuf"
       py_check_args(cls, buf, encoding, errors, dircheck)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(py_eq(py_builtin("len")(buf), 0L))) {
         py_raise(EmptyHeaderError("empty header"), cause = NULL)
       }
@@ -1346,24 +1424,25 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(obj, "devmajor", nti(py_getitem(buf, py_slice(329L, 337L, NULL))))
       py_setattr(obj, "devminor", nti(py_getitem(buf, py_slice(337L, 345L, NULL))))
       prefix <- nts(py_getitem(buf, py_slice(345L, 500L, NULL)), encoding, errors)
-      if (py_bool(({ .py_bool_130 <- dircheck; if (!py_bool(.py_bool_130)) .py_bool_130 else { .py_bool_129 <- py_eq(py_getattr(obj, "type"), AREGTYPE); if (!py_bool(.py_bool_129)) .py_bool_129 else py_method(py_getattr(obj, "name"), "endswith")("/") } }))) {
+      if (py_bool(({ .py_bool_134 <- dircheck; if (!py_bool(.py_bool_134)) .py_bool_134 else { .py_bool_133 <- py_eq(py_getattr(obj, "type"), AREGTYPE); if (!py_bool(.py_bool_133)) .py_bool_133 else py_method(py_getattr(obj, "name"), "endswith")("/") } }))) {
         py_setattr(obj, "type", DIRTYPE)
       }
       if (py_bool(py_eq(py_getattr(obj, "type"), GNUTYPE_SPARSE))) {
         pos <- 386L
         structs <- py_list()
-        for (i in py_range_seq(4L)) {
-          .py_exc_131 <- py_catch({
+        for (.py_i_136 in py_range_seq(4L)) {
+          i <- .py_i_136
+          .py_exc_135 <- py_catch({
             offset <- nti(py_getitem(buf, py_slice(pos, py_add(pos, 12L), NULL)))
             numbytes <- nti(py_getitem(buf, py_slice(py_add(pos, 12L), py_add(pos, 24L), NULL)))
           })
-          if (!is.null(.py_exc_131)) {
-            if (py_exc_matches(.py_exc_131, py_builtin("ValueError"))) {
-              py_handle(.py_exc_131, {
+          if (!is.null(.py_exc_135)) {
+            if (py_exc_matches(.py_exc_135, py_builtin("ValueError"))) {
+              py_handle(.py_exc_135, {
                 break
               })
             } else {
-              py_reraise(.py_exc_131)
+              py_reraise(.py_exc_135)
             }
           }
           py_method(structs, "append")(py_tuple(base::list(offset, numbytes)))
@@ -1376,23 +1455,27 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_method(obj, "isdir")())) {
         py_setattr(obj, "name", py_method(py_getattr(obj, "name"), "rstrip")("/"))
       }
-      if (py_bool(({ .py_bool_132 <- prefix; if (!py_bool(.py_bool_132)) .py_bool_132 else (!py_in(py_getattr(obj, "type"), GNU_TYPES)) }))) {
+      if (py_bool(({ .py_bool_137 <- prefix; if (!py_bool(.py_bool_137)) .py_bool_137 else (!py_in(py_getattr(obj, "type"), GNU_TYPES)) }))) {
         py_setattr(obj, "name", py_add(py_add(prefix, "/"), py_getattr(obj, "name")))
       }
       return(obj)
     })
-    .py_cdict_87[["fromtarfile"]] <- py_classmethod(function(cls, tarfile) {
+    .py_cdict_91[["fromtarfile"]] <- py_classmethod(function(cls, tarfile) {
+      "TarInfo.fromtarfile"
       py_check_args(cls, tarfile)
       return(py_method(cls, "_fromtarfile")(tarfile))
     })
-    .py_cdict_87[["_fromtarfile"]] <- py_classmethod(function(cls, tarfile, dircheck = TRUE) {
+    .py_cdict_91[["_fromtarfile"]] <- py_classmethod(function(cls, tarfile, ..., dircheck = TRUE) {
+      "TarInfo._fromtarfile"
       py_check_args(cls, tarfile, dircheck)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       buf <- py_method(py_getattr(tarfile, "fileobj"), "read")(BLOCKSIZE)
       obj <- py_method(cls, "_frombuf")(buf, py_getattr(tarfile, "encoding"), py_getattr(tarfile, "errors"), dircheck = dircheck)
       py_setattr(obj, "offset", py_sub(py_method(py_getattr(tarfile, "fileobj"), "tell")(), BLOCKSIZE))
       return(py_method(obj, "_proc_member")(tarfile))
     })
-    .py_cdict_87[["_proc_member"]] <- function(self, tarfile) {
+    .py_cdict_91[["_proc_member"]] <- function(self, tarfile) {
+      "TarInfo._proc_member"
       py_check_args(self, tarfile)
       if (py_bool(py_in(py_getattr(self, "type"), py_tuple(base::list(GNUTYPE_LONGNAME, GNUTYPE_LONGLINK))))) {
         return(py_method(self, "_proc_gnulong")(tarfile))
@@ -1405,11 +1488,12 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_87[["_proc_builtin"]] <- function(self, tarfile) {
+    .py_cdict_91[["_proc_builtin"]] <- function(self, tarfile) {
+      "TarInfo._proc_builtin"
       py_check_args(self, tarfile)
       py_setattr(self, "offset_data", py_method(py_getattr(tarfile, "fileobj"), "tell")())
       offset <- py_getattr(self, "offset_data")
-      if (py_bool(({ .py_bool_133 <- py_method(self, "isreg")(); if (py_bool(.py_bool_133)) .py_bool_133 else (!py_in(py_getattr(self, "type"), SUPPORTED_TYPES)) }))) {
+      if (py_bool(({ .py_bool_138 <- py_method(self, "isreg")(); if (py_bool(.py_bool_138)) .py_bool_138 else (!py_in(py_getattr(self, "type"), SUPPORTED_TYPES)) }))) {
         offset <- py_inplace("add", offset, py_method(self, "_block")(py_getattr(self, "size")))
       }
       py_setattr(tarfile, "offset", offset)
@@ -1419,20 +1503,21 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(self)
     }
-    .py_cdict_87[["_proc_gnulong"]] <- function(self, tarfile) {
+    .py_cdict_91[["_proc_gnulong"]] <- function(self, tarfile) {
+      "TarInfo._proc_gnulong"
       py_check_args(self, tarfile)
       buf <- `_safe_read`(py_getattr(tarfile, "fileobj"), py_method(self, "_block")(py_getattr(self, "size")))
-      .py_exc_134 <- py_catch({
+      .py_exc_139 <- py_catch({
         .py_var_next <- py_method(self, "_fromtarfile")(tarfile, dircheck = FALSE)
       })
-      if (!is.null(.py_exc_134)) {
-        if (py_exc_matches(.py_exc_134, HeaderError)) {
-          e <- py_exc_value(.py_exc_134)
-          py_handle(.py_exc_134, {
+      if (!is.null(.py_exc_139)) {
+        if (py_exc_matches(.py_exc_139, HeaderError)) {
+          e <- py_exc_value(.py_exc_139)
+          py_handle(.py_exc_139, {
             py_raise(SubsequentHeaderError(py_builtin("str")(e)), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_134)
+          py_reraise(.py_exc_139)
         }
       }
       py_setattr(.py_var_next, "offset", py_getattr(self, "offset"))
@@ -1446,31 +1531,33 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(.py_var_next)
     }
-    .py_cdict_87[["_proc_sparse"]] <- function(self, tarfile) {
+    .py_cdict_91[["_proc_sparse"]] <- function(self, tarfile) {
+      "TarInfo._proc_sparse"
       py_check_args(self, tarfile)
-      .py_unp_135 <- py_unpack(py_getattr(self, "_sparse_structs"), 3L)
-      structs <- .py_unp_135[[1L]]
-      isextended <- .py_unp_135[[2L]]
-      origsize <- .py_unp_135[[3L]]
+      .py_unp_140 <- py_unpack(py_getattr(self, "_sparse_structs"), 3L)
+      structs <- .py_unp_140[[1L]]
+      isextended <- .py_unp_140[[2L]]
+      origsize <- .py_unp_140[[3L]]
       py_delattr(self, "_sparse_structs")
       while (py_bool(isextended)) {
         buf <- py_method(py_getattr(tarfile, "fileobj"), "read")(BLOCKSIZE)
         pos <- 0L
-        for (i in py_range_seq(21L)) {
-          .py_exc_136 <- py_catch({
+        for (.py_i_143 in py_range_seq(21L)) {
+          i <- .py_i_143
+          .py_exc_141 <- py_catch({
             offset <- nti(py_getitem(buf, py_slice(pos, py_add(pos, 12L), NULL)))
             numbytes <- nti(py_getitem(buf, py_slice(py_add(pos, 12L), py_add(pos, 24L), NULL)))
           })
-          if (!is.null(.py_exc_136)) {
-            if (py_exc_matches(.py_exc_136, py_builtin("ValueError"))) {
-              py_handle(.py_exc_136, {
+          if (!is.null(.py_exc_141)) {
+            if (py_exc_matches(.py_exc_141, py_builtin("ValueError"))) {
+              py_handle(.py_exc_141, {
                 break
               })
             } else {
-              py_reraise(.py_exc_136)
+              py_reraise(.py_exc_141)
             }
           }
-          if (py_bool(({ .py_bool_137 <- offset; if (!py_bool(.py_bool_137)) .py_bool_137 else numbytes }))) {
+          if (py_bool(({ .py_bool_142 <- offset; if (!py_bool(.py_bool_142)) .py_bool_142 else numbytes }))) {
             py_method(structs, "append")(py_tuple(base::list(offset, numbytes)))
           }
           pos <- py_inplace("add", pos, 24L)
@@ -1483,7 +1570,8 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "size", origsize)
       return(self)
     }
-    .py_cdict_87[["_proc_pax"]] <- function(self, tarfile) {
+    .py_cdict_91[["_proc_pax"]] <- function(self, tarfile) {
+      "TarInfo._proc_pax"
       py_check_args(self, tarfile)
       buf <- `_safe_read`(py_getattr(tarfile, "fileobj"), py_method(self, "_block")(py_getattr(self, "size")))
       if (py_bool(py_eq(py_getattr(self, "type"), XGLTYPE))) {
@@ -1494,20 +1582,20 @@ py_module(converted_stdlib, "tarfile", {
       pos <- 0L
       encoding <- py_none()
       raw_headers <- py_list()
-      while (py_bool(({ .py_bool_143 <- py_gt(py_builtin("len")(buf), pos); if (!py_bool(.py_bool_143)) .py_bool_143 else py_ne(py_getitem(buf, pos), 0L) }))) {
+      while (py_bool(({ .py_bool_149 <- py_gt(py_builtin("len")(buf), pos); if (!py_bool(.py_bool_149)) .py_bool_149 else py_ne(py_getitem(buf, pos), 0L) }))) {
         if (py_bool((!py_bool((`match` <- py_method(`_header_length_prefix_re`, "match")(buf, pos)))))) {
           py_raise(InvalidHeaderError("invalid header"), cause = NULL)
         }
-        .py_exc_138 <- py_catch({
+        .py_exc_144 <- py_catch({
           `length` <- py_builtin("int")(py_method(`match`, "group")(1L))
         })
-        if (!is.null(.py_exc_138)) {
-          if (py_exc_matches(.py_exc_138, py_builtin("ValueError"))) {
-            py_handle(.py_exc_138, {
+        if (!is.null(.py_exc_144)) {
+          if (py_exc_matches(.py_exc_144, py_builtin("ValueError"))) {
+            py_handle(.py_exc_144, {
               py_raise(InvalidHeaderError("invalid header"), cause = NULL)
             })
           } else {
-            py_reraise(.py_exc_138)
+            py_reraise(.py_exc_144)
           }
         }
         if (py_bool(py_lt(`length`, 5L))) {
@@ -1518,15 +1606,15 @@ py_module(converted_stdlib, "tarfile", {
         }
         header_value_end_offset <- py_sub(py_add(py_method(`match`, "start")(1L), `length`), 1L)
         keyword_and_value <- py_getitem(buf, py_slice(py_add(py_method(`match`, "end")(1L), 1L), header_value_end_offset, NULL))
-        .py_unp_139 <- py_unpack(py_method(keyword_and_value, "partition")(as.raw(base::c(0x3dL))), 3L)
-        raw_keyword <- .py_unp_139[[1L]]
-        equals <- .py_unp_139[[2L]]
-        raw_value <- .py_unp_139[[3L]]
-        if (py_bool(({ .py_bool_141 <- (!py_bool(raw_keyword)); if (py_bool(.py_bool_141)) .py_bool_141 else { .py_bool_140 <- py_ne(equals, as.raw(base::c(0x3dL))); if (py_bool(.py_bool_140)) .py_bool_140 else py_ne(py_getitem(buf, header_value_end_offset), 10L) } }))) {
+        .py_unp_145 <- py_unpack(py_method(keyword_and_value, "partition")(as.raw(base::c(0x3dL))), 3L)
+        raw_keyword <- .py_unp_145[[1L]]
+        equals <- .py_unp_145[[2L]]
+        raw_value <- .py_unp_145[[3L]]
+        if (py_bool(({ .py_bool_147 <- (!py_bool(raw_keyword)); if (py_bool(.py_bool_147)) .py_bool_147 else { .py_bool_146 <- py_ne(equals, as.raw(base::c(0x3dL))); if (py_bool(.py_bool_146)) .py_bool_146 else py_ne(py_getitem(buf, header_value_end_offset), 10L) } }))) {
           py_raise(InvalidHeaderError("invalid header"), cause = NULL)
         }
         py_method(raw_headers, "append")(py_tuple(base::list(`length`, raw_keyword, raw_value)))
-        if (py_bool(({ .py_bool_142 <- py_eq(raw_keyword, as.raw(base::c(0x68L, 0x64L, 0x72L, 0x63L, 0x68L, 0x61L, 0x72L, 0x73L, 0x65L, 0x74L))); if (!py_bool(.py_bool_142)) .py_bool_142 else py_is(encoding, py_none()) }))) {
+        if (py_bool(({ .py_bool_148 <- py_eq(raw_keyword, as.raw(base::c(0x68L, 0x64L, 0x72L, 0x63L, 0x68L, 0x61L, 0x72L, 0x73L, 0x65L, 0x74L))); if (!py_bool(.py_bool_148)) .py_bool_148 else py_is(encoding, py_none()) }))) {
           if (py_bool(py_eq(raw_value, as.raw(base::c(0x42L, 0x49L, 0x4eL, 0x41L, 0x52L, 0x59L))))) {
             encoding <- py_getattr(tarfile, "encoding")
           } else {
@@ -1538,14 +1626,14 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_is(encoding, py_none()))) {
         encoding <- "utf-8"
       }
-      .py_it_144 <- py_iter(raw_headers)
+      .py_it_150 <- py_iter(raw_headers)
       while (TRUE) {
-        .py_step_145 <- py_iter_step(.py_it_144)
-        if (.py_step_145$stopped) break
-        .py_unp_146 <- py_unpack(.py_step_145$value, 3L)
-        `length` <- .py_unp_146[[1L]]
-        raw_keyword <- .py_unp_146[[2L]]
-        raw_value <- .py_unp_146[[3L]]
+        .py_step_151 <- py_iter_step(.py_it_150)
+        if (.py_step_151$stopped) break
+        .py_unp_152 <- py_unpack(.py_step_151$value, 3L)
+        `length` <- .py_unp_152[[1L]]
+        raw_keyword <- .py_unp_152[[2L]]
+        raw_value <- .py_unp_152[[3L]]
         keyword <- py_method(self, "_decode_pax_field")(raw_keyword, "utf-8", "utf-8", py_getattr(tarfile, "errors"))
         if (py_bool(py_in(keyword, PAX_NAME_FIELDS))) {
           value <- py_method(self, "_decode_pax_field")(raw_value, encoding, py_getattr(tarfile, "encoding"), py_getattr(tarfile, "errors"))
@@ -1554,24 +1642,24 @@ py_module(converted_stdlib, "tarfile", {
         }
         py_setitem(pax_headers, keyword, value)
       }
-      .py_exc_147 <- py_catch({
+      .py_exc_153 <- py_catch({
         .py_var_next <- py_method(self, "_fromtarfile")(tarfile, dircheck = FALSE)
       })
-      if (!is.null(.py_exc_147)) {
-        if (py_exc_matches(.py_exc_147, HeaderError)) {
-          e <- py_exc_value(.py_exc_147)
-          py_handle(.py_exc_147, {
+      if (!is.null(.py_exc_153)) {
+        if (py_exc_matches(.py_exc_153, HeaderError)) {
+          e <- py_exc_value(.py_exc_153)
+          py_handle(.py_exc_153, {
             py_raise(SubsequentHeaderError(py_builtin("str")(e)), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_147)
+          py_reraise(.py_exc_153)
         }
       }
       if (py_bool(py_in("GNU.sparse.map", pax_headers))) {
         py_method(self, "_proc_gnusparse_01")(.py_var_next, pax_headers)
       } else if (py_bool(py_in("GNU.sparse.size", pax_headers))) {
         py_method(self, "_proc_gnusparse_00")(.py_var_next, raw_headers)
-      } else if (py_bool(({ .py_bool_148 <- py_eq(py_method(pax_headers, "get")("GNU.sparse.major"), "1"); if (!py_bool(.py_bool_148)) .py_bool_148 else py_eq(py_method(pax_headers, "get")("GNU.sparse.minor"), "0") }))) {
+      } else if (py_bool(({ .py_bool_154 <- py_eq(py_method(pax_headers, "get")("GNU.sparse.major"), "1"); if (!py_bool(.py_bool_154)) .py_bool_154 else py_eq(py_method(pax_headers, "get")("GNU.sparse.minor"), "0") }))) {
         py_method(self, "_proc_gnusparse_10")(.py_var_next, pax_headers, tarfile)
       }
       if (py_bool(py_in(py_getattr(self, "type"), py_tuple(base::list(XHDTYPE, SOLARIS_XHDTYPE))))) {
@@ -1579,7 +1667,7 @@ py_module(converted_stdlib, "tarfile", {
         py_setattr(.py_var_next, "offset", py_getattr(self, "offset"))
         if (py_bool(py_in("size", pax_headers))) {
           offset <- py_getattr(.py_var_next, "offset_data")
-          if (py_bool(({ .py_bool_149 <- py_method(.py_var_next, "isreg")(); if (py_bool(.py_bool_149)) .py_bool_149 else (!py_in(py_getattr(.py_var_next, "type"), SUPPORTED_TYPES)) }))) {
+          if (py_bool(({ .py_bool_155 <- py_method(.py_var_next, "isreg")(); if (py_bool(.py_bool_155)) .py_bool_155 else (!py_in(py_getattr(.py_var_next, "type"), SUPPORTED_TYPES)) }))) {
             offset <- py_inplace("add", offset, py_method(.py_var_next, "_block")(py_getattr(.py_var_next, "size")))
           }
           py_setattr(tarfile, "offset", offset)
@@ -1587,45 +1675,46 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(.py_var_next)
     }
-    .py_cdict_87[["_proc_gnusparse_00"]] <- function(self, `next`, raw_headers) {
+    .py_cdict_91[["_proc_gnusparse_00"]] <- function(self, `next`, raw_headers) {
+      "TarInfo._proc_gnusparse_00"
       py_check_args(self, `next`, raw_headers)
       .py_var_next <- base::get("next", inherits = FALSE)
       base::rm(list = "next")
       base::eval(base::quote({
         offsets <- py_list()
         numbytes <- py_list()
-        .py_it_150 <- py_iter(raw_headers)
+        .py_it_156 <- py_iter(raw_headers)
         while (TRUE) {
-          .py_step_151 <- py_iter_step(.py_it_150)
-          if (.py_step_151$stopped) break
-          .py_unp_152 <- py_unpack(.py_step_151$value, 3L)
-          `_` <- .py_unp_152[[1L]]
-          keyword <- .py_unp_152[[2L]]
-          value <- .py_unp_152[[3L]]
+          .py_step_157 <- py_iter_step(.py_it_156)
+          if (.py_step_157$stopped) break
+          .py_unp_158 <- py_unpack(.py_step_157$value, 3L)
+          `_` <- .py_unp_158[[1L]]
+          keyword <- .py_unp_158[[2L]]
+          value <- .py_unp_158[[3L]]
           if (py_bool(py_eq(keyword, as.raw(base::c(0x47L, 0x4eL, 0x55L, 0x2eL, 0x73L, 0x70L, 0x61L, 0x72L, 0x73L, 0x65L, 0x2eL, 0x6fL, 0x66L, 0x66L, 0x73L, 0x65L, 0x74L))))) {
-            .py_exc_153 <- py_catch({
+            .py_exc_159 <- py_catch({
               py_method(offsets, "append")(py_builtin("int")(py_method(value, "decode")()))
             })
-            if (!is.null(.py_exc_153)) {
-              if (py_exc_matches(.py_exc_153, py_builtin("ValueError"))) {
-                py_handle(.py_exc_153, {
+            if (!is.null(.py_exc_159)) {
+              if (py_exc_matches(.py_exc_159, py_builtin("ValueError"))) {
+                py_handle(.py_exc_159, {
                   py_raise(InvalidHeaderError("invalid header"), cause = NULL)
                 })
               } else {
-                py_reraise(.py_exc_153)
+                py_reraise(.py_exc_159)
               }
             }
           } else if (py_bool(py_eq(keyword, as.raw(base::c(0x47L, 0x4eL, 0x55L, 0x2eL, 0x73L, 0x70L, 0x61L, 0x72L, 0x73L, 0x65L, 0x2eL, 0x6eL, 0x75L, 0x6dL, 0x62L, 0x79L, 0x74L, 0x65L, 0x73L))))) {
-            .py_exc_154 <- py_catch({
+            .py_exc_160 <- py_catch({
               py_method(numbytes, "append")(py_builtin("int")(py_method(value, "decode")()))
             })
-            if (!is.null(.py_exc_154)) {
-              if (py_exc_matches(.py_exc_154, py_builtin("ValueError"))) {
-                py_handle(.py_exc_154, {
+            if (!is.null(.py_exc_160)) {
+              if (py_exc_matches(.py_exc_160, py_builtin("ValueError"))) {
+                py_handle(.py_exc_160, {
                   py_raise(InvalidHeaderError("invalid header"), cause = NULL)
                 })
               } else {
-                py_reraise(.py_exc_154)
+                py_reraise(.py_exc_160)
               }
             }
           }
@@ -1634,27 +1723,29 @@ py_module(converted_stdlib, "tarfile", {
         py_none()
       }))
     }
-    .py_cdict_87[["_proc_gnusparse_01"]] <- function(self, `next`, pax_headers) {
+    .py_cdict_91[["_proc_gnusparse_01"]] <- function(self, `next`, pax_headers) {
+      "TarInfo._proc_gnusparse_01"
       py_check_args(self, `next`, pax_headers)
       .py_var_next <- base::get("next", inherits = FALSE)
       base::rm(list = "next")
       base::eval(base::quote({
         sparse <- (function() {
-          .py_comp_155 <- base::list()
-          .py_it_156 <- py_iter(py_method(py_getitem(pax_headers, "GNU.sparse.map"), "split")(","))
+          .py_comp_161 <- base::list()
+          .py_it_162 <- py_iter(py_method(py_getitem(pax_headers, "GNU.sparse.map"), "split")(","))
           while (TRUE) {
-            .py_step_157 <- py_iter_step(.py_it_156)
-            if (.py_step_157$stopped) break
-            x <- .py_step_157$value
-            .py_comp_155[base::length(.py_comp_155) + 1L] <- base::list(py_builtin("int")(x))
+            .py_step_163 <- py_iter_step(.py_it_162)
+            if (.py_step_163$stopped) break
+            x <- .py_step_163$value
+            .py_comp_161[base::length(.py_comp_161) + 1L] <- base::list(py_builtin("int")(x))
           }
-          py_list(.py_comp_155)
+          py_list(.py_comp_161)
         })()
         py_setattr(.py_var_next, "sparse", py_builtin("list")(py_builtin("zip")(py_getitem(sparse, py_slice(NULL, NULL, 2L)), py_getitem(sparse, py_slice(1L, NULL, 2L)))))
         py_none()
       }))
     }
-    .py_cdict_87[["_proc_gnusparse_10"]] <- function(self, `next`, pax_headers, tarfile) {
+    .py_cdict_91[["_proc_gnusparse_10"]] <- function(self, `next`, pax_headers, tarfile) {
+      "TarInfo._proc_gnusparse_10"
       py_check_args(self, `next`, pax_headers, tarfile)
       .py_var_next <- base::get("next", inherits = FALSE)
       base::rm(list = "next")
@@ -1662,17 +1753,17 @@ py_module(converted_stdlib, "tarfile", {
         fields <- py_none()
         sparse <- py_list()
         buf <- py_method(py_getattr(tarfile, "fileobj"), "read")(BLOCKSIZE)
-        .py_unp_158 <- py_unpack(py_method(buf, "split")(as.raw(base::c(0x0aL)), 1L), 2L)
-        fields <- .py_unp_158[[1L]]
-        buf <- .py_unp_158[[2L]]
+        .py_unp_164 <- py_unpack(py_method(buf, "split")(as.raw(base::c(0x0aL)), 1L), 2L)
+        fields <- .py_unp_164[[1L]]
+        buf <- .py_unp_164[[2L]]
         fields <- py_builtin("int")(fields)
         while (py_bool(py_lt(py_builtin("len")(sparse), py_mul(fields, 2L)))) {
           if (py_bool((!py_in(as.raw(base::c(0x0aL)), buf)))) {
             buf <- py_inplace("add", buf, py_method(py_getattr(tarfile, "fileobj"), "read")(BLOCKSIZE))
           }
-          .py_unp_159 <- py_unpack(py_method(buf, "split")(as.raw(base::c(0x0aL)), 1L), 2L)
-          number <- .py_unp_159[[1L]]
-          buf <- .py_unp_159[[2L]]
+          .py_unp_165 <- py_unpack(py_method(buf, "split")(as.raw(base::c(0x0aL)), 1L), 2L)
+          number <- .py_unp_165[[1L]]
+          buf <- .py_unp_165[[2L]]
           py_method(sparse, "append")(py_builtin("int")(number))
         }
         py_setattr(.py_var_next, "offset_data", py_method(py_getattr(tarfile, "fileobj"), "tell")())
@@ -1680,15 +1771,16 @@ py_module(converted_stdlib, "tarfile", {
         py_none()
       }))
     }
-    .py_cdict_87[["_apply_pax_info"]] <- function(self, pax_headers, encoding, errors) {
+    .py_cdict_91[["_apply_pax_info"]] <- function(self, pax_headers, encoding, errors) {
+      "TarInfo._apply_pax_info"
       py_check_args(self, pax_headers, encoding, errors)
-      .py_it_160 <- py_iter(py_method(pax_headers, "items")())
+      .py_it_166 <- py_iter(py_method(pax_headers, "items")())
       while (TRUE) {
-        .py_step_161 <- py_iter_step(.py_it_160)
-        if (.py_step_161$stopped) break
-        .py_unp_162 <- py_unpack(.py_step_161$value, 2L)
-        keyword <- .py_unp_162[[1L]]
-        value <- .py_unp_162[[2L]]
+        .py_step_167 <- py_iter_step(.py_it_166)
+        if (.py_step_167$stopped) break
+        .py_unp_168 <- py_unpack(.py_step_167$value, 2L)
+        keyword <- .py_unp_168[[1L]]
+        value <- .py_unp_168[[2L]]
         if (py_bool(py_eq(keyword, "GNU.sparse.name"))) {
           py_builtin("setattr")(self, "path", value)
         } else if (py_bool(py_eq(keyword, "GNU.sparse.size"))) {
@@ -1697,16 +1789,16 @@ py_module(converted_stdlib, "tarfile", {
           py_builtin("setattr")(self, "size", py_builtin("int")(value))
         } else if (py_bool(py_in(keyword, PAX_FIELDS))) {
           if (py_bool(py_in(keyword, PAX_NUMBER_FIELDS))) {
-            .py_exc_163 <- py_catch({
+            .py_exc_169 <- py_catch({
               value <- py_callable(py_getitem(PAX_NUMBER_FIELDS, keyword))(value)
             })
-            if (!is.null(.py_exc_163)) {
-              if (py_exc_matches(.py_exc_163, py_builtin("ValueError"))) {
-                py_handle(.py_exc_163, {
+            if (!is.null(.py_exc_169)) {
+              if (py_exc_matches(.py_exc_169, py_builtin("ValueError"))) {
+                py_handle(.py_exc_169, {
                   value <- 0L
                 })
               } else {
-                py_reraise(.py_exc_163)
+                py_reraise(.py_exc_169)
               }
             }
           }
@@ -1719,91 +1811,104 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "pax_headers", py_method(pax_headers, "copy")())
       py_none()
     }
-    .py_cdict_87[["_decode_pax_field"]] <- function(self, value, encoding, fallback_encoding, fallback_errors) {
+    .py_cdict_91[["_decode_pax_field"]] <- function(self, value, encoding, fallback_encoding, fallback_errors) {
+      "TarInfo._decode_pax_field"
       py_check_args(self, value, encoding, fallback_encoding, fallback_errors)
-      .py_exc_164 <- py_catch({
+      .py_exc_170 <- py_catch({
         return(py_method(value, "decode")(encoding, "strict"))
       })
-      if (!is.null(.py_exc_164)) {
-        if (py_exc_matches(.py_exc_164, py_builtin("UnicodeDecodeError"))) {
-          py_handle(.py_exc_164, {
+      if (!is.null(.py_exc_170)) {
+        if (py_exc_matches(.py_exc_170, py_builtin("UnicodeDecodeError"))) {
+          py_handle(.py_exc_170, {
             return(py_method(value, "decode")(fallback_encoding, fallback_errors))
           })
         } else {
-          py_reraise(.py_exc_164)
+          py_reraise(.py_exc_170)
         }
       }
       py_none()
     }
-    .py_cdict_87[["_block"]] <- function(self, count) {
+    .py_cdict_91[["_block"]] <- function(self, count) {
+      "TarInfo._block"
       py_check_args(self, count)
       if (py_bool(py_lt(count, 0L))) {
         py_raise(InvalidHeaderError("invalid offset"), cause = NULL)
       }
-      .py_unp_165 <- py_unpack(py_builtin("divmod")(count, BLOCKSIZE), 2L)
-      blocks <- .py_unp_165[[1L]]
-      remainder <- .py_unp_165[[2L]]
+      .py_unp_171 <- py_unpack(py_builtin("divmod")(count, BLOCKSIZE), 2L)
+      blocks <- .py_unp_171[[1L]]
+      remainder <- .py_unp_171[[2L]]
       if (py_bool(remainder)) {
         blocks <- py_inplace("add", blocks, 1L)
       }
       return(py_mul(blocks, BLOCKSIZE))
     }
-    .py_cdict_87[["isreg"]] <- function(self) {
+    .py_cdict_91[["isreg"]] <- function(self) {
+      "TarInfo.isreg"
       py_check_args(self)
       return(py_in(py_getattr(self, "type"), REGULAR_TYPES))
     }
-    .py_cdict_87[["isfile"]] <- function(self) {
+    .py_cdict_91[["isfile"]] <- function(self) {
+      "TarInfo.isfile"
       py_check_args(self)
       return(py_method(self, "isreg")())
     }
-    .py_cdict_87[["isdir"]] <- function(self) {
+    .py_cdict_91[["isdir"]] <- function(self) {
+      "TarInfo.isdir"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), DIRTYPE))
     }
-    .py_cdict_87[["issym"]] <- function(self) {
+    .py_cdict_91[["issym"]] <- function(self) {
+      "TarInfo.issym"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), SYMTYPE))
     }
-    .py_cdict_87[["islnk"]] <- function(self) {
+    .py_cdict_91[["islnk"]] <- function(self) {
+      "TarInfo.islnk"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), LNKTYPE))
     }
-    .py_cdict_87[["ischr"]] <- function(self) {
+    .py_cdict_91[["ischr"]] <- function(self) {
+      "TarInfo.ischr"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), CHRTYPE))
     }
-    .py_cdict_87[["isblk"]] <- function(self) {
+    .py_cdict_91[["isblk"]] <- function(self) {
+      "TarInfo.isblk"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), BLKTYPE))
     }
-    .py_cdict_87[["isfifo"]] <- function(self) {
+    .py_cdict_91[["isfifo"]] <- function(self) {
+      "TarInfo.isfifo"
       py_check_args(self)
       return(py_eq(py_getattr(self, "type"), FIFOTYPE))
     }
-    .py_cdict_87[["issparse"]] <- function(self) {
+    .py_cdict_91[["issparse"]] <- function(self) {
+      "TarInfo.issparse"
       py_check_args(self)
       return((!py_is(py_getattr(self, "sparse"), py_none())))
     }
-    .py_cdict_87[["isdev"]] <- function(self) {
+    .py_cdict_91[["isdev"]] <- function(self) {
+      "TarInfo.isdev"
       py_check_args(self)
       return(py_in(py_getattr(self, "type"), py_tuple(base::list(CHRTYPE, BLKTYPE, FIFOTYPE))))
     }
-    .py_cls_88 <- py_class("TarInfo", bases = base::list(py_builtin("object")), dict = .py_cdict_87)
-    .py_cls_88
+    .py_cls_92 <- py_class("TarInfo", bases = base::list(py_builtin("object")), dict = .py_cdict_91)
+    .py_cls_92
   })()
   TarFile <- (function() {
-    .py_cdict_166 <- base::list()
-    .py_cdict_166["debug"] <- base::list(0L)
-    .py_cdict_166["dereference"] <- base::list(FALSE)
-    .py_cdict_166["ignore_zeros"] <- base::list(FALSE)
-    .py_cdict_166["errorlevel"] <- base::list(1L)
-    .py_cdict_166["format"] <- base::list(DEFAULT_FORMAT)
-    .py_cdict_166["encoding"] <- base::list(ENCODING)
-    .py_cdict_166["errors"] <- base::list(py_none())
-    .py_cdict_166["tarinfo"] <- base::list(TarInfo)
-    .py_cdict_166["fileobject"] <- base::list(ExFileObject)
-    .py_cdict_166["extraction_filter"] <- base::list(py_none())
-    .py_cdict_166[["__init__"]] <- function(self, name = py_none(), `mode` = "r", fileobj = py_none(), `format` = py_none(), tarinfo = py_none(), dereference = py_none(), ignore_zeros = py_none(), encoding = py_none(), errors = "surrogateescape", pax_headers = py_none(), `debug` = py_none(), errorlevel = py_none(), copybufsize = py_none(), stream = FALSE) {
+    .py_cdict_172 <- base::list()
+    .py_cdict_172["debug"] <- base::list(0L)
+    .py_cdict_172["dereference"] <- base::list(FALSE)
+    .py_cdict_172["ignore_zeros"] <- base::list(FALSE)
+    .py_cdict_172["errorlevel"] <- base::list(1L)
+    .py_cdict_172["format"] <- base::list(DEFAULT_FORMAT)
+    .py_cdict_172["encoding"] <- base::list(ENCODING)
+    .py_cdict_172["errors"] <- base::list(py_none())
+    .py_cdict_172["tarinfo"] <- base::list(TarInfo)
+    .py_cdict_172["fileobject"] <- base::list(ExFileObject)
+    .py_cdict_172["extraction_filter"] <- base::list(py_none())
+    .py_cdict_172[["__init__"]] <- function(self, name = py_none(), `mode` = "r", fileobj = py_none(), `format` = py_none(), tarinfo = py_none(), dereference = py_none(), ignore_zeros = py_none(), encoding = py_none(), errors = "surrogateescape", pax_headers = py_none(), `debug` = py_none(), errorlevel = py_none(), copybufsize = py_none(), stream = FALSE) {
+      "TarFile.__init__"
       py_check_args(self, name, `mode`, fileobj, `format`, tarinfo, dereference, ignore_zeros, encoding, errors, pax_headers, `debug`, errorlevel, copybufsize, stream)
       modes <- py_dict(base::list(base::list("r", "rb"), base::list("a", "r+b"), base::list("w", "wb"), base::list("x", "xb")))
       if (py_bool((!py_in(`mode`, modes)))) {
@@ -1812,14 +1917,14 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "mode", `mode`)
       py_setattr(self, "_mode", py_getitem(modes, `mode`))
       if (py_bool((!py_bool(fileobj)))) {
-        if (py_bool(({ .py_bool_168 <- py_eq(py_getattr(self, "mode"), "a"); if (!py_bool(.py_bool_168)) .py_bool_168 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(name))) }))) {
+        if (py_bool(({ .py_bool_174 <- py_eq(py_getattr(self, "mode"), "a"); if (!py_bool(.py_bool_174)) .py_bool_174 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(name))) }))) {
           py_setattr(self, "mode", "w")
           py_setattr(self, "_mode", "wb")
         }
         fileobj <- bltn_open(name, py_getattr(self, "_mode"))
         py_setattr(self, "_extfileobj", FALSE)
       } else {
-        if (py_bool(({ .py_bool_170 <- py_is(name, py_none()); if (!py_bool(.py_bool_170)) .py_bool_170 else { .py_bool_169 <- py_builtin("hasattr")(fileobj, "name"); if (!py_bool(.py_bool_169)) .py_bool_169 else py_builtin("isinstance")(py_getattr(fileobj, "name"), py_tuple(base::list(py_builtin("str"), py_builtin("bytes")))) } }))) {
+        if (py_bool(({ .py_bool_176 <- py_is(name, py_none()); if (!py_bool(.py_bool_176)) .py_bool_176 else { .py_bool_175 <- py_builtin("hasattr")(fileobj, "name"); if (!py_bool(.py_bool_175)) .py_bool_175 else py_builtin("isinstance")(py_getattr(fileobj, "name"), py_tuple(base::list(py_builtin("str"), py_builtin("bytes")))) } }))) {
           name <- py_getattr(fileobj, "name")
         }
         if (py_bool(py_builtin("hasattr")(fileobj, "mode"))) {
@@ -1846,7 +1951,7 @@ py_module(converted_stdlib, "tarfile", {
         py_setattr(self, "encoding", encoding)
       }
       py_setattr(self, "errors", errors)
-      if (py_bool(({ .py_bool_171 <- (!py_is(pax_headers, py_none())); if (!py_bool(.py_bool_171)) .py_bool_171 else py_eq(py_getattr(self, "format"), PAX_FORMAT) }))) {
+      if (py_bool(({ .py_bool_177 <- (!py_is(pax_headers, py_none())); if (!py_bool(.py_bool_177)) .py_bool_177 else py_eq(py_getattr(self, "format"), PAX_FORMAT) }))) {
         py_setattr(self, "pax_headers", pax_headers)
       } else {
         py_setattr(self, "pax_headers", py_dict())
@@ -1865,7 +1970,7 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(self, "inodes", py_dict())
       py_setattr(self, "_unames", py_dict())
       py_setattr(self, "_gnames", py_dict())
-      .py_exc_173 <- py_catch({
+      .py_exc_179 <- py_catch({
         if (py_bool(py_eq(py_getattr(self, "mode"), "r"))) {
           py_setattr(self, "firstmember", py_none())
           py_setattr(self, "firstmember", py_method(self, "next")())
@@ -1873,24 +1978,24 @@ py_module(converted_stdlib, "tarfile", {
         if (py_bool(py_eq(py_getattr(self, "mode"), "a"))) {
           while (py_bool(TRUE)) {
             py_method(py_getattr(self, "fileobj"), "seek")(py_getattr(self, "offset"))
-            .py_exc_172 <- py_catch({
+            .py_exc_178 <- py_catch({
               tarinfo <- py_method(py_getattr(self, "tarinfo"), "fromtarfile")(self)
               py_method(py_getattr(self, "members"), "append")(tarinfo)
             })
-            if (!is.null(.py_exc_172)) {
-              if (py_exc_matches(.py_exc_172, EOFHeaderError)) {
-                py_handle(.py_exc_172, {
+            if (!is.null(.py_exc_178)) {
+              if (py_exc_matches(.py_exc_178, EOFHeaderError)) {
+                py_handle(.py_exc_178, {
                   py_method(py_getattr(self, "fileobj"), "seek")(py_getattr(self, "offset"))
                   break
                 })
               } else {
-                if (py_exc_matches(.py_exc_172, HeaderError)) {
-                  e <- py_exc_value(.py_exc_172)
-                  py_handle(.py_exc_172, {
+                if (py_exc_matches(.py_exc_178, HeaderError)) {
+                  e <- py_exc_value(.py_exc_178)
+                  py_handle(.py_exc_178, {
                     py_raise(ReadError(py_builtin("str")(e)), cause = py_none())
                   })
                 } else {
-                  py_reraise(.py_exc_172)
+                  py_reraise(.py_exc_178)
                 }
               }
             }
@@ -1905,67 +2010,70 @@ py_module(converted_stdlib, "tarfile", {
           }
         }
       })
-      if (!is.null(.py_exc_173)) {
-        py_handle(.py_exc_173, {
+      if (!is.null(.py_exc_179)) {
+        py_handle(.py_exc_179, {
           if (py_bool((!py_bool(py_getattr(self, "_extfileobj"))))) {
             py_method(py_getattr(self, "fileobj"), "close")()
           }
           py_setattr(self, "closed", TRUE)
-          py_reraise(.py_exc_173)
+          py_reraise(.py_exc_179)
         })
       }
       py_none()
     }
-    .py_cdict_166[["open"]] <- py_classmethod((function() {
-      .py_def_174 <- RECORDSIZE
-      function(cls, name = py_none(), `mode` = "r", fileobj = py_none(), bufsize = .py_def_174, ...) {
+    .py_cdict_172[["open"]] <- py_classmethod((function() {
+      .py_def_180 <- RECORDSIZE
+      function(cls, name = py_none(), `mode` = "r", fileobj = py_none(), bufsize = .py_def_180, ...) {
+        "TarFile.open"
         py_check_args(cls, name, `mode`, fileobj, bufsize)
-        .py_va_175 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-        kwargs <- .py_va_175$kwargs
-        if (py_bool(({ .py_bool_176 <- (!py_bool(name)); if (!py_bool(.py_bool_176)) .py_bool_176 else (!py_bool(fileobj)) }))) {
+        .py_va_181 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+        kwargs <- .py_va_181$kwargs
+        .py_env <- environment()
+        if (py_bool(({ .py_bool_182 <- (!py_bool(name)); if (!py_bool(.py_bool_182)) .py_bool_182 else (!py_bool(fileobj)) }))) {
           py_raise("ValueError", "nothing to open", cause = NULL)
         }
         if (py_bool(py_in(`mode`, py_tuple(base::list("r", "r:*"))))) {
           not_compressed <- function(comptype) {
+            "TarFile.open.<locals>.not_compressed"
             py_check_args(comptype)
             return(py_eq(py_getitem(py_getattr(cls, "OPEN_METH"), comptype), "taropen"))
           }
           error_msgs <- py_list()
-          .py_it_177 <- py_iter(py_builtin("sorted")(py_getattr(cls, "OPEN_METH"), key = not_compressed))
+          .py_it_183 <- py_iter(py_builtin("sorted")(py_getattr(cls, "OPEN_METH"), key = not_compressed))
           while (TRUE) {
-            .py_step_178 <- py_iter_step(.py_it_177)
-            if (.py_step_178$stopped) break
-            comptype <- .py_step_178$value
+            .py_step_184 <- py_iter_step(.py_it_183)
+            if (.py_step_184$stopped) break
+            comptype <- .py_step_184$value
             func <- py_builtin("getattr")(cls, py_getitem(py_getattr(cls, "OPEN_METH"), comptype))
             if (py_bool((!py_is(fileobj, py_none())))) {
               saved_pos <- py_method(fileobj, "tell")()
             }
-            .py_exc_179 <- py_catch({
+            .py_exc_185 <- py_catch({
               return(py_call(py_callable(func), base::c(base::list(name), base::list("r"), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs))))
             })
-            if (!is.null(.py_exc_179)) {
-              if (py_exc_matches(.py_exc_179, py_tuple(base::list(ReadError, CompressionError)))) {
-                e <- py_exc_value(.py_exc_179)
-                py_handle(.py_exc_179, {
+            if (!is.null(.py_exc_185)) {
+              if (py_exc_matches(.py_exc_185, py_tuple(base::list(ReadError, CompressionError)))) {
+                e <- py_exc_value(.py_exc_185)
+                py_handle(.py_exc_185, {
                   py_method(error_msgs, "append")(py_fstring("- method ", py_format(comptype, "", -1L), ": ", py_format(e, "", 114L)))
                   if (py_bool((!py_is(fileobj, py_none())))) {
-                    py_method(fileobj, "seek")(saved_pos)
+                    py_method(fileobj, "seek")(py_local("saved_pos", .py_env))
                   }
                   next
                 })
               } else {
-                py_reraise(.py_exc_179)
+                py_reraise(.py_exc_185)
               }
             }
           }
           error_msgs_summary <- py_method("\n", "join")(error_msgs)
           py_raise(ReadError(py_fstring("file could not be opened successfully:\n", py_format(error_msgs_summary, "", -1L))), cause = NULL)
         } else if (py_bool(py_in(":", `mode`))) {
-          .py_unp_180 <- py_unpack(py_method(`mode`, "split")(":", 1L), 2L)
-          filemode <- .py_unp_180[[1L]]
-          comptype <- .py_unp_180[[2L]]
-          filemode <- ({ .py_bool_181 <- filemode; if (py_bool(.py_bool_181)) .py_bool_181 else "r" })
-          comptype <- ({ .py_bool_182 <- comptype; if (py_bool(.py_bool_182)) .py_bool_182 else "tar" })
+          .py_unp_186 <- py_unpack(py_method(`mode`, "split")(":", 1L), 2L)
+          filemode <- .py_unp_186[[1L]]
+          comptype <- .py_unp_186[[2L]]
+          filemode <- ({ .py_bool_187 <- filemode; if (py_bool(.py_bool_187)) .py_bool_187 else "r" })
+          comptype <- ({ .py_bool_188 <- comptype; if (py_bool(.py_bool_188)) .py_bool_188 else "tar" })
           if (py_bool(py_in(comptype, py_getattr(cls, "OPEN_METH")))) {
             func <- py_builtin("getattr")(cls, py_getitem(py_getattr(cls, "OPEN_METH"), comptype))
           } else {
@@ -1973,30 +2081,30 @@ py_module(converted_stdlib, "tarfile", {
           }
           return(py_call(py_callable(func), base::c(base::list(name), base::list(filemode), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs))))
         } else if (py_bool(py_in("|", `mode`))) {
-          .py_unp_183 <- py_unpack(py_method(`mode`, "split")("|", 1L), 2L)
-          filemode <- .py_unp_183[[1L]]
-          comptype <- .py_unp_183[[2L]]
-          filemode <- ({ .py_bool_184 <- filemode; if (py_bool(.py_bool_184)) .py_bool_184 else "r" })
-          comptype <- ({ .py_bool_185 <- comptype; if (py_bool(.py_bool_185)) .py_bool_185 else "tar" })
+          .py_unp_189 <- py_unpack(py_method(`mode`, "split")("|", 1L), 2L)
+          filemode <- .py_unp_189[[1L]]
+          comptype <- .py_unp_189[[2L]]
+          filemode <- ({ .py_bool_190 <- filemode; if (py_bool(.py_bool_190)) .py_bool_190 else "r" })
+          comptype <- ({ .py_bool_191 <- comptype; if (py_bool(.py_bool_191)) .py_bool_191 else "tar" })
           if (py_bool((!py_in(filemode, py_tuple(base::list("r", "w")))))) {
             py_raise("ValueError", "mode must be 'r' or 'w'", cause = NULL)
           }
-          if (py_bool(({ .py_bool_186 <- py_in("compresslevel", kwargs); if (!py_bool(.py_bool_186)) .py_bool_186 else (!py_in(comptype, py_tuple(base::list("gz", "bz2")))) }))) {
+          if (py_bool(({ .py_bool_192 <- py_in("compresslevel", kwargs); if (!py_bool(.py_bool_192)) .py_bool_192 else (!py_in(comptype, py_tuple(base::list("gz", "bz2")))) }))) {
             py_raise("ValueError", "compresslevel is only valid for w|gz and w|bz2 modes", cause = NULL)
           }
-          if (py_bool(({ .py_bool_187 <- py_in("preset", kwargs); if (!py_bool(.py_bool_187)) .py_bool_187 else (!py_in(comptype, py_tuple(base::list("xz")))) }))) {
+          if (py_bool(({ .py_bool_193 <- py_in("preset", kwargs); if (!py_bool(.py_bool_193)) .py_bool_193 else (!py_in(comptype, py_tuple(base::list("xz")))) }))) {
             py_raise("ValueError", "preset is only valid for w|xz mode", cause = NULL)
           }
           compresslevel <- py_method(kwargs, "pop")("compresslevel", 9L)
           preset <- py_method(kwargs, "pop")("preset", py_none())
           stream <- `_Stream`(name, filemode, comptype, fileobj, bufsize, compresslevel, preset)
-          .py_exc_188 <- py_catch({
+          .py_exc_194 <- py_catch({
             `t` <- py_call(py_callable(cls), base::c(base::list(name), base::list(filemode), base::list(stream)), base::c(py_unpack_kwargs(kwargs)))
           })
-          if (!is.null(.py_exc_188)) {
-            py_handle(.py_exc_188, {
+          if (!is.null(.py_exc_194)) {
+            py_handle(.py_exc_194, {
               py_method(stream, "close")()
-              py_reraise(.py_exc_188)
+              py_reraise(.py_exc_194)
             })
           }
           py_setattr(`t`, "_extfileobj", FALSE)
@@ -2007,210 +2115,216 @@ py_module(converted_stdlib, "tarfile", {
         py_raise("ValueError", "undiscernible mode", cause = NULL)
       }
     })())
-    .py_cdict_166[["taropen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), ...) {
+    .py_cdict_172[["taropen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), ...) {
+      "TarFile.taropen"
       py_check_args(cls, name, `mode`, fileobj)
-      .py_va_189 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_189$kwargs
+      .py_va_195 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_195$kwargs
       if (py_bool((!py_in(`mode`, py_tuple(base::list("r", "a", "w", "x")))))) {
         py_raise("ValueError", "mode must be 'r', 'a', 'w' or 'x'", cause = NULL)
       }
       return(py_call(py_callable(cls), base::c(base::list(name), base::list(`mode`), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs))))
     })
-    .py_cdict_166[["gzopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), compresslevel = 9L, ...) {
+    .py_cdict_172[["gzopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), compresslevel = 9L, ...) {
+      "TarFile.gzopen"
       py_check_args(cls, name, `mode`, fileobj, compresslevel)
-      .py_va_190 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_190$kwargs
+      .py_va_196 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_196$kwargs
       if (py_bool((!py_in(`mode`, py_tuple(base::list("r", "w", "x")))))) {
         py_raise("ValueError", "mode must be 'r', 'w' or 'x'", cause = NULL)
       }
-      .py_exc_191 <- py_catch({
+      .py_exc_197 <- py_catch({
         GzipFile <- py_import_from(py_stdlib("gzip"), "GzipFile")
       })
-      if (!is.null(.py_exc_191)) {
-        if (py_exc_matches(.py_exc_191, py_builtin("ImportError"))) {
-          py_handle(.py_exc_191, {
+      if (!is.null(.py_exc_197)) {
+        if (py_exc_matches(.py_exc_197, py_builtin("ImportError"))) {
+          py_handle(.py_exc_197, {
             py_raise(CompressionError("gzip module is not available"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_191)
+          py_reraise(.py_exc_197)
         }
       }
-      .py_exc_192 <- py_catch({
+      .py_exc_198 <- py_catch({
         fileobj <- GzipFile(name, py_add(`mode`, "b"), compresslevel, fileobj)
       })
-      if (!is.null(.py_exc_192)) {
-        if (py_exc_matches(.py_exc_192, py_builtin("OSError"))) {
-          e <- py_exc_value(.py_exc_192)
-          py_handle(.py_exc_192, {
-            if (py_bool(({ .py_bool_193 <- (!py_is(fileobj, py_none())); if (!py_bool(.py_bool_193)) .py_bool_193 else py_eq(`mode`, "r") }))) {
+      if (!is.null(.py_exc_198)) {
+        if (py_exc_matches(.py_exc_198, py_builtin("OSError"))) {
+          e <- py_exc_value(.py_exc_198)
+          py_handle(.py_exc_198, {
+            if (py_bool(({ .py_bool_199 <- (!py_is(fileobj, py_none())); if (!py_bool(.py_bool_199)) .py_bool_199 else py_eq(`mode`, "r") }))) {
               py_raise(ReadError("not a gzip file"), cause = e)
             }
-            py_reraise(.py_exc_192)
+            py_reraise(.py_exc_198)
           })
         } else {
-          py_reraise(.py_exc_192)
+          py_reraise(.py_exc_198)
         }
       }
-      .py_exc_194 <- py_catch({
+      .py_exc_200 <- py_catch({
         `t` <- py_call(py_method(cls, "taropen"), base::c(base::list(name), base::list(`mode`), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs)))
       })
-      if (!is.null(.py_exc_194)) {
-        if (py_exc_matches(.py_exc_194, py_builtin("OSError"))) {
-          e <- py_exc_value(.py_exc_194)
-          py_handle(.py_exc_194, {
+      if (!is.null(.py_exc_200)) {
+        if (py_exc_matches(.py_exc_200, py_builtin("OSError"))) {
+          e <- py_exc_value(.py_exc_200)
+          py_handle(.py_exc_200, {
             py_method(fileobj, "close")()
             if (py_bool(py_eq(`mode`, "r"))) {
               py_raise(ReadError("not a gzip file"), cause = e)
             }
-            py_reraise(.py_exc_194)
+            py_reraise(.py_exc_200)
           })
         } else {
-          py_handle(.py_exc_194, {
+          py_handle(.py_exc_200, {
             py_method(fileobj, "close")()
-            py_reraise(.py_exc_194)
+            py_reraise(.py_exc_200)
           })
         }
       }
       py_setattr(`t`, "_extfileobj", FALSE)
       return(`t`)
     })
-    .py_cdict_166[["bz2open"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), compresslevel = 9L, ...) {
+    .py_cdict_172[["bz2open"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), compresslevel = 9L, ...) {
+      "TarFile.bz2open"
       py_check_args(cls, name, `mode`, fileobj, compresslevel)
-      .py_va_195 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_195$kwargs
+      .py_va_201 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_201$kwargs
       if (py_bool((!py_in(`mode`, py_tuple(base::list("r", "w", "x")))))) {
         py_raise("ValueError", "mode must be 'r', 'w' or 'x'", cause = NULL)
       }
-      .py_exc_196 <- py_catch({
+      .py_exc_202 <- py_catch({
         BZ2File <- py_import_from(get0("bz2", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("bz2", strict = TRUE)), "BZ2File")
       })
-      if (!is.null(.py_exc_196)) {
-        if (py_exc_matches(.py_exc_196, py_builtin("ImportError"))) {
-          py_handle(.py_exc_196, {
+      if (!is.null(.py_exc_202)) {
+        if (py_exc_matches(.py_exc_202, py_builtin("ImportError"))) {
+          py_handle(.py_exc_202, {
             py_raise(CompressionError("bz2 module is not available"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_196)
+          py_reraise(.py_exc_202)
         }
       }
-      fileobj <- BZ2File(({ .py_bool_197 <- fileobj; if (py_bool(.py_bool_197)) .py_bool_197 else name }), `mode`, compresslevel = compresslevel)
-      .py_exc_198 <- py_catch({
+      fileobj <- BZ2File(({ .py_bool_203 <- fileobj; if (py_bool(.py_bool_203)) .py_bool_203 else name }), `mode`, compresslevel = compresslevel)
+      .py_exc_204 <- py_catch({
         `t` <- py_call(py_method(cls, "taropen"), base::c(base::list(name), base::list(`mode`), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs)))
       })
-      if (!is.null(.py_exc_198)) {
-        if (py_exc_matches(.py_exc_198, py_tuple(base::list(py_builtin("OSError"), py_builtin("EOFError"))))) {
-          e <- py_exc_value(.py_exc_198)
-          py_handle(.py_exc_198, {
+      if (!is.null(.py_exc_204)) {
+        if (py_exc_matches(.py_exc_204, py_tuple(base::list(py_builtin("OSError"), py_builtin("EOFError"))))) {
+          e <- py_exc_value(.py_exc_204)
+          py_handle(.py_exc_204, {
             py_method(fileobj, "close")()
             if (py_bool(py_eq(`mode`, "r"))) {
               py_raise(ReadError("not a bzip2 file"), cause = e)
             }
-            py_reraise(.py_exc_198)
+            py_reraise(.py_exc_204)
           })
         } else {
-          py_handle(.py_exc_198, {
+          py_handle(.py_exc_204, {
             py_method(fileobj, "close")()
-            py_reraise(.py_exc_198)
+            py_reraise(.py_exc_204)
           })
         }
       }
       py_setattr(`t`, "_extfileobj", FALSE)
       return(`t`)
     })
-    .py_cdict_166[["xzopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), preset = py_none(), ...) {
+    .py_cdict_172[["xzopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), preset = py_none(), ...) {
+      "TarFile.xzopen"
       py_check_args(cls, name, `mode`, fileobj, preset)
-      .py_va_199 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_199$kwargs
+      .py_va_205 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_205$kwargs
       if (py_bool((!py_in(`mode`, py_tuple(base::list("r", "w", "x")))))) {
         py_raise("ValueError", "mode must be 'r', 'w' or 'x'", cause = NULL)
       }
-      .py_exc_200 <- py_catch({
+      .py_exc_206 <- py_catch({
         LZMAFile <- py_import_from(get0("lzma", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("lzma", strict = TRUE)), "LZMAFile")
         LZMAError <- py_import_from(get0("lzma", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("lzma", strict = TRUE)), "LZMAError")
       })
-      if (!is.null(.py_exc_200)) {
-        if (py_exc_matches(.py_exc_200, py_builtin("ImportError"))) {
-          py_handle(.py_exc_200, {
+      if (!is.null(.py_exc_206)) {
+        if (py_exc_matches(.py_exc_206, py_builtin("ImportError"))) {
+          py_handle(.py_exc_206, {
             py_raise(CompressionError("lzma module is not available"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_200)
+          py_reraise(.py_exc_206)
         }
       }
-      fileobj <- LZMAFile(({ .py_bool_201 <- fileobj; if (py_bool(.py_bool_201)) .py_bool_201 else name }), `mode`, preset = preset)
-      .py_exc_202 <- py_catch({
+      fileobj <- LZMAFile(({ .py_bool_207 <- fileobj; if (py_bool(.py_bool_207)) .py_bool_207 else name }), `mode`, preset = preset)
+      .py_exc_208 <- py_catch({
         `t` <- py_call(py_method(cls, "taropen"), base::c(base::list(name), base::list(`mode`), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs)))
       })
-      if (!is.null(.py_exc_202)) {
-        if (py_exc_matches(.py_exc_202, py_tuple(base::list(LZMAError, py_builtin("EOFError"))))) {
-          e <- py_exc_value(.py_exc_202)
-          py_handle(.py_exc_202, {
+      if (!is.null(.py_exc_208)) {
+        if (py_exc_matches(.py_exc_208, py_tuple(base::list(LZMAError, py_builtin("EOFError"))))) {
+          e <- py_exc_value(.py_exc_208)
+          py_handle(.py_exc_208, {
             py_method(fileobj, "close")()
             if (py_bool(py_eq(`mode`, "r"))) {
               py_raise(ReadError("not an lzma file"), cause = e)
             }
-            py_reraise(.py_exc_202)
+            py_reraise(.py_exc_208)
           })
         } else {
-          py_handle(.py_exc_202, {
+          py_handle(.py_exc_208, {
             py_method(fileobj, "close")()
-            py_reraise(.py_exc_202)
+            py_reraise(.py_exc_208)
           })
         }
       }
       py_setattr(`t`, "_extfileobj", FALSE)
       return(`t`)
     })
-    .py_cdict_166[["zstopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), level = py_none(), `options` = py_none(), zstd_dict = py_none(), ...) {
+    .py_cdict_172[["zstopen"]] <- py_classmethod(function(cls, name, `mode` = "r", fileobj = py_none(), level = py_none(), `options` = py_none(), zstd_dict = py_none(), ...) {
+      "TarFile.zstopen"
       py_check_args(cls, name, `mode`, fileobj, level, `options`, zstd_dict)
-      .py_va_203 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
-      kwargs <- .py_va_203$kwargs
+      .py_va_209 <- py_split_varargs(base::list(...), vararg = FALSE, kwarg = TRUE)
+      kwargs <- .py_va_209$kwargs
       if (py_bool((!py_in(`mode`, py_tuple(base::list("r", "w", "x")))))) {
         py_raise("ValueError", "mode must be 'r', 'w' or 'x'", cause = NULL)
       }
-      .py_exc_204 <- py_catch({
+      .py_exc_210 <- py_catch({
         ZstdFile <- py_import_from(py_stdlib("compression.zstd"), "ZstdFile")
         ZstdError <- py_import_from(py_stdlib("compression.zstd"), "ZstdError")
       })
-      if (!is.null(.py_exc_204)) {
-        if (py_exc_matches(.py_exc_204, py_builtin("ImportError"))) {
-          py_handle(.py_exc_204, {
+      if (!is.null(.py_exc_210)) {
+        if (py_exc_matches(.py_exc_210, py_builtin("ImportError"))) {
+          py_handle(.py_exc_210, {
             py_raise(CompressionError("compression.zstd module is not available"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_204)
+          py_reraise(.py_exc_210)
         }
       }
-      fileobj <- ZstdFile(({ .py_bool_205 <- fileobj; if (py_bool(.py_bool_205)) .py_bool_205 else name }), `mode`, level = level, `options` = `options`, zstd_dict = zstd_dict)
-      .py_exc_206 <- py_catch({
+      fileobj <- ZstdFile(({ .py_bool_211 <- fileobj; if (py_bool(.py_bool_211)) .py_bool_211 else name }), `mode`, level = level, `options` = `options`, zstd_dict = zstd_dict)
+      .py_exc_212 <- py_catch({
         `t` <- py_call(py_method(cls, "taropen"), base::c(base::list(name), base::list(`mode`), base::list(fileobj)), base::c(py_unpack_kwargs(kwargs)))
       })
-      if (!is.null(.py_exc_206)) {
-        if (py_exc_matches(.py_exc_206, py_tuple(base::list(ZstdError, py_builtin("EOFError"))))) {
-          e <- py_exc_value(.py_exc_206)
-          py_handle(.py_exc_206, {
+      if (!is.null(.py_exc_212)) {
+        if (py_exc_matches(.py_exc_212, py_tuple(base::list(ZstdError, py_builtin("EOFError"))))) {
+          e <- py_exc_value(.py_exc_212)
+          py_handle(.py_exc_212, {
             py_method(fileobj, "close")()
             if (py_bool(py_eq(`mode`, "r"))) {
               py_raise(ReadError("not a zstd file"), cause = e)
             }
-            py_reraise(.py_exc_206)
+            py_reraise(.py_exc_212)
           })
         } else {
-          if (py_exc_matches(.py_exc_206, py_builtin("Exception"))) {
-            py_handle(.py_exc_206, {
+          if (py_exc_matches(.py_exc_212, py_builtin("Exception"))) {
+            py_handle(.py_exc_212, {
               py_method(fileobj, "close")()
-              py_reraise(.py_exc_206)
+              py_reraise(.py_exc_212)
             })
           } else {
-            py_reraise(.py_exc_206)
+            py_reraise(.py_exc_212)
           }
         }
       }
       py_setattr(`t`, "_extfileobj", FALSE)
       return(`t`)
     })
-    .py_cdict_166["OPEN_METH"] <- base::list(py_dict(base::list(base::list("tar", "taropen"), base::list("gz", "gzopen"), base::list("bz2", "bz2open"), base::list("xz", "xzopen"), base::list("zst", "zstopen"))))
-    .py_cdict_166[["close"]] <- function(self) {
+    .py_cdict_172["OPEN_METH"] <- base::list(py_dict(base::list(base::list("tar", "taropen"), base::list("gz", "gzopen"), base::list("bz2", "bz2open"), base::list("xz", "xzopen"), base::list("zst", "zstopen"))))
+    .py_cdict_172[["close"]] <- function(self) {
+      "TarFile.close"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         return(py_none())
@@ -2220,9 +2334,9 @@ py_module(converted_stdlib, "tarfile", {
         if (py_bool(py_in(py_getattr(self, "mode"), py_tuple(base::list("a", "w", "x"))))) {
           py_method(py_getattr(self, "fileobj"), "write")(py_mul(NUL, py_mul(BLOCKSIZE, 2L)))
           py_setattr(self, "offset", py_inplace("add", py_getattr(self, "offset"), py_mul(BLOCKSIZE, 2L)))
-          .py_unp_207 <- py_unpack(py_builtin("divmod")(py_getattr(self, "offset"), RECORDSIZE), 2L)
-          blocks <- .py_unp_207[[1L]]
-          remainder <- .py_unp_207[[2L]]
+          .py_unp_213 <- py_unpack(py_builtin("divmod")(py_getattr(self, "offset"), RECORDSIZE), 2L)
+          blocks <- .py_unp_213[[1L]]
+          remainder <- .py_unp_213[[2L]]
           if (py_bool(py_gt(remainder, 0L))) {
             py_method(py_getattr(self, "fileobj"), "write")(py_mul(NUL, py_sub(RECORDSIZE, remainder)))
           }
@@ -2234,7 +2348,8 @@ py_module(converted_stdlib, "tarfile", {
       })
       py_none()
     }
-    .py_cdict_166[["getmember"]] <- function(self, name) {
+    .py_cdict_172[["getmember"]] <- function(self, name) {
+      "TarFile.getmember"
       py_check_args(self, name)
       tarinfo <- py_method(self, "_getmember")(py_method(name, "rstrip")("/"))
       if (py_bool(py_is(tarinfo, py_none()))) {
@@ -2242,7 +2357,8 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(tarinfo)
     }
-    .py_cdict_166[["getmembers"]] <- function(self) {
+    .py_cdict_172[["getmembers"]] <- function(self) {
+      "TarFile.getmembers"
       py_check_args(self)
       py_method(self, "_check")()
       if (py_bool((!py_bool(py_getattr(self, "_loaded"))))) {
@@ -2250,21 +2366,23 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(py_getattr(self, "members"))
     }
-    .py_cdict_166[["getnames"]] <- function(self) {
+    .py_cdict_172[["getnames"]] <- function(self) {
+      "TarFile.getnames"
       py_check_args(self)
       return((function() {
-        .py_comp_208 <- base::list()
-        .py_it_209 <- py_iter(py_method(self, "getmembers")())
+        .py_comp_214 <- base::list()
+        .py_it_215 <- py_iter(py_method(self, "getmembers")())
         while (TRUE) {
-          .py_step_210 <- py_iter_step(.py_it_209)
-          if (.py_step_210$stopped) break
-          tarinfo <- .py_step_210$value
-          .py_comp_208[base::length(.py_comp_208) + 1L] <- base::list(py_getattr(tarinfo, "name"))
+          .py_step_216 <- py_iter_step(.py_it_215)
+          if (.py_step_216$stopped) break
+          tarinfo <- .py_step_216$value
+          .py_comp_214[base::length(.py_comp_214) + 1L] <- base::list(py_getattr(tarinfo, "name"))
         }
-        py_list(.py_comp_208)
+        py_list(.py_comp_214)
       })())
     }
-    .py_cdict_166[["gettarinfo"]] <- function(self, name = py_none(), arcname = py_none(), fileobj = py_none()) {
+    .py_cdict_172[["gettarinfo"]] <- function(self, name = py_none(), arcname = py_none(), fileobj = py_none()) {
+      "TarFile.gettarinfo"
       py_check_args(self, name, arcname, fileobj)
       py_method(self, "_check")("awx")
       if (py_bool((!py_is(fileobj, py_none())))) {
@@ -2273,9 +2391,9 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_is(arcname, py_none()))) {
         arcname <- name
       }
-      .py_unp_211 <- py_unpack(py_method(py_getattr(os, "path"), "splitdrive")(arcname), 2L)
-      drv <- .py_unp_211[[1L]]
-      arcname <- .py_unp_211[[2L]]
+      .py_unp_217 <- py_unpack(py_method(py_getattr(os, "path"), "splitdrive")(arcname), 2L)
+      drv <- .py_unp_217[[1L]]
+      arcname <- .py_unp_217[[2L]]
       arcname <- py_method(arcname, "replace")(py_getattr(os, "sep"), "/")
       arcname <- py_method(arcname, "lstrip")("/")
       tarinfo <- py_method(self, "tarinfo")()
@@ -2293,7 +2411,7 @@ py_module(converted_stdlib, "tarfile", {
       stmd <- py_getattr(statres, "st_mode")
       if (py_bool(py_method(stat, "S_ISREG")(stmd))) {
         inode <- py_tuple(base::list(py_getattr(statres, "st_ino"), py_getattr(statres, "st_dev")))
-        if (py_bool(({ .py_bool_214 <- (!py_bool(py_getattr(self, "dereference"))); if (!py_bool(.py_bool_214)) .py_bool_214 else { .py_bool_213 <- py_gt(py_getattr(statres, "st_nlink"), 1L); if (!py_bool(.py_bool_213)) .py_bool_213 else { .py_bool_212 <- py_in(inode, py_getattr(self, "inodes")); if (!py_bool(.py_bool_212)) .py_bool_212 else py_ne(arcname, py_getitem(py_getattr(self, "inodes"), inode)) } } }))) {
+        if (py_bool(({ .py_bool_220 <- (!py_bool(py_getattr(self, "dereference"))); if (!py_bool(.py_bool_220)) .py_bool_220 else { .py_bool_219 <- py_gt(py_getattr(statres, "st_nlink"), 1L); if (!py_bool(.py_bool_219)) .py_bool_219 else { .py_bool_218 <- py_in(inode, py_getattr(self, "inodes")); if (!py_bool(.py_bool_218)) .py_bool_218 else py_ne(arcname, py_getitem(py_getattr(self, "inodes"), inode)) } } }))) {
           type <- LNKTYPE
           linkname <- py_getitem(py_getattr(self, "inodes"), inode)
         } else {
@@ -2330,16 +2448,16 @@ py_module(converted_stdlib, "tarfile", {
       py_setattr(tarinfo, "linkname", linkname)
       if (py_bool(pwd)) {
         if (py_bool((!py_in(py_getattr(tarinfo, "uid"), py_getattr(self, "_unames"))))) {
-          .py_exc_215 <- py_catch({
+          .py_exc_221 <- py_catch({
             py_setitem(py_getattr(self, "_unames"), py_getattr(tarinfo, "uid"), py_getitem(py_method(pwd, "getpwuid")(py_getattr(tarinfo, "uid")), 0L))
           })
-          if (!is.null(.py_exc_215)) {
-            if (py_exc_matches(.py_exc_215, py_builtin("KeyError"))) {
-              py_handle(.py_exc_215, {
+          if (!is.null(.py_exc_221)) {
+            if (py_exc_matches(.py_exc_221, py_builtin("KeyError"))) {
+              py_handle(.py_exc_221, {
                 py_setitem(py_getattr(self, "_unames"), py_getattr(tarinfo, "uid"), "")
               })
             } else {
-              py_reraise(.py_exc_215)
+              py_reraise(.py_exc_221)
             }
           }
         }
@@ -2347,41 +2465,43 @@ py_module(converted_stdlib, "tarfile", {
       }
       if (py_bool(grp)) {
         if (py_bool((!py_in(py_getattr(tarinfo, "gid"), py_getattr(self, "_gnames"))))) {
-          .py_exc_216 <- py_catch({
+          .py_exc_222 <- py_catch({
             py_setitem(py_getattr(self, "_gnames"), py_getattr(tarinfo, "gid"), py_getitem(py_method(grp, "getgrgid")(py_getattr(tarinfo, "gid")), 0L))
           })
-          if (!is.null(.py_exc_216)) {
-            if (py_exc_matches(.py_exc_216, py_builtin("KeyError"))) {
-              py_handle(.py_exc_216, {
+          if (!is.null(.py_exc_222)) {
+            if (py_exc_matches(.py_exc_222, py_builtin("KeyError"))) {
+              py_handle(.py_exc_222, {
                 py_setitem(py_getattr(self, "_gnames"), py_getattr(tarinfo, "gid"), "")
               })
             } else {
-              py_reraise(.py_exc_216)
+              py_reraise(.py_exc_222)
             }
           }
         }
         py_setattr(tarinfo, "gname", py_getitem(py_getattr(self, "_gnames"), py_getattr(tarinfo, "gid")))
       }
       if (py_bool(py_in(type, py_tuple(base::list(CHRTYPE, BLKTYPE))))) {
-        if (py_bool(({ .py_bool_217 <- py_builtin("hasattr")(os, "major"); if (!py_bool(.py_bool_217)) .py_bool_217 else py_builtin("hasattr")(os, "minor") }))) {
+        if (py_bool(({ .py_bool_223 <- py_builtin("hasattr")(os, "major"); if (!py_bool(.py_bool_223)) .py_bool_223 else py_builtin("hasattr")(os, "minor") }))) {
           py_setattr(tarinfo, "devmajor", py_method(os, "major")(py_getattr(statres, "st_rdev")))
           py_setattr(tarinfo, "devminor", py_method(os, "minor")(py_getattr(statres, "st_rdev")))
         }
       }
       return(tarinfo)
     }
-    .py_cdict_166[["list"]] <- function(self, verbose = TRUE, members = py_none()) {
+    .py_cdict_172[["list"]] <- function(self, verbose = TRUE, ..., members = py_none()) {
+      "TarFile.list"
       py_check_args(self, verbose, members)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       type2mode <- py_dict(base::list(base::list(REGTYPE, py_getattr(stat, "S_IFREG")), base::list(SYMTYPE, py_getattr(stat, "S_IFLNK")), base::list(FIFOTYPE, py_getattr(stat, "S_IFIFO")), base::list(CHRTYPE, py_getattr(stat, "S_IFCHR")), base::list(DIRTYPE, py_getattr(stat, "S_IFDIR")), base::list(BLKTYPE, py_getattr(stat, "S_IFBLK"))))
       py_method(self, "_check")()
       if (py_bool(py_is(members, py_none()))) {
         members <- self
       }
-      .py_it_218 <- py_iter(members)
+      .py_it_224 <- py_iter(members)
       while (TRUE) {
-        .py_step_219 <- py_iter_step(.py_it_218)
-        if (.py_step_219$stopped) break
-        tarinfo <- .py_step_219$value
+        .py_step_225 <- py_iter_step(.py_it_224)
+        if (.py_step_225$stopped) break
+        tarinfo <- .py_step_225$value
         if (py_bool(verbose)) {
           if (py_bool(py_is(py_getattr(tarinfo, "mode"), py_none()))) {
             `_safe_print`("??????????")
@@ -2389,8 +2509,8 @@ py_module(converted_stdlib, "tarfile", {
             modetype <- py_method(type2mode, "get")(py_getattr(tarinfo, "type"), 0L)
             `_safe_print`(py_method(stat, "filemode")(py_bitor(modetype, py_getattr(tarinfo, "mode"))))
           }
-          `_safe_print`(py_mod("%s/%s", py_tuple(base::list(({ .py_bool_220 <- py_getattr(tarinfo, "uname"); if (py_bool(.py_bool_220)) .py_bool_220 else py_getattr(tarinfo, "uid") }), ({ .py_bool_221 <- py_getattr(tarinfo, "gname"); if (py_bool(.py_bool_221)) .py_bool_221 else py_getattr(tarinfo, "gid") })))))
-          if (py_bool(({ .py_bool_222 <- py_method(tarinfo, "ischr")(); if (py_bool(.py_bool_222)) .py_bool_222 else py_method(tarinfo, "isblk")() }))) {
+          `_safe_print`(py_mod("%s/%s", py_tuple(base::list(({ .py_bool_226 <- py_getattr(tarinfo, "uname"); if (py_bool(.py_bool_226)) .py_bool_226 else py_getattr(tarinfo, "uid") }), ({ .py_bool_227 <- py_getattr(tarinfo, "gname"); if (py_bool(.py_bool_227)) .py_bool_227 else py_getattr(tarinfo, "gid") })))))
+          if (py_bool(({ .py_bool_228 <- py_method(tarinfo, "ischr")(); if (py_bool(.py_bool_228)) .py_bool_228 else py_method(tarinfo, "isblk")() }))) {
             `_safe_print`(py_mod("%10s", py_mod("%d,%d", py_tuple(base::list(py_getattr(tarinfo, "devmajor"), py_getattr(tarinfo, "devminor"))))))
           } else {
             `_safe_print`(py_mod("%10d", py_getattr(tarinfo, "size")))
@@ -2414,13 +2534,15 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["add"]] <- function(self, name, arcname = py_none(), recursive = TRUE, filter = py_none()) {
+    .py_cdict_172[["add"]] <- function(self, name, arcname = py_none(), recursive = TRUE, ..., filter = py_none()) {
+      "TarFile.add"
       py_check_args(self, name, arcname, recursive, filter)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       py_method(self, "_check")("awx")
       if (py_bool(py_is(arcname, py_none()))) {
         arcname <- name
       }
-      if (py_bool(({ .py_bool_223 <- (!py_is(py_getattr(self, "name"), py_none())); if (!py_bool(.py_bool_223)) .py_bool_223 else py_eq(py_method(py_getattr(os, "path"), "abspath")(name), py_getattr(self, "name")) }))) {
+      if (py_bool(({ .py_bool_229 <- (!py_is(py_getattr(self, "name"), py_none())); if (!py_bool(.py_bool_229)) .py_bool_229 else py_eq(py_method(py_getattr(os, "path"), "abspath")(name), py_getattr(self, "name")) }))) {
         py_method(self, "_dbg")(2L, py_mod("tarfile: Skipped %r", name))
         return(py_none())
       }
@@ -2438,19 +2560,19 @@ py_module(converted_stdlib, "tarfile", {
         }
       }
       if (py_bool(py_method(tarinfo, "isreg")())) {
-        .py_mgr_224 <- bltn_open(name, "rb")
-        f <- py_enter(.py_mgr_224)
-        py_with_block(.py_mgr_224, {
+        .py_mgr_230 <- bltn_open(name, "rb")
+        f <- py_enter(.py_mgr_230)
+        py_with_block(.py_mgr_230, {
           py_method(self, "addfile")(tarinfo, f)
         })
       } else if (py_bool(py_method(tarinfo, "isdir")())) {
         py_method(self, "addfile")(tarinfo)
         if (py_bool(recursive)) {
-          .py_it_225 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(name)))
+          .py_it_231 <- py_iter(py_builtin("sorted")(py_method(os, "listdir")(name)))
           while (TRUE) {
-            .py_step_226 <- py_iter_step(.py_it_225)
-            if (.py_step_226$stopped) break
-            f <- .py_step_226$value
+            .py_step_232 <- py_iter_step(.py_it_231)
+            if (.py_step_232$stopped) break
+            f <- .py_step_232$value
             py_method(self, "add")(py_method(py_getattr(os, "path"), "join")(name, f), py_method(py_getattr(os, "path"), "join")(arcname, f), recursive, filter = filter)
           }
         }
@@ -2459,10 +2581,11 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["addfile"]] <- function(self, tarinfo, fileobj = py_none()) {
+    .py_cdict_172[["addfile"]] <- function(self, tarinfo, fileobj = py_none()) {
+      "TarFile.addfile"
       py_check_args(self, tarinfo, fileobj)
       py_method(self, "_check")("awx")
-      if (py_bool(({ .py_bool_228 <- py_is(fileobj, py_none()); if (!py_bool(.py_bool_228)) .py_bool_228 else { .py_bool_227 <- py_method(tarinfo, "isreg")(); if (!py_bool(.py_bool_227)) .py_bool_227 else py_ne(py_getattr(tarinfo, "size"), 0L) } }))) {
+      if (py_bool(({ .py_bool_234 <- py_is(fileobj, py_none()); if (!py_bool(.py_bool_234)) .py_bool_234 else { .py_bool_233 <- py_method(tarinfo, "isreg")(); if (!py_bool(.py_bool_233)) .py_bool_233 else py_ne(py_getattr(tarinfo, "size"), 0L) } }))) {
         py_raise("ValueError", "fileobj not provided for non zero-size regular file", cause = NULL)
       }
       tarinfo <- py_method(copy, "copy")(tarinfo)
@@ -2472,9 +2595,9 @@ py_module(converted_stdlib, "tarfile", {
       bufsize <- py_getattr(self, "copybufsize")
       if (py_bool((!py_is(fileobj, py_none())))) {
         copyfileobj(fileobj, py_getattr(self, "fileobj"), py_getattr(tarinfo, "size"), bufsize = bufsize)
-        .py_unp_229 <- py_unpack(py_builtin("divmod")(py_getattr(tarinfo, "size"), BLOCKSIZE), 2L)
-        blocks <- .py_unp_229[[1L]]
-        remainder <- .py_unp_229[[2L]]
+        .py_unp_235 <- py_unpack(py_builtin("divmod")(py_getattr(tarinfo, "size"), BLOCKSIZE), 2L)
+        blocks <- .py_unp_235[[1L]]
+        remainder <- .py_unp_235[[2L]]
         if (py_bool(py_gt(remainder, 0L))) {
           py_method(py_getattr(self, "fileobj"), "write")(py_mul(NUL, py_sub(BLOCKSIZE, remainder)))
           blocks <- py_inplace("add", blocks, 1L)
@@ -2484,7 +2607,8 @@ py_module(converted_stdlib, "tarfile", {
       py_method(py_getattr(self, "members"), "append")(tarinfo)
       py_none()
     }
-    .py_cdict_166[["_get_filter_function"]] <- function(self, filter) {
+    .py_cdict_172[["_get_filter_function"]] <- function(self, filter) {
+      "TarFile._get_filter_function"
       py_check_args(self, filter)
       if (py_bool(py_is(filter, py_none()))) {
         filter <- py_getattr(self, "extraction_filter")
@@ -2499,35 +2623,37 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(py_builtin("callable")(filter))) {
         return(filter)
       }
-      .py_exc_230 <- py_catch({
+      .py_exc_236 <- py_catch({
         return(py_getitem(`_NAMED_FILTERS`, filter))
       })
-      if (!is.null(.py_exc_230)) {
-        if (py_exc_matches(.py_exc_230, py_builtin("KeyError"))) {
-          py_handle(.py_exc_230, {
+      if (!is.null(.py_exc_236)) {
+        if (py_exc_matches(.py_exc_236, py_builtin("KeyError"))) {
+          py_handle(.py_exc_236, {
             py_raise("ValueError", py_fstring("filter ", py_format(filter, "", 114L), " not found"), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_230)
+          py_reraise(.py_exc_236)
         }
       }
       py_none()
     }
-    .py_cdict_166[["extractall"]] <- function(self, path = ".", members = py_none(), numeric_owner = FALSE, filter = py_none()) {
+    .py_cdict_172[["extractall"]] <- function(self, path = ".", members = py_none(), ..., numeric_owner = FALSE, filter = py_none()) {
+      "TarFile.extractall"
       py_check_args(self, path, members, numeric_owner, filter)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       directories <- py_list()
       filter_function <- py_method(self, "_get_filter_function")(filter)
       if (py_bool(py_is(members, py_none()))) {
         members <- self
       }
-      .py_it_231 <- py_iter(members)
+      .py_it_237 <- py_iter(members)
       while (TRUE) {
-        .py_step_232 <- py_iter_step(.py_it_231)
-        if (.py_step_232$stopped) break
-        member <- .py_step_232$value
-        .py_unp_233 <- py_unpack(py_method(self, "_get_extract_tarinfo")(member, filter_function, path), 2L)
-        tarinfo <- .py_unp_233[[1L]]
-        unfiltered <- .py_unp_233[[2L]]
+        .py_step_238 <- py_iter_step(.py_it_237)
+        if (.py_step_238$stopped) break
+        member <- .py_step_238$value
+        .py_unp_239 <- py_unpack(py_method(self, "_get_extract_tarinfo")(member, filter_function, path), 2L)
+        tarinfo <- .py_unp_239[[1L]]
+        unfiltered <- .py_unp_239[[2L]]
         if (py_bool(py_is(tarinfo, py_none()))) {
           next
         }
@@ -2537,24 +2663,24 @@ py_module(converted_stdlib, "tarfile", {
         py_method(self, "_extract_one")(tarinfo, path, set_attrs = (!py_bool(py_method(tarinfo, "isdir")())), numeric_owner = numeric_owner, filter_function = filter_function)
       }
       py_method(directories, "sort")(key = function(a) { py_check_args(a); py_getattr(a, "name") }, reverse = TRUE)
-      .py_it_234 <- py_iter(directories)
+      .py_it_240 <- py_iter(directories)
       while (TRUE) {
-        .py_step_235 <- py_iter_step(.py_it_234)
-        if (.py_step_235$stopped) break
-        unfiltered <- .py_step_235$value
-        .py_exc_238 <- py_catch({
-          .py_exc_236 <- py_catch({
+        .py_step_241 <- py_iter_step(.py_it_240)
+        if (.py_step_241$stopped) break
+        unfiltered <- .py_step_241$value
+        .py_exc_244 <- py_catch({
+          .py_exc_242 <- py_catch({
             tarinfo <- py_callable(filter_function)(unfiltered, path)
           })
-          if (!is.null(.py_exc_236)) {
-            if (py_exc_matches(.py_exc_236, `_FILTER_ERRORS`)) {
-              exc <- py_exc_value(.py_exc_236)
-              py_handle(.py_exc_236, {
+          if (!is.null(.py_exc_242)) {
+            if (py_exc_matches(.py_exc_242, `_FILTER_ERRORS`)) {
+              exc <- py_exc_value(.py_exc_242)
+              py_handle(.py_exc_242, {
                 py_method(self, "_log_no_directory_fixup")(unfiltered, py_builtin("repr")(exc))
                 next
               })
             } else {
-              py_reraise(.py_exc_236)
+              py_reraise(.py_exc_242)
             }
           }
           if (py_bool(py_is(tarinfo, py_none()))) {
@@ -2562,17 +2688,17 @@ py_module(converted_stdlib, "tarfile", {
             next
           }
           dirpath <- py_method(py_getattr(os, "path"), "join")(path, py_getattr(tarinfo, "name"))
-          .py_exc_237 <- py_catch({
+          .py_exc_243 <- py_catch({
             lstat <- py_method(os, "lstat")(dirpath)
           })
-          if (!is.null(.py_exc_237)) {
-            if (py_exc_matches(.py_exc_237, py_builtin("FileNotFoundError"))) {
-              py_handle(.py_exc_237, {
+          if (!is.null(.py_exc_243)) {
+            if (py_exc_matches(.py_exc_243, py_builtin("FileNotFoundError"))) {
+              py_handle(.py_exc_243, {
                 py_method(self, "_log_no_directory_fixup")(tarinfo, "missing")
                 next
               })
             } else {
-              py_reraise(.py_exc_237)
+              py_reraise(.py_exc_243)
             }
           }
           if (py_bool((!py_bool(py_method(stat, "S_ISDIR")(py_getattr(lstat, "st_mode")))))) {
@@ -2583,36 +2709,40 @@ py_module(converted_stdlib, "tarfile", {
           py_method(self, "utime")(tarinfo, dirpath)
           py_method(self, "chmod")(tarinfo, dirpath)
         })
-        if (!is.null(.py_exc_238)) {
-          if (py_exc_matches(.py_exc_238, ExtractError)) {
-            e <- py_exc_value(.py_exc_238)
-            py_handle(.py_exc_238, {
+        if (!is.null(.py_exc_244)) {
+          if (py_exc_matches(.py_exc_244, ExtractError)) {
+            e <- py_exc_value(.py_exc_244)
+            py_handle(.py_exc_244, {
               py_method(self, "_handle_nonfatal_error")(e)
             })
           } else {
-            py_reraise(.py_exc_238)
+            py_reraise(.py_exc_244)
           }
         }
       }
       py_none()
     }
-    .py_cdict_166[["_log_no_directory_fixup"]] <- function(self, member, reason) {
+    .py_cdict_172[["_log_no_directory_fixup"]] <- function(self, member, reason) {
+      "TarFile._log_no_directory_fixup"
       py_check_args(self, member, reason)
       py_method(self, "_dbg")(2L, py_mod("tarfile: Not fixing up directory %r (%s)", py_tuple(base::list(py_getattr(member, "name"), reason))))
       py_none()
     }
-    .py_cdict_166[["extract"]] <- function(self, member, path = "", set_attrs = TRUE, numeric_owner = FALSE, filter = py_none()) {
+    .py_cdict_172[["extract"]] <- function(self, member, path = "", set_attrs = TRUE, ..., numeric_owner = FALSE, filter = py_none()) {
+      "TarFile.extract"
       py_check_args(self, member, path, set_attrs, numeric_owner, filter)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       filter_function <- py_method(self, "_get_filter_function")(filter)
-      .py_unp_239 <- py_unpack(py_method(self, "_get_extract_tarinfo")(member, filter_function, path), 2L)
-      tarinfo <- .py_unp_239[[1L]]
-      unfiltered <- .py_unp_239[[2L]]
+      .py_unp_245 <- py_unpack(py_method(self, "_get_extract_tarinfo")(member, filter_function, path), 2L)
+      tarinfo <- .py_unp_245[[1L]]
+      unfiltered <- .py_unp_245[[2L]]
       if (py_bool((!py_is(tarinfo, py_none())))) {
         py_method(self, "_extract_one")(tarinfo, path, set_attrs, numeric_owner, filter_function = filter_function)
       }
       py_none()
     }
-    .py_cdict_166[["_get_extract_tarinfo"]] <- function(self, member, filter_function, path) {
+    .py_cdict_172[["_get_extract_tarinfo"]] <- function(self, member, filter_function, path) {
+      "TarFile._get_extract_tarinfo"
       py_check_args(self, member, filter_function, path)
       if (py_bool(py_builtin("isinstance")(member, py_builtin("str")))) {
         unfiltered <- py_method(self, "getmember")(member)
@@ -2620,23 +2750,23 @@ py_module(converted_stdlib, "tarfile", {
         unfiltered <- member
       }
       filtered <- py_none()
-      .py_exc_240 <- py_catch({
+      .py_exc_246 <- py_catch({
         filtered <- py_callable(filter_function)(unfiltered, path)
       })
-      if (!is.null(.py_exc_240)) {
-        if (py_exc_matches(.py_exc_240, py_tuple(base::list(py_builtin("OSError"), py_builtin("UnicodeEncodeError"), FilterError)))) {
-          e <- py_exc_value(.py_exc_240)
-          py_handle(.py_exc_240, {
+      if (!is.null(.py_exc_246)) {
+        if (py_exc_matches(.py_exc_246, py_tuple(base::list(py_builtin("OSError"), py_builtin("UnicodeEncodeError"), FilterError)))) {
+          e <- py_exc_value(.py_exc_246)
+          py_handle(.py_exc_246, {
             py_method(self, "_handle_fatal_error")(e)
           })
         } else {
-          if (py_exc_matches(.py_exc_240, ExtractError)) {
-            e <- py_exc_value(.py_exc_240)
-            py_handle(.py_exc_240, {
+          if (py_exc_matches(.py_exc_246, ExtractError)) {
+            e <- py_exc_value(.py_exc_246)
+            py_handle(.py_exc_246, {
               py_method(self, "_handle_nonfatal_error")(e)
             })
           } else {
-            py_reraise(.py_exc_240)
+            py_reraise(.py_exc_246)
           }
         }
       }
@@ -2650,32 +2780,34 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(py_tuple(base::list(filtered, unfiltered)))
     }
-    .py_cdict_166[["_extract_one"]] <- function(self, tarinfo, path, set_attrs, numeric_owner, filter_function = py_none()) {
+    .py_cdict_172[["_extract_one"]] <- function(self, tarinfo, path, set_attrs, numeric_owner, filter_function = py_none()) {
+      "TarFile._extract_one"
       py_check_args(self, tarinfo, path, set_attrs, numeric_owner, filter_function)
       py_method(self, "_check")("r")
-      .py_exc_241 <- py_catch({
+      .py_exc_247 <- py_catch({
         py_method(self, "_extract_member")(tarinfo, py_method(py_getattr(os, "path"), "join")(path, py_getattr(tarinfo, "name")), set_attrs = set_attrs, numeric_owner = numeric_owner, filter_function = filter_function, extraction_root = path)
       })
-      if (!is.null(.py_exc_241)) {
-        if (py_exc_matches(.py_exc_241, py_tuple(base::list(py_builtin("OSError"), py_builtin("UnicodeEncodeError"))))) {
-          e <- py_exc_value(.py_exc_241)
-          py_handle(.py_exc_241, {
+      if (!is.null(.py_exc_247)) {
+        if (py_exc_matches(.py_exc_247, py_tuple(base::list(py_builtin("OSError"), py_builtin("UnicodeEncodeError"))))) {
+          e <- py_exc_value(.py_exc_247)
+          py_handle(.py_exc_247, {
             py_method(self, "_handle_fatal_error")(e)
           })
         } else {
-          if (py_exc_matches(.py_exc_241, ExtractError)) {
-            e <- py_exc_value(.py_exc_241)
-            py_handle(.py_exc_241, {
+          if (py_exc_matches(.py_exc_247, ExtractError)) {
+            e <- py_exc_value(.py_exc_247)
+            py_handle(.py_exc_247, {
               py_method(self, "_handle_nonfatal_error")(e)
             })
           } else {
-            py_reraise(.py_exc_241)
+            py_reraise(.py_exc_247)
           }
         }
       }
       py_none()
     }
-    .py_cdict_166[["_handle_nonfatal_error"]] <- function(self, e) {
+    .py_cdict_172[["_handle_nonfatal_error"]] <- function(self, e) {
+      "TarFile._handle_nonfatal_error"
       py_check_args(self, e)
       if (py_bool(py_gt(py_getattr(self, "errorlevel"), 1L))) {
         py_raise()
@@ -2684,7 +2816,8 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["_handle_fatal_error"]] <- function(self, e) {
+    .py_cdict_172[["_handle_fatal_error"]] <- function(self, e) {
+      "TarFile._handle_fatal_error"
       py_check_args(self, e)
       if (py_bool(py_gt(py_getattr(self, "errorlevel"), 0L))) {
         py_raise()
@@ -2699,7 +2832,8 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["extractfile"]] <- function(self, member) {
+    .py_cdict_172[["extractfile"]] <- function(self, member) {
+      "TarFile.extractfile"
       py_check_args(self, member)
       py_method(self, "_check")("r")
       if (py_bool(py_builtin("isinstance")(member, py_builtin("str")))) {
@@ -2707,9 +2841,9 @@ py_module(converted_stdlib, "tarfile", {
       } else {
         tarinfo <- member
       }
-      if (py_bool(({ .py_bool_242 <- py_method(tarinfo, "isreg")(); if (py_bool(.py_bool_242)) .py_bool_242 else (!py_in(py_getattr(tarinfo, "type"), SUPPORTED_TYPES)) }))) {
+      if (py_bool(({ .py_bool_248 <- py_method(tarinfo, "isreg")(); if (py_bool(.py_bool_248)) .py_bool_248 else (!py_in(py_getattr(tarinfo, "type"), SUPPORTED_TYPES)) }))) {
         return(py_method(self, "fileobject")(self, tarinfo))
-      } else if (py_bool(({ .py_bool_243 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_243)) .py_bool_243 else py_method(tarinfo, "issym")() }))) {
+      } else if (py_bool(({ .py_bool_249 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_249)) .py_bool_249 else py_method(tarinfo, "issym")() }))) {
         if (py_bool(py_builtin("isinstance")(py_getattr(self, "fileobj"), `_Stream`))) {
           py_raise(StreamError("cannot extract (sym)link as file object"), cause = NULL)
         } else {
@@ -2720,15 +2854,17 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["_extract_member"]] <- function(self, tarinfo, targetpath, set_attrs = TRUE, numeric_owner = FALSE, filter_function = py_none(), extraction_root = py_none()) {
+    .py_cdict_172[["_extract_member"]] <- function(self, tarinfo, targetpath, set_attrs = TRUE, numeric_owner = FALSE, ..., filter_function = py_none(), extraction_root = py_none()) {
+      "TarFile._extract_member"
       py_check_args(self, tarinfo, targetpath, set_attrs, numeric_owner, filter_function, extraction_root)
+      if (...length() > 0L) py_split_varargs(base::list(...), vararg = FALSE, kwarg = FALSE)
       targetpath <- py_method(targetpath, "rstrip")("/")
       targetpath <- py_method(targetpath, "replace")("/", py_getattr(os, "sep"))
       upperdirs <- py_method(py_getattr(os, "path"), "dirname")(targetpath)
-      if (py_bool(({ .py_bool_244 <- upperdirs; if (!py_bool(.py_bool_244)) .py_bool_244 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(upperdirs))) }))) {
+      if (py_bool(({ .py_bool_250 <- upperdirs; if (!py_bool(.py_bool_250)) .py_bool_250 else (!py_bool(py_method(py_getattr(os, "path"), "exists")(upperdirs))) }))) {
         py_method(os, "makedirs")(upperdirs, exist_ok = TRUE)
       }
-      if (py_bool(({ .py_bool_245 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_245)) .py_bool_245 else py_method(tarinfo, "issym")() }))) {
+      if (py_bool(({ .py_bool_251 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_251)) .py_bool_251 else py_method(tarinfo, "issym")() }))) {
         py_method(self, "_dbg")(1L, py_mod("%s -> %s", py_tuple(base::list(py_getattr(tarinfo, "name"), py_getattr(tarinfo, "linkname")))))
       } else {
         py_method(self, "_dbg")(1L, py_getattr(tarinfo, "name"))
@@ -2739,9 +2875,9 @@ py_module(converted_stdlib, "tarfile", {
         py_method(self, "makedir")(tarinfo, targetpath)
       } else if (py_bool(py_method(tarinfo, "isfifo")())) {
         py_method(self, "makefifo")(tarinfo, targetpath)
-      } else if (py_bool(({ .py_bool_246 <- py_method(tarinfo, "ischr")(); if (py_bool(.py_bool_246)) .py_bool_246 else py_method(tarinfo, "isblk")() }))) {
+      } else if (py_bool(({ .py_bool_252 <- py_method(tarinfo, "ischr")(); if (py_bool(.py_bool_252)) .py_bool_252 else py_method(tarinfo, "isblk")() }))) {
         py_method(self, "makedev")(tarinfo, targetpath)
-      } else if (py_bool(({ .py_bool_247 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_247)) .py_bool_247 else py_method(tarinfo, "issym")() }))) {
+      } else if (py_bool(({ .py_bool_253 <- py_method(tarinfo, "islnk")(); if (py_bool(.py_bool_253)) .py_bool_253 else py_method(tarinfo, "issym")() }))) {
         py_method(self, "makelink_with_filter")(tarinfo, targetpath, filter_function = filter_function, extraction_root = extraction_root)
       } else if (py_bool((!py_in(py_getattr(tarinfo, "type"), SUPPORTED_TYPES)))) {
         py_method(self, "makeunknown")(tarinfo, targetpath)
@@ -2757,44 +2893,46 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["makedir"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makedir"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makedir"
       py_check_args(self, tarinfo, targetpath)
-      .py_exc_248 <- py_catch({
+      .py_exc_254 <- py_catch({
         if (py_bool(py_is(py_getattr(tarinfo, "mode"), py_none()))) {
           py_method(os, "mkdir")(targetpath)
         } else {
           py_method(os, "mkdir")(targetpath, 448L)
         }
       })
-      if (!is.null(.py_exc_248)) {
-        if (py_exc_matches(.py_exc_248, py_builtin("FileExistsError"))) {
-          py_handle(.py_exc_248, {
+      if (!is.null(.py_exc_254)) {
+        if (py_exc_matches(.py_exc_254, py_builtin("FileExistsError"))) {
+          py_handle(.py_exc_254, {
             if (py_bool((!py_bool(py_method(py_getattr(os, "path"), "isdir")(targetpath))))) {
-              py_reraise(.py_exc_248)
+              py_reraise(.py_exc_254)
             }
           })
         } else {
-          py_reraise(.py_exc_248)
+          py_reraise(.py_exc_254)
         }
       }
       py_none()
     }
-    .py_cdict_166[["makefile"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makefile"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makefile"
       py_check_args(self, tarinfo, targetpath)
       `source` <- py_getattr(self, "fileobj")
       py_method(`source`, "seek")(py_getattr(tarinfo, "offset_data"))
       bufsize <- py_getattr(self, "copybufsize")
-      .py_mgr_252 <- bltn_open(targetpath, "wb")
-      target <- py_enter(.py_mgr_252)
-      py_with_block(.py_mgr_252, {
+      .py_mgr_258 <- bltn_open(targetpath, "wb")
+      target <- py_enter(.py_mgr_258)
+      py_with_block(.py_mgr_258, {
         if (py_bool((!py_is(py_getattr(tarinfo, "sparse"), py_none())))) {
-          .py_it_249 <- py_iter(py_getattr(tarinfo, "sparse"))
+          .py_it_255 <- py_iter(py_getattr(tarinfo, "sparse"))
           while (TRUE) {
-            .py_step_250 <- py_iter_step(.py_it_249)
-            if (.py_step_250$stopped) break
-            .py_unp_251 <- py_unpack(.py_step_250$value, 2L)
-            offset <- .py_unp_251[[1L]]
-            size <- .py_unp_251[[2L]]
+            .py_step_256 <- py_iter_step(.py_it_255)
+            if (.py_step_256$stopped) break
+            .py_unp_257 <- py_unpack(.py_step_256$value, 2L)
+            offset <- .py_unp_257[[1L]]
+            size <- .py_unp_257[[2L]]
             py_method(target, "seek")(offset)
             copyfileobj(`source`, target, size, ReadError, bufsize)
           }
@@ -2806,13 +2944,15 @@ py_module(converted_stdlib, "tarfile", {
       })
       py_none()
     }
-    .py_cdict_166[["makeunknown"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makeunknown"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makeunknown"
       py_check_args(self, tarinfo, targetpath)
       py_method(self, "makefile")(tarinfo, targetpath)
       py_method(self, "_dbg")(1L, py_mod("tarfile: Unknown file type %r, extracted as regular file.", py_getattr(tarinfo, "type")))
       py_none()
     }
-    .py_cdict_166[["makefifo"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makefifo"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makefifo"
       py_check_args(self, tarinfo, targetpath)
       if (py_bool(py_builtin("hasattr")(os, "mkfifo"))) {
         py_method(os, "mkfifo")(targetpath)
@@ -2821,9 +2961,10 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["makedev"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makedev"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makedev"
       py_check_args(self, tarinfo, targetpath)
-      if (py_bool(({ .py_bool_253 <- (!py_bool(py_builtin("hasattr")(os, "mknod"))); if (py_bool(.py_bool_253)) .py_bool_253 else (!py_bool(py_builtin("hasattr")(os, "makedev"))) }))) {
+      if (py_bool(({ .py_bool_259 <- (!py_bool(py_builtin("hasattr")(os, "mknod"))); if (py_bool(.py_bool_259)) .py_bool_259 else (!py_bool(py_builtin("hasattr")(os, "makedev"))) }))) {
         py_raise(ExtractError("special devices not supported by system"), cause = NULL)
       }
       `mode` <- py_getattr(tarinfo, "mode")
@@ -2838,14 +2979,16 @@ py_module(converted_stdlib, "tarfile", {
       py_method(os, "mknod")(targetpath, `mode`, py_method(os, "makedev")(py_getattr(tarinfo, "devmajor"), py_getattr(tarinfo, "devminor")))
       py_none()
     }
-    .py_cdict_166[["makelink"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["makelink"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.makelink"
       py_check_args(self, tarinfo, targetpath)
       return(py_method(self, "makelink_with_filter")(tarinfo, targetpath, py_none(), py_none()))
     }
-    .py_cdict_166[["makelink_with_filter"]] <- function(self, tarinfo, targetpath, filter_function, extraction_root) {
+    .py_cdict_172[["makelink_with_filter"]] <- function(self, tarinfo, targetpath, filter_function, extraction_root) {
+      "TarFile.makelink_with_filter"
       py_check_args(self, tarinfo, targetpath, filter_function, extraction_root)
       keyerror_to_extracterror <- FALSE
-      .py_exc_254 <- py_catch({
+      .py_exc_260 <- py_catch({
         if (py_bool(py_method(tarinfo, "issym")())) {
           if (py_bool(py_method(py_getattr(os, "path"), "lexists")(targetpath))) {
             py_method(os, "unlink")(targetpath)
@@ -2860,29 +3003,29 @@ py_module(converted_stdlib, "tarfile", {
           return(py_none())
         }
       })
-      if (!is.null(.py_exc_254)) {
-        if (py_exc_matches(.py_exc_254, symlink_exception)) {
-          py_handle(.py_exc_254, {
+      if (!is.null(.py_exc_260)) {
+        if (py_exc_matches(.py_exc_260, symlink_exception)) {
+          py_handle(.py_exc_260, {
             keyerror_to_extracterror <- TRUE
           })
         } else {
-          py_reraise(.py_exc_254)
+          py_reraise(.py_exc_260)
         }
       }
-      .py_exc_255 <- py_catch({
+      .py_exc_261 <- py_catch({
         unfiltered <- py_method(self, "_find_link_target")(tarinfo)
       })
-      if (!is.null(.py_exc_255)) {
-        if (py_exc_matches(.py_exc_255, py_builtin("KeyError"))) {
-          py_handle(.py_exc_255, {
+      if (!is.null(.py_exc_261)) {
+        if (py_exc_matches(.py_exc_261, py_builtin("KeyError"))) {
+          py_handle(.py_exc_261, {
             if (py_bool(keyerror_to_extracterror)) {
               py_raise(ExtractError("unable to resolve link inside archive"), cause = py_none())
             } else {
-              py_reraise(.py_exc_255)
+              py_reraise(.py_exc_261)
             }
           })
         } else {
-          py_reraise(.py_exc_255)
+          py_reraise(.py_exc_261)
         }
       }
       if (py_bool(py_is(filter_function, py_none()))) {
@@ -2891,18 +3034,18 @@ py_module(converted_stdlib, "tarfile", {
         if (py_bool(py_is(extraction_root, py_none()))) {
           py_raise(ExtractError(py_add("makelink_with_filter: if filter_function is not None, ", "extraction_root must also not be None")), cause = NULL)
         }
-        .py_exc_256 <- py_catch({
+        .py_exc_262 <- py_catch({
           py_callable(filter_function)(py_method(unfiltered, "replace")(name = py_getattr(tarinfo, "name"), deep = FALSE), extraction_root)
           filtered <- py_callable(filter_function)(unfiltered, extraction_root)
         })
-        if (!is.null(.py_exc_256)) {
-          if (py_exc_matches(.py_exc_256, `_FILTER_ERRORS`)) {
-            cause <- py_exc_value(.py_exc_256)
-            py_handle(.py_exc_256, {
+        if (!is.null(.py_exc_262)) {
+          if (py_exc_matches(.py_exc_262, `_FILTER_ERRORS`)) {
+            cause <- py_exc_value(.py_exc_262)
+            py_handle(.py_exc_262, {
               py_raise(LinkFallbackError(tarinfo, py_getattr(unfiltered, "name")), cause = cause)
             })
           } else {
-            py_reraise(.py_exc_256)
+            py_reraise(.py_exc_262)
           }
         }
       }
@@ -2911,38 +3054,39 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["chown"]] <- function(self, tarinfo, targetpath, numeric_owner) {
+    .py_cdict_172[["chown"]] <- function(self, tarinfo, targetpath, numeric_owner) {
+      "TarFile.chown"
       py_check_args(self, tarinfo, targetpath, numeric_owner)
-      if (py_bool(({ .py_bool_257 <- py_builtin("hasattr")(os, "geteuid"); if (!py_bool(.py_bool_257)) .py_bool_257 else py_eq(py_method(os, "geteuid")(), 0L) }))) {
+      if (py_bool(({ .py_bool_263 <- py_builtin("hasattr")(os, "geteuid"); if (!py_bool(.py_bool_263)) .py_bool_263 else py_eq(py_method(os, "geteuid")(), 0L) }))) {
         g <- py_getattr(tarinfo, "gid")
         u <- py_getattr(tarinfo, "uid")
         if (py_bool((!py_bool(numeric_owner)))) {
-          .py_exc_259 <- py_catch({
-            if (py_bool(({ .py_bool_258 <- grp; if (!py_bool(.py_bool_258)) .py_bool_258 else py_getattr(tarinfo, "gname") }))) {
+          .py_exc_265 <- py_catch({
+            if (py_bool(({ .py_bool_264 <- grp; if (!py_bool(.py_bool_264)) .py_bool_264 else py_getattr(tarinfo, "gname") }))) {
               g <- py_getitem(py_method(grp, "getgrnam")(py_getattr(tarinfo, "gname")), 2L)
             }
           })
-          if (!is.null(.py_exc_259)) {
-            if (py_exc_matches(.py_exc_259, py_builtin("KeyError"))) {
-              py_handle(.py_exc_259, {
+          if (!is.null(.py_exc_265)) {
+            if (py_exc_matches(.py_exc_265, py_builtin("KeyError"))) {
+              py_handle(.py_exc_265, {
                 invisible(NULL)
               })
             } else {
-              py_reraise(.py_exc_259)
+              py_reraise(.py_exc_265)
             }
           }
-          .py_exc_261 <- py_catch({
-            if (py_bool(({ .py_bool_260 <- pwd; if (!py_bool(.py_bool_260)) .py_bool_260 else py_getattr(tarinfo, "uname") }))) {
+          .py_exc_267 <- py_catch({
+            if (py_bool(({ .py_bool_266 <- pwd; if (!py_bool(.py_bool_266)) .py_bool_266 else py_getattr(tarinfo, "uname") }))) {
               u <- py_getitem(py_method(pwd, "getpwnam")(py_getattr(tarinfo, "uname")), 2L)
             }
           })
-          if (!is.null(.py_exc_261)) {
-            if (py_exc_matches(.py_exc_261, py_builtin("KeyError"))) {
-              py_handle(.py_exc_261, {
+          if (!is.null(.py_exc_267)) {
+            if (py_exc_matches(.py_exc_267, py_builtin("KeyError"))) {
+              py_handle(.py_exc_267, {
                 invisible(NULL)
               })
             } else {
-              py_reraise(.py_exc_261)
+              py_reraise(.py_exc_267)
             }
           }
         }
@@ -2952,47 +3096,49 @@ py_module(converted_stdlib, "tarfile", {
         if (py_bool(py_is(u, py_none()))) {
           u <- py_neg(1L)
         }
-        .py_exc_263 <- py_catch({
-          if (py_bool(({ .py_bool_262 <- py_method(tarinfo, "issym")(); if (!py_bool(.py_bool_262)) .py_bool_262 else py_builtin("hasattr")(os, "lchown") }))) {
+        .py_exc_269 <- py_catch({
+          if (py_bool(({ .py_bool_268 <- py_method(tarinfo, "issym")(); if (!py_bool(.py_bool_268)) .py_bool_268 else py_builtin("hasattr")(os, "lchown") }))) {
             py_method(os, "lchown")(targetpath, u, g)
           } else {
             py_method(os, "chown")(targetpath, u, g)
           }
         })
-        if (!is.null(.py_exc_263)) {
-          if (py_exc_matches(.py_exc_263, py_tuple(base::list(py_builtin("OSError"), py_builtin("OverflowError"))))) {
-            e <- py_exc_value(.py_exc_263)
-            py_handle(.py_exc_263, {
+        if (!is.null(.py_exc_269)) {
+          if (py_exc_matches(.py_exc_269, py_tuple(base::list(py_builtin("OSError"), py_builtin("OverflowError"))))) {
+            e <- py_exc_value(.py_exc_269)
+            py_handle(.py_exc_269, {
               py_raise(ExtractError("could not change owner"), cause = e)
             })
           } else {
-            py_reraise(.py_exc_263)
+            py_reraise(.py_exc_269)
           }
         }
       }
       py_none()
     }
-    .py_cdict_166[["chmod"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["chmod"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.chmod"
       py_check_args(self, tarinfo, targetpath)
       if (py_bool(py_is(py_getattr(tarinfo, "mode"), py_none()))) {
         return(py_none())
       }
-      .py_exc_264 <- py_catch({
+      .py_exc_270 <- py_catch({
         py_method(os, "chmod")(targetpath, py_getattr(tarinfo, "mode"))
       })
-      if (!is.null(.py_exc_264)) {
-        if (py_exc_matches(.py_exc_264, py_builtin("OSError"))) {
-          e <- py_exc_value(.py_exc_264)
-          py_handle(.py_exc_264, {
+      if (!is.null(.py_exc_270)) {
+        if (py_exc_matches(.py_exc_270, py_builtin("OSError"))) {
+          e <- py_exc_value(.py_exc_270)
+          py_handle(.py_exc_270, {
             py_raise(ExtractError("could not change mode"), cause = e)
           })
         } else {
-          py_reraise(.py_exc_264)
+          py_reraise(.py_exc_270)
         }
       }
       py_none()
     }
-    .py_cdict_166[["utime"]] <- function(self, tarinfo, targetpath) {
+    .py_cdict_172[["utime"]] <- function(self, tarinfo, targetpath) {
+      "TarFile.utime"
       py_check_args(self, tarinfo, targetpath)
       mtime <- py_getattr(tarinfo, "mtime")
       if (py_bool(py_is(mtime, py_none()))) {
@@ -3001,22 +3147,23 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool((!py_bool(py_builtin("hasattr")(os, "utime"))))) {
         return(py_none())
       }
-      .py_exc_265 <- py_catch({
+      .py_exc_271 <- py_catch({
         py_method(os, "utime")(targetpath, py_tuple(base::list(mtime, mtime)))
       })
-      if (!is.null(.py_exc_265)) {
-        if (py_exc_matches(.py_exc_265, py_builtin("OSError"))) {
-          e <- py_exc_value(.py_exc_265)
-          py_handle(.py_exc_265, {
+      if (!is.null(.py_exc_271)) {
+        if (py_exc_matches(.py_exc_271, py_builtin("OSError"))) {
+          e <- py_exc_value(.py_exc_271)
+          py_handle(.py_exc_271, {
             py_raise(ExtractError("could not change modification time"), cause = e)
           })
         } else {
-          py_reraise(.py_exc_265)
+          py_reraise(.py_exc_271)
         }
       }
       py_none()
     }
-    .py_cdict_166[["next"]] <- function(self) {
+    .py_cdict_172[["next"]] <- function(self) {
+      "TarFile.next"
       py_check_args(self)
       py_method(self, "_check")("ra")
       if (py_bool((!py_is(py_getattr(self, "firstmember"), py_none())))) {
@@ -3035,13 +3182,13 @@ py_module(converted_stdlib, "tarfile", {
       }
       tarinfo <- py_none()
       while (py_bool(TRUE)) {
-        .py_exc_266 <- py_catch({
+        .py_exc_272 <- py_catch({
           tarinfo <- py_method(py_getattr(self, "tarinfo"), "fromtarfile")(self)
         })
-        if (!is.null(.py_exc_266)) {
-          if (py_exc_matches(.py_exc_266, EOFHeaderError)) {
-            e <- py_exc_value(.py_exc_266)
-            py_handle(.py_exc_266, {
+        if (!is.null(.py_exc_272)) {
+          if (py_exc_matches(.py_exc_272, EOFHeaderError)) {
+            e <- py_exc_value(.py_exc_272)
+            py_handle(.py_exc_272, {
               if (py_bool(py_getattr(self, "ignore_zeros"))) {
                 py_method(self, "_dbg")(2L, py_mod("0x%X: %s", py_tuple(base::list(py_getattr(self, "offset"), e))))
                 py_setattr(self, "offset", py_inplace("add", py_getattr(self, "offset"), BLOCKSIZE))
@@ -3049,9 +3196,9 @@ py_module(converted_stdlib, "tarfile", {
               }
             })
           } else {
-            if (py_exc_matches(.py_exc_266, InvalidHeaderError)) {
-              e <- py_exc_value(.py_exc_266)
-              py_handle(.py_exc_266, {
+            if (py_exc_matches(.py_exc_272, InvalidHeaderError)) {
+              e <- py_exc_value(.py_exc_272)
+              py_handle(.py_exc_272, {
                 if (py_bool(py_getattr(self, "ignore_zeros"))) {
                   py_method(self, "_dbg")(2L, py_mod("0x%X: %s", py_tuple(base::list(py_getattr(self, "offset"), e))))
                   py_setattr(self, "offset", py_inplace("add", py_getattr(self, "offset"), BLOCKSIZE))
@@ -3061,31 +3208,31 @@ py_module(converted_stdlib, "tarfile", {
                 }
               })
             } else {
-              if (py_exc_matches(.py_exc_266, EmptyHeaderError)) {
-                py_handle(.py_exc_266, {
+              if (py_exc_matches(.py_exc_272, EmptyHeaderError)) {
+                py_handle(.py_exc_272, {
                   if (py_bool(py_eq(py_getattr(self, "offset"), 0L))) {
                     py_raise(ReadError("empty file"), cause = py_none())
                   }
                 })
               } else {
-                if (py_exc_matches(.py_exc_266, TruncatedHeaderError)) {
-                  e <- py_exc_value(.py_exc_266)
-                  py_handle(.py_exc_266, {
+                if (py_exc_matches(.py_exc_272, TruncatedHeaderError)) {
+                  e <- py_exc_value(.py_exc_272)
+                  py_handle(.py_exc_272, {
                     if (py_bool(py_eq(py_getattr(self, "offset"), 0L))) {
                       py_raise(ReadError(py_builtin("str")(e)), cause = py_none())
                     }
                   })
                 } else {
-                  if (py_exc_matches(.py_exc_266, SubsequentHeaderError)) {
-                    e <- py_exc_value(.py_exc_266)
-                    py_handle(.py_exc_266, {
+                  if (py_exc_matches(.py_exc_272, SubsequentHeaderError)) {
+                    e <- py_exc_value(.py_exc_272)
+                    py_handle(.py_exc_272, {
                       py_raise(ReadError(py_builtin("str")(e)), cause = py_none())
                     })
                   } else {
-                    if (py_exc_matches(.py_exc_266, py_builtin("Exception"))) {
-                      e <- py_exc_value(.py_exc_266)
-                      py_handle(.py_exc_266, {
-                        .py_exc_267 <- py_catch({
+                    if (py_exc_matches(.py_exc_272, py_builtin("Exception"))) {
+                      e <- py_exc_value(.py_exc_272)
+                      py_handle(.py_exc_272, {
+                        .py_exc_273 <- py_catch({
                           zlib <- py_stdlib("zlib")
                           if (py_bool(py_builtin("isinstance")(e, py_getattr(zlib, "error")))) {
                             py_raise(ReadError(py_fstring("zlib error: ", py_format(e, "", -1L))), cause = py_none())
@@ -3093,18 +3240,18 @@ py_module(converted_stdlib, "tarfile", {
                             py_raise(e, cause = NULL)
                           }
                         })
-                        if (!is.null(.py_exc_267)) {
-                          if (py_exc_matches(.py_exc_267, py_builtin("ImportError"))) {
-                            py_handle(.py_exc_267, {
+                        if (!is.null(.py_exc_273)) {
+                          if (py_exc_matches(.py_exc_273, py_builtin("ImportError"))) {
+                            py_handle(.py_exc_273, {
                               py_raise(e, cause = NULL)
                             })
                           } else {
-                            py_reraise(.py_exc_267)
+                            py_reraise(.py_exc_273)
                           }
                         }
                       })
                     } else {
-                      py_reraise(.py_exc_266)
+                      py_reraise(.py_exc_272)
                     }
                   }
                 }
@@ -3123,21 +3270,22 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(tarinfo)
     }
-    .py_cdict_166[["_getmember"]] <- function(self, name, tarinfo = py_none(), normalize = FALSE) {
+    .py_cdict_172[["_getmember"]] <- function(self, name, tarinfo = py_none(), normalize = FALSE) {
+      "TarFile._getmember"
       py_check_args(self, name, tarinfo, normalize)
       members <- py_method(self, "getmembers")()
       skipping <- FALSE
       if (py_bool((!py_is(tarinfo, py_none())))) {
-        .py_exc_268 <- py_catch({
+        .py_exc_274 <- py_catch({
           index <- py_method(members, "index")(tarinfo)
         })
-        if (!is.null(.py_exc_268)) {
-          if (py_exc_matches(.py_exc_268, py_builtin("ValueError"))) {
-            py_handle(.py_exc_268, {
+        if (!is.null(.py_exc_274)) {
+          if (py_exc_matches(.py_exc_274, py_builtin("ValueError"))) {
+            py_handle(.py_exc_274, {
               skipping <- TRUE
             })
           } else {
-            py_reraise(.py_exc_268)
+            py_reraise(.py_exc_274)
           }
         } else {
           members <- py_getitem(members, py_slice(NULL, index, NULL))
@@ -3146,11 +3294,11 @@ py_module(converted_stdlib, "tarfile", {
       if (py_bool(normalize)) {
         name <- py_method(py_getattr(os, "path"), "normpath")(name)
       }
-      .py_it_269 <- py_iter(py_builtin("reversed")(members))
+      .py_it_275 <- py_iter(py_builtin("reversed")(members))
       while (TRUE) {
-        .py_step_270 <- py_iter_step(.py_it_269)
-        if (.py_step_270$stopped) break
-        member <- .py_step_270$value
+        .py_step_276 <- py_iter_step(.py_it_275)
+        if (.py_step_276$stopped) break
+        member <- .py_step_276$value
         if (py_bool(skipping)) {
           if (py_bool(py_eq(py_getattr(tarinfo, "offset"), py_getattr(member, "offset")))) {
             skipping <- FALSE
@@ -3171,7 +3319,8 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["_load"]] <- function(self) {
+    .py_cdict_172[["_load"]] <- function(self) {
+      "TarFile._load"
       py_check_args(self)
       if (py_bool((!py_bool(py_getattr(self, "stream"))))) {
         while (py_bool((!py_is(py_method(self, "next")(), py_none())))) {
@@ -3181,17 +3330,19 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cdict_166[["_check"]] <- function(self, `mode` = py_none()) {
+    .py_cdict_172[["_check"]] <- function(self, `mode` = py_none()) {
+      "TarFile._check"
       py_check_args(self, `mode`)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("OSError", py_mod("%s is closed", py_getattr(py_getattr(self, "__class__"), "__name__")), cause = NULL)
       }
-      if (py_bool(({ .py_bool_271 <- (!py_is(`mode`, py_none())); if (!py_bool(.py_bool_271)) .py_bool_271 else (!py_in(py_getattr(self, "mode"), `mode`)) }))) {
+      if (py_bool(({ .py_bool_277 <- (!py_is(`mode`, py_none())); if (!py_bool(.py_bool_277)) .py_bool_277 else (!py_in(py_getattr(self, "mode"), `mode`)) }))) {
         py_raise("OSError", py_mod("bad operation for mode %r", py_getattr(self, "mode")), cause = NULL)
       }
       py_none()
     }
-    .py_cdict_166[["_find_link_target"]] <- function(self, tarinfo) {
+    .py_cdict_172[["_find_link_target"]] <- function(self, tarinfo) {
+      "TarFile._find_link_target"
       py_check_args(self, tarinfo)
       if (py_bool(py_method(tarinfo, "issym")())) {
         linkname <- py_method("/", "join")(py_builtin("filter")(py_none(), py_tuple(base::list(py_method(py_getattr(os, "path"), "dirname")(py_getattr(tarinfo, "name")), py_getattr(tarinfo, "linkname")))))
@@ -3206,40 +3357,41 @@ py_module(converted_stdlib, "tarfile", {
       }
       return(member)
     }
-    .py_cdict_166[["__iter__"]] <- function(self) {
+    .py_cdict_172[["__iter__"]] <- function(self) {
+      "TarFile.__iter__"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_281 <- function(.py_sent = NULL) {
-          .py_k_280 <- function(.py_sent = NULL) {
-            .py_k_277 <- function(.py_sent = NULL) {
-              .py_wloop_272 <- function(.py_sent = NULL) {
+        .py_k_287 <- function(.py_sent = NULL) {
+          .py_k_286 <- function(.py_sent = NULL) {
+            .py_k_283 <- function(.py_sent = NULL) {
+              .py_wloop_278 <- function(.py_sent = NULL) {
                 if (py_bool(TRUE)) {
-                  .py_k_274 <- function(.py_sent = NULL) {
-                    .py_k_273 <- function(.py_sent = NULL) {
-                      py_yield(tarinfo, cont = .py_wloop_272)
+                  .py_k_280 <- function(.py_sent = NULL) {
+                    .py_k_279 <- function(.py_sent = NULL) {
+                      py_yield(tarinfo, cont = .py_wloop_278)
                     }
                     assign("index", py_inplace("add", index, 1L), envir = .py_gen_env)
-                    py_bounce(.py_k_273)
+                    py_bounce(.py_k_279)
                   }
                   if (py_bool(py_lt(index, py_builtin("len")(py_getattr(self, "members"))))) {
                     assign("tarinfo", py_getitem(py_getattr(self, "members"), index), envir = .py_gen_env)
-                    py_bounce(.py_k_274)
+                    py_bounce(.py_k_280)
                   } else {
                     if (py_bool((!py_bool(py_getattr(self, "_loaded"))))) {
-                      .py_k_276 <- function(.py_sent = NULL) {
+                      .py_k_282 <- function(.py_sent = NULL) {
                         if (py_bool((!py_bool(tarinfo)))) {
-                          .py_k_275 <- function(.py_sent = NULL) {
+                          .py_k_281 <- function(.py_sent = NULL) {
                             py_stop_iteration(py_none())
                           }
                           py_setattr(self, "_loaded", TRUE)
-                          py_bounce(.py_k_275)
+                          py_bounce(.py_k_281)
                         } else {
-                          py_bounce(.py_k_274)
+                          py_bounce(.py_k_280)
                         }
                       }
                       assign("tarinfo", py_method(self, "next")(), envir = .py_gen_env)
-                      py_bounce(.py_k_276)
+                      py_bounce(.py_k_282)
                     } else {
                       py_stop_iteration(py_none())
                     }
@@ -3248,48 +3400,51 @@ py_module(converted_stdlib, "tarfile", {
                   py_bounce(function() py_stop_iteration())
                 }
               }
-              py_bounce(.py_wloop_272)
+              py_bounce(.py_wloop_278)
             }
             if (py_bool((!py_is(py_getattr(self, "firstmember"), py_none())))) {
-              .py_k_279 <- function(.py_sent = NULL) {
-                .py_k_278 <- function(.py_sent = NULL) {
-                  py_yield(tarinfo, cont = .py_k_277)
+              .py_k_285 <- function(.py_sent = NULL) {
+                .py_k_284 <- function(.py_sent = NULL) {
+                  py_yield(tarinfo, cont = .py_k_283)
                 }
                 assign("index", py_inplace("add", index, 1L), envir = .py_gen_env)
-                py_bounce(.py_k_278)
+                py_bounce(.py_k_284)
               }
               assign("tarinfo", py_method(self, "next")(), envir = .py_gen_env)
-              py_bounce(.py_k_279)
+              py_bounce(.py_k_285)
             } else {
-              py_bounce(.py_k_277)
+              py_bounce(.py_k_283)
             }
           }
           assign("index", 0L, envir = .py_gen_env)
-          py_bounce(.py_k_280)
+          py_bounce(.py_k_286)
         }
         if (py_bool(py_getattr(self, "_loaded"))) {
-          .py_k_282 <- function(.py_sent = NULL) {
+          .py_k_288 <- function(.py_sent = NULL) {
             py_stop_iteration(py_none())
           }
-          py_yield_from(py_getattr(self, "members"), function(.py_sent) py_bounce(.py_k_282))
+          py_yield_from(py_getattr(self, "members"), function(.py_sent) py_bounce(.py_k_288))
         } else {
-          py_bounce(.py_k_281)
+          py_bounce(.py_k_287)
         }
       })
     }
-    .py_cdict_166[["_dbg"]] <- function(self, level, msg) {
+    .py_cdict_172[["_dbg"]] <- function(self, level, msg) {
+      "TarFile._dbg"
       py_check_args(self, level, msg)
       if (py_bool(py_le(level, py_getattr(self, "debug")))) {
         py_builtin("print")(msg, file = py_getattr(sys, "stderr"))
       }
       py_none()
     }
-    .py_cdict_166[["__enter__"]] <- function(self) {
+    .py_cdict_172[["__enter__"]] <- function(self) {
+      "TarFile.__enter__"
       py_check_args(self)
       py_method(self, "_check")()
       return(self)
     }
-    .py_cdict_166[["__exit__"]] <- function(self, type, value, `traceback`) {
+    .py_cdict_172[["__exit__"]] <- function(self, type, value, `traceback`) {
+      "TarFile.__exit__"
       py_check_args(self, type, value, `traceback`)
       if (py_bool(py_is(type, py_none()))) {
         py_method(self, "close")()
@@ -3301,12 +3456,13 @@ py_module(converted_stdlib, "tarfile", {
       }
       py_none()
     }
-    .py_cls_167 <- py_class("TarFile", bases = base::list(py_builtin("object")), dict = .py_cdict_166)
-    .py_cls_167
+    .py_cls_173 <- py_class("TarFile", bases = base::list(py_builtin("object")), dict = .py_cdict_172)
+    .py_cls_173
   })()
   is_tarfile <- function(name) {
+    "is_tarfile"
     py_check_args(name)
-    .py_exc_283 <- py_catch({
+    .py_exc_289 <- py_catch({
       if (py_bool(py_builtin("hasattr")(name, "read"))) {
         pos <- py_method(name, "tell")()
         `t` <- py_callable(py_global("open", .py_mod_env))(fileobj = name)
@@ -3317,19 +3473,21 @@ py_module(converted_stdlib, "tarfile", {
       py_method(`t`, "close")()
       return(TRUE)
     })
-    if (!is.null(.py_exc_283)) {
-      if (py_exc_matches(.py_exc_283, TarError)) {
-        py_handle(.py_exc_283, {
+    if (!is.null(.py_exc_289)) {
+      if (py_exc_matches(.py_exc_289, TarError)) {
+        py_handle(.py_exc_289, {
           return(FALSE)
         })
       } else {
-        py_reraise(.py_exc_283)
+        py_reraise(.py_exc_289)
       }
     }
     py_none()
   }
   `open` <- py_getattr(TarFile, "open")
   main <- function() {
+    "main"
+    .py_env <- environment()
     argparse <- py_stdlib("argparse")
     description <- "A simple command-line interface for tarfile module."
     parser <- py_method(argparse, "ArgumentParser")(description = description, color = TRUE)
@@ -3341,15 +3499,15 @@ py_module(converted_stdlib, "tarfile", {
     py_method(group, "add_argument")("-c", "--create", nargs = "+", metavar = py_tuple(base::list("<name>", "<file>")), help = "Create tarfile from sources")
     py_method(group, "add_argument")("-t", "--test", metavar = "<tarfile>", help = "Test if a tarfile is valid")
     `args` <- py_method(parser, "parse_args")()
-    if (py_bool(({ .py_bool_284 <- py_getattr(`args`, "filter"); if (!py_bool(.py_bool_284)) .py_bool_284 else py_is(py_getattr(`args`, "extract"), py_none()) }))) {
+    if (py_bool(({ .py_bool_290 <- py_getattr(`args`, "filter"); if (!py_bool(.py_bool_290)) .py_bool_290 else py_is(py_getattr(`args`, "extract"), py_none()) }))) {
       py_method(parser, "exit")(1L, "--filter is only valid for extraction\n")
     }
     if (py_bool((!py_is(py_getattr(`args`, "test"), py_none())))) {
       src <- py_getattr(`args`, "test")
       if (py_bool(is_tarfile(src))) {
-        .py_mgr_285 <- py_callable(py_global("open", .py_mod_env))(src, "r")
-        tar <- py_enter(.py_mgr_285)
-        py_with_block(.py_mgr_285, {
+        .py_mgr_291 <- py_callable(py_global("open", .py_mod_env))(src, "r")
+        tar <- py_enter(.py_mgr_291)
+        py_with_block(.py_mgr_291, {
           py_method(tar, "getmembers")()
           py_builtin("print")(py_method(tar, "getmembers")(), file = py_getattr(sys, "stderr"))
         })
@@ -3362,9 +3520,9 @@ py_module(converted_stdlib, "tarfile", {
     } else if (py_bool((!py_is(py_getattr(`args`, "list"), py_none())))) {
       src <- py_getattr(`args`, "list")
       if (py_bool(is_tarfile(src))) {
-        .py_mgr_286 <- py_method(TarFile, "open")(src, "r:*")
-        tf <- py_enter(.py_mgr_286)
-        py_with_block(.py_mgr_286, {
+        .py_mgr_292 <- py_method(TarFile, "open")(src, "r:*")
+        tf <- py_enter(.py_mgr_292)
+        py_with_block(.py_mgr_292, {
           py_method(tf, "list")(verbose = py_getattr(`args`, "verbose"))
         })
       } else {
@@ -3375,45 +3533,45 @@ py_module(converted_stdlib, "tarfile", {
         src <- py_getitem(py_getattr(`args`, "extract"), 0L)
         curdir <- py_getattr(os, "curdir")
       } else if (py_bool(py_eq(py_builtin("len")(py_getattr(`args`, "extract")), 2L))) {
-        .py_unp_287 <- py_unpack(py_getattr(`args`, "extract"), 2L)
-        src <- .py_unp_287[[1L]]
-        curdir <- .py_unp_287[[2L]]
+        .py_unp_293 <- py_unpack(py_getattr(`args`, "extract"), 2L)
+        src <- .py_unp_293[[1L]]
+        curdir <- .py_unp_293[[2L]]
       } else {
         py_method(parser, "exit")(1L, py_method(parser, "format_help")())
       }
-      if (py_bool(is_tarfile(src))) {
-        .py_mgr_288 <- py_method(TarFile, "open")(src, "r:*")
-        tf <- py_enter(.py_mgr_288)
-        py_with_block(.py_mgr_288, {
-          py_method(tf, "extractall")(path = curdir, filter = py_getattr(`args`, "filter"))
+      if (py_bool(is_tarfile(py_local("src", .py_env)))) {
+        .py_mgr_294 <- py_method(TarFile, "open")(py_local("src", .py_env), "r:*")
+        tf <- py_enter(.py_mgr_294)
+        py_with_block(.py_mgr_294, {
+          py_method(tf, "extractall")(path = py_local("curdir", .py_env), filter = py_getattr(`args`, "filter"))
         })
         if (py_bool(py_getattr(`args`, "verbose"))) {
-          if (py_bool(py_eq(curdir, "."))) {
-            msg <- py_method("{!r} file is extracted.", "format")(src)
+          if (py_bool(py_eq(py_local("curdir", .py_env), "."))) {
+            msg <- py_method("{!r} file is extracted.", "format")(py_local("src", .py_env))
           } else {
-            msg <- py_method("{!r} file is extracted into {!r} directory.", "format")(src, curdir)
+            msg <- py_method("{!r} file is extracted into {!r} directory.", "format")(py_local("src", .py_env), py_local("curdir", .py_env))
           }
           py_builtin("print")(msg)
         }
       } else {
-        py_method(parser, "exit")(1L, py_method("{!r} is not a tar archive.\n", "format")(src))
+        py_method(parser, "exit")(1L, py_method("{!r} is not a tar archive.\n", "format")(py_local("src", .py_env)))
       }
     } else if (py_bool((!py_is(py_getattr(`args`, "create"), py_none())))) {
       tar_name <- py_method(py_getattr(`args`, "create"), "pop")(0L)
-      .py_unp_289 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(tar_name), 2L)
-      `_` <- .py_unp_289[[1L]]
-      ext <- .py_unp_289[[2L]]
+      .py_unp_295 <- py_unpack(py_method(py_getattr(os, "path"), "splitext")(tar_name), 2L)
+      `_` <- .py_unp_295[[1L]]
+      ext <- .py_unp_295[[2L]]
       compressions <- py_dict(base::list(base::list(".gz", "gz"), base::list(".tgz", "gz"), base::list(".xz", "xz"), base::list(".txz", "xz"), base::list(".bz2", "bz2"), base::list(".tbz", "bz2"), base::list(".tbz2", "bz2"), base::list(".tb2", "bz2"), base::list(".zst", "zst"), base::list(".tzst", "zst")))
       tar_mode <- (if (py_bool(py_in(ext, compressions))) py_add("w:", py_getitem(compressions, ext)) else "w")
       tar_files <- py_getattr(`args`, "create")
-      .py_mgr_292 <- py_method(TarFile, "open")(tar_name, tar_mode)
-      tf <- py_enter(.py_mgr_292)
-      py_with_block(.py_mgr_292, {
-        .py_it_290 <- py_iter(tar_files)
+      .py_mgr_298 <- py_method(TarFile, "open")(tar_name, tar_mode)
+      tf <- py_enter(.py_mgr_298)
+      py_with_block(.py_mgr_298, {
+        .py_it_296 <- py_iter(tar_files)
         while (TRUE) {
-          .py_step_291 <- py_iter_step(.py_it_290)
-          if (.py_step_291$stopped) break
-          file_name <- .py_step_291$value
+          .py_step_297 <- py_iter_step(.py_it_296)
+          if (.py_step_297$stopped) break
+          file_name <- .py_step_297$value
           py_method(tf, "add")(file_name)
         }
       })

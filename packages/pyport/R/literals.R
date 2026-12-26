@@ -315,6 +315,13 @@ unescape_py_string <- function(s, nul = "") {
         i <- i + 8L
         character_at(strtoi(hex, 16L))
       },
+      "N" = {
+        close <- match("}", chars[seq.int(min(n, i), n)])
+        if (i > n || chars[[i]] != "{" || is.na(close)) stop("malformed \\N character escape in a string literal", call. = FALSE)
+        name <- paste(chars[seq_len(close - 2L) + i], collapse = "")
+        i <- i + close
+        named_character(name)
+      },
       {
         if (grepl("^[0-7]$", c2)) {
           oct <- c2
@@ -335,6 +342,14 @@ unescape_py_string <- function(s, nul = "") {
     out[[length(out) + 1L]] <- val
   }
   paste0(out, collapse = "")
+}
+
+# The character of the escape `\N{name}`.
+named_character <- function(name) {
+  lookup <- pyrt::py_getattr(pyrt::py_stdlib("unicodedata"), "lookup")
+  tryCatch(lookup(name), KeyError = function(e) {
+    stop(sprintf("unknown Unicode character name '%s' in a string literal", name), call. = FALSE)
+  })
 }
 
 unescape_py_bytes <- function(s) {

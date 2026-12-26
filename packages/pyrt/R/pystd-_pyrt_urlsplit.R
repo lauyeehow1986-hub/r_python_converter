@@ -6,11 +6,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
   re <- py_stdlib("re")
   `warnings` <- py_stdlib("warnings")
   to_bytes <- function(`url`) {
+    "to_bytes"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.to_bytes() is deprecated as of 3.8", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_to_bytes`(`url`))
   }
   `_to_bytes` <- function(`url`) {
+    "_to_bytes"
     py_check_args(`url`)
     if (py_bool(py_builtin("isinstance")(`url`, py_builtin("str")))) {
       .py_exc_1 <- py_catch({
@@ -29,6 +31,7 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(`url`)
   }
   unwrap <- function(`url`) {
+    "unwrap"
     py_check_args(`url`)
     `url` <- py_method(py_builtin("str")(`url`), "strip")()
     if (py_bool(({ .py_bool_2 <- py_eq(py_getitem(`url`, py_slice(NULL, 1L, NULL)), "<"); if (!py_bool(.py_bool_2)) .py_bool_2 else py_eq(py_getitem(`url`, py_slice(py_neg(1L), NULL, NULL)), ">") }))) {
@@ -40,12 +43,14 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(`url`)
   }
   splittype <- function(`url`) {
+    "splittype"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.splittype() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splittype`(`url`))
   }
   `_typeprog` <- py_none()
   `_splittype` <- function(`url`) {
+    "_splittype"
     py_check_args(`url`)
     if (py_bool(py_is(py_global("_typeprog", .py_mod_env), py_none()))) {
       assign("_typeprog", py_method(re, "compile")("([^/:]+):(.*)", py_getattr(re, "DOTALL")), envir = .py_mod_env)
@@ -60,12 +65,14 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(py_none(), `url`)))
   }
   splithost <- function(`url`) {
+    "splithost"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.splithost() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splithost`(`url`))
   }
   `_hostprog` <- py_none()
   `_splithost` <- function(`url`) {
+    "_splithost"
     py_check_args(`url`)
     if (py_bool(py_is(py_global("_hostprog", .py_mod_env), py_none()))) {
       assign("_hostprog", py_method(re, "compile")("//([^/#?]*)(.*)", py_getattr(re, "DOTALL")), envir = .py_mod_env)
@@ -83,11 +90,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(py_none(), `url`)))
   }
   splituser <- function(host) {
+    "splituser"
     py_check_args(host)
     py_method(`warnings`, "warn")("urllib.parse.splituser() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splituser`(host))
   }
   `_splituser` <- function(host) {
+    "_splituser"
     py_check_args(host)
     .py_unp_6 <- py_unpack(py_method(host, "rpartition")("@"), 3L)
     user <- .py_unp_6[[1L]]
@@ -96,11 +105,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list((if (py_bool(delim)) user else py_none()), host)))
   }
   splitpasswd <- function(user) {
+    "splitpasswd"
     py_check_args(user)
     py_method(`warnings`, "warn")("urllib.parse.splitpasswd() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitpasswd`(user))
   }
   `_splitpasswd` <- function(user) {
+    "_splitpasswd"
     py_check_args(user)
     .py_unp_7 <- py_unpack(py_method(user, "partition")(":"), 3L)
     user <- .py_unp_7[[1L]]
@@ -109,12 +120,14 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(user, (if (py_bool(delim)) passwd else py_none()))))
   }
   splitport <- function(host) {
+    "splitport"
     py_check_args(host)
     py_method(`warnings`, "warn")("urllib.parse.splitport() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitport`(host))
   }
   `_portprog` <- py_none()
   `_splitport` <- function(host) {
+    "_splitport"
     py_check_args(host)
     if (py_bool(py_is(py_global("_portprog", .py_mod_env), py_none()))) {
       assign("_portprog", py_method(re, "compile")("(.*):([0-9]*)", py_getattr(re, "DOTALL")), envir = .py_mod_env)
@@ -131,11 +144,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(host, py_none())))
   }
   splitnport <- function(host, defport = py_neg(1L)) {
+    "splitnport"
     py_check_args(host, defport)
     py_method(`warnings`, "warn")("urllib.parse.splitnport() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitnport`(host, defport))
   }
   `_splitnport` <- function(host, defport = py_neg(1L)) {
+    "_splitnport"
     py_check_args(host, defport)
     .py_unp_9 <- py_unpack(py_method(host, "rpartition")(":"), 3L)
     host <- .py_unp_9[[1L]]
@@ -154,11 +169,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(host, defport)))
   }
   splitquery <- function(`url`) {
+    "splitquery"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.splitquery() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitquery`(`url`))
   }
   `_splitquery` <- function(`url`) {
+    "_splitquery"
     py_check_args(`url`)
     .py_unp_11 <- py_unpack(py_method(`url`, "rpartition")("?"), 3L)
     path <- .py_unp_11[[1L]]
@@ -170,11 +187,13 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(`url`, py_none())))
   }
   splittag <- function(`url`) {
+    "splittag"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.splittag() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splittag`(`url`))
   }
   `_splittag` <- function(`url`) {
+    "_splittag"
     py_check_args(`url`)
     .py_unp_12 <- py_unpack(py_method(`url`, "rpartition")("#"), 3L)
     path <- .py_unp_12[[1L]]
@@ -186,21 +205,25 @@ py_module(converted_stdlib, "_pyrt_urlsplit", {
     return(py_tuple(list(`url`, py_none())))
   }
   splitattr <- function(`url`) {
+    "splitattr"
     py_check_args(`url`)
     py_method(`warnings`, "warn")("urllib.parse.splitattr() is deprecated as of 3.8, use urllib.parse.urlparse() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitattr`(`url`))
   }
   `_splitattr` <- function(`url`) {
+    "_splitattr"
     py_check_args(`url`)
     words <- py_method(`url`, "split")(";")
     return(py_tuple(list(py_getitem(words, 0L), py_getitem(words, py_slice(1L, NULL, NULL)))))
   }
   splitvalue <- function(`attr`) {
+    "splitvalue"
     py_check_args(`attr`)
     py_method(`warnings`, "warn")("urllib.parse.splitvalue() is deprecated as of 3.8, use urllib.parse.parse_qsl() instead", py_builtin("DeprecationWarning"), stacklevel = 2L)
     return(`_splitvalue`(`attr`))
   }
   `_splitvalue` <- function(`attr`) {
+    "_splitvalue"
     py_check_args(`attr`)
     .py_unp_13 <- py_unpack(py_method(`attr`, "partition")("="), 3L)
     `attr` <- .py_unp_13[[1L]]

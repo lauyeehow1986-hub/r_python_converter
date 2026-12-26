@@ -191,7 +191,7 @@ test_that("exceptions, iteration, generators, strings, and format specs match Py
   expect_identical(py_format(255L, "#06x"), "0x00ff")
   expect_identical(py_format(1234567L, ",d"), "1,234,567")
   expect_identical(py_format("hi", "^6s"), "  hi  ")
-  expect_identical(py_str_method("  a  b  c  ", "split")(NULL, 1L)$as_r_list(), list("a", "b  c"))
+  expect_identical(py_str_method("  a  b  c  ", "split")(NULL, 1L)$as_r_list(), list("a", "b  c  "))
   expect_identical(py_str_method("a--b--c", "rsplit")("--", 1L)$as_r_list(), list("a--b", "c"))
   expect_identical(py_str_method("-42", "zfill")(5L), "-0042")
   expect_identical(py_str_method("hello={0!r} {k:04d}", "format")("x", k = 7L), "hello='x' 0007")
@@ -262,4 +262,12 @@ test_that("py_random_generator is bit-exact with CPython 3.12 across seed types 
   rng_str$setstate(st)
   expect_identical(rng_str$gauss(0.0, 1.0), g1)
   expect_identical(rng_str$random(), r1)
+})
+
+test_that("names that run Python source text say that they are not supported", {
+  for (name in c("eval", "exec", "globals", "locals", "breakpoint", "help", "aiter", "anext")) {
+    fn <- py_builtin(name)
+    expect_true(py_builtin("callable")(fn))
+    expect_error(fn("1"), sprintf("pyrt does not support %s()", name), fixed = TRUE, class = "NotImplementedError")
+  }
 })

@@ -372,15 +372,22 @@ as_py_exception <- function(e) {
 #' * `py_handle()` evaluates an `except` body while `exc` is the active exception.
 #' * `py_reraise()` signals a caught exception again.
 #' * `py_finally()` evaluates `final` after `body`, however `body` finishes.
+#' * `py_star_begin()` starts the `except*` clauses for a caught exception and
+#'   returns their shared state. `py_star_match()` takes the exceptions of one
+#'   clause out of the group, or returns `NULL` if there are none.
+#'   `py_star_handle()` evaluates the body of the clause. `py_star_raised()`
+#'   records an exception that a body raised. `py_star_end()` raises what is left.
 #' * `py_enter()` and `py_with_block()` run the two halves of a `with` statement.
 #'
 #' @param body,final Code to evaluate.
 #' @param exc A caught exception, as returned by `py_catch()`.
 #' @param types Exception class, tuple of classes, or class name to test for.
 #' @param fallback Class name to use when `types` cannot be evaluated.
+#' @param state Value of `py_star_begin()`.
 #' @param mgr A Python context manager.
 #' @returns `py_catch()` returns `NULL` or a condition, `py_exc_matches()` a
-#'   logical, `py_exc_value()` the exception object, and `py_enter()` the value
+#'   logical, `py_exc_value()` the exception object, `py_star_begin()` an
+#'   environment, `py_star_match()` `NULL` or a condition, and `py_enter()` the value
 #'   bound by `as`. The others are called for their side effects.
 #' @name pyrt-blocks
 #' @examples
@@ -401,7 +408,7 @@ NULL
 py_catch <- function(body) {
   res <- tryCatch(
     {
-      body
+      with_call_errors(body)
       NULL
     },
     error = function(e) e
@@ -438,6 +445,85 @@ py_handle <- function(exc, body) {
 #' @export
 py_reraise <- function(exc) {
   stop(if (is.null(exc$r_condition)) exc else exc$r_condition)
+}
+
+#' @rdname pyrt-blocks
+#' @export
+py_star_begin <- function(exc) {
+  state <- new.env(parent = emptyenv())
+  value <- py_exc_value(exc)
+  state$exc <- exc
+  state$raised <- list()
+  state$is_group <- is_exception_group(value)
+  state$rest <- if (state$is_group) value else exception_group_class("BaseExceptionGroup")("", py_tuple(list(value)))
+  state$group <- state$rest
+  state
+}
+
+#' @rdname pyrt-blocks
+#' @export
+py_star_match <- function(state, types, fallback = NULL) {
+  if (!is.null(fallback)) types <- tryCatch(types, error = function(e) fallback)
+  given <- if (inherits(types, "pyrt_tuple")) py_collect(types) else list(types)
+  is_group_type <- function(type) {
+    inherits(type, "pyrt_class") && "BaseExceptionGroup" %in% .subset2(unwrap_cls(type), "mro_names")
+  }
+  if (any(vapply(given, is_group_type, logical(1)))) {
+    py_raise("TypeError", "catching ExceptionGroup with except* is not allowed. Use except instead.")
+  }
+  if (is.null(state$rest)) return(NULL)
+  halves <- if (state$is_group) {
+    split_group(state$rest, function(x) py_isinstance_exc(as_raisable(x), types))
+  } else if (py_isinstance_exc(state$exc, types)) {
+    list(state$rest, NULL)
+  } else {
+    list(NULL, state$rest)
+  }
+  state$rest <- halves[[2L]]
+  if (is.null(halves[[1L]])) return(NULL)
+  out <- as_raisable(halves[[1L]])
+  out$star_state <- state
+  out
+}
+
+#' @rdname pyrt-blocks
+#' @export
+py_star_handle <- function(state, exc, body) {
+  raised <- py_catch(py_handle(exc, body))
+  if (!is.null(raised)) py_star_raised(state, raised)
+  invisible(NULL)
+}
+
+#' @rdname pyrt-blocks
+#' @export
+py_star_raised <- function(state, exc) {
+  state$raised <- c(state$raised, list(exc))
+  invisible(NULL)
+}
+
+#' @rdname pyrt-blocks
+#' @export
+py_star_end <- function(state) {
+  raised <- state$raised
+  if (!state$is_group) {
+    if (!is.null(state$rest)) py_reraise(state$exc)
+    if (length(raised) > 0L) py_reraise(raised[[1L]])
+    return(invisible(NULL))
+  }
+  # Clauses that ended with a bare `raise` give their part of the group back.
+  given_back <- vapply(raised, function(exc) identical(exc$star_state, state), logical(1))
+  left <- c(lapply(raised[given_back], py_exc_value), if (!is.null(state$rest)) list(state$rest))
+  raised <- raised[!given_back]
+  if (length(left) > 0L) {
+    leaves <- unlist(lapply(left, group_leaves), recursive = FALSE)
+    is_left <- function(x) any(vapply(leaves, py_is, logical(1), x))
+    left <- as_raisable(split_group(state$group, is_left)[[1L]])
+    if (length(raised) == 0L) stop(left)
+    raised <- c(raised, list(left))
+  }
+  if (length(raised) == 0L) return(invisible(NULL))
+  if (length(raised) == 1L) py_reraise(raised[[1L]])
+  stop(as_raisable(exception_group_class("BaseExceptionGroup")("", py_list(lapply(raised, py_exc_value)))))
 }
 
 #' @rdname pyrt-blocks

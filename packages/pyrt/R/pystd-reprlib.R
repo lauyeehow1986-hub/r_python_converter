@@ -9,11 +9,14 @@ py_module(converted_stdlib, "reprlib", {
   islice <- py_import_from(py_stdlib("itertools"), "islice")
   get_ident <- py_import_from(py_stdlib("_thread"), "get_ident")
   recursive_repr <- py_function(function(fillvalue = "...") {
+    "recursive_repr"
     py_check_args(fillvalue)
     decorating_function <- py_function(function(user_function) {
+      "recursive_repr.<locals>.decorating_function"
       py_check_args(user_function)
       repr_running <- py_builtin("set")()
       wrapper <- py_function(function(self) {
+        "recursive_repr.<locals>.decorating_function.<locals>.wrapper"
         py_check_args(self)
         key <- py_tuple(list(py_builtin("id")(self), get_ident()))
         if (py_bool(py_in(key, repr_running))) {
@@ -41,8 +44,10 @@ py_module(converted_stdlib, "reprlib", {
   Repr <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1["_lookup"] <- list(py_dict(list(list("tuple", "builtins"), list("list", "builtins"), list("array", "array"), list("set", "builtins"), list("frozenset", "builtins"), list("deque", "collections"), list("dict", "builtins"), list("str", "builtins"), list("int", "builtins"))))
-    .py_cdict_1[["__init__"]] <- py_function(function(self, maxlevel = 6L, maxtuple = 6L, maxlist = 6L, maxarray = 5L, maxdict = 4L, maxset = 6L, maxfrozenset = 6L, maxdeque = 6L, maxstring = 30L, maxlong = 40L, maxother = 30L, fillvalue = "...", indent = py_none()) {
+    .py_cdict_1[["__init__"]] <- py_function(function(self, ..., maxlevel = 6L, maxtuple = 6L, maxlist = 6L, maxarray = 5L, maxdict = 4L, maxset = 6L, maxfrozenset = 6L, maxdeque = 6L, maxstring = 30L, maxlong = 40L, maxother = 30L, fillvalue = "...", indent = py_none()) {
+      "Repr.__init__"
       py_check_args(self, maxlevel, maxtuple, maxlist, maxarray, maxdict, maxset, maxfrozenset, maxdeque, maxstring, maxlong, maxother, fillvalue, indent)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       py_setattr(self, "maxlevel", maxlevel)
       py_setattr(self, "maxtuple", maxtuple)
       py_setattr(self, "maxlist", maxlist)
@@ -59,10 +64,12 @@ py_module(converted_stdlib, "reprlib", {
       py_none()
     }, "__init__", "Repr.__init__")
     .py_cdict_1[["repr"]] <- py_function(function(self, x) {
+      "Repr.repr"
       py_check_args(self, x)
       return(py_method(self, "repr1")(x, py_getattr(self, "maxlevel")))
     }, "repr", "Repr.repr")
     .py_cdict_1[["repr1"]] <- py_function(function(self, x, level) {
+      "Repr.repr1"
       py_check_args(self, x, level)
       cls <- py_builtin("type")(x)
       typename <- py_getattr(cls, "__name__")
@@ -83,6 +90,7 @@ py_module(converted_stdlib, "reprlib", {
       return(py_method(self, "repr_instance")(x, level))
     }, "repr1", "Repr.repr1")
     .py_cdict_1[["_join"]] <- py_function(function(self, pieces, level) {
+      "Repr._join"
       py_check_args(self, pieces, level)
       if (py_bool(py_is(py_getattr(self, "indent"), py_none()))) {
         return(py_method(", ", "join")(pieces))
@@ -113,6 +121,7 @@ py_module(converted_stdlib, "reprlib", {
       return(py_getitem(py_method(sep, "join")(py_tuple(c(list(""), py_collect(pieces), list("")))), py_slice(1L, ({ .py_bool_4 <- py_neg(py_builtin("len")(indent)); if (py_bool(.py_bool_4)) .py_bool_4 else py_none() }), NULL)))
     }, "_join", "Repr._join")
     .py_cdict_1[["_repr_iterable"]] <- py_function(function(self, x, level, left, right, maxiter, trail = "") {
+      "Repr._repr_iterable"
       py_check_args(self, x, level, left, right, maxiter, trail)
       n <- py_builtin("len")(x)
       if (py_bool(({ .py_bool_5 <- py_le(level, 0L); if (!py_bool(.py_bool_5)) .py_bool_5 else n }))) {
@@ -142,14 +151,17 @@ py_module(converted_stdlib, "reprlib", {
       return(py_mod("%s%s%s", py_tuple(list(left, s, right))))
     }, "_repr_iterable", "Repr._repr_iterable")
     .py_cdict_1[["repr_tuple"]] <- py_function(function(self, x, level) {
+      "Repr.repr_tuple"
       py_check_args(self, x, level)
       return(py_method(self, "_repr_iterable")(x, level, "(", ")", py_getattr(self, "maxtuple"), ","))
     }, "repr_tuple", "Repr.repr_tuple")
     .py_cdict_1[["repr_list"]] <- py_function(function(self, x, level) {
+      "Repr.repr_list"
       py_check_args(self, x, level)
       return(py_method(self, "_repr_iterable")(x, level, "[", "]", py_getattr(self, "maxlist")))
     }, "repr_list", "Repr.repr_list")
     .py_cdict_1[["repr_array"]] <- py_function(function(self, x, level) {
+      "Repr.repr_array"
       py_check_args(self, x, level)
       if (py_bool((!py_bool(x)))) {
         return(py_mod("array('%s')", py_getattr(x, "typecode")))
@@ -158,6 +170,7 @@ py_module(converted_stdlib, "reprlib", {
       return(py_method(self, "_repr_iterable")(x, level, header, "])", py_getattr(self, "maxarray")))
     }, "repr_array", "Repr.repr_array")
     .py_cdict_1[["repr_set"]] <- py_function(function(self, x, level) {
+      "Repr.repr_set"
       py_check_args(self, x, level)
       if (py_bool((!py_bool(x)))) {
         return("set()")
@@ -166,6 +179,7 @@ py_module(converted_stdlib, "reprlib", {
       return(py_method(self, "_repr_iterable")(x, level, "{", "}", py_getattr(self, "maxset")))
     }, "repr_set", "Repr.repr_set")
     .py_cdict_1[["repr_frozenset"]] <- py_function(function(self, x, level) {
+      "Repr.repr_frozenset"
       py_check_args(self, x, level)
       if (py_bool((!py_bool(x)))) {
         return("frozenset()")
@@ -174,10 +188,12 @@ py_module(converted_stdlib, "reprlib", {
       return(py_method(self, "_repr_iterable")(x, level, "frozenset({", "})", py_getattr(self, "maxfrozenset")))
     }, "repr_frozenset", "Repr.repr_frozenset")
     .py_cdict_1[["repr_deque"]] <- py_function(function(self, x, level) {
+      "Repr.repr_deque"
       py_check_args(self, x, level)
       return(py_method(self, "_repr_iterable")(x, level, "deque([", "])", py_getattr(self, "maxdeque")))
     }, "repr_deque", "Repr.repr_deque")
     .py_cdict_1[["repr_dict"]] <- py_function(function(self, x, level) {
+      "Repr.repr_dict"
       py_check_args(self, x, level)
       n <- py_builtin("len")(x)
       if (py_bool(py_eq(n, 0L))) {
@@ -205,6 +221,7 @@ py_module(converted_stdlib, "reprlib", {
       return(py_mod("{%s}", py_tuple(list(s))))
     }, "repr_dict", "Repr.repr_dict")
     .py_cdict_1[["repr_str"]] <- py_function(function(self, x, level) {
+      "Repr.repr_str"
       py_check_args(self, x, level)
       s <- py_method(`builtins`, "repr")(py_getitem(x, py_slice(NULL, py_getattr(self, "maxstring"), NULL)))
       if (py_bool(py_gt(py_builtin("len")(s), py_getattr(self, "maxstring")))) {
@@ -216,6 +233,7 @@ py_module(converted_stdlib, "reprlib", {
       return(s)
     }, "repr_str", "Repr.repr_str")
     .py_cdict_1[["repr_int"]] <- py_function(function(self, x, level) {
+      "Repr.repr_int"
       py_check_args(self, x, level)
       .py_exc_13 <- py_catch({
         s <- py_method(`builtins`, "repr")(x)
@@ -243,6 +261,7 @@ py_module(converted_stdlib, "reprlib", {
       return(s)
     }, "repr_int", "Repr.repr_int")
     .py_cdict_1[["repr_instance"]] <- py_function(function(self, x, level) {
+      "Repr.repr_instance"
       py_check_args(self, x, level)
       .py_exc_14 <- py_catch({
         s <- py_method(`builtins`, "repr")(x)
@@ -267,6 +286,7 @@ py_module(converted_stdlib, "reprlib", {
     .py_cls_2
   })()
   `_possibly_sorted` <- py_function(function(x) {
+    "_possibly_sorted"
     py_check_args(x)
     .py_exc_15 <- py_catch({
       return(py_builtin("sorted")(x))

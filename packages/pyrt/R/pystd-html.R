@@ -8,6 +8,7 @@ py_module(converted_stdlib, "html", {
   `_html5` <- py_import_from(py_stdlib("html.entities"), "html5")
   `__all__` <- py_list(list("escape", "unescape"))
   escape <- function(s, `quote` = TRUE) {
+    "escape"
     py_check_args(s, `quote`)
     s <- py_method(s, "replace")("&", "&amp;")
     s <- py_method(s, "replace")("<", "&lt;")
@@ -21,6 +22,7 @@ py_module(converted_stdlib, "html", {
   `_invalid_charrefs` <- py_dict(list(list(0L, "\ufffd"), list(13L, "\r"), list(128L, "\u20ac"), list(129L, "\u0081"), list(130L, "\u201a"), list(131L, "\u0192"), list(132L, "\u201e"), list(133L, "\u2026"), list(134L, "\u2020"), list(135L, "\u2021"), list(136L, "\u02c6"), list(137L, "\u2030"), list(138L, "\u0160"), list(139L, "\u2039"), list(140L, "\u0152"), list(141L, "\u008d"), list(142L, "\u017d"), list(143L, "\u008f"), list(144L, "\u0090"), list(145L, "\u2018"), list(146L, "\u2019"), list(147L, "\u201c"), list(148L, "\u201d"), list(149L, "\u2022"), list(150L, "\u2013"), list(151L, "\u2014"), list(152L, "\u02dc"), list(153L, "\u2122"), list(154L, "\u0161"), list(155L, "\u203a"), list(156L, "\u0153"), list(157L, "\u009d"), list(158L, "\u017e"), list(159L, "\u0178")))
   `_invalid_codepoints` <- py_set(list(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 14L, 15L, 16L, 17L, 18L, 19L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L, 29L, 30L, 31L, 127L, 128L, 129L, 130L, 131L, 132L, 133L, 134L, 135L, 136L, 137L, 138L, 139L, 140L, 141L, 142L, 143L, 144L, 145L, 146L, 147L, 148L, 149L, 150L, 151L, 152L, 153L, 154L, 155L, 156L, 157L, 158L, 159L, 64976L, 64977L, 64978L, 64979L, 64980L, 64981L, 64982L, 64983L, 64984L, 64985L, 64986L, 64987L, 64988L, 64989L, 64990L, 64991L, 64992L, 64993L, 64994L, 64995L, 64996L, 64997L, 64998L, 64999L, 65000L, 65001L, 65002L, 65003L, 65004L, 65005L, 65006L, 65007L, 11L, 65534L, 65535L, 131070L, 131071L, 196606L, 196607L, 262142L, 262143L, 327678L, 327679L, 393214L, 393215L, 458750L, 458751L, 524286L, 524287L, 589822L, 589823L, 655358L, 655359L, 720894L, 720895L, 786430L, 786431L, 851966L, 851967L, 917502L, 917503L, 983038L, 983039L, 1048574L, 1048575L, 1114110L, 1114111L))
   `_replace_charref` <- function(s) {
+    "_replace_charref"
     py_check_args(s)
     s <- py_method(s, "group")(1L)
     if (py_bool(py_eq(py_getitem(s, 0L), "#"))) {
@@ -61,6 +63,7 @@ py_module(converted_stdlib, "html", {
   }
   `_charref` <- py_method(`_re`, "compile")("&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\\t\\n\\f <&#;]{1,32};?)")
   unescape <- function(s) {
+    "unescape"
     py_check_args(s)
     if (py_bool((!py_in("&", s)))) {
       return(s)

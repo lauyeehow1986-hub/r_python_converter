@@ -55,6 +55,7 @@ print.pyrt_ellipsis <- function(x, ...) {
 #' @export
 py_bool <- function(x) {
   if (is.null(x)) return(FALSE)
+  if (is.logical(x) && length(x) == 1L && !is.object(x)) return(isTRUE(x))
   if (inherits(x, "pyrt_ellipsis") || R6::is.R6(x)) return(TRUE)
   if (inherits(x, "pyrt_instance")) {
     bfn <- py_getattr_default(x, "__bool__", NULL)
@@ -68,7 +69,7 @@ py_bool <- function(x) {
   }
   if (gmp::is.bigz(x)) return(!all(x == 0L))
   if (is.logical(x) && length(x) == 1L) return(isTRUE(x))
-  if ((is.numeric(x) || is.complex(x)) && length(x) == 1L) return(x != 0)
+  if ((is.numeric(x) || is.complex(x)) && length(x) == 1L) return(is.na(x) || x != 0)
   if (is.character(x) && length(x) == 1L) return(nzchar(x))
   if (is_unsupported(x)) refuse_unsupported(x)
   length(x) > 0L

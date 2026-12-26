@@ -4,6 +4,7 @@
 # Transpiled from Python module: Lib/_pyrt_ctypes.py
 py_module(converted_stdlib, "_pyrt_ctypes", {
   `_refuse` <- py_function(function(what) {
+    "_refuse"
     py_check_args(what)
     py_raise("NotImplementedError", py_fstring("pyrt does not support ", py_format(what, "", -1L), ": it cannot call system libraries"), cause = NULL)
   }, "_refuse")
@@ -15,11 +16,13 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   `_SimpleCData` <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["__init__"]] <- py_function(function(self, value = py_none()) {
+      "_SimpleCData.__init__"
       py_check_args(self, value)
       py_setattr(self, "value", value)
       py_none()
     }, "__init__", "_SimpleCData.__init__")
     .py_cdict_3[["in_dll"]] <- py_classmethod(py_function(function(cls, `library`, name) {
+      "_SimpleCData.in_dll"
       py_check_args(cls, `library`, name)
       return(`_InLibrary`(name))
     }, "in_dll", "_SimpleCData.in_dll"))
@@ -29,11 +32,13 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   `_InLibrary` <- (function() {
     .py_cdict_5 <- list()
     .py_cdict_5[["__init__"]] <- py_function(function(self, name) {
+      "_InLibrary.__init__"
       py_check_args(self, name)
       py_setattr(self, "_name", name)
       py_none()
     }, "__init__", "_InLibrary.__init__")
     .py_cdict_5[["value"]] <- py_property(py_function(function(self) {
+      "_InLibrary.value"
       py_check_args(self)
       `_refuse`(py_fstring("the variable ", py_format(py_getattr(self, "_name"), "", 114L)))
       py_none()
@@ -44,6 +49,7 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   Structure <- (function() {
     .py_cdict_7 <- list()
     .py_cdict_7[["__init__"]] <- py_function(function(self, ...) {
+      "Structure.__init__"
       py_check_args(self)
       .py_va_9 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_9$args
@@ -62,6 +68,7 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   `_Pointer` <- (function() {
     .py_cdict_12 <- list()
     .py_cdict_12[["__init__"]] <- py_function(function(self, ...) {
+      "_Pointer.__init__"
       py_check_args(self)
       .py_va_14 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_14$args
@@ -73,6 +80,7 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   })()
   `_pointer_types` <- py_dict()
   POINTER <- py_function(function(cls) {
+    "POINTER"
     py_check_args(cls)
     if (py_bool(py_is(cls, py_none()))) {
       return(c_void_p)
@@ -88,11 +96,13 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
     .py_cdict_15["restype"] <- list(py_none())
     .py_cdict_15["errcheck"] <- list(py_none())
     .py_cdict_15[["__init__"]] <- py_function(function(self, name) {
+      "_FuncPtr.__init__"
       py_check_args(self, name)
       py_setattr(self, "__name__", name)
       py_none()
     }, "__init__", "_FuncPtr.__init__")
     .py_cdict_15[["__call__"]] <- py_function(function(self, ...) {
+      "_FuncPtr.__call__"
       py_check_args(self)
       .py_va_17 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_17$args
@@ -105,11 +115,13 @@ py_module(converted_stdlib, "_pyrt_ctypes", {
   CDLL <- (function() {
     .py_cdict_18 <- list()
     .py_cdict_18[["__init__"]] <- py_function(function(self, name, `mode` = 0L, handle = py_none(), use_errno = FALSE, use_last_error = FALSE, winmode = py_none()) {
+      "CDLL.__init__"
       py_check_args(self, name, `mode`, handle, use_errno, use_last_error, winmode)
       py_setattr(self, "_name", name)
       py_none()
     }, "__init__", "CDLL.__init__")
     .py_cdict_18[["__getattr__"]] <- py_function(function(self, name) {
+      "CDLL.__getattr__"
       py_check_args(self, name)
       if (py_bool(({ .py_bool_20 <- py_method(name, "startswith")("__"); if (!py_bool(.py_bool_20)) .py_bool_20 else py_method(name, "endswith")("__") }))) {
         py_raise("AttributeError", name, cause = NULL)

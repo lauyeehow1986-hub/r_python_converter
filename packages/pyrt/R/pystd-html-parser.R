@@ -27,6 +27,7 @@ py_module(converted_stdlib, "html.parser", {
   endendtag <- py_method(re, "compile")(">")
   endtagfind <- py_method(re, "compile")("</\\s*([a-zA-Z][-.a-zA-Z0-9:_]*)\\s*>")
   `_replace_attr_charref` <- function(`match`) {
+    "_replace_attr_charref"
     py_check_args(`match`)
     ref <- py_method(`match`, "group")(0L)
     if (py_bool(py_method(ref, "startswith")("&#"))) {
@@ -38,6 +39,7 @@ py_module(converted_stdlib, "html.parser", {
     return(ref)
   }
   `_unescape_attrvalue` <- function(s) {
+    "_unescape_attrvalue"
     py_check_args(s)
     return(py_method(attr_charref, "sub")(`_replace_attr_charref`, s))
   }
@@ -45,8 +47,10 @@ py_module(converted_stdlib, "html.parser", {
     .py_cdict_2 <- list()
     .py_cdict_2["CDATA_CONTENT_ELEMENTS"] <- list(py_tuple(list("script", "style", "xmp", "iframe", "noembed", "noframes")))
     .py_cdict_2["RCDATA_CONTENT_ELEMENTS"] <- list(py_tuple(list("textarea", "title")))
-    .py_cdict_2[["__init__"]] <- function(self, convert_charrefs = TRUE, scripting = FALSE) {
+    .py_cdict_2[["__init__"]] <- function(self, ..., convert_charrefs = TRUE, scripting = FALSE) {
+      "HTMLParser.__init__"
       py_check_args(self, convert_charrefs, scripting)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       py_method(py_super(.py_cls_3, self), "__init__")()
       py_setattr(self, "convert_charrefs", convert_charrefs)
       py_setattr(self, "scripting", scripting)
@@ -54,6 +58,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["reset"]] <- function(self) {
+      "HTMLParser.reset"
       py_check_args(self)
       py_setattr(self, "rawdata", "")
       py_setattr(self, "lasttag", "???")
@@ -68,6 +73,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["feed"]] <- function(self, data) {
+      "HTMLParser.feed"
       py_check_args(self, data)
       py_setattr(self, "_pending_len", py_inplace("add", py_getattr(self, "_pending_len"), py_builtin("len")(data)))
       if (py_bool(py_lt(py_getattr(self, "_pending_len"), py_getattr(self, "_parse_threshold")))) {
@@ -92,6 +98,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["close"]] <- function(self) {
+      "HTMLParser.close"
       py_check_args(self)
       if (py_bool(py_getattr(self, "_pending"))) {
         py_setattr(self, "rawdata", py_inplace("add", py_getattr(self, "rawdata"), py_method("", "join")(py_getattr(self, "_pending"))))
@@ -103,11 +110,14 @@ py_module(converted_stdlib, "html.parser", {
     }
     .py_cdict_2["_HTMLParser__starttag_text"] <- list(py_none())
     .py_cdict_2[["get_starttag_text"]] <- function(self) {
+      "HTMLParser.get_starttag_text"
       py_check_args(self)
       return(py_getattr(self, "_HTMLParser__starttag_text"))
     }
-    .py_cdict_2[["set_cdata_mode"]] <- function(self, elem, escapable = FALSE) {
+    .py_cdict_2[["set_cdata_mode"]] <- function(self, elem, ..., escapable = FALSE) {
+      "HTMLParser.set_cdata_mode"
       py_check_args(self, elem, escapable)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       py_setattr(self, "cdata_elem", py_method(elem, "lower")())
       py_setattr(self, "_escapable", escapable)
       if (py_bool(py_eq(py_getattr(self, "cdata_elem"), "plaintext"))) {
@@ -120,6 +130,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["clear_cdata_mode"]] <- function(self) {
+      "HTMLParser.clear_cdata_mode"
       py_check_args(self)
       py_setattr(self, "interesting", interesting_normal)
       py_setattr(self, "cdata_elem", py_none())
@@ -127,11 +138,13 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["_set_support_cdata"]] <- function(self, flag = TRUE) {
+      "HTMLParser._set_support_cdata"
       py_check_args(self, flag)
       py_setattr(self, "_support_cdata", flag)
       py_none()
     }
     .py_cdict_2[["goahead"]] <- function(self, end) {
+      "HTMLParser.goahead"
       py_check_args(self, end)
       rawdata <- py_getattr(self, "rawdata")
       i <- 0L
@@ -295,6 +308,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["parse_html_declaration"]] <- function(self, i) {
+      "HTMLParser.parse_html_declaration"
       py_check_args(self, i)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_eq(py_getitem(rawdata, py_slice(i, py_add(i, 2L), NULL)), "<!"), "unexpected call to parse_html_declaration()")
@@ -320,6 +334,7 @@ py_module(converted_stdlib, "html.parser", {
       py_none()
     }
     .py_cdict_2[["parse_comment"]] <- function(self, i, report = TRUE) {
+      "HTMLParser.parse_comment"
       py_check_args(self, i, report)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_method(rawdata, "startswith")("<!--", i), "unexpected call to parse_comment()")
@@ -337,6 +352,7 @@ py_module(converted_stdlib, "html.parser", {
       return(py_method(`match`, "end")())
     }
     .py_cdict_2[["parse_bogus_comment"]] <- function(self, i, report = 1L) {
+      "HTMLParser.parse_bogus_comment"
       py_check_args(self, i, report)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_in(py_getitem(rawdata, py_slice(i, py_add(i, 2L), NULL)), py_tuple(list("<!", "</"))), "unexpected call to parse_bogus_comment()")
@@ -350,6 +366,7 @@ py_module(converted_stdlib, "html.parser", {
       return(py_add(pos, 1L))
     }
     .py_cdict_2[["parse_pi"]] <- function(self, i) {
+      "HTMLParser.parse_pi"
       py_check_args(self, i)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_eq(py_getitem(rawdata, py_slice(i, py_add(i, 2L), NULL)), "<?"), "unexpected call to parse_pi()")
@@ -363,6 +380,7 @@ py_module(converted_stdlib, "html.parser", {
       return(j)
     }
     .py_cdict_2[["parse_starttag"]] <- function(self, i) {
+      "HTMLParser.parse_starttag"
       py_check_args(self, i)
       py_setattr(self, "_HTMLParser__starttag_text", py_none())
       endpos <- py_method(self, "check_for_whole_start_tag")(i)
@@ -416,6 +434,7 @@ py_module(converted_stdlib, "html.parser", {
       return(endpos)
     }
     .py_cdict_2[["check_for_whole_start_tag"]] <- function(self, i) {
+      "HTMLParser.check_for_whole_start_tag"
       py_check_args(self, i)
       rawdata <- py_getattr(self, "rawdata")
       `match` <- py_method(locatetagend, "match")(rawdata, py_add(i, 1L))
@@ -427,6 +446,7 @@ py_module(converted_stdlib, "html.parser", {
       return(j)
     }
     .py_cdict_2[["parse_endtag"]] <- function(self, i) {
+      "HTMLParser.parse_endtag"
       py_check_args(self, i)
       rawdata <- py_getattr(self, "rawdata")
       py_assert(py_eq(py_getitem(rawdata, py_slice(i, py_add(i, 2L), NULL)), "</"), "unexpected call to parse_endtag")
@@ -454,52 +474,62 @@ py_module(converted_stdlib, "html.parser", {
       return(j)
     }
     .py_cdict_2[["handle_startendtag"]] <- function(self, tag, attrs) {
+      "HTMLParser.handle_startendtag"
       py_check_args(self, tag, attrs)
       py_method(self, "handle_starttag")(tag, attrs)
       py_method(self, "handle_endtag")(tag)
       py_none()
     }
     .py_cdict_2[["handle_starttag"]] <- function(self, tag, attrs) {
+      "HTMLParser.handle_starttag"
       py_check_args(self, tag, attrs)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_endtag"]] <- function(self, tag) {
+      "HTMLParser.handle_endtag"
       py_check_args(self, tag)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_charref"]] <- function(self, name) {
+      "HTMLParser.handle_charref"
       py_check_args(self, name)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_entityref"]] <- function(self, name) {
+      "HTMLParser.handle_entityref"
       py_check_args(self, name)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_data"]] <- function(self, data) {
+      "HTMLParser.handle_data"
       py_check_args(self, data)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_comment"]] <- function(self, data) {
+      "HTMLParser.handle_comment"
       py_check_args(self, data)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_decl"]] <- function(self, decl) {
+      "HTMLParser.handle_decl"
       py_check_args(self, decl)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["handle_pi"]] <- function(self, data) {
+      "HTMLParser.handle_pi"
       py_check_args(self, data)
       invisible(NULL)
       py_none()
     }
     .py_cdict_2[["unknown_decl"]] <- function(self, data) {
+      "HTMLParser.unknown_decl"
       py_check_args(self, data)
       invisible(NULL)
       py_none()

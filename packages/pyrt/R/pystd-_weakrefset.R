@@ -9,11 +9,13 @@ py_module(converted_stdlib, "_weakrefset", {
   WeakSet <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, data = py_none()) {
+      "WeakSet.__init__"
       py_check_args(self, data)
       py_setattr(self, "data", py_builtin("set")())
       `_remove` <- (function() {
         .py_def_3 <- ref(self)
         function(item, selfref = .py_def_3) {
+          "WeakSet.__init__.<locals>._remove"
           py_check_args(item, selfref)
           self <- py_callable(selfref)()
           if (py_bool((!py_is(self, py_none())))) {
@@ -29,6 +31,7 @@ py_module(converted_stdlib, "_weakrefset", {
       py_none()
     }
     .py_cdict_1[["__iter__"]] <- function(self) {
+      "WeakSet.__iter__"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -51,10 +54,12 @@ py_module(converted_stdlib, "_weakrefset", {
       })
     }
     .py_cdict_1[["__len__"]] <- function(self) {
+      "WeakSet.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "data")))
     }
     .py_cdict_1[["__contains__"]] <- function(self, item) {
+      "WeakSet.__contains__"
       py_check_args(self, item)
       .py_exc_8 <- py_catch({
         wr <- ref(item)
@@ -71,24 +76,29 @@ py_module(converted_stdlib, "_weakrefset", {
       return(py_in(wr, py_getattr(self, "data")))
     }
     .py_cdict_1[["__reduce__"]] <- function(self) {
+      "WeakSet.__reduce__"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "__class__"), py_tuple(list(py_builtin("list")(self))), py_method(self, "__getstate__")())))
     }
     .py_cdict_1[["add"]] <- function(self, item) {
+      "WeakSet.add"
       py_check_args(self, item)
       py_method(py_getattr(self, "data"), "add")(ref(item, py_getattr(self, "_remove")))
       py_none()
     }
     .py_cdict_1[["clear"]] <- function(self) {
+      "WeakSet.clear"
       py_check_args(self)
       py_method(py_getattr(self, "data"), "clear")()
       py_none()
     }
     .py_cdict_1[["copy"]] <- function(self) {
+      "WeakSet.copy"
       py_check_args(self)
       return(py_method(self, "__class__")(self))
     }
     .py_cdict_1[["pop"]] <- function(self) {
+      "WeakSet.pop"
       py_check_args(self)
       while (py_bool(TRUE)) {
         .py_exc_9 <- py_catch({
@@ -111,16 +121,19 @@ py_module(converted_stdlib, "_weakrefset", {
       py_none()
     }
     .py_cdict_1[["remove"]] <- function(self, item) {
+      "WeakSet.remove"
       py_check_args(self, item)
       py_method(py_getattr(self, "data"), "remove")(ref(item))
       py_none()
     }
     .py_cdict_1[["discard"]] <- function(self, item) {
+      "WeakSet.discard"
       py_check_args(self, item)
       py_method(py_getattr(self, "data"), "discard")(ref(item))
       py_none()
     }
     .py_cdict_1[["update"]] <- function(self, other) {
+      "WeakSet.update"
       py_check_args(self, other)
       .py_it_10 <- py_iter(other)
       while (TRUE) {
@@ -132,11 +145,13 @@ py_module(converted_stdlib, "_weakrefset", {
       py_none()
     }
     .py_cdict_1[["__ior__"]] <- function(self, other) {
+      "WeakSet.__ior__"
       py_check_args(self, other)
       py_method(self, "update")(other)
       return(self)
     }
     .py_cdict_1[["difference"]] <- function(self, other) {
+      "WeakSet.difference"
       py_check_args(self, other)
       newset <- py_method(self, "copy")()
       py_method(newset, "difference_update")(other)
@@ -144,11 +159,13 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__sub__"] <- list(.py_cdict_1[["difference"]])
     .py_cdict_1[["difference_update"]] <- function(self, other) {
+      "WeakSet.difference_update"
       py_check_args(self, other)
       py_method(self, "__isub__")(other)
       py_none()
     }
     .py_cdict_1[["__isub__"]] <- function(self, other) {
+      "WeakSet.__isub__"
       py_check_args(self, other)
       if (py_bool(py_is(self, other))) {
         py_method(py_getattr(self, "data"), "clear")()
@@ -171,6 +188,7 @@ py_module(converted_stdlib, "_weakrefset", {
       return(self)
     }
     .py_cdict_1[["intersection"]] <- function(self, other) {
+      "WeakSet.intersection"
       py_check_args(self, other)
       return(py_method(self, "__class__")((function(.py_source) {
         force(.py_source)
@@ -193,11 +211,13 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__and__"] <- list(.py_cdict_1[["intersection"]])
     .py_cdict_1[["intersection_update"]] <- function(self, other) {
+      "WeakSet.intersection_update"
       py_check_args(self, other)
       py_method(self, "__iand__")(other)
       py_none()
     }
     .py_cdict_1[["__iand__"]] <- function(self, other) {
+      "WeakSet.__iand__"
       py_check_args(self, other)
       py_method(py_getattr(self, "data"), "intersection_update")((function(.py_source) {
         force(.py_source)
@@ -216,6 +236,7 @@ py_module(converted_stdlib, "_weakrefset", {
       return(self)
     }
     .py_cdict_1[["issubset"]] <- function(self, other) {
+      "WeakSet.issubset"
       py_check_args(self, other)
       return(py_method(py_getattr(self, "data"), "issubset")((function(.py_source) {
         force(.py_source)
@@ -234,10 +255,12 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__le__"] <- list(.py_cdict_1[["issubset"]])
     .py_cdict_1[["__lt__"]] <- function(self, other) {
+      "WeakSet.__lt__"
       py_check_args(self, other)
       return(py_lt(py_getattr(self, "data"), py_builtin("set")(py_builtin("map")(ref, other))))
     }
     .py_cdict_1[["issuperset"]] <- function(self, other) {
+      "WeakSet.issuperset"
       py_check_args(self, other)
       return(py_method(py_getattr(self, "data"), "issuperset")((function(.py_source) {
         force(.py_source)
@@ -256,10 +279,12 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__ge__"] <- list(.py_cdict_1[["issuperset"]])
     .py_cdict_1[["__gt__"]] <- function(self, other) {
+      "WeakSet.__gt__"
       py_check_args(self, other)
       return(py_gt(py_getattr(self, "data"), py_builtin("set")(py_builtin("map")(ref, other))))
     }
     .py_cdict_1[["__eq__"]] <- function(self, other) {
+      "WeakSet.__eq__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, py_getattr(self, "__class__")))))) {
         return(py_builtin("NotImplemented"))
@@ -267,6 +292,7 @@ py_module(converted_stdlib, "_weakrefset", {
       return(py_eq(py_getattr(self, "data"), py_builtin("set")(py_builtin("map")(ref, other))))
     }
     .py_cdict_1[["symmetric_difference"]] <- function(self, other) {
+      "WeakSet.symmetric_difference"
       py_check_args(self, other)
       newset <- py_method(self, "copy")()
       py_method(newset, "symmetric_difference_update")(other)
@@ -274,11 +300,13 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__xor__"] <- list(.py_cdict_1[["symmetric_difference"]])
     .py_cdict_1[["symmetric_difference_update"]] <- function(self, other) {
+      "WeakSet.symmetric_difference_update"
       py_check_args(self, other)
       py_method(self, "__ixor__")(other)
       py_none()
     }
     .py_cdict_1[["__ixor__"]] <- function(self, other) {
+      "WeakSet.__ixor__"
       py_check_args(self, other)
       if (py_bool(py_is(self, other))) {
         py_method(py_getattr(self, "data"), "clear")()
@@ -301,6 +329,7 @@ py_module(converted_stdlib, "_weakrefset", {
       return(self)
     }
     .py_cdict_1[["union"]] <- function(self, other) {
+      "WeakSet.union"
       py_check_args(self, other)
       return(py_method(self, "__class__")((function(.py_source) {
         force(.py_source)
@@ -326,10 +355,12 @@ py_module(converted_stdlib, "_weakrefset", {
     }
     .py_cdict_1["__or__"] <- list(.py_cdict_1[["union"]])
     .py_cdict_1[["isdisjoint"]] <- function(self, other) {
+      "WeakSet.isdisjoint"
       py_check_args(self, other)
       return(py_eq(py_builtin("len")(py_method(self, "intersection")(other)), 0L))
     }
     .py_cdict_1[["__repr__"]] <- function(self) {
+      "WeakSet.__repr__"
       py_check_args(self)
       return(py_builtin("repr")(py_getattr(self, "data")))
     }

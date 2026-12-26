@@ -3,8 +3,12 @@
 # `object.__getstate__()`
 object_state <- function(self) {
   if (!inherits(self, "pyrt_instance")) return(NULL)
-  state <- instance_dict(self)
-  if (length(state$.keys) == 0L) NULL else state
+  cls <- unwrap_cls(.subset2(self, "__class__"))
+  slots <- intersect(.subset2(cls, "slots"), instance_attr_names(self))
+  state <- if (!isTRUE(.subset2(cls, "fixed_attrs"))) visible_dict(self)
+  if (length(state$.keys) == 0L) state <- NULL
+  if (length(slots) == 0L) return(state)
+  py_tuple(list(state, named_list_dict(mget(slots, envir = .subset2(self, "__dict__")))))
 }
 
 # `object.__reduce_ex__()` for protocol 2 and later, which gives the parts that
@@ -160,10 +164,11 @@ build_copy_module <- function() {
         return(copy_attrs(x, remember(x, copy_instance(x, recurse)), recurse))
       }
       if (inherits(x, "pyrt_tuple")) {
-        out <- x
-        out$items <- copy_items(x$items)
-        if (inherits(x, "pyrt_namedtuple")) return(out)
-        return(py_tuple(out$items))
+        items <- copy_items(x$items)
+        # CPython returns the tuple itself when nothing in it had to be copied.
+        if (all(as.logical(Map(identical, items, x$items)))) return(x)
+        if (inherits(x, "pyrt_namedtuple")) return(attr(x, "nt_make", exact = TRUE)(items))
+        return(py_tuple(items))
       }
       if (inherits(x, "pyrt_frozenset")) return(py_frozenset(py_list(copy_items(x$.items))))
       if (is_memoryview(x)) py_raise("TypeError", "cannot pickle 'memoryview' object")

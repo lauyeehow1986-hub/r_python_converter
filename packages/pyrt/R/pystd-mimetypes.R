@@ -37,6 +37,7 @@ py_module(converted_stdlib, "mimetypes", {
     .py_cdict_3[["__init__"]] <- (function() {
       .py_def_5 <- py_tuple()
       function(self, filenames = .py_def_5, strict = TRUE) {
+        "MimeTypes.__init__"
         py_check_args(self, filenames, strict)
         if (py_bool((!py_bool(inited)))) {
           init()
@@ -74,6 +75,7 @@ py_module(converted_stdlib, "mimetypes", {
       }
     })()
     .py_cdict_3[["add_type"]] <- function(self, type, ext, strict = TRUE) {
+      "MimeTypes.add_type"
       py_check_args(self, type, ext, strict)
       if (py_bool(({ .py_bool_14 <- ext; if (!py_bool(.py_bool_14)) .py_bool_14 else (!py_bool(py_method(ext, "startswith")("."))) }))) {
         `_deprecated` <- py_import_from(py_stdlib("warnings"), "_deprecated")
@@ -90,6 +92,7 @@ py_module(converted_stdlib, "mimetypes", {
       py_none()
     }
     .py_cdict_3[["guess_type"]] <- function(self, `url`, strict = TRUE) {
+      "MimeTypes.guess_type"
       py_check_args(self, `url`, strict)
       os <- py_stdlib("os")
       urllib <- py_stdlib("urllib")
@@ -120,14 +123,17 @@ py_module(converted_stdlib, "mimetypes", {
       posixpath <- py_stdlib("posixpath")
       return(py_method(self, "_guess_file_type")(`url`, strict, py_getattr(posixpath, "splitext")))
     }
-    .py_cdict_3[["guess_file_type"]] <- function(self, path, strict = TRUE) {
+    .py_cdict_3[["guess_file_type"]] <- function(self, path, ..., strict = TRUE) {
+      "MimeTypes.guess_file_type"
       py_check_args(self, path, strict)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       os <- py_stdlib("os")
       path <- py_method(os, "fsdecode")(path)
       path <- py_getitem(py_method(py_getattr(os, "path"), "splitdrive")(path), 1L)
       return(py_method(self, "_guess_file_type")(path, strict, py_getattr(py_getattr(os, "path"), "splitext")))
     }
     .py_cdict_3[["_guess_file_type"]] <- function(self, path, strict, splitext) {
+      "MimeTypes._guess_file_type"
       py_check_args(self, path, strict, splitext)
       .py_unp_17 <- py_unpack(py_callable(splitext)(path), 2L)
       base <- .py_unp_17[[1L]]
@@ -161,6 +167,7 @@ py_module(converted_stdlib, "mimetypes", {
       py_none()
     }
     .py_cdict_3[["guess_all_extensions"]] <- function(self, type, strict = TRUE) {
+      "MimeTypes.guess_all_extensions"
       py_check_args(self, type, strict)
       type <- py_method(type, "lower")()
       extensions <- py_builtin("list")(py_method(py_getitem(py_getattr(self, "types_map_inv"), TRUE), "get")(type, py_list()))
@@ -178,6 +185,7 @@ py_module(converted_stdlib, "mimetypes", {
       return(extensions)
     }
     .py_cdict_3[["guess_extension"]] <- function(self, type, strict = TRUE) {
+      "MimeTypes.guess_extension"
       py_check_args(self, type, strict)
       extensions <- py_method(self, "guess_all_extensions")(type, strict)
       if (py_bool((!py_bool(extensions)))) {
@@ -186,6 +194,7 @@ py_module(converted_stdlib, "mimetypes", {
       return(py_getitem(extensions, 0L))
     }
     .py_cdict_3[["read"]] <- function(self, filename, strict = TRUE) {
+      "MimeTypes.read"
       py_check_args(self, filename, strict)
       .py_mgr_22 <- py_builtin("open")(filename, encoding = "utf-8", errors = "surrogateescape")
       fp <- py_enter(.py_mgr_22)
@@ -195,10 +204,12 @@ py_module(converted_stdlib, "mimetypes", {
       py_none()
     }
     .py_cdict_3[["readfp"]] <- function(self, fp, strict = TRUE) {
+      "MimeTypes.readfp"
       py_check_args(self, fp, strict)
       while (py_bool((line <- py_method(fp, "readline")()))) {
         words <- py_method(line, "split")()
-        for (i in py_range_seq(py_builtin("len")(words))) {
+        for (.py_i_23 in py_range_seq(py_builtin("len")(words))) {
+          i <- .py_i_23
           if (py_bool(py_eq(py_getitem(py_getitem(words, i), 0L), "#"))) {
             py_delitem(words, py_slice(i, NULL, NULL))
             break
@@ -207,22 +218,23 @@ py_module(converted_stdlib, "mimetypes", {
         if (py_bool((!py_bool(words)))) {
           next
         }
-        .py_unp_23 <- py_unpack(py_tuple(list(py_getitem(words, 0L), py_getitem(words, py_slice(1L, NULL, NULL)))), 2L)
-        type <- .py_unp_23[[1L]]
-        suffixes <- .py_unp_23[[2L]]
-        .py_it_24 <- py_iter(suffixes)
+        .py_unp_24 <- py_unpack(py_tuple(list(py_getitem(words, 0L), py_getitem(words, py_slice(1L, NULL, NULL)))), 2L)
+        type <- .py_unp_24[[1L]]
+        suffixes <- .py_unp_24[[2L]]
+        .py_it_25 <- py_iter(suffixes)
         while (TRUE) {
-          .py_step_25 <- py_iter_step(.py_it_24)
-          if (.py_step_25$stopped) break
-          suff <- .py_step_25$value
+          .py_step_26 <- py_iter_step(.py_it_25)
+          if (.py_step_26$stopped) break
+          suff <- .py_step_26$value
           py_method(self, "add_type")(type, py_add(".", suff), strict)
         }
       }
       py_none()
     }
     .py_cdict_3[["read_windows_registry"]] <- function(self, strict = TRUE) {
+      "MimeTypes.read_windows_registry"
       py_check_args(self, strict)
-      if (py_bool(({ .py_bool_26 <- (!py_bool(`_mimetypes_read_windows_registry`)); if (!py_bool(.py_bool_26)) .py_bool_26 else (!py_bool(`_winreg`)) }))) {
+      if (py_bool(({ .py_bool_27 <- (!py_bool(`_mimetypes_read_windows_registry`)); if (!py_bool(.py_bool_27)) .py_bool_27 else (!py_bool(`_winreg`)) }))) {
         return(py_none())
       }
       add_type <- py_getattr(self, "add_type")
@@ -237,35 +249,37 @@ py_module(converted_stdlib, "mimetypes", {
       py_none()
     }
     .py_cdict_3[["_read_windows_registry"]] <- py_classmethod(function(cls, add_type) {
+      "MimeTypes._read_windows_registry"
       py_check_args(cls, add_type)
       enum_types <- function(mimedb) {
+        "MimeTypes._read_windows_registry.<locals>.enum_types"
         py_check_args(mimedb)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          .py_k_31 <- function(.py_sent = NULL) {
-            .py_wloop_27 <- function(.py_sent = NULL) {
+          .py_k_32 <- function(.py_sent = NULL) {
+            .py_wloop_28 <- function(.py_sent = NULL) {
               if (py_bool(TRUE)) {
-                .py_k_28 <- function(.py_sent = NULL) {
+                .py_k_29 <- function(.py_sent = NULL) {
                   assign("i", py_inplace("add", i, 1L), envir = .py_gen_env)
-                  py_bounce(.py_wloop_27)
+                  py_bounce(.py_wloop_28)
                 }
-                .py_else_29 <- function(.py_sent = NULL) {
+                .py_else_30 <- function(.py_sent = NULL) {
                   if (py_bool((!py_in(py_raise("NotImplementedError", "R text cannot hold the NUL character in this string. Use bytes."), ctype)))) {
-                    py_yield(ctype, cont = .py_k_28)
+                    py_yield(ctype, cont = .py_k_29)
                   } else {
-                    py_bounce(.py_k_28)
+                    py_bounce(.py_k_29)
                   }
                 }
                 py_gen_block(
                   function() {
                     assign("ctype", py_method(`_winreg`, "EnumKey")(mimedb, i), envir = .py_gen_env)
-                    py_bounce(py_leave(.py_else_29))
+                    py_bounce(py_leave(.py_else_30))
                   },
-                  on_exc = function(.py_exc_30) {
-                    if (py_exc_matches(.py_exc_30, py_builtin("OSError"))) {
+                  on_exc = function(.py_exc_31) {
+                    if (py_exc_matches(.py_exc_31, py_builtin("OSError"))) {
                       py_bounce(function() py_stop_iteration())
                     } else {
-                      py_reraise(.py_exc_30)
+                      py_reraise(.py_exc_31)
                     }
                   }
                 )
@@ -273,43 +287,43 @@ py_module(converted_stdlib, "mimetypes", {
                 py_bounce(function() py_stop_iteration())
               }
             }
-            py_bounce(.py_wloop_27)
+            py_bounce(.py_wloop_28)
           }
           assign("i", 0L, envir = .py_gen_env)
-          py_bounce(.py_k_31)
+          py_bounce(.py_k_32)
         })
       }
-      .py_mgr_37 <- py_method(`_winreg`, "OpenKey")(py_getattr(`_winreg`, "HKEY_CLASSES_ROOT"), "")
-      hkcr <- py_enter(.py_mgr_37)
-      py_with_block(.py_mgr_37, {
-        .py_it_32 <- py_iter(enum_types(hkcr))
+      .py_mgr_38 <- py_method(`_winreg`, "OpenKey")(py_getattr(`_winreg`, "HKEY_CLASSES_ROOT"), "")
+      hkcr <- py_enter(.py_mgr_38)
+      py_with_block(.py_mgr_38, {
+        .py_it_33 <- py_iter(enum_types(hkcr))
         while (TRUE) {
-          .py_step_33 <- py_iter_step(.py_it_32)
-          if (.py_step_33$stopped) break
-          subkeyname <- .py_step_33$value
-          .py_exc_36 <- py_catch({
-            .py_mgr_35 <- py_method(`_winreg`, "OpenKey")(hkcr, subkeyname)
-            subkey <- py_enter(.py_mgr_35)
-            py_with_block(.py_mgr_35, {
+          .py_step_34 <- py_iter_step(.py_it_33)
+          if (.py_step_34$stopped) break
+          subkeyname <- .py_step_34$value
+          .py_exc_37 <- py_catch({
+            .py_mgr_36 <- py_method(`_winreg`, "OpenKey")(hkcr, subkeyname)
+            subkey <- py_enter(.py_mgr_36)
+            py_with_block(.py_mgr_36, {
               if (py_bool((!py_bool(py_method(subkeyname, "startswith")("."))))) {
                 next
               }
-              .py_unp_34 <- py_unpack(py_method(`_winreg`, "QueryValueEx")(subkey, "Content Type"), 2L)
-              mimetype <- .py_unp_34[[1L]]
-              datatype <- .py_unp_34[[2L]]
+              .py_unp_35 <- py_unpack(py_method(`_winreg`, "QueryValueEx")(subkey, "Content Type"), 2L)
+              mimetype <- .py_unp_35[[1L]]
+              datatype <- .py_unp_35[[2L]]
               if (py_bool(py_ne(datatype, py_getattr(`_winreg`, "REG_SZ")))) {
                 next
               }
               py_callable(add_type)(mimetype, subkeyname)
             })
           })
-          if (!is.null(.py_exc_36)) {
-            if (py_exc_matches(.py_exc_36, py_builtin("OSError"))) {
-              py_handle(.py_exc_36, {
+          if (!is.null(.py_exc_37)) {
+            if (py_exc_matches(.py_exc_37, py_builtin("OSError"))) {
+              py_handle(.py_exc_37, {
                 next
               })
             } else {
-              py_reraise(.py_exc_36)
+              py_reraise(.py_exc_37)
             }
           }
         }
@@ -320,20 +334,24 @@ py_module(converted_stdlib, "mimetypes", {
     .py_cls_4
   })()
   guess_type <- function(`url`, strict = TRUE) {
+    "guess_type"
     py_check_args(`url`, strict)
     if (py_bool(py_is(`_db`, py_none()))) {
       init()
     }
     return(py_method(`_db`, "guess_type")(`url`, strict))
   }
-  guess_file_type <- function(path, strict = TRUE) {
+  guess_file_type <- function(path, ..., strict = TRUE) {
+    "guess_file_type"
     py_check_args(path, strict)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool(py_is(`_db`, py_none()))) {
       init()
     }
     return(py_method(`_db`, "guess_file_type")(path, strict = strict))
   }
   guess_all_extensions <- function(type, strict = TRUE) {
+    "guess_all_extensions"
     py_check_args(type, strict)
     if (py_bool(py_is(`_db`, py_none()))) {
       init()
@@ -341,6 +359,7 @@ py_module(converted_stdlib, "mimetypes", {
     return(py_method(`_db`, "guess_all_extensions")(type, strict))
   }
   guess_extension <- function(type, strict = TRUE) {
+    "guess_extension"
     py_check_args(type, strict)
     if (py_bool(py_is(`_db`, py_none()))) {
       init()
@@ -348,6 +367,7 @@ py_module(converted_stdlib, "mimetypes", {
     return(py_method(`_db`, "guess_extension")(type, strict))
   }
   add_type <- function(type, ext, strict = TRUE) {
+    "add_type"
     py_check_args(type, ext, strict)
     if (py_bool(py_is(`_db`, py_none()))) {
       init()
@@ -355,9 +375,10 @@ py_module(converted_stdlib, "mimetypes", {
     return(py_method(`_db`, "add_type")(type, ext, strict))
   }
   init <- function(files = py_none()) {
+    "init"
     py_check_args(files)
     assign("inited", TRUE, envir = .py_mod_env)
-    if (py_bool(({ .py_bool_38 <- py_is(files, py_none()); if (py_bool(.py_bool_38)) .py_bool_38 else py_is(py_global("_db", .py_mod_env), py_none()) }))) {
+    if (py_bool(({ .py_bool_39 <- py_is(files, py_none()); if (py_bool(.py_bool_39)) .py_bool_39 else py_is(py_global("_db", .py_mod_env), py_none()) }))) {
       db <- MimeTypes()
       py_method(db, "read_windows_registry")()
       if (py_bool(py_is(files, py_none()))) {
@@ -369,11 +390,11 @@ py_module(converted_stdlib, "mimetypes", {
       db <- py_global("_db", .py_mod_env)
     }
     os <- py_stdlib("os")
-    .py_it_39 <- py_iter(files)
+    .py_it_40 <- py_iter(files)
     while (TRUE) {
-      .py_step_40 <- py_iter_step(.py_it_39)
-      if (.py_step_40$stopped) break
-      `file` <- .py_step_40$value
+      .py_step_41 <- py_iter_step(.py_it_40)
+      if (.py_step_41$stopped) break
+      `file` <- .py_step_41$value
       if (py_bool(py_method(py_getattr(os, "path"), "isfile")(`file`))) {
         py_method(db, "read")(`file`)
       }
@@ -386,22 +407,23 @@ py_module(converted_stdlib, "mimetypes", {
     py_none()
   }
   read_mime_types <- function(`file`) {
+    "read_mime_types"
     py_check_args(`file`)
-    .py_exc_41 <- py_catch({
+    .py_exc_42 <- py_catch({
       f <- py_builtin("open")(`file`, encoding = "utf-8", errors = "surrogateescape")
     })
-    if (!is.null(.py_exc_41)) {
-      if (py_exc_matches(.py_exc_41, py_builtin("OSError"))) {
-        py_handle(.py_exc_41, {
+    if (!is.null(.py_exc_42)) {
+      if (py_exc_matches(.py_exc_42, py_builtin("OSError"))) {
+        py_handle(.py_exc_42, {
           return(py_none())
         })
       } else {
-        py_reraise(.py_exc_41)
+        py_reraise(.py_exc_42)
       }
     }
-    .py_mgr_42 <- f
-    py_enter(.py_mgr_42)
-    py_with_block(.py_mgr_42, {
+    .py_mgr_43 <- f
+    py_enter(.py_mgr_43)
+    py_with_block(.py_mgr_43, {
       db <- MimeTypes()
       py_method(db, "readfp")(f, TRUE)
       return(py_getitem(py_getattr(db, "types_map"), TRUE))
@@ -409,22 +431,24 @@ py_module(converted_stdlib, "mimetypes", {
     py_none()
   }
   `_default_mime_types` <- function() {
-    .py_rhs_43 <- py_dict(list(list(".svgz", ".svg.gz"), list(".tgz", ".tar.gz"), list(".taz", ".tar.gz"), list(".tz", ".tar.gz"), list(".tbz2", ".tar.bz2"), list(".txz", ".tar.xz")))
-    assign("suffix_map", .py_rhs_43, envir = .py_mod_env)
-    assign("_suffix_map_default", .py_rhs_43, envir = .py_mod_env)
-    .py_rhs_44 <- py_dict(list(list(".gz", "gzip"), list(".Z", "compress"), list(".bz2", "bzip2"), list(".xz", "xz"), list(".br", "br")))
-    assign("encodings_map", .py_rhs_44, envir = .py_mod_env)
-    assign("_encodings_map_default", .py_rhs_44, envir = .py_mod_env)
-    .py_rhs_45 <- py_dict(list(list(".js", "text/javascript"), list(".mjs", "text/javascript"), list(".epub", "application/epub+zip"), list(".gz", "application/gzip"), list(".json", "application/json"), list(".webmanifest", "application/manifest+json"), list(".doc", "application/msword"), list(".dot", "application/msword"), list(".wiz", "application/msword"), list(".nq", "application/n-quads"), list(".nt", "application/n-triples"), list(".bin", "application/octet-stream"), list(".a", "application/octet-stream"), list(".dll", "application/octet-stream"), list(".exe", "application/octet-stream"), list(".o", "application/octet-stream"), list(".obj", "application/octet-stream"), list(".so", "application/octet-stream"), list(".oda", "application/oda"), list(".ogx", "application/ogg"), list(".pdf", "application/pdf"), list(".p7c", "application/pkcs7-mime"), list(".ps", "application/postscript"), list(".ai", "application/postscript"), list(".eps", "application/postscript"), list(".trig", "application/trig"), list(".m3u", "application/vnd.apple.mpegurl"), list(".m3u8", "application/vnd.apple.mpegurl"), list(".xls", "application/vnd.ms-excel"), list(".xlb", "application/vnd.ms-excel"), list(".eot", "application/vnd.ms-fontobject"), list(".ppt", "application/vnd.ms-powerpoint"), list(".pot", "application/vnd.ms-powerpoint"), list(".ppa", "application/vnd.ms-powerpoint"), list(".pps", "application/vnd.ms-powerpoint"), list(".pwz", "application/vnd.ms-powerpoint"), list(".odg", "application/vnd.oasis.opendocument.graphics"), list(".odp", "application/vnd.oasis.opendocument.presentation"), list(".ods", "application/vnd.oasis.opendocument.spreadsheet"), list(".odt", "application/vnd.oasis.opendocument.text"), list(".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"), list(".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), list(".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), list(".rar", "application/vnd.rar"), list(".wasm", "application/wasm"), list(".7z", "application/x-7z-compressed"), list(".bcpio", "application/x-bcpio"), list(".cpio", "application/x-cpio"), list(".csh", "application/x-csh"), list(".deb", "application/x-debian-package"), list(".dvi", "application/x-dvi"), list(".gtar", "application/x-gtar"), list(".hdf", "application/x-hdf"), list(".h5", "application/x-hdf5"), list(".latex", "application/x-latex"), list(".mif", "application/x-mif"), list(".cdf", "application/x-netcdf"), list(".nc", "application/x-netcdf"), list(".p12", "application/x-pkcs12"), list(".php", "application/x-httpd-php"), list(".pfx", "application/x-pkcs12"), list(".ram", "application/x-pn-realaudio"), list(".pyc", "application/x-python-code"), list(".pyo", "application/x-python-code"), list(".rpm", "application/x-rpm"), list(".sh", "application/x-sh"), list(".shar", "application/x-shar"), list(".swf", "application/x-shockwave-flash"), list(".sv4cpio", "application/x-sv4cpio"), list(".sv4crc", "application/x-sv4crc"), list(".tar", "application/x-tar"), list(".tcl", "application/x-tcl"), list(".tex", "application/x-tex"), list(".texi", "application/x-texinfo"), list(".texinfo", "application/x-texinfo"), list(".roff", "application/x-troff"), list(".t", "application/x-troff"), list(".tr", "application/x-troff"), list(".man", "application/x-troff-man"), list(".me", "application/x-troff-me"), list(".ms", "application/x-troff-ms"), list(".ustar", "application/x-ustar"), list(".src", "application/x-wais-source"), list(".xsl", "application/xml"), list(".rdf", "application/xml"), list(".wsdl", "application/xml"), list(".xpdl", "application/xml"), list(".yaml", "application/yaml"), list(".yml", "application/yaml"), list(".zip", "application/zip"), list(".3gp", "audio/3gpp"), list(".3gpp", "audio/3gpp"), list(".3g2", "audio/3gpp2"), list(".3gpp2", "audio/3gpp2"), list(".aac", "audio/aac"), list(".adts", "audio/aac"), list(".loas", "audio/aac"), list(".ass", "audio/aac"), list(".au", "audio/basic"), list(".snd", "audio/basic"), list(".flac", "audio/flac"), list(".mka", "audio/matroska"), list(".m4a", "audio/mp4"), list(".mp3", "audio/mpeg"), list(".mp2", "audio/mpeg"), list(".ogg", "audio/ogg"), list(".opus", "audio/opus"), list(".aif", "audio/x-aiff"), list(".aifc", "audio/x-aiff"), list(".aiff", "audio/x-aiff"), list(".ra", "audio/x-pn-realaudio"), list(".wav", "audio/vnd.wave"), list(".otf", "font/otf"), list(".ttf", "font/ttf"), list(".weba", "audio/webm"), list(".woff", "font/woff"), list(".woff2", "font/woff2"), list(".avif", "image/avif"), list(".bmp", "image/bmp"), list(".emf", "image/emf"), list(".fits", "image/fits"), list(".g3", "image/g3fax"), list(".gif", "image/gif"), list(".ief", "image/ief"), list(".jp2", "image/jp2"), list(".jpg", "image/jpeg"), list(".jpe", "image/jpeg"), list(".jpeg", "image/jpeg"), list(".jpm", "image/jpm"), list(".jpx", "image/jpx"), list(".heic", "image/heic"), list(".heif", "image/heif"), list(".png", "image/png"), list(".svg", "image/svg+xml"), list(".t38", "image/t38"), list(".tiff", "image/tiff"), list(".tif", "image/tiff"), list(".tfx", "image/tiff-fx"), list(".ico", "image/vnd.microsoft.icon"), list(".webp", "image/webp"), list(".wmf", "image/wmf"), list(".ras", "image/x-cmu-raster"), list(".pnm", "image/x-portable-anymap"), list(".pbm", "image/x-portable-bitmap"), list(".pgm", "image/x-portable-graymap"), list(".ppm", "image/x-portable-pixmap"), list(".rgb", "image/x-rgb"), list(".xbm", "image/x-xbitmap"), list(".xpm", "image/x-xpixmap"), list(".xwd", "image/x-xwindowdump"), list(".eml", "message/rfc822"), list(".mht", "message/rfc822"), list(".mhtml", "message/rfc822"), list(".nws", "message/rfc822"), list(".gltf", "model/gltf+json"), list(".glb", "model/gltf-binary"), list(".stl", "model/stl"), list(".css", "text/css"), list(".csv", "text/csv"), list(".html", "text/html"), list(".htm", "text/html"), list(".md", "text/markdown"), list(".markdown", "text/markdown"), list(".n3", "text/n3"), list(".txt", "text/plain"), list(".bat", "text/plain"), list(".c", "text/plain"), list(".h", "text/plain"), list(".ksh", "text/plain"), list(".pl", "text/plain"), list(".srt", "text/plain"), list(".rtx", "text/richtext"), list(".rtf", "text/rtf"), list(".tsv", "text/tab-separated-values"), list(".vtt", "text/vtt"), list(".py", "text/x-python"), list(".rst", "text/x-rst"), list(".etx", "text/x-setext"), list(".sgm", "text/x-sgml"), list(".sgml", "text/x-sgml"), list(".vcf", "text/x-vcard"), list(".xml", "text/xml"), list(".mkv", "video/matroska"), list(".mk3d", "video/matroska-3d"), list(".mp4", "video/mp4"), list(".mpeg", "video/mpeg"), list(".m1v", "video/mpeg"), list(".mpa", "video/mpeg"), list(".mpe", "video/mpeg"), list(".mpg", "video/mpeg"), list(".ogv", "video/ogg"), list(".mov", "video/quicktime"), list(".qt", "video/quicktime"), list(".webm", "video/webm"), list(".avi", "video/vnd.avi"), list(".m4v", "video/x-m4v"), list(".wmv", "video/x-ms-wmv"), list(".movie", "video/x-sgi-movie")))
-    assign("types_map", .py_rhs_45, envir = .py_mod_env)
-    assign("_types_map_default", .py_rhs_45, envir = .py_mod_env)
-    .py_rhs_46 <- py_dict(list(list(".rtf", "application/rtf"), list(".apk", "application/vnd.android.package-archive"), list(".midi", "audio/midi"), list(".mid", "audio/midi"), list(".jpg", "image/jpg"), list(".pict", "image/pict"), list(".pct", "image/pict"), list(".pic", "image/pict"), list(".xul", "text/xul")))
-    assign("common_types", .py_rhs_46, envir = .py_mod_env)
-    assign("_common_types_default", .py_rhs_46, envir = .py_mod_env)
+    "_default_mime_types"
+    .py_rhs_44 <- py_dict(list(list(".svgz", ".svg.gz"), list(".tgz", ".tar.gz"), list(".taz", ".tar.gz"), list(".tz", ".tar.gz"), list(".tbz2", ".tar.bz2"), list(".txz", ".tar.xz")))
+    assign("suffix_map", .py_rhs_44, envir = .py_mod_env)
+    assign("_suffix_map_default", .py_rhs_44, envir = .py_mod_env)
+    .py_rhs_45 <- py_dict(list(list(".gz", "gzip"), list(".Z", "compress"), list(".bz2", "bzip2"), list(".xz", "xz"), list(".br", "br")))
+    assign("encodings_map", .py_rhs_45, envir = .py_mod_env)
+    assign("_encodings_map_default", .py_rhs_45, envir = .py_mod_env)
+    .py_rhs_46 <- py_dict(list(list(".js", "text/javascript"), list(".mjs", "text/javascript"), list(".epub", "application/epub+zip"), list(".gz", "application/gzip"), list(".json", "application/json"), list(".webmanifest", "application/manifest+json"), list(".doc", "application/msword"), list(".dot", "application/msword"), list(".wiz", "application/msword"), list(".nq", "application/n-quads"), list(".nt", "application/n-triples"), list(".bin", "application/octet-stream"), list(".a", "application/octet-stream"), list(".dll", "application/octet-stream"), list(".exe", "application/octet-stream"), list(".o", "application/octet-stream"), list(".obj", "application/octet-stream"), list(".so", "application/octet-stream"), list(".oda", "application/oda"), list(".ogx", "application/ogg"), list(".pdf", "application/pdf"), list(".p7c", "application/pkcs7-mime"), list(".ps", "application/postscript"), list(".ai", "application/postscript"), list(".eps", "application/postscript"), list(".trig", "application/trig"), list(".m3u", "application/vnd.apple.mpegurl"), list(".m3u8", "application/vnd.apple.mpegurl"), list(".xls", "application/vnd.ms-excel"), list(".xlb", "application/vnd.ms-excel"), list(".eot", "application/vnd.ms-fontobject"), list(".ppt", "application/vnd.ms-powerpoint"), list(".pot", "application/vnd.ms-powerpoint"), list(".ppa", "application/vnd.ms-powerpoint"), list(".pps", "application/vnd.ms-powerpoint"), list(".pwz", "application/vnd.ms-powerpoint"), list(".odg", "application/vnd.oasis.opendocument.graphics"), list(".odp", "application/vnd.oasis.opendocument.presentation"), list(".ods", "application/vnd.oasis.opendocument.spreadsheet"), list(".odt", "application/vnd.oasis.opendocument.text"), list(".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"), list(".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), list(".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), list(".rar", "application/vnd.rar"), list(".wasm", "application/wasm"), list(".7z", "application/x-7z-compressed"), list(".bcpio", "application/x-bcpio"), list(".cpio", "application/x-cpio"), list(".csh", "application/x-csh"), list(".deb", "application/x-debian-package"), list(".dvi", "application/x-dvi"), list(".gtar", "application/x-gtar"), list(".hdf", "application/x-hdf"), list(".h5", "application/x-hdf5"), list(".latex", "application/x-latex"), list(".mif", "application/x-mif"), list(".cdf", "application/x-netcdf"), list(".nc", "application/x-netcdf"), list(".p12", "application/x-pkcs12"), list(".php", "application/x-httpd-php"), list(".pfx", "application/x-pkcs12"), list(".ram", "application/x-pn-realaudio"), list(".pyc", "application/x-python-code"), list(".pyo", "application/x-python-code"), list(".rpm", "application/x-rpm"), list(".sh", "application/x-sh"), list(".shar", "application/x-shar"), list(".swf", "application/x-shockwave-flash"), list(".sv4cpio", "application/x-sv4cpio"), list(".sv4crc", "application/x-sv4crc"), list(".tar", "application/x-tar"), list(".tcl", "application/x-tcl"), list(".tex", "application/x-tex"), list(".texi", "application/x-texinfo"), list(".texinfo", "application/x-texinfo"), list(".roff", "application/x-troff"), list(".t", "application/x-troff"), list(".tr", "application/x-troff"), list(".man", "application/x-troff-man"), list(".me", "application/x-troff-me"), list(".ms", "application/x-troff-ms"), list(".ustar", "application/x-ustar"), list(".src", "application/x-wais-source"), list(".xsl", "application/xml"), list(".rdf", "application/xml"), list(".wsdl", "application/xml"), list(".xpdl", "application/xml"), list(".yaml", "application/yaml"), list(".yml", "application/yaml"), list(".zip", "application/zip"), list(".3gp", "audio/3gpp"), list(".3gpp", "audio/3gpp"), list(".3g2", "audio/3gpp2"), list(".3gpp2", "audio/3gpp2"), list(".aac", "audio/aac"), list(".adts", "audio/aac"), list(".loas", "audio/aac"), list(".ass", "audio/aac"), list(".au", "audio/basic"), list(".snd", "audio/basic"), list(".flac", "audio/flac"), list(".mka", "audio/matroska"), list(".m4a", "audio/mp4"), list(".mp3", "audio/mpeg"), list(".mp2", "audio/mpeg"), list(".ogg", "audio/ogg"), list(".opus", "audio/opus"), list(".aif", "audio/x-aiff"), list(".aifc", "audio/x-aiff"), list(".aiff", "audio/x-aiff"), list(".ra", "audio/x-pn-realaudio"), list(".wav", "audio/vnd.wave"), list(".otf", "font/otf"), list(".ttf", "font/ttf"), list(".weba", "audio/webm"), list(".woff", "font/woff"), list(".woff2", "font/woff2"), list(".avif", "image/avif"), list(".bmp", "image/bmp"), list(".emf", "image/emf"), list(".fits", "image/fits"), list(".g3", "image/g3fax"), list(".gif", "image/gif"), list(".ief", "image/ief"), list(".jp2", "image/jp2"), list(".jpg", "image/jpeg"), list(".jpe", "image/jpeg"), list(".jpeg", "image/jpeg"), list(".jpm", "image/jpm"), list(".jpx", "image/jpx"), list(".heic", "image/heic"), list(".heif", "image/heif"), list(".png", "image/png"), list(".svg", "image/svg+xml"), list(".t38", "image/t38"), list(".tiff", "image/tiff"), list(".tif", "image/tiff"), list(".tfx", "image/tiff-fx"), list(".ico", "image/vnd.microsoft.icon"), list(".webp", "image/webp"), list(".wmf", "image/wmf"), list(".ras", "image/x-cmu-raster"), list(".pnm", "image/x-portable-anymap"), list(".pbm", "image/x-portable-bitmap"), list(".pgm", "image/x-portable-graymap"), list(".ppm", "image/x-portable-pixmap"), list(".rgb", "image/x-rgb"), list(".xbm", "image/x-xbitmap"), list(".xpm", "image/x-xpixmap"), list(".xwd", "image/x-xwindowdump"), list(".eml", "message/rfc822"), list(".mht", "message/rfc822"), list(".mhtml", "message/rfc822"), list(".nws", "message/rfc822"), list(".gltf", "model/gltf+json"), list(".glb", "model/gltf-binary"), list(".stl", "model/stl"), list(".css", "text/css"), list(".csv", "text/csv"), list(".html", "text/html"), list(".htm", "text/html"), list(".md", "text/markdown"), list(".markdown", "text/markdown"), list(".n3", "text/n3"), list(".txt", "text/plain"), list(".bat", "text/plain"), list(".c", "text/plain"), list(".h", "text/plain"), list(".ksh", "text/plain"), list(".pl", "text/plain"), list(".srt", "text/plain"), list(".rtx", "text/richtext"), list(".rtf", "text/rtf"), list(".tsv", "text/tab-separated-values"), list(".vtt", "text/vtt"), list(".py", "text/x-python"), list(".rst", "text/x-rst"), list(".etx", "text/x-setext"), list(".sgm", "text/x-sgml"), list(".sgml", "text/x-sgml"), list(".vcf", "text/x-vcard"), list(".xml", "text/xml"), list(".mkv", "video/matroska"), list(".mk3d", "video/matroska-3d"), list(".mp4", "video/mp4"), list(".mpeg", "video/mpeg"), list(".m1v", "video/mpeg"), list(".mpa", "video/mpeg"), list(".mpe", "video/mpeg"), list(".mpg", "video/mpeg"), list(".ogv", "video/ogg"), list(".mov", "video/quicktime"), list(".qt", "video/quicktime"), list(".webm", "video/webm"), list(".avi", "video/vnd.avi"), list(".m4v", "video/x-m4v"), list(".wmv", "video/x-ms-wmv"), list(".movie", "video/x-sgi-movie")))
+    assign("types_map", .py_rhs_46, envir = .py_mod_env)
+    assign("_types_map_default", .py_rhs_46, envir = .py_mod_env)
+    .py_rhs_47 <- py_dict(list(list(".rtf", "application/rtf"), list(".apk", "application/vnd.android.package-archive"), list(".midi", "audio/midi"), list(".mid", "audio/midi"), list(".jpg", "image/jpg"), list(".pict", "image/pict"), list(".pct", "image/pict"), list(".pic", "image/pict"), list(".xul", "text/xul")))
+    assign("common_types", .py_rhs_47, envir = .py_mod_env)
+    assign("_common_types_default", .py_rhs_47, envir = .py_mod_env)
     py_none()
   }
   `_default_mime_types`()
   `_parse_args` <- function(`args`) {
+    "_parse_args"
     py_check_args(`args`)
     ArgumentParser <- py_import_from(py_stdlib("argparse"), "ArgumentParser")
     parser <- ArgumentParser(description = "map filename extensions to MIME types", color = TRUE)
@@ -435,17 +459,18 @@ py_module(converted_stdlib, "mimetypes", {
     return(py_tuple(list(`args`, py_method(parser, "format_help")())))
   }
   `_main` <- function(`args` = py_none()) {
+    "_main"
     py_check_args(`args`)
-    .py_unp_47 <- py_unpack(`_parse_args`(`args`), 2L)
-    `args` <- .py_unp_47[[1L]]
-    help_text <- .py_unp_47[[2L]]
+    .py_unp_48 <- py_unpack(`_parse_args`(`args`), 2L)
+    `args` <- .py_unp_48[[1L]]
+    help_text <- .py_unp_48[[2L]]
     results <- py_list()
     if (py_bool(py_getattr(`args`, "extension"))) {
-      .py_it_48 <- py_iter(py_getattr(`args`, "type"))
+      .py_it_49 <- py_iter(py_getattr(`args`, "type"))
       while (TRUE) {
-        .py_step_49 <- py_iter_step(.py_it_48)
-        if (.py_step_49$stopped) break
-        gtype <- .py_step_49$value
+        .py_step_50 <- py_iter_step(.py_it_49)
+        if (.py_step_50$stopped) break
+        gtype <- .py_step_50$value
         guess <- guess_extension(gtype, (!py_bool(py_getattr(`args`, "lenient"))))
         if (py_bool(guess)) {
           py_method(results, "append")(py_builtin("str")(guess))
@@ -455,14 +480,14 @@ py_module(converted_stdlib, "mimetypes", {
       }
       return(results)
     } else {
-      .py_it_50 <- py_iter(py_getattr(`args`, "type"))
+      .py_it_51 <- py_iter(py_getattr(`args`, "type"))
       while (TRUE) {
-        .py_step_51 <- py_iter_step(.py_it_50)
-        if (.py_step_51$stopped) break
-        gtype <- .py_step_51$value
-        .py_unp_52 <- py_unpack(guess_type(gtype, (!py_bool(py_getattr(`args`, "lenient")))), 2L)
-        guess <- .py_unp_52[[1L]]
-        encoding <- .py_unp_52[[2L]]
+        .py_step_52 <- py_iter_step(.py_it_51)
+        if (.py_step_52$stopped) break
+        gtype <- .py_step_52$value
+        .py_unp_53 <- py_unpack(guess_type(gtype, (!py_bool(py_getattr(`args`, "lenient")))), 2L)
+        guess <- .py_unp_53[[1L]]
+        encoding <- .py_unp_53[[2L]]
         if (py_bool(guess)) {
           py_method(results, "append")(py_fstring("type: ", py_format(guess, "", -1L), " encoding: ", py_format(encoding, "", -1L)))
         } else {
@@ -481,14 +506,14 @@ py_module(converted_stdlib, "mimetypes", {
       force(.py_source)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        assign(".py_forit_53", py_iter(.py_source), envir = .py_gen_env)
-        .py_forloop_54 <- function(.py_sent = NULL) {
-          .py_forstep_55 <- py_iter_step(.py_forit_53)
-          if (.py_forstep_55$stopped) return(py_bounce(function() py_stop_iteration()))
-          assign("result", .py_forstep_55$value, envir = .py_gen_env)
-          py_yield(py_method(result, "startswith")("error: "), cont = .py_forloop_54)
+        assign(".py_forit_54", py_iter(.py_source), envir = .py_gen_env)
+        .py_forloop_55 <- function(.py_sent = NULL) {
+          .py_forstep_56 <- py_iter_step(.py_forit_54)
+          if (.py_forstep_56$stopped) return(py_bounce(function() py_stop_iteration()))
+          assign("result", .py_forstep_56$value, envir = .py_gen_env)
+          py_yield(py_method(result, "startswith")("error: "), cont = .py_forloop_55)
         }
-        py_bounce(.py_forloop_54)
+        py_bounce(.py_forloop_55)
       })
     })(py_iter(results))))
   }

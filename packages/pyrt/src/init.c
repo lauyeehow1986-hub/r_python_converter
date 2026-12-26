@@ -23,6 +23,15 @@ extern SEXP ffi_pcg64_random(SEXP, SEXP);
 extern SEXP ffi_pcg64_integers(SEXP, SEXP, SEXP, SEXP);
 
 extern SEXP ffi_text_to_double(SEXP);
+extern SEXP ffi_scalar_op(SEXP, SEXP, SEXP);
+extern SEXP ffi_sumprod(SEXP, SEXP);
+extern SEXP ffi_math(SEXP, SEXP);
+extern SEXP ffi_math_norm(SEXP);
+extern SEXP ffi_scalar_neg(SEXP);
+extern SEXP ffi_call_kind(SEXP);
+extern SEXP ffi_scalar_hash_key(SEXP);
+extern SEXP ffi_index_sync(SEXP, SEXP);
+extern SEXP ffi_index_find(SEXP, SEXP, SEXP);
 extern SEXP ffi_digest(SEXP, SEXP);
 extern SEXP ffi_weakref_new(SEXP, SEXP);
 extern SEXP ffi_weakref_key(SEXP);
@@ -93,6 +102,15 @@ static const R_CallMethodDef CallEntries[] = {
     {"ffi_pcg64_random", (DL_FUNC) &ffi_pcg64_random, 2},
     {"ffi_pcg64_integers", (DL_FUNC) &ffi_pcg64_integers, 4},
     {"ffi_text_to_double", (DL_FUNC) &ffi_text_to_double, 1},
+    {"ffi_scalar_op", (DL_FUNC) &ffi_scalar_op, 3},
+    {"ffi_sumprod", (DL_FUNC) &ffi_sumprod, 2},
+    {"ffi_math", (DL_FUNC) &ffi_math, 2},
+    {"ffi_math_norm", (DL_FUNC) &ffi_math_norm, 1},
+    {"ffi_scalar_neg", (DL_FUNC) &ffi_scalar_neg, 1},
+    {"ffi_call_kind", (DL_FUNC) &ffi_call_kind, 1},
+    {"ffi_scalar_hash_key", (DL_FUNC) &ffi_scalar_hash_key, 1},
+    {"ffi_index_sync", (DL_FUNC) &ffi_index_sync, 2},
+    {"ffi_index_find", (DL_FUNC) &ffi_index_find, 3},
     {"ffi_digest", (DL_FUNC) &ffi_digest, 2},
     {"ffi_weakref_new", (DL_FUNC) &ffi_weakref_new, 2},
     {"ffi_weakref_key", (DL_FUNC) &ffi_weakref_key, 1},

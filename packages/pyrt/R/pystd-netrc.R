@@ -8,9 +8,11 @@ py_module(converted_stdlib, "netrc", {
   stat <- py_stdlib("stat")
   `__all__` <- py_list(list("netrc", "NetrcParseError"))
   `_can_security_check` <- function() {
+    "_can_security_check"
     return(({ .py_bool_1 <- py_eq(py_getattr(os, "name"), "posix"); if (!py_bool(.py_bool_1)) .py_bool_1 else py_builtin("hasattr")(os, "getuid") }))
   }
   `_getpwuid` <- function(uid) {
+    "_getpwuid"
     py_check_args(uid)
     .py_exc_2 <- py_catch({
       pwd <- get0("pwd", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("pwd", strict = TRUE))
@@ -30,6 +32,7 @@ py_module(converted_stdlib, "netrc", {
   NetrcParseError <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["__init__"]] <- function(self, msg, filename = py_none(), lineno = py_none()) {
+      "NetrcParseError.__init__"
       py_check_args(self, msg, filename, lineno)
       py_setattr(self, "filename", filename)
       py_setattr(self, "lineno", lineno)
@@ -38,6 +41,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_3[["__str__"]] <- function(self) {
+      "NetrcParseError.__str__"
       py_check_args(self)
       return(py_mod("%s (%s, line %s)", py_tuple(list(py_getattr(self, "msg"), py_getattr(self, "filename"), py_getattr(self, "lineno")))))
     }
@@ -47,6 +51,7 @@ py_module(converted_stdlib, "netrc", {
   `_netrclex` <- (function() {
     .py_cdict_5 <- list()
     .py_cdict_5[["__init__"]] <- function(self, fp) {
+      "_netrclex.__init__"
       py_check_args(self, fp)
       py_setattr(self, "lineno", 1L)
       py_setattr(self, "instream", fp)
@@ -55,6 +60,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_5[["_read_char"]] <- function(self) {
+      "_netrclex._read_char"
       py_check_args(self)
       ch <- py_method(py_getattr(self, "instream"), "read")(1L)
       if (py_bool(py_eq(ch, "\n"))) {
@@ -63,6 +69,7 @@ py_module(converted_stdlib, "netrc", {
       return(ch)
     }
     .py_cdict_5[["get_token"]] <- function(self) {
+      "_netrclex.get_token"
       py_check_args(self)
       if (py_bool(py_getattr(self, "pushback"))) {
         return(py_method(py_getattr(self, "pushback"), "pop")(0L))
@@ -112,6 +119,7 @@ py_module(converted_stdlib, "netrc", {
       return(token)
     }
     .py_cdict_5[["push_token"]] <- function(self, token) {
+      "_netrclex.push_token"
       py_check_args(self, token)
       py_method(py_getattr(self, "pushback"), "append")(token)
       py_none()
@@ -122,6 +130,7 @@ py_module(converted_stdlib, "netrc", {
   netrc <- (function() {
     .py_cdict_13 <- list()
     .py_cdict_13[["__init__"]] <- function(self, `file` = py_none()) {
+      "netrc.__init__"
       py_check_args(self, `file`)
       default_netrc <- py_is(`file`, py_none())
       if (py_bool(py_is(`file`, py_none()))) {
@@ -152,6 +161,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_13[["_parse"]] <- function(self, `file`, fp, default_netrc) {
+      "netrc._parse"
       py_check_args(self, `file`, fp, default_netrc)
       lexer <- `_netrclex`(fp)
       while (py_bool(1L)) {
@@ -223,6 +233,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_13[["_security_check"]] <- function(self, fp, default_netrc, login) {
+      "netrc._security_check"
       py_check_args(self, fp, default_netrc, login)
       if (py_bool(({ .py_bool_23 <- `_can_security_check`(); if (!py_bool(.py_bool_23)) .py_bool_23 else { .py_bool_22 <- default_netrc; if (!py_bool(.py_bool_22)) .py_bool_22 else py_ne(login, "anonymous") } }))) {
         prop <- py_method(os, "fstat")(py_method(fp, "fileno")())
@@ -239,6 +250,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_13[["authenticators"]] <- function(self, host) {
+      "netrc.authenticators"
       py_check_args(self, host)
       if (py_bool(py_in(host, py_getattr(self, "hosts")))) {
         return(py_getitem(py_getattr(self, "hosts"), host))
@@ -250,6 +262,7 @@ py_module(converted_stdlib, "netrc", {
       py_none()
     }
     .py_cdict_13[["__repr__"]] <- function(self) {
+      "netrc.__repr__"
       py_check_args(self)
       `rep` <- ""
       .py_it_24 <- py_iter(py_method(py_getattr(self, "hosts"), "keys")())

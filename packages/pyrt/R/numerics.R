@@ -109,7 +109,7 @@ py_int <- function(x = 0L, base = NULL) {
 }
 
 parse_str_int <- function(s, base) {
-  raw <- trimws(s)
+  raw <- str_trim(s)
   if (!nzchar(raw)) py_raise("ValueError", sprintf("invalid literal for int() with base %d: '%s'", base, s))
   sign <- 1L
   if ( startsWith(raw, "-") ) {
@@ -159,7 +159,8 @@ parse_str_int <- function(s, base) {
 
 # ---- Dunder dispatch helper -------------------------------------------------
 
-# Operators force both operands first. That is Python's order of evaluation, and
+# Operators evaluate both operands first, for `ffi_scalar_op()`, which handles plain
+# scalars. That is Python's order of evaluation, and
 # it keeps `1 + f(n - 1)` from running `f` several calls deep in R, whose limit on
 # nested calls is low.
 try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
@@ -191,6 +192,41 @@ unhandled <- list(handled = FALSE, value = NULL)
 
 # R arithmetic on the wrong types can succeed silently: `NULL + 1` is
 # `numeric(0)`. Python raises `TypeError`.
+# Arithmetic with complex numbers as in CPython: a real operand has no imaginary
+# part, not even `0`, which matters for signed zeros, infinities and `nan`.
+complex_op <- function(x, y, op) {
+  a <- Re(x)
+  b <- Im(x)
+  c <- Re(y)
+  d <- Im(y)
+  parts <- if (!is.complex(y)) {
+    switch(op, "+" = c(a + c, b), "-" = c(a - c, b), "*" = c(a * c, b * c), "/" = c(a / c, b / c))
+  } else if (!is.complex(x)) {
+    switch(op, "+" = c(a + c, d), "-" = c(a - c, -d), "*" = c(a * c, a * d), "/" = complex_quotient(a, NULL, c, d))
+  } else {
+    switch(op,
+      "+" = c(a + c, b + d), "-" = c(a - c, b - d), "*" = c(a * c - b * d, a * d + b * c),
+      "/" = complex_quotient(a, b, c, d)
+    )
+  }
+  complex(real = parts[[1L]], imaginary = parts[[2L]])
+}
+
+# (a + bi) / (c + di) with Smith's method, as in Objects/complexobject.c. `b` is
+# `NULL` for a real number.
+complex_quotient <- function(a, b, c, d) {
+  if (is.nan(c) || is.nan(d)) return(c(NaN, NaN))
+  if (abs(c) >= abs(d)) {
+    ratio <- d / c
+    scale <- c + d * ratio
+    if (is.null(b)) c(a / scale, -a * ratio / scale) else c((a + b * ratio) / scale, (b - a * ratio) / scale)
+  } else {
+    ratio <- c / d
+    scale <- c * ratio + d
+    if (is.null(b)) c(a * ratio / scale, -a / scale) else c((a * ratio + b) / scale, (b * ratio - a) / scale)
+  }
+}
+
 check_operands <- function(x, y, op) {
   ok <- function(z) is.numeric(z) || is.logical(z) || is.complex(z) || gmp::is.bigz(z)
   if (!ok(x) || !ok(y)) {
@@ -223,8 +259,11 @@ check_operands <- function(x, y, op) {
 #' alias
 #' @export
 py_inplace <- function(op, x, y) {
-  force(x)
-  force(y)
+  symbol <- switch(op,
+    add = "+", sub = "-", mul = "*", truediv = "/", floordiv = "//", mod = "%", pow = "**",
+    and = "&", or = "|", xor = "^", lshift = "<<", rshift = ">>", matmul = "@"
+  )
+  if (!is.null(symbol) && !is.null(value <- .Call(ffi_scalar_op, symbol, x, y))) return(value)
   if (inherits(x, "pyrt_instance")) {
     fn <- py_getattr_default(x, paste0("__i", op, "__"), NULL)
     if (!is.null(fn)) {
@@ -247,6 +286,7 @@ py_inplace <- function(op, x, y) {
     result <- switch(op, or = x$union(y), and = x$intersection(y), sub = x$difference(y),
                      xor = x$symmetric_difference(y))
     if (!is.null(result)) {
+      x$.index <- NULL
       x$.hashes <- result$.hashes
       x$.items <- result$.items
       return(x)
@@ -295,11 +335,10 @@ update_ndarray <- function(x, result) {
 #' @rdname py_int
 #' @export
 py_add <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "+", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__add__", "__radd__")
   if (d$handled) return(d$value)
-  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, 1L))
+  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, py_add))
   if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
     return(paste0(x, y))
   }
@@ -320,18 +359,18 @@ py_add <- function(x, y) {
   check_operands(x, y, "+")
   if (gmp::is.bigz(x)) x <- big_to_double(x)
   if (gmp::is.bigz(y)) y <- big_to_double(y)
+  if (is.complex(x) || is.complex(y)) return(complex_op(x, y, "+"))
   x + y
 }
 
 #' @rdname py_int
 #' @export
 py_sub <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "-", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__sub__", "__rsub__")
   if (d$handled) return(d$value)
   if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$difference(sets[[2L]]))
-  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, -1L))
+  if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, py_sub))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$difference(y))
   }
@@ -345,14 +384,14 @@ py_sub <- function(x, y) {
   check_operands(x, y, "-")
   if (gmp::is.bigz(x)) x <- big_to_double(x)
   if (gmp::is.bigz(y)) y <- big_to_double(y)
+  if (is.complex(x) || is.complex(y)) return(complex_op(x, y, "-"))
   x - y
 }
 
 #' @rdname py_int
 #' @export
 py_mul <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "*", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__mul__", "__rmul__")
   if (d$handled) return(d$value)
   # String / list / tuple repetition `s * n` or `n * s`.
@@ -383,37 +422,67 @@ py_mul <- function(x, y) {
   check_operands(x, y, "*")
   if (gmp::is.bigz(x)) x <- big_to_double(x)
   if (gmp::is.bigz(y)) y <- big_to_double(y)
+  if (is.complex(x) || is.complex(y)) return(complex_op(x, y, "*"))
   x * y
 }
 
 #' @rdname py_int
 #' @export
 py_truediv <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "/", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__truediv__", "__rtruediv__")
   if (d$handled) return(d$value)
   check_operands(x, y, "/")
   if (gmp::is.bigz(y)) {
     if (all(y == 0L)) py_raise("ZeroDivisionError", "division by zero")
   } else if (is.numeric(y) || is.logical(y) || is.complex(y)) {
-    if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "division by zero")
+    if (length(y) == 1L && isTRUE(y == 0)) py_raise("ZeroDivisionError", "division by zero")
   }
-  if (gmp::is.bigz(x)) x <- big_to_double(x)
-  if (gmp::is.bigz(y)) y <- big_to_double(y)
+  if (gmp::is.bigz(x) || gmp::is.bigz(y)) {
+    if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
+      return(int_ratio(as_bigz_exact(x), as_bigz_exact(y)))
+    }
+    if (gmp::is.bigz(x)) x <- big_to_double(x)
+    if (gmp::is.bigz(y)) y <- big_to_double(y)
+  }
+  if (is.complex(x) || is.complex(y)) return(complex_op(x, y, "/"))
   as.double(x) / as.double(y)
+}
+
+# The `float` nearest to `x / y`. Rounding `x` and `y` first would round three times.
+int_ratio <- function(x, y) {
+  # `0 / -3` is `-0.0`.
+  if (x == 0L) return(0 * as.double(sign(y)))
+  negative <- (x < 0L) != (y < 0L)
+  x <- abs(x)
+  y <- abs(y)
+  # Scale the quotient to at least 55 bits, but not below the smallest float.
+  shift <- min(56 - (gmp::sizeinbase(x, 2L) - gmp::sizeinbase(y, 2L)), 1076)
+  two <- gmp::as.bigz(2L)
+  if (shift >= 0) x <- x * two^shift else y <- y * two^-shift
+  quotient <- gmp::divq.bigz(x, y)
+  # A last bit for the part that is cut off, so that a tie is not mistaken for one.
+  if (quotient * y != x && gmp::mod.bigz(quotient, two) == 0L) quotient <- quotient + 1L
+  if (gmp::sizeinbase(quotient, 2L) - shift > 1025) {
+    py_raise("OverflowError", "integer division result too large for a float")
+  }
+  value <- big_to_double(quotient)
+  # `2^shift` itself can be too large for a float.
+  half <- shift %/% 2
+  value <- value * 2^-half * 2^-(shift - half)
+  if (is.infinite(value)) py_raise("OverflowError", "integer division result too large for a float")
+  if (negative) -value else value
 }
 
 #' @rdname py_int
 #' @export
 py_floordiv <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "//", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__floordiv__", "__rfloordiv__")
   if (d$handled) return(d$value)
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     zb <- as_bigz_exact(y)
-    if (all(zb == 0L)) py_raise("ZeroDivisionError", "integer division or modulo by zero")
+    if (all(zb == 0L)) py_raise("ZeroDivisionError", "division by zero")
     za <- as_bigz_exact(x)
     # Compute exact floor division toward -Inf from truncated division on |za| and |zb|:
     q_abs <- gmp::divq.bigz(abs(za), abs(zb))
@@ -429,14 +498,15 @@ py_floordiv <- function(x, y) {
     return(normalize_py_int(q))
   }
   check_operands(x, y, "//")
-  if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float floor division by zero")
+  if (length(y) == 1L && isTRUE(y == 0)) py_raise("ZeroDivisionError", "division by zero")
   float_divmod(as.double(x), as.double(y))[[1L]]
 }
 
 # Floor quotient and remainder of two doubles, as CPython computes them: the
 # remainder is exact, and the quotient follows from it.
 float_divmod <- function(x, y) {
-  remainder <- if (!is.finite(x) || is.nan(y)) {
+  if (is.nan(x)) return(c(NaN, NaN))
+  remainder <- if (is.infinite(x) || is.nan(y)) {
     NaN
   } else if (is.infinite(y) || abs(x) < abs(y)) {
     x
@@ -454,7 +524,12 @@ float_divmod <- function(x, y) {
     remainder <- remainder + y
     quotient <- quotient - 1
   }
-  if (quotient == 0) return(c(0 * sign(x / y), remainder))
+  if (quotient == 0) {
+    # `sign()` drops the sign of a zero.
+    ratio <- x / y
+    return(c(if (ratio == 0) ratio else 0 * sign(ratio), remainder))
+  }
+  if (is.infinite(quotient)) return(c(quotient, remainder))
   whole <- floor(quotient)
   c(if (quotient - whole > 0.5) whole + 1 else whole, remainder)
 }
@@ -483,8 +558,7 @@ comparable <- function(number, other) {
 #' @rdname py_int
 #' @export
 py_mod <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "%", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__mod__", "__rmod__")
   if (d$handled) return(d$value)
   if (is.character(x) && length(x) == 1L) {
@@ -492,13 +566,13 @@ py_mod <- function(x, y) {
   }
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     zb <- as_bigz_exact(y)
-    if (all(zb == 0L)) py_raise("ZeroDivisionError", "integer modulo by zero")
+    if (all(zb == 0L)) py_raise("ZeroDivisionError", "division by zero")
     za <- as_bigz_exact(x)
     q <- as_bigz_exact(py_floordiv(za, zb))
     return(normalize_py_int(za - q * zb))
   }
   check_operands(x, y, "%")
-  if (length(y) == 1L && y == 0) py_raise("ZeroDivisionError", "float modulo")
+  if (length(y) == 1L && isTRUE(y == 0)) py_raise("ZeroDivisionError", "division by zero")
   float_divmod(as.double(x), as.double(y))[[2L]]
 }
 
@@ -514,6 +588,7 @@ py_divmod <- function(x, y) {
 #' @export
 py_pow <- function(x, y, mod = NULL) {
   if (is.null(mod)) {
+    if (!is.null(value <- .Call(ffi_scalar_op, "**", x, y))) return(value)
     d <- try_dunder_binop(x, y, "__pow__", "__rpow__")
     if (d$handled) return(d$value)
   }
@@ -527,6 +602,7 @@ py_pow <- function(x, y, mod = NULL) {
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     zb <- as_bigz_exact(y)
     if (zb < 0L) {
+      if (x == 0L) py_raise("ZeroDivisionError", "zero to a negative power")
       return(py_truediv(1.0, as.double(py_pow(x, -zb))))
     }
     za <- as_bigz_exact(x)
@@ -594,10 +670,10 @@ twos_comp_bitop <- function(x, y, op) {
 #' @rdname py_int
 #' @export
 py_bitand <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "&", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__and__", "__rand__")
   if (d$handled) return(d$value)
+  if (is_counter(x) && is_counter(y)) return(combine_counters(x, y, smaller_count))
   if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$intersection(sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$intersection(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(x && y)
@@ -608,10 +684,10 @@ py_bitand <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_bitor <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "|", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__or__", "__ror__")
   if (d$handled) return(d$value)
+  if (is_counter(x) && is_counter(y)) return(combine_counters(x, y, larger_count))
   if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$union(sets[[2L]]))
   if ((!is.null(x) || !is.null(y)) && is_type_like(x) && is_type_like(y)) return(make_union(x, y))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$union(y))
@@ -628,8 +704,7 @@ py_bitor <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_bitxor <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "^", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__xor__", "__rxor__")
   if (d$handled) return(d$value)
   if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$symmetric_difference(sets[[2L]]))
@@ -642,6 +717,8 @@ py_bitxor <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_invert <- function(x) {
+  # `~x` is `-1 - x`.
+  if ((is.integer(x) || is.logical(x)) && !is.null(value <- .Call(ffi_scalar_op, "-", -1L, x))) return(value)
   if (inherits(x, "pyrt_enum_auto")) return(enum_expression("__invert__", x))
   if (inherits(x, "pyrt_ndarray")) {
     if (identical(x$.dtype, "bool") || is.logical(x$.arr)) {
@@ -657,6 +734,10 @@ py_invert <- function(x) {
     fn <- py_getattr_default(x, "__invert__", NULL)
     if (!is.null(fn)) return(fn())
   }
+  value <- data_of(x)
+  if (!is_int_like(value) && !is.logical(value)) {
+    py_raise("TypeError", sprintf("bad operand type for unary ~: '%s'", type_label(x)))
+  }
   # In Python, `~x == -(x + 1)` for all integers and booleans.
   normalize_py_int(-(as_bigz_exact(x) + 1L))
 }
@@ -664,10 +745,10 @@ py_invert <- function(x) {
 #' @rdname py_int
 #' @export
 py_lshift <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "<<", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__lshift__", "__rlshift__")
   if (d$handled) return(d$value)
+  check_int_operands(x, y, "<<")
   n <- as.integer(y)
   if (n < 0L) py_raise("ValueError", "negative shift count")
   normalize_py_int(as_bigz_exact(x) * gmp::pow.bigz(gmp::as.bigz(2L), n))
@@ -676,10 +757,10 @@ py_lshift <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_rshift <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, ">>", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__rshift__", "__rrshift__")
   if (d$handled) return(d$value)
+  check_int_operands(x, y, ">>")
   n <- as.integer(y)
   if (n < 0L) py_raise("ValueError", "negative shift count")
   # Arithmetic right shift is exact floor division by `2^n`.
@@ -689,10 +770,12 @@ py_rshift <- function(x, y) {
 #' @rdname py_int
 #' @export
 py_neg <- function(x) {
+  if (!is.null(value <- .Call(ffi_scalar_neg, x))) return(value)
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray")) {
     fn <- py_getattr_default(x, "__neg__", NULL)
     if (!is.null(fn)) return(fn())
   }
+  if (inherits(x, "pyrt_Counter")) return(combine_counters(py_dict(), x, py_sub))
   if (is_int_like(x) || is.logical(x)) {
     return(normalize_py_int(-as_bigz_exact(x)))
   }
@@ -709,7 +792,11 @@ py_pos <- function(x) {
     fn <- py_getattr_default(x, "__pos__", NULL)
     if (!is.null(fn)) return(fn())
   }
+  if (inherits(x, "pyrt_Counter")) return(combine_counters(x, py_dict(), py_add))
   if (is.logical(x) && length(x) == 1L) return(as.integer(x))
+  if (!is_int_like(x) && !is.numeric(x) && !is.complex(x) && !inherits(x, "pyrt_ndarray")) {
+    py_raise("TypeError", sprintf("bad operand type for unary +: '%s'", type_label(x)))
+  }
   x
 }
 
@@ -755,8 +842,7 @@ py_matmul <- function(x, y) {
 #' py_eq(1L, TRUE)
 #' py_eq(py_list(list(1L, 2L)), py_list(list(1.0, 2.0)))
 py_eq <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "==", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__eq__", "__eq__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is.null(x) || is.null(y)) return(is.null(x) && is.null(y))
@@ -776,8 +862,8 @@ py_eq <- function(x, y) {
     return(inherits(x, "pyrt_ellipsis") && inherits(y, "pyrt_ellipsis"))
   }
   if (is_num_scalar(x) && is_num_scalar(y)) {
-    if (is.double(x) && is.nan(x)) return(FALSE)
-    if (is.double(y) && is.nan(y)) return(FALSE)
+    if (is.double(x) && is.na(x)) return(FALSE)
+    if (is.double(y) && is.na(y)) return(FALSE)
     if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
       return(all(as_bigz_exact(x) == as_bigz_exact(y)))
     }
@@ -806,6 +892,7 @@ py_eq <- function(x, y) {
     return(TRUE)
   }
   if (inherits(x, "pyrt_dict") && inherits(y, "pyrt_dict")) {
+    if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_eq))
     return(x$equals(y))
   }
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
@@ -823,8 +910,7 @@ py_eq <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_ne <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "!=", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__ne__", "__ne__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   !py_eq(x, y)
@@ -833,14 +919,14 @@ py_ne <- function(x, y) {
 #' @rdname py_eq
 #' @export
 py_lt <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "<", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__lt__", "__gt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_lt(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issubset(y) && !x$equals(y))
   }
+  if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_le) && !counters_all(x, y, py_eq))
   ordered_lt(x, y, "<")
 }
 
@@ -891,38 +977,38 @@ ordered_lt <- function(x, y, op) {
 #' @rdname py_eq
 #' @export
 py_le <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, "<=", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__le__", "__ge__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_le(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issubset(y))
+  if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_le))
   ordered_lt(x, y, "<=") || py_eq(x, y)
 }
 
 #' @rdname py_eq
 #' @export
 py_gt <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, ">", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__gt__", "__lt__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_gt(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$issuperset(y) && !x$equals(y))
   }
+  if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_ge) && !counters_all(x, y, py_eq))
   ordered_lt(y, x, ">")
 }
 
 #' @rdname py_eq
 #' @export
 py_ge <- function(x, y) {
-  force(x)
-  force(y)
+  if (!is.null(value <- .Call(ffi_scalar_op, ">=", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__ge__", "__le__")
   if (d$handled) return(if (inherits(d$value, "pyrt_ndarray")) d$value else py_bool(d$value))
   if (is_set_like(x) && is_set_like(y) && !is.null(sets <- view_operands(x, y))) return(py_ge(sets[[1L]], sets[[2L]]))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$issuperset(y))
+  if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_ge))
   ordered_lt(y, x, ">=") || py_eq(x, y)
 }
 

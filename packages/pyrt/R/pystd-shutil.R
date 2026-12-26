@@ -93,30 +93,36 @@ py_module(converted_stdlib, "shutil", {
   })()
   SameFileError <- (function() {
     .py_cdict_10 <- list()
+    .py_cdict_10[["__doc__"]] <- "Raised when source and destination are the same file."
     .py_cls_11 <- py_class("SameFileError", bases = list(Error), dict = .py_cdict_10)
     .py_cls_11
   })()
   SpecialFileError <- (function() {
     .py_cdict_12 <- list()
+    .py_cdict_12[["__doc__"]] <- "Raised when trying to do a kind of operation (e.g. copying) which is\nnot supported on a special file (e.g. a named pipe)"
     .py_cls_13 <- py_class("SpecialFileError", bases = list(py_builtin("OSError")), dict = .py_cdict_12)
     .py_cls_13
   })()
   ReadError <- (function() {
     .py_cdict_14 <- list()
+    .py_cdict_14[["__doc__"]] <- "Raised when an archive cannot be read"
     .py_cls_15 <- py_class("ReadError", bases = list(py_builtin("OSError")), dict = .py_cdict_14)
     .py_cls_15
   })()
   RegistryError <- (function() {
     .py_cdict_16 <- list()
+    .py_cdict_16[["__doc__"]] <- "Raised when a registry operation with the archiving\nand unpacking registries fails"
     .py_cls_17 <- py_class("RegistryError", bases = list(py_builtin("Exception")), dict = .py_cdict_16)
     .py_cls_17
   })()
   `_GiveupOnFastCopy` <- (function() {
     .py_cdict_18 <- list()
+    .py_cdict_18[["__doc__"]] <- "Raised as a signal to fallback on using raw read()/write()\nfile copy when fast-copy functions fail to do so.\n"
     .py_cls_19 <- py_class("_GiveupOnFastCopy", bases = list(py_builtin("Exception")), dict = .py_cdict_18)
     .py_cls_19
   })()
   `_fastcopy_fcopyfile` <- py_function(function(fsrc, fdst, flags) {
+    "_fastcopy_fcopyfile"
     py_check_args(fsrc, fdst, flags)
     .py_exc_20 <- py_catch({
       infd <- py_method(fsrc, "fileno")()
@@ -154,6 +160,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_fastcopy_fcopyfile", doc = "Copy a regular file content or metadata by using high-performance\nfcopyfile(3) syscall (macOS).\n")
   `_determine_linux_fastcopy_blocksize` <- py_function(function(infd) {
+    "_determine_linux_fastcopy_blocksize"
     py_check_args(infd)
     .py_exc_22 <- py_catch({
       blocksize <- py_builtin("max")(py_getattr(py_method(os, "fstat")(infd), "st_size"), py_pow(2L, 23L))
@@ -173,6 +180,7 @@ py_module(converted_stdlib, "shutil", {
     return(blocksize)
   }, "_determine_linux_fastcopy_blocksize", doc = "Determine blocksize for fastcopying on Linux.\n\nHopefully the whole file will be copied in a single call.\nThe copying itself should be performed in a loop 'till EOF is\nreached (0 return) so a blocksize smaller or bigger than the actual\nfile size should not make any difference, also in case the file\ncontent changes while being copied.\n")
   `_fastcopy_copy_file_range` <- py_function(function(fsrc, fdst) {
+    "_fastcopy_copy_file_range"
     py_check_args(fsrc, fdst)
     .py_exc_23 <- py_catch({
       infd <- py_method(fsrc, "fileno")()
@@ -224,6 +232,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_fastcopy_copy_file_range", doc = "Copy data from one regular mmap-like fd to another by using\na high-performance copy_file_range(2) syscall that gives filesystems\nan opportunity to implement the use of reflinks or server-side copy.\n\nThis should work on Linux >= 4.5 only.\n")
   `_fastcopy_sendfile` <- py_function(function(fsrc, fdst) {
+    "_fastcopy_sendfile"
     py_check_args(fsrc, fdst)
     .py_exc_26 <- py_catch({
       infd <- py_method(fsrc, "fileno")()
@@ -278,6 +287,7 @@ py_module(converted_stdlib, "shutil", {
   `_copyfileobj_readinto` <- py_function((function() {
     .py_def_29 <- COPY_BUFSIZE
     function(fsrc, fdst, `length` = .py_def_29) {
+      "_copyfileobj_readinto"
       py_check_args(fsrc, fdst, `length`)
       fsrc_readinto <- py_getattr(fsrc, "readinto")
       fdst_write <- py_getattr(fdst, "write")
@@ -304,6 +314,7 @@ py_module(converted_stdlib, "shutil", {
     }
   })(), "_copyfileobj_readinto", doc = "readinto()/memoryview() based variant of copyfileobj().\n*fsrc* must support readinto() method and both files must be\nopen in binary mode.\n")
   copyfileobj <- py_function(function(fsrc, fdst, `length` = 0L) {
+    "copyfileobj"
     py_check_args(fsrc, fdst, `length`)
     if (py_bool((!py_bool(`length`)))) {
       `length` <- COPY_BUFSIZE
@@ -316,6 +327,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "copyfileobj", doc = "copy data from file-like object fsrc to file-like object fdst")
   `_samefile` <- py_function(function(src, dst) {
+    "_samefile"
     py_check_args(src, dst)
     if (py_bool(({ .py_bool_32 <- py_builtin("isinstance")(src, py_getattr(os, "DirEntry")); if (!py_bool(.py_bool_32)) .py_bool_32 else py_builtin("hasattr")(py_getattr(os, "path"), "samestat") }))) {
       .py_exc_33 <- py_catch({
@@ -348,15 +360,19 @@ py_module(converted_stdlib, "shutil", {
     return(py_eq(py_method(py_getattr(os, "path"), "normcase")(py_method(py_getattr(os, "path"), "abspath")(src)), py_method(py_getattr(os, "path"), "normcase")(py_method(py_getattr(os, "path"), "abspath")(dst))))
   }, "_samefile")
   `_stat` <- py_function(function(fn) {
+    "_stat"
     py_check_args(fn)
     return((if (py_bool(py_builtin("isinstance")(fn, py_getattr(os, "DirEntry")))) py_method(fn, "stat")() else py_method(os, "stat")(fn)))
   }, "_stat")
   `_islink` <- py_function(function(fn) {
+    "_islink"
     py_check_args(fn)
     return((if (py_bool(py_builtin("isinstance")(fn, py_getattr(os, "DirEntry")))) py_method(fn, "is_symlink")() else py_method(py_getattr(os, "path"), "islink")(fn)))
   }, "_islink")
-  copyfile <- py_function(function(src, dst, follow_symlinks = TRUE) {
+  copyfile <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+    "copyfile"
     py_check_args(src, dst, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.copyfile", src, dst)
     if (py_bool(`_samefile`(src, dst))) {
       py_raise(SameFileError(py_method("{!r} and {!r} are the same file", "format")(src, dst)), cause = NULL)
@@ -470,8 +486,10 @@ py_module(converted_stdlib, "shutil", {
     }
     return(dst)
   }, "copyfile", doc = "Copy data from src to dst in the most efficient way possible.\n\nIf follow_symlinks is not set and src is a symbolic link, a new\nsymlink will be created instead of copying the file it points to.\n\n")
-  copymode <- py_function(function(src, dst, follow_symlinks = TRUE) {
+  copymode <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+    "copymode"
     py_check_args(src, dst, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.copymode", src, dst)
     if (py_bool(({ .py_bool_50 <- (!py_bool(follow_symlinks)); if (!py_bool(.py_bool_50)) .py_bool_50 else { .py_bool_49 <- `_islink`(src); if (!py_bool(.py_bool_49)) .py_bool_49 else py_method(py_getattr(os, "path"), "islink")(dst) } }))) {
       if (py_bool(py_builtin("hasattr")(os, "lchmod"))) {
@@ -485,6 +503,7 @@ py_module(converted_stdlib, "shutil", {
       stat_func <- `_stat`
       if (py_bool(({ .py_bool_52 <- py_eq(py_getattr(os, "name"), "nt"); if (!py_bool(.py_bool_52)) .py_bool_52 else py_method(py_getattr(os, "path"), "islink")(dst) }))) {
         chmod_func <- py_function(function(...) {
+          "copymode.<locals>.chmod_func"
           .py_va_53 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
           `args` <- .py_va_53$args
           py_call(py_method(os, "chmod"), c(py_collect(`args`)), c(list(follow_symlinks = TRUE)))
@@ -499,8 +518,10 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "copymode", doc = "Copy mode bits from src to dst.\n\nIf follow_symlinks is not set, symlinks aren't followed if and only\nif both `src` and `dst` are symlinks.  If `lchmod` isn't available\n(e.g. Linux) this method does nothing.\n\n")
   if (py_bool(py_builtin("hasattr")(os, "listxattr"))) {
-    `_copyxattr` <- py_function(function(src, dst, follow_symlinks = TRUE) {
+    `_copyxattr` <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+      "_copyxattr"
       py_check_args(src, dst, follow_symlinks)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       .py_exc_54 <- py_catch({
         `names` <- py_method(os, "listxattr")(src, follow_symlinks = follow_symlinks)
       })
@@ -543,6 +564,7 @@ py_module(converted_stdlib, "shutil", {
     }, "_copyxattr", doc = "Copy extended filesystem attributes from `src` to `dst`.\n\nOverwrite existing attributes.\n\nIf `follow_symlinks` is false, symlinks won't be followed.\n\n")
   } else {
     `_copyxattr` <- py_function(function(...) {
+      "_copyxattr"
       .py_va_58 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_58$args
       kwargs <- .py_va_58$kwargs
@@ -550,10 +572,13 @@ py_module(converted_stdlib, "shutil", {
       py_none()
     }, "_copyxattr")
   }
-  copystat <- py_function(function(src, dst, follow_symlinks = TRUE) {
+  copystat <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+    "copystat"
     py_check_args(src, dst, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.copystat", src, dst)
     `_nop` <- py_function(function(..., ns = py_none(), follow_symlinks = py_none()) {
+      "copystat.<locals>._nop"
       py_check_args(ns, follow_symlinks)
       .py_va_59 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_59$args
@@ -563,11 +588,13 @@ py_module(converted_stdlib, "shutil", {
     follow <- ({ .py_bool_61 <- follow_symlinks; if (py_bool(.py_bool_61)) .py_bool_61 else (!py_bool(({ .py_bool_60 <- `_islink`(src); if (!py_bool(.py_bool_60)) .py_bool_60 else py_method(py_getattr(os, "path"), "islink")(dst) }))) })
     if (py_bool(follow)) {
       lookup <- py_function(function(name) {
+        "copystat.<locals>.lookup"
         py_check_args(name)
         return(py_builtin("getattr")(os, name, `_nop`))
       }, "lookup", "copystat.<locals>.lookup")
     } else {
       lookup <- py_function(function(name) {
+        "copystat.<locals>.lookup"
         py_check_args(name)
         fn <- py_builtin("getattr")(os, name, `_nop`)
         if (py_bool(py_in(fn, py_getattr(os, "supports_follow_symlinks")))) {
@@ -625,8 +652,10 @@ py_module(converted_stdlib, "shutil", {
     }
     py_none()
   }, "copystat", doc = "Copy file metadata\n\nCopy the permission bits, last access time, last modification time, and\nflags from `src` to `dst`. On Linux, copystat() also copies the \"extended\nattributes\" where possible. The file contents, owner, and group are\nunaffected. `src` and `dst` are path-like objects or path names given as\nstrings.\n\nIf the optional flag `follow_symlinks` is not set, symlinks aren't\nfollowed if and only if both `src` and `dst` are symlinks.\n")
-  copy <- py_function(function(src, dst, follow_symlinks = TRUE) {
+  copy <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+    "copy"
     py_check_args(src, dst, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool(py_method(py_getattr(os, "path"), "isdir")(dst))) {
       dst <- py_method(py_getattr(os, "path"), "join")(dst, py_method(py_getattr(os, "path"), "basename")(src))
     }
@@ -634,8 +663,10 @@ py_module(converted_stdlib, "shutil", {
     copymode(src, dst, follow_symlinks = follow_symlinks)
     return(dst)
   }, "copy", doc = "Copy data and mode bits (\"cp src dst\"). Return the file's destination.\n\nThe destination may be a directory.\n\nIf follow_symlinks is false, symlinks won't be followed. This\nresembles GNU's \"cp -P src dst\".\n\nIf source and destination are the same file, a SameFileError will be\nraised.\n\n")
-  copy2 <- py_function(function(src, dst, follow_symlinks = TRUE) {
+  copy2 <- py_function(function(src, dst, ..., follow_symlinks = TRUE) {
+    "copy2"
     py_check_args(src, dst, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool(py_method(py_getattr(os, "path"), "isdir")(dst))) {
       dst <- py_method(py_getattr(os, "path"), "join")(dst, py_method(py_getattr(os, "path"), "basename")(src))
     }
@@ -672,9 +703,11 @@ py_module(converted_stdlib, "shutil", {
     return(dst)
   }, "copy2", doc = "Copy data and metadata. Return the file's destination.\n\nMetadata is copied with copystat(). Please see the copystat function\nfor more information.\n\nThe destination may be a directory.\n\nIf follow_symlinks is false, symlinks won't be followed. This\nresembles GNU's \"cp -P src dst\".\n")
   ignore_patterns <- py_function(function(...) {
+    "ignore_patterns"
     .py_va_70 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     patterns <- .py_va_70$args
     `_ignore_patterns` <- py_function(function(path, `names`) {
+      "ignore_patterns.<locals>._ignore_patterns"
       py_check_args(path, `names`)
       ignored_names <- py_list()
       .py_it_71 <- py_iter(patterns)
@@ -689,6 +722,7 @@ py_module(converted_stdlib, "shutil", {
     return(`_ignore_patterns`)
   }, "ignore_patterns", doc = "Function that can be used as copytree() ignore parameter.\n\nPatterns is a sequence of glob-style patterns\nthat are used to exclude files")
   `_copytree` <- py_function(function(entries, src, dst, symlinks, ignore, copy_function, ignore_dangling_symlinks, dirs_exist_ok = FALSE) {
+    "_copytree"
     py_check_args(entries, src, dst, symlinks, ignore, copy_function, ignore_dangling_symlinks, dirs_exist_ok)
     if (py_bool((!py_is(ignore, py_none())))) {
       ignored_names <- py_callable(ignore)(py_method(os, "fspath")(src), (function() {
@@ -789,28 +823,33 @@ py_module(converted_stdlib, "shutil", {
   copytree <- py_function((function() {
     .py_def_83 <- copy2
     function(src, dst, symlinks = FALSE, ignore = py_none(), copy_function = .py_def_83, ignore_dangling_symlinks = FALSE, dirs_exist_ok = FALSE) {
+      "copytree"
       py_check_args(src, dst, symlinks, ignore, copy_function, ignore_dangling_symlinks, dirs_exist_ok)
+      .py_env <- environment()
       py_method(sys, "audit")("shutil.copytree", src, dst)
       .py_mgr_84 <- py_method(os, "scandir")(src)
       itr <- py_enter(.py_mgr_84)
       py_with_block(.py_mgr_84, {
         entries <- py_builtin("list")(itr)
       })
-      return(`_copytree`(entries = entries, src = src, dst = dst, symlinks = symlinks, ignore = ignore, copy_function = copy_function, ignore_dangling_symlinks = ignore_dangling_symlinks, dirs_exist_ok = dirs_exist_ok))
+      return(`_copytree`(entries = py_local("entries", .py_env), src = src, dst = dst, symlinks = symlinks, ignore = ignore, copy_function = copy_function, ignore_dangling_symlinks = ignore_dangling_symlinks, dirs_exist_ok = dirs_exist_ok))
     }
   })(), "copytree", doc = "Recursively copy a directory tree and return the destination directory.\n\nIf exception(s) occur, an Error is raised with a list of reasons.\n\nIf the optional symlinks flag is true, symbolic links in the\nsource tree result in symbolic links in the destination tree; if\nit is false, the contents of the files pointed to by symbolic\nlinks are copied. If the file pointed to by the symlink doesn't\nexist, an exception will be added in the list of errors raised in\nan Error exception at the end of the copy process.\n\nYou can set the optional ignore_dangling_symlinks flag to true if you\nwant to silence this exception. Notice that this has no effect on\nplatforms that don't support os.symlink.\n\nThe optional ignore argument is a callable. If given, it\nis called with the `src` parameter, which is the directory\nbeing visited by copytree(), and `names` which is the list of\n`src` contents, as returned by os.listdir():\n\n    callable(src, names) -> ignored_names\n\nSince copytree() is called recursively, the callable will be\ncalled once for each directory that is copied. It returns a\nlist of names relative to the `src` directory that should\nnot be copied.\n\nThe optional copy_function argument is a callable that will be used\nto copy each file. It will be called with the source path and the\ndestination path as arguments. By default, copy2() is used, but any\nfunction that supports the same signature (like copy()) can be used.\n\nIf dirs_exist_ok is false (the default) and `dst` already exists, a\n`FileExistsError` is raised. If `dirs_exist_ok` is true, the copying\noperation will continue if it encounters existing directories, and files\nwithin the `dst` tree will be overwritten by corresponding files from the\n`src` tree.\n")
   if (py_bool(py_builtin("hasattr")(py_getattr(os, "stat_result"), "st_file_attributes"))) {
     `_rmtree_islink` <- py_function(function(st) {
+      "_rmtree_islink"
       py_check_args(st)
       return(({ .py_bool_86 <- py_method(stat, "S_ISLNK")(py_getattr(st, "st_mode")); if (py_bool(.py_bool_86)) .py_bool_86 else ({ .py_bool_85 <- py_bitand(py_getattr(st, "st_file_attributes"), py_getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT")); if (!py_bool(.py_bool_85)) .py_bool_85 else py_eq(py_getattr(st, "st_reparse_tag"), py_getattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")) }) }))
     }, "_rmtree_islink")
   } else {
     `_rmtree_islink` <- py_function(function(st) {
+      "_rmtree_islink"
       py_check_args(st)
       return(py_method(stat, "S_ISLNK")(py_getattr(st, "st_mode")))
     }, "_rmtree_islink")
   }
   `_rmtree_unsafe` <- py_function(function(path, dir_fd, onexc) {
+    "_rmtree_unsafe"
     py_check_args(path, dir_fd, onexc)
     if (py_bool((!py_is(dir_fd, py_none())))) {
       py_raise("NotImplementedError", "dir_fd unavailable on this platform", cause = NULL)
@@ -846,6 +885,7 @@ py_module(converted_stdlib, "shutil", {
       }
     }
     onerror <- py_function(function(err) {
+      "_rmtree_unsafe.<locals>.onerror"
       py_check_args(err)
       if (py_bool((!py_bool(py_builtin("isinstance")(err, py_builtin("FileNotFoundError")))))) {
         py_callable(onexc)(py_getattr(os, "scandir"), py_getattr(err, "filename"), err)
@@ -936,6 +976,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_rmtree_unsafe")
   `_rmtree_safe_fd` <- py_function(function(path, dir_fd, onexc) {
+    "_rmtree_safe_fd"
     py_check_args(path, dir_fd, onexc)
     if (py_bool(py_builtin("isinstance")(path, py_builtin("bytes")))) {
       path <- py_method(os, "fsdecode")(path)
@@ -973,7 +1014,9 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_rmtree_safe_fd")
   `_rmtree_safe_fd_step` <- py_function(function(stack, onexc) {
+    "_rmtree_safe_fd_step"
     py_check_args(stack, onexc)
+    .py_env <- environment()
     .py_unp_101 <- py_unpack(py_method(stack, "pop")(), 4L)
     func <- .py_unp_101[[1L]]
     dirfd <- .py_unp_101[[2L]]
@@ -1012,7 +1055,7 @@ py_module(converted_stdlib, "shutil", {
       py_with_block(.py_mgr_102, {
         entries <- py_builtin("list")(scandir_it)
       })
-      .py_it_103 <- py_iter(entries)
+      .py_it_103 <- py_iter(py_local("entries", .py_env))
       while (TRUE) {
         .py_step_104 <- py_iter_step(.py_it_103)
         if (.py_step_104$stopped) break
@@ -1085,11 +1128,14 @@ py_module(converted_stdlib, "shutil", {
   }, "_rmtree_safe_fd_step")
   `_use_fd_functions` <- ({ .py_bool_110 <- py_le(py_set(list(py_getattr(os, "open"), py_getattr(os, "stat"), py_getattr(os, "unlink"), py_getattr(os, "rmdir"))), py_getattr(os, "supports_dir_fd")); if (!py_bool(.py_bool_110)) .py_bool_110 else { .py_bool_109 <- py_in(py_getattr(os, "scandir"), py_getattr(os, "supports_fd")); if (!py_bool(.py_bool_109)) .py_bool_109 else py_in(py_getattr(os, "stat"), py_getattr(os, "supports_follow_symlinks")) } })
   `_rmtree_impl` <- (if (py_bool(`_use_fd_functions`)) `_rmtree_safe_fd` else `_rmtree_unsafe`)
-  rmtree <- py_function(function(path, ignore_errors = FALSE, onerror = py_none(), onexc = py_none(), dir_fd = py_none()) {
+  rmtree <- py_function(function(path, ignore_errors = FALSE, onerror = py_none(), ..., onexc = py_none(), dir_fd = py_none()) {
+    "rmtree"
     py_check_args(path, ignore_errors, onerror, onexc, dir_fd)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.rmtree", path, dir_fd)
     if (py_bool(ignore_errors)) {
       onexc <- py_function(function(...) {
+        "rmtree.<locals>.onexc"
         .py_va_111 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
         `args` <- .py_va_111$args
         invisible(NULL)
@@ -1097,6 +1143,7 @@ py_module(converted_stdlib, "shutil", {
       }, "onexc", "rmtree.<locals>.onexc")
     } else if (py_bool(({ .py_bool_112 <- py_is(onerror, py_none()); if (!py_bool(.py_bool_112)) .py_bool_112 else py_is(onexc, py_none()) }))) {
       onexc <- py_function(function(...) {
+        "rmtree.<locals>.onexc"
         .py_va_113 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
         `args` <- .py_va_113$args
         py_raise()
@@ -1104,12 +1151,14 @@ py_module(converted_stdlib, "shutil", {
     } else if (py_bool(py_is(onexc, py_none()))) {
       if (py_bool(py_is(onerror, py_none()))) {
         onexc <- py_function(function(...) {
+          "rmtree.<locals>.onexc"
           .py_va_114 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
           `args` <- .py_va_114$args
           py_raise()
         }, "onexc", "rmtree.<locals>.onexc")
       } else {
         onexc <- py_function(function(...) {
+          "rmtree.<locals>.onexc"
           .py_va_115 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
           `args` <- .py_va_115$args
           .py_unp_116 <- py_unpack(`args`, 3L)
@@ -1130,6 +1179,7 @@ py_module(converted_stdlib, "shutil", {
   }, "rmtree", doc = "Recursively delete a directory tree.\n\nIf dir_fd is not None, it should be a file descriptor open to a directory;\npath will then be relative to that directory.\ndir_fd may not be implemented on your platform.\nIf it is unavailable, using it will raise a NotImplementedError.\n\nIf ignore_errors is set, errors are ignored; otherwise, if onexc or\nonerror is set, it is called to handle the error with arguments (func,\npath, exc_info) where func is platform and implementation dependent;\npath is the argument to that function that caused it to fail; and\nthe value of exc_info describes the exception. For onexc it is the\nexception instance, and for onerror it is a tuple as returned by\nsys.exc_info().  If ignore_errors is false and both onexc and\nonerror are None, the exception is reraised.\n\nonerror is deprecated and only remains for backwards compatibility.\nIf both onerror and onexc are set, onerror is ignored and onexc is used.\n")
   py_setattr(rmtree, "avoids_symlink_attacks", `_use_fd_functions`)
   `_basename` <- py_function(function(path) {
+    "_basename"
     py_check_args(path)
     path <- py_method(os, "fspath")(path)
     sep <- py_add(py_getattr(py_getattr(os, "path"), "sep"), ({ .py_bool_117 <- py_getattr(py_getattr(os, "path"), "altsep"); if (py_bool(.py_bool_117)) .py_bool_117 else "" }))
@@ -1138,6 +1188,7 @@ py_module(converted_stdlib, "shutil", {
   move <- py_function((function() {
     .py_def_118 <- copy2
     function(src, dst, copy_function = .py_def_118) {
+      "move"
       py_check_args(src, dst, copy_function)
       py_method(sys, "audit")("shutil.move", src, dst)
       real_dst <- dst
@@ -1183,6 +1234,7 @@ py_module(converted_stdlib, "shutil", {
     }
   })(), "move", doc = "Recursively move a file or directory to another location. This is\nsimilar to the Unix \"mv\" command. Return the file or directory's\ndestination.\n\nIf dst is an existing directory or a symlink to a directory, then src is\nmoved inside that directory. The destination path in that directory must\nnot already exist.\n\nIf dst already exists but is not a directory, it may be overwritten\ndepending on os.rename() semantics.\n\nos.rename() is preferably used if the source and destination are on the\nsame filesystem. In case os.rename() fails due to OSError (e.g. the user\nhas write permission to *dst* file but not to its parent directory),\nthis method falls back to using *copy_function* silently.\nSymlinks are also recreated under the new name if os.rename() fails\nbecause of cross filesystem renames.\n\nIt's recommended to use os.rename() if atomic move is strictly required.\n\nThe optional `copy_function` argument is a callable that will be used\nto copy the source or it will be delegated to `copytree`.\nBy default, copy2() is used, but any function that supports the same\nsignature (like copy()) can be used.\n\nA lot more could be done here...  A look at a mv.c shows a lot of\nthe issues this implementation glosses over.\n\n")
   `_destinsrc` <- py_function(function(src, dst) {
+    "_destinsrc"
     py_check_args(src, dst)
     src <- py_method(py_getattr(os, "path"), "realpath")(src)
     dst <- py_method(py_getattr(os, "path"), "realpath")(dst)
@@ -1195,12 +1247,14 @@ py_module(converted_stdlib, "shutil", {
     return(py_method(dst, "startswith")(src))
   }, "_destinsrc")
   `_is_immutable` <- py_function(function(src) {
+    "_is_immutable"
     py_check_args(src)
     st <- `_stat`(src)
     immutable_states <- py_list(list(py_getattr(stat, "UF_IMMUTABLE"), py_getattr(stat, "SF_IMMUTABLE")))
     return(({ .py_bool_124 <- py_builtin("hasattr")(st, "st_flags"); if (!py_bool(.py_bool_124)) .py_bool_124 else py_in(py_getattr(st, "st_flags"), immutable_states) }))
   }, "_is_immutable")
   `_get_gid` <- py_function(function(name) {
+    "_get_gid"
     py_check_args(name)
     if (py_bool(py_is(name, py_none()))) {
       return(py_none())
@@ -1235,6 +1289,7 @@ py_module(converted_stdlib, "shutil", {
     return(py_none())
   }, "_get_gid", doc = "Returns a gid, given a group name.")
   `_get_uid` <- py_function(function(name) {
+    "_get_uid"
     py_check_args(name)
     if (py_bool(py_is(name, py_none()))) {
       return(py_none())
@@ -1269,6 +1324,7 @@ py_module(converted_stdlib, "shutil", {
     return(py_none())
   }, "_get_uid", doc = "Returns an uid, given a user name.")
   `_make_tarball` <- py_function(function(base_name, base_dir, compress = "gzip", verbose = 0L, dry_run = 0L, owner = py_none(), group = py_none(), logger = py_none(), root_dir = py_none()) {
+    "_make_tarball"
     py_check_args(base_name, base_dir, compress, verbose, dry_run, owner, group, logger, root_dir)
     if (py_bool(py_is(compress, py_none()))) {
       tar_compression <- ""
@@ -1301,6 +1357,7 @@ py_module(converted_stdlib, "shutil", {
     uid <- `_get_uid`(owner)
     gid <- `_get_gid`(group)
     `_set_uid_gid` <- py_function(function(tarinfo) {
+      "_make_tarball.<locals>._set_uid_gid"
       py_check_args(tarinfo)
       if (py_bool((!py_is(gid, py_none())))) {
         py_setattr(tarinfo, "gid", gid)
@@ -1330,6 +1387,7 @@ py_module(converted_stdlib, "shutil", {
     return(archive_name)
   }, "_make_tarball", doc = "Create a (possibly compressed) tar file from all the files under\n'base_dir'.\n\n'compress' must be \"gzip\" (the default), \"bzip2\", \"xz\", \"zst\", or None.\n\n'owner' and 'group' can be used to define an owner and a group for the\narchive that is being built. If not provided, the current owner and group\nwill be used.\n\nThe output tar file will be named 'base_name' +  \".tar\", possibly plus\nthe appropriate compression extension (\".gz\", \".bz2\", \".xz\", or \".zst\").\n\nReturns the output filename.\n")
   `_make_zipfile` <- py_function(function(base_name, base_dir, verbose = 0L, dry_run = 0L, logger = py_none(), owner = py_none(), group = py_none(), root_dir = py_none()) {
+    "_make_zipfile"
     py_check_args(base_name, base_dir, verbose, dry_run, logger, owner, group, root_dir)
     zipfile <- py_stdlib("zipfile")
     zip_filename <- py_add(base_name, ".zip")
@@ -1425,6 +1483,7 @@ py_module(converted_stdlib, "shutil", {
     py_setitem(`_ARCHIVE_FORMATS`, "zstdtar", py_tuple(list(`_make_tarball`, py_list(list(py_tuple(list("compress", "zst")))), "zstd'ed tar-file")))
   }
   get_archive_formats <- py_function(function() {
+    "get_archive_formats"
     formats <- (function() {
       .py_comp_143 <- list()
       .py_it_144 <- py_iter(py_method(`_ARCHIVE_FORMATS`, "items")())
@@ -1442,6 +1501,7 @@ py_module(converted_stdlib, "shutil", {
     return(formats)
   }, "get_archive_formats", doc = "Returns a list of supported formats for archiving and unarchiving.\n\nEach element of the returned sequence is a tuple (name, description)\n")
   register_archive_format <- py_function(function(name, `function`, extra_args = py_none(), description = "") {
+    "register_archive_format"
     py_check_args(name, `function`, extra_args, description)
     .py_var_function <- base::get("function", inherits = FALSE)
     base::rm(list = "function")
@@ -1467,11 +1527,13 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "register_archive_format", doc = "Registers an archive format.\n\nname is the name of the format. function is the callable that will be\nused to create archives. If provided, extra_args is a sequence of\n(name, value) tuples that will be passed as arguments to the callable.\ndescription can be provided to describe the format, and will be returned\nby the get_archive_formats() function.\n")
   unregister_archive_format <- py_function(function(name) {
+    "unregister_archive_format"
     py_check_args(name)
     py_delitem(`_ARCHIVE_FORMATS`, name)
     py_none()
   }, "unregister_archive_format")
   make_archive <- py_function(function(base_name, `format`, root_dir = py_none(), base_dir = py_none(), verbose = 0L, dry_run = 0L, owner = py_none(), group = py_none(), logger = py_none()) {
+    "make_archive"
     py_check_args(base_name, `format`, root_dir, base_dir, verbose, dry_run, owner, group, logger)
     py_method(sys, "audit")("shutil.make_archive", base_name, `format`, root_dir, base_dir)
     .py_exc_150 <- py_catch({
@@ -1534,6 +1596,7 @@ py_module(converted_stdlib, "shutil", {
     return(filename)
   }, "make_archive", doc = "Create an archive file (eg. zip or tar).\n\n'base_name' is the name of the file to create, minus any format-specific\nextension; 'format' is the archive format: one of \"zip\", \"tar\", \"gztar\",\n\"bztar\", \"xztar\", or \"zstdtar\".  Or any other registered format.\n\n'root_dir' is a directory that will be the root directory of the\narchive; ie. we typically chdir into 'root_dir' before creating the\narchive.  'base_dir' is the directory where we start archiving from;\nie. 'base_dir' will be the common prefix of all files and\ndirectories in the archive.  'root_dir' and 'base_dir' both default\nto the current directory.  Returns the name of the archive file.\n\n'owner' and 'group' are used when creating a tar archive. By default,\nuses the current owner and group.\n")
   get_unpack_formats <- py_function(function() {
+    "get_unpack_formats"
     formats <- (function() {
       .py_comp_154 <- list()
       .py_it_155 <- py_iter(py_method(`_UNPACK_FORMATS`, "items")())
@@ -1551,6 +1614,7 @@ py_module(converted_stdlib, "shutil", {
     return(formats)
   }, "get_unpack_formats", doc = "Returns a list of supported formats for unpacking.\n\nEach element of the returned sequence is a tuple\n(name, extensions, description)\n")
   `_check_unpack_options` <- py_function(function(extensions, `function`, extra_args) {
+    "_check_unpack_options"
     py_check_args(extensions, `function`, extra_args)
     .py_var_function <- base::get("function", inherits = FALSE)
     base::rm(list = "function")
@@ -1586,6 +1650,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_check_unpack_options", doc = "Checks what gets registered as an unpacker.")
   register_unpack_format <- py_function(function(name, extensions, `function`, extra_args = py_none(), description = "") {
+    "register_unpack_format"
     py_check_args(name, extensions, `function`, extra_args, description)
     .py_var_function <- base::get("function", inherits = FALSE)
     base::rm(list = "function")
@@ -1597,11 +1662,13 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "register_unpack_format", doc = "Registers an unpack format.\n\n`name` is the name of the format. `extensions` is a list of extensions\ncorresponding to the format.\n\n`function` is the callable that will be\nused to unpack archives. The callable will receive archives to unpack.\nIf it's unable to handle an archive, it needs to raise a ReadError\nexception.\n\nIf provided, `extra_args` is a sequence of\n(name, value) tuples that will be passed as arguments to the callable.\ndescription can be provided to describe the format, and will be returned\nby the get_unpack_formats() function.\n")
   unregister_unpack_format <- py_function(function(name) {
+    "unregister_unpack_format"
     py_check_args(name)
     py_delitem(`_UNPACK_FORMATS`, name)
     py_none()
   }, "unregister_unpack_format", doc = "Removes the pack format from the registry.")
   `_ensure_directory` <- py_function(function(path) {
+    "_ensure_directory"
     py_check_args(path)
     `dirname` <- py_method(py_getattr(os, "path"), "dirname")(path)
     if (py_bool((!py_bool(py_method(py_getattr(os, "path"), "isdir")(`dirname`))))) {
@@ -1610,6 +1677,7 @@ py_module(converted_stdlib, "shutil", {
     py_none()
   }, "_ensure_directory", doc = "Ensure that the parent directory of `path` exists")
   `_unpack_zipfile` <- py_function(function(filename, extract_dir) {
+    "_unpack_zipfile"
     py_check_args(filename, extract_dir)
     zipfile <- py_stdlib("zipfile")
     if (py_bool((!py_bool(py_method(zipfile, "is_zipfile")(filename))))) {
@@ -1623,8 +1691,10 @@ py_module(converted_stdlib, "shutil", {
     })
     py_none()
   }, "_unpack_zipfile", doc = "Unpack zip `filename` to `extract_dir`\n    ")
-  `_unpack_tarfile` <- py_function(function(filename, extract_dir, filter = py_none()) {
+  `_unpack_tarfile` <- py_function(function(filename, extract_dir, ..., filter = py_none()) {
+    "_unpack_tarfile"
     py_check_args(filename, extract_dir, filter)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     tarfile <- py_stdlib("tarfile")
     .py_exc_166 <- py_catch({
       tarobj <- py_method(tarfile, "open")(filename)
@@ -1659,6 +1729,7 @@ py_module(converted_stdlib, "shutil", {
     py_setitem(`_UNPACK_FORMATS`, "zstdtar", py_tuple(list(py_list(list(".tar.zst", ".tzst")), `_unpack_tarfile`, py_list(), "zstd'ed tar-file")))
   }
   `_find_unpack_format` <- py_function(function(filename) {
+    "_find_unpack_format"
     py_check_args(filename)
     .py_it_167 <- py_iter(py_method(`_UNPACK_FORMATS`, "items")())
     while (TRUE) {
@@ -1679,8 +1750,10 @@ py_module(converted_stdlib, "shutil", {
     }
     return(py_none())
   }, "_find_unpack_format")
-  unpack_archive <- py_function(function(filename, extract_dir = py_none(), `format` = py_none(), filter = py_none()) {
+  unpack_archive <- py_function(function(filename, extract_dir = py_none(), `format` = py_none(), ..., filter = py_none()) {
+    "unpack_archive"
     py_check_args(filename, extract_dir, `format`, filter)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.unpack_archive", filename, extract_dir, `format`)
     if (py_bool(py_is(extract_dir, py_none()))) {
       extract_dir <- py_method(os, "getcwd")()
@@ -1725,6 +1798,7 @@ py_module(converted_stdlib, "shutil", {
     py_setattr(py_getattr(`_ntuple_diskusage`, "used"), "__doc__", "Used space in bytes")
     py_setattr(py_getattr(`_ntuple_diskusage`, "free"), "__doc__", "Free space in bytes")
     disk_usage <- py_function(function(path) {
+      "disk_usage"
       py_check_args(path)
       st <- py_method(os, "statvfs")(path)
       free <- py_mul(py_getattr(st, "f_bavail"), py_getattr(st, "f_frsize"))
@@ -1736,6 +1810,7 @@ py_module(converted_stdlib, "shutil", {
     py_method(`__all__`, "append")("disk_usage")
     `_ntuple_diskusage` <- py_method(collections, "namedtuple")("usage", "total used free")
     disk_usage <- py_function(function(path) {
+      "disk_usage"
       py_check_args(path)
       .py_unp_173 <- py_unpack(py_method(nt, "_getdiskusage")(path), 2L)
       total <- .py_unp_173[[1L]]
@@ -1744,8 +1819,10 @@ py_module(converted_stdlib, "shutil", {
       return(py_callable(`_ntuple_diskusage`)(total, used, free))
     }, "disk_usage", doc = "Return disk usage statistics about the given path.\n\nReturned values is a named tuple with attributes 'total', 'used' and\n'free', which are the amount of total, used and free space, in bytes.\n")
   }
-  chown <- py_function(function(path, user = py_none(), group = py_none(), dir_fd = py_none(), follow_symlinks = TRUE) {
+  chown <- py_function(function(path, user = py_none(), group = py_none(), ..., dir_fd = py_none(), follow_symlinks = TRUE) {
+    "chown"
     py_check_args(path, user, group, dir_fd, follow_symlinks)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("shutil.chown", path, user, group)
     if (py_bool(({ .py_bool_174 <- py_is(user, py_none()); if (!py_bool(.py_bool_174)) .py_bool_174 else py_is(group, py_none()) }))) {
       py_raise("ValueError", "user and/or group must be set", cause = NULL)
@@ -1774,6 +1851,7 @@ py_module(converted_stdlib, "shutil", {
   get_terminal_size <- py_function((function() {
     .py_def_175 <- py_tuple(list(80L, 24L))
     function(fallback = .py_def_175) {
+      "get_terminal_size"
       py_check_args(fallback)
       .py_exc_176 <- py_catch({
         columns <- py_builtin("int")(py_getitem(py_getattr(os, "environ"), "COLUMNS"))
@@ -1823,16 +1901,19 @@ py_module(converted_stdlib, "shutil", {
     }
   })(), "get_terminal_size", doc = "Get the size of the terminal window.\n\nFor each of the two dimensions, the environment variable, COLUMNS\nand LINES respectively, is checked. If the variable is defined and\nthe value is a positive integer, it is used.\n\nWhen COLUMNS or LINES is not defined, which is the common case,\nthe terminal connected to sys.__stdout__ is queried\nby invoking os.get_terminal_size.\n\nIf the terminal size cannot be successfully queried, either because\nthe system doesn't support querying, or because we are not\nconnected to a terminal, the value given in fallback parameter\nis used. Fallback defaults to (80, 24) which is the default\nsize used by many terminal emulators.\n\nThe value returned is a named tuple of type os.terminal_size.\n")
   `_access_check` <- py_function(function(fn, `mode`) {
+    "_access_check"
     py_check_args(fn, `mode`)
     return(({ .py_bool_183 <- py_method(py_getattr(os, "path"), "exists")(fn); if (!py_bool(.py_bool_183)) .py_bool_183 else { .py_bool_182 <- py_method(os, "access")(fn, `mode`); if (!py_bool(.py_bool_182)) .py_bool_182 else (!py_bool(py_method(py_getattr(os, "path"), "isdir")(fn))) } }))
   }, "_access_check")
   `_win_path_needs_curdir` <- py_function(function(cmd, `mode`) {
+    "_win_path_needs_curdir"
     py_check_args(cmd, `mode`)
     return(({ .py_bool_184 <- (!py_bool(py_bitand(`mode`, py_getattr(os, "X_OK")))); if (py_bool(.py_bool_184)) .py_bool_184 else py_method(`_winapi`, "NeedCurrentDirectoryForExePath")(py_method(os, "fsdecode")(cmd)) }))
   }, "_win_path_needs_curdir", doc = "\nOn Windows, we can use NeedCurrentDirectoryForExePath to figure out\nif we should add the cwd to PATH when searching for executables if\nthe mode is executable.\n")
   `which` <- py_function((function() {
     .py_def_185 <- py_bitor(py_getattr(os, "F_OK"), py_getattr(os, "X_OK"))
     function(cmd, `mode` = .py_def_185, path = py_none()) {
+      "which"
       py_check_args(cmd, `mode`, path)
       use_bytes <- py_builtin("isinstance")(cmd, py_builtin("bytes"))
       .py_unp_186 <- py_unpack(py_method(py_getattr(os, "path"), "split")(cmd), 2L)
@@ -1961,6 +2042,7 @@ py_module(converted_stdlib, "shutil", {
     }
   })(), "which", doc = "Given a command, mode, and a PATH string, return the path which\nconforms to the given mode on the PATH, or None if there is no such\nfile.\n\n`mode` defaults to os.F_OK | os.X_OK. `path` defaults to the result\nof os.environ.get(\"PATH\"), or can be overridden with a custom search\npath.\n\n")
   `__getattr__` <- py_function(function(name) {
+    "__getattr__"
     py_check_args(name)
     if (py_bool(py_eq(name, "ExecError"))) {
       `warnings` <- py_stdlib("warnings")

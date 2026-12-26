@@ -1,4 +1,4 @@
-# `pathlib`: the pure paths, which do not read the file system.
+# `pathlib`: the pure paths, which do not read the file system. `Path` is converted.
 
 # A regular expression for one component of a shell pattern.
 glob_part_regex <- function(part, sep) {
@@ -263,7 +263,8 @@ build_pathlib_module <- function() {
   ))
   classes$PurePosixPath <- py_class("PurePosixPath", list(classes$PurePath), list(parser = posixpath))
   classes$PureWindowsPath <- py_class("PureWindowsPath", list(classes$PurePath), list(parser = ntpath))
-  make_mod_env(
-    PurePath = classes$PurePath, PurePosixPath = classes$PurePosixPath, PureWindowsPath = classes$PureWindowsPath
-  )
+  add_converted_part(make_mod_env(
+    PurePath = classes$PurePath, PurePosixPath = classes$PurePosixPath, PureWindowsPath = classes$PureWindowsPath,
+    UnsupportedOperation = py_class("UnsupportedOperation", list("NotImplementedError"))
+  ), "_pyrt_pathlib", c("Path", "PosixPath", "WindowsPath"))
 }

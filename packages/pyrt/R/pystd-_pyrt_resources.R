@@ -10,19 +10,24 @@ py_module(converted_stdlib, "_pyrt_resources", {
   PurePath <- py_import_from(py_stdlib("pathlib"), "PurePath")
   DataPath <- (function() {
     .py_cdict_1 <- list()
+    .py_cdict_1[["__doc__"]] <- "Path of a file or folder with data of a package"
     .py_cdict_1[["exists"]] <- py_function(function(self) {
+      "DataPath.exists"
       py_check_args(self)
       return(py_method(py_getattr(os, "path"), "exists")(self))
     }, "exists", "DataPath.exists")
     .py_cdict_1[["is_file"]] <- py_function(function(self) {
+      "DataPath.is_file"
       py_check_args(self)
       return(py_method(py_getattr(os, "path"), "isfile")(self))
     }, "is_file", "DataPath.is_file")
     .py_cdict_1[["is_dir"]] <- py_function(function(self) {
+      "DataPath.is_dir"
       py_check_args(self)
       return(py_method(py_getattr(os, "path"), "isdir")(self))
     }, "is_dir", "DataPath.is_dir")
     .py_cdict_1[["iterdir"]] <- py_function(function(self) {
+      "DataPath.iterdir"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -37,10 +42,12 @@ py_module(converted_stdlib, "_pyrt_resources", {
       })
     }, "iterdir", "DataPath.iterdir")
     .py_cdict_1[["open"]] <- py_function(function(self, `mode` = "r", buffering = py_neg(1L), encoding = py_none(), errors = py_none(), newline = py_none()) {
+      "DataPath.open"
       py_check_args(self, `mode`, buffering, encoding, errors, newline)
       return(py_builtin("open")(self, `mode`, buffering, encoding, errors, newline))
     }, "open", "DataPath.open")
     .py_cdict_1[["read_bytes"]] <- py_function(function(self) {
+      "DataPath.read_bytes"
       py_check_args(self)
       .py_mgr_6 <- py_method(self, "open")("rb")
       f <- py_enter(.py_mgr_6)
@@ -50,6 +57,7 @@ py_module(converted_stdlib, "_pyrt_resources", {
       py_none()
     }, "read_bytes", "DataPath.read_bytes")
     .py_cdict_1[["read_text"]] <- py_function(function(self, encoding = py_none(), errors = py_none(), newline = py_none()) {
+      "DataPath.read_text"
       py_check_args(self, encoding, errors, newline)
       .py_mgr_7 <- py_method(self, "open")("r", py_neg(1L), encoding, errors, newline)
       f <- py_enter(.py_mgr_7)
@@ -62,6 +70,7 @@ py_module(converted_stdlib, "_pyrt_resources", {
     .py_cls_2
   })()
   files <- py_function(function(anchor = py_none()) {
+    "files"
     py_check_args(anchor)
     if (py_bool(py_is(anchor, py_none()))) {
       py_raise("NotImplementedError", "pyrt does not support files() without the name of a package", cause = NULL)
@@ -75,6 +84,7 @@ py_module(converted_stdlib, "_pyrt_resources", {
     return(DataPath(folder))
   }, "files")
   as_file <- contextmanager(py_function(function(path) {
+    "as_file"
     py_check_args(path)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -82,36 +92,42 @@ py_module(converted_stdlib, "_pyrt_resources", {
     })
   }, "as_file"))
   path <- py_function(function(anchor, ...) {
+    "path"
     py_check_args(anchor)
     .py_va_10 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_10$args
     return(py_callable(as_file)(py_call(py_method(files(anchor), "joinpath"), c(py_collect(path_names)), list())))
   }, "path")
   open_binary <- py_function(function(anchor, ...) {
+    "open_binary"
     py_check_args(anchor)
     .py_va_11 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_11$args
     return(py_method(py_call(py_method(files(anchor), "joinpath"), c(py_collect(path_names)), list()), "open")("rb"))
   }, "open_binary")
   open_text <- py_function(function(anchor, ..., encoding = "utf-8", errors = "strict") {
+    "open_text"
     py_check_args(anchor, encoding, errors)
     .py_va_12 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_12$args
     return(py_method(py_call(py_method(files(anchor), "joinpath"), c(py_collect(path_names)), list()), "open")("r", encoding = encoding, errors = errors))
   }, "open_text")
   read_binary <- py_function(function(anchor, ...) {
+    "read_binary"
     py_check_args(anchor)
     .py_va_13 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_13$args
     return(py_method(py_call(py_method(files(anchor), "joinpath"), c(py_collect(path_names)), list()), "read_bytes")())
   }, "read_binary")
   read_text <- py_function(function(anchor, ..., encoding = "utf-8", errors = "strict") {
+    "read_text"
     py_check_args(anchor, encoding, errors)
     .py_va_14 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_14$args
     return(py_method(py_call(py_method(files(anchor), "joinpath"), c(py_collect(path_names)), list()), "read_text")(encoding = encoding, errors = errors))
   }, "read_text")
   is_resource <- py_function(function(anchor, ...) {
+    "is_resource"
     py_check_args(anchor)
     .py_va_15 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     path_names <- .py_va_15$args

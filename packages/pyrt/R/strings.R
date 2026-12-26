@@ -78,13 +78,10 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
     return(fmt_py_float(x))
   }
   if (is.complex(x) && length(x) == 1L) {
-    re <- Re(x)
-    im <- Im(x)
-    im_s <- if (is.finite(im) && im == trunc(im) && abs(im) < 1e16) sprintf("%.0fj", im) else paste0(fmt_py_float(im), "j")
-    if (re == 0) return(im_s)
-    sign_ch <- if (im >= 0) "+" else ""
-    re_s <- sub("\\.0$", "", fmt_py_float(re))
-    return(paste0("(", re_s, sign_ch, im_s, ")"))
+    return(format_complex(x, function(part, sign) {
+      text <- sub("\\.0$", "", fmt_py_float(part))
+      if (sign && !startsWith(text, "-")) paste0("+", text) else text
+    }))
   }
   if (is_bytes(x)) {
     return(fmt_py_bytes(x))
@@ -165,20 +162,72 @@ str_chars <- function(s) {
   strsplit(enc2utf8(s), "", perl = TRUE)[[1L]]
 }
 
-# `toupper()` / `tolower()` that also handle text outside the native encoding.
+# The result of `toupper()` and `tolower()` depends on the platform and locale,
+# so text outside ASCII uses the tables of CPython.
+ascii_upper <- function(s) chartr("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ", s)
+ascii_lower <- function(s) chartr("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", s)
+
 str_case <- function(s, to) {
-  s <- enc2utf8(s)
-  if (to == "upper") s <- gsub("\u00df", "SS", s, fixed = TRUE)
+  if (text_is_ascii(s)) return(if (to %in% c("upper", "title")) ascii_upper(s) else ascii_lower(s))
   paste(case_chars(str_chars(s), to), collapse = "")
 }
 
-# `toupper()` damages characters above U+FFFF on Windows. None that Python
-# would change are in common use, so they are left as they are.
-case_chars <- function(chars, to) {
+# The characters `chars` of a text in another case: "upper", "lower", "title" or
+# "casefold". `within` are the characters of the whole text, `at` their places.
+case_chars <- function(chars, to, within = chars, at = seq_along(chars)) {
   if (length(chars) == 0L) return(chars)
-  basic <- vapply(chars, utf8ToInt, integer(1)) <= 0xffff
-  chars[basic] <- if (to == "upper") toupper(chars[basic]) else tolower(chars[basic])
+  points <- code_points(chars)
+  table <- unicode_data$case[[to]]
+  i <- match(points, table$from)
+  changed <- !is.na(i)
+  chars[changed] <- vapply(strsplit(table$to[i[changed]], " ", fixed = TRUE), function(to) {
+    intToUtf8(as.integer(to))
+  }, character(1))
+  if (to == "lower") {
+    for (j in which(points == 0x3a3L)) if (is_final_sigma(within, at[[j]])) chars[[j]] <- "\u03c2"
+  }
   chars
+}
+
+code_points <- function(chars) vapply(chars, utf8ToInt, integer(1), USE.NAMES = FALSE)
+
+# A sigma that ends a word has a lower case letter of its own.
+is_final_sigma <- function(chars, at) {
+  cased <- function(chars) {
+    points <- code_points(chars)
+    points <- points[!has_flag(points, "x")]
+    length(points) > 0L && has_flag(points[[1L]], "k")
+  }
+  cased(rev(chars[seq_len(at - 1L)])) && !cased(chars[-seq_len(at)])
+}
+
+# Whether the characters with the code points `points` have a property that
+# tools/unicode_data.py gives the letter `flag`.
+has_flag <- function(points, flag) {
+  runs <- unicode_data$runs$flags
+  grepl(flag, runs$levels, fixed = TRUE)[runs$level[findInterval(points, runs$start)]]
+}
+
+# Whether `test(points)` holds for all characters of a text that is not empty.
+all_chars <- function(s, test) nzchar(s) && all(test(utf8ToInt(enc2utf8(s))))
+
+is_letter <- function(points) startsWith(unicode_property("category", points), "L")
+
+# Characters that `str.strip()` and `str.split()` remove, for use in `[...]`.
+py_spaces <- paste0(
+  "\t-\r\u001c-\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+
+str_trim <- function(s, which = "both") {
+  if (which != "right") s <- sub(paste0("^[", py_spaces, "]+"), "", s, perl = TRUE)
+  if (which != "left") s <- sub(paste0("[", py_spaces, "]+$"), "", s, perl = TRUE)
+  s
+}
+
+# `str.title()` and `str.istitle()` begin a word after each uncased character.
+follows_cased <- function(points) {
+  cased <- has_flag(points, "u") | has_flag(points, "l") | unicode_property("category", points) == "Lt"
+  c(FALSE, cased[-length(cased)])
 }
 
 # `str(x, encoding, errors)`.
@@ -206,20 +255,12 @@ quote_py_str <- function(s, ascii_only = FALSE) {
   paste0(q, escape_nonprintable(s), q)
 }
 
-# First and last code points of the characters that `repr()` escapes: controls,
-# formatting characters, spaces other than " " and private use.
-nonprintable <- matrix(c(
-  0x0, 0x1f, 0x7f, 0xa0, 0xad, 0xad, 0x600, 0x605, 0x61c, 0x61c, 0x6dd, 0x6dd, 0x70f, 0x70f, 0x890, 0x891, 0x8e2, 0x8e2,
-  0x1680, 0x1680, 0x180e, 0x180e, 0x2000, 0x200f, 0x2028, 0x202f, 0x205f, 0x206f, 0x3000, 0x3000, 0xe000, 0xf8ff,
-  0xfeff, 0xfeff, 0xfff9, 0xfffb, 0x110bd, 0x110bd, 0x110cd, 0x110cd, 0x13430, 0x1343f, 0x1bca0, 0x1bca3,
-  0x1d173, 0x1d17a, 0xe0001, 0xe0001, 0xe0020, 0xe007f, 0xf0000, 0x10ffff
-), nrow = 2L)
-
+# Escapes what `repr()` escapes: controls, formatting characters, spaces other
+# than " ", and code points that are private or have no character.
 escape_nonprintable <- function(s) {
   if (!grepl("[^ -~]", s, perl = TRUE)) return(s)
   cps <- utf8ToInt(s)
-  at <- findInterval(cps, nonprintable[1L, ])
-  hidden <- cps <= nonprintable[2L, at]
+  hidden <- grepl("^[CZ]", unicode_property("category", cps)) & cps != 0x20L
   if (!any(hidden)) return(s)
   chars <- strsplit(s, "")[[1L]]
   chars[hidden] <- vapply(cps[hidden], escaped_code_point, character(1))
@@ -230,155 +271,7 @@ escaped_code_point <- function(cp) {
   sprintf(if (cp <= 0xffL) "\\x%02x" else if (cp <= 0xffffL) "\\u%04x" else "\\U%08x", cp)
 }
 
-# ---- Format Specification Mini-Language (`format(value, spec)`) -------------
-
-spec_re <- "^(?:(.?([<>=^]))?([+\\- ])?(#)?(0)?([0-9]+)?([,_])?(?:\\.([0-9]+))?([bcdeEfFgGnosxX%])?)$"
-
-#' @rdname py_str
-#' @export
-py_format <- function(value, spec = "", conversion = -1L) {
-  if (!is.null(conversion) && length(conversion) == 1L) {
-    if (identical(conversion, 115L) || identical(conversion, "s")) value <- py_str(value)
-    else if (identical(conversion, 114L) || identical(conversion, "r")) value <- py_repr(value)
-    else if (identical(conversion, 97L) || identical(conversion, "a")) value <- py_ascii(value)
-  }
-
-  spec <- data_of(spec)
-  if (!nzchar(spec)) {
-    if (inherits(value, "pyrt_instance")) {
-      ffn <- py_getattr_default(value, "__format__", NULL)
-      if (!is.null(ffn)) return(as.character(ffn("")))
-    }
-    return(py_str(value))
-  }
-  if (inherits(value, "pyrt_instance")) {
-    ffn <- py_getattr_default(value, "__format__", NULL)
-    if (!is.null(ffn)) return(as.character(ffn(spec)))
-  }
-
-  m <- regmatches(spec, regexec(spec_re, spec, perl = TRUE))[[1L]]
-  if (length(m) == 0L) {
-    py_raise("ValueError", sprintf("Invalid format specifier '%s'", spec))
-  }
-  fill_align <- m[[2L]]
-  align <- m[[3L]]
-  fill <- if (nchar(fill_align) == 2L) substr(fill_align, 1L, 1L) else " "
-  sign_opt <- m[[4L]]
-  alt_form <- nzchar(m[[5L]])
-  zero_pad <- nzchar(m[[6L]])
-  width <- if (nzchar(m[[7L]])) as.integer(m[[7L]]) else 0L
-  group_ch <- m[[8L]]
-  prec <- if (nzchar(m[[9L]])) as.integer(m[[9L]]) else NA_integer_
-  ftype <- m[[10L]]
-
-  if (zero_pad && !nzchar(align)) {
-    fill <- "0"
-    align <- "="
-  }
-
-  is_str <- is.character(value) && length(value) == 1L && (ftype %in% c("", "s"))
-  if (is_str) {
-    body <- value
-    if (!is.na(prec) && nchar(body) > prec) {
-      body <- substr(body, 1L, prec)
-    }
-    if (!nzchar(align)) align <- "<"
-    return(apply_padding(body, "", width, align, fill))
-  }
-
-  # Numeric formatting
-  if (!nzchar(align)) align <- ">"
-  if (ftype %in% c("b", "o", "x", "X", "d", "c") ||
-      (!nzchar(ftype) && (is_int_like(value) || is.logical(value)))) {
-    if (!nzchar(ftype)) ftype <- "d"
-    z <- as_bigz_exact(value)
-    if (ftype == "c") {
-      return(apply_padding(intToUtf8(as.integer(z)), "", width, align, fill))
-    }
-    neg <- (z < 0L)
-    az <- abs(z)
-    digits <- switch(ftype,
-      d = as.character(az),
-      b = gmp_to_base2(az),
-      o = as.character(az, b = 8L),
-      x = tolower(as.character(az, b = 16L)),
-      X = toupper(as.character(az, b = 16L))
-    )
-    if (nzchar(group_ch)) {
-      digits <- insert_grouping(digits, group_ch, ifelse(ftype %in% c("b", "x", "X"), 4L, 3L))
-    }
-    pfx <- if (neg) "-" else if (sign_opt == "+") "+" else if (sign_opt == " ") " " else ""
-    if (alt_form && ftype %in% c("b", "o", "x", "X")) {
-      pfx <- paste0(pfx, "0", ftype)
-    }
-    return(apply_padding(digits, pfx, width, align, fill))
-  }
-
-  # Floating-point formatting
-  num <- as.double(value)
-  neg <- (!is.nan(num)) && (num < 0 || (num == 0 && (1 / num < 0)))
-  anum <- abs(num)
-  p <- if (is.na(prec)) 6L else prec
-  if (!nzchar(ftype)) ftype <- "g"
-
-  body <- if (ftype == "%") {
-    paste0(format_double(anum * 100, "", p, "f"), "%")
-  } else if (ftype %in% c("f", "F", "e", "E", "g", "G")) {
-    format_double(anum, if (alt_form) "#" else "", p, ftype)
-  } else {
-    fmt_py_float(anum)
-  }
-  if (nzchar(group_ch)) {
-    parts <- strsplit(body, ".", fixed = TRUE)[[1L]]
-    parts[[1L]] <- insert_grouping(parts[[1L]], group_ch, 3L)
-    body <- paste(parts, collapse = ".")
-  }
-  pfx <- if (neg) "-" else if (sign_opt == "+") "+" else if (sign_opt == " ") " " else ""
-  apply_padding(body, pfx, width, align, fill)
-}
-
-# Some C libraries, among them the one on Windows, print only 17 correct digits.
-# Longer results are therefore worked out exactly.
-format_double <- function(x, alternate, precision, type) {
-  whole_digits <- if (type %in% c("f", "F") && is.finite(x) && x >= 1) ceiling(log10(x)) + 1 else 1
-  if (is.finite(x) && precision + whole_digits > 16) {
-    return(format_ratio(float_ratio(x), paste0(alternate, ".", precision, type), "float"))
-  }
-  text <- sprintf(paste0("%", alternate, ".", precision, type), x)
-  # Normalize Windows/MinGW 3-digit exponent `e+005` -> `e+05` to match Python.
-  sub("([eE][+-])0([0-9]{2})$", "\\1\\2", text)
-}
-
-gmp_to_base2 <- function(az) {
-  if (all(az == 0L)) return("0")
-  as.character(az, b = 2L)
-}
-
-insert_grouping <- function(digits, sep, group_size = 3L) {
-  n <- nchar(digits)
-  if (n <= group_size) return(digits)
-  rem <- n %% group_size
-  starts <- if (rem == 0L) seq.int(1L, n, by = group_size) else c(1L, seq.int(rem + 1L, n, by = group_size))
-  ends <- c(starts[-1L] - 1L, n)
-  paste(substring(digits, starts, ends), collapse = sep)
-}
-
-apply_padding <- function(body, prefix, width, align, fill) {
-  total_len <- nchar(prefix) + nchar(body)
-  if (width <= total_len) return(paste0(prefix, body))
-  pad_n <- width - total_len
-  pad <- strrep(fill, pad_n)
-  switch(align,
-    "<" = paste0(prefix, body, pad),
-    ">" = paste0(pad, prefix, body),
-    "=" = paste0(prefix, pad, body),
-    "^" = {
-      left_n <- pad_n %/% 2L
-      right_n <- pad_n - left_n
-      paste0(strrep(fill, left_n), prefix, body, strrep(fill, right_n))
-    }
-  )
-}
+# ---- `%` formatting and f-strings -------------------------------------------
 
 #' @rdname py_str
 #' @export
@@ -521,7 +414,7 @@ str_method_names <- c(
   "split", "rsplit", "splitlines", "join", "find", "rfind", "index", "rindex",
   "count", "partition", "rpartition", "zfill", "ljust", "rjust", "center",
   "isdigit", "isdecimal", "isnumeric", "isalpha", "isalnum", "isspace", "isupper",
-  "islower", "isidentifier", "isascii", "format", "format_map", "encode", "translate", "expandtabs"
+  "islower", "istitle", "isidentifier", "isprintable", "isascii", "format", "format_map", "encode", "translate", "expandtabs"
 )
 
 # ---- Python `str` methods ---------------------------------------------------
@@ -561,7 +454,7 @@ str_method <- function(s, method) {
   switch(method,
     upper = function() str_case(s, "upper"),
     lower = function() str_case(s, "lower"),
-    casefold = function() str_case(gsub("\u00df", "ss", enc2utf8(s), fixed = TRUE), "lower"),
+    casefold = function() str_case(s, "casefold"),
     encode = function(encoding = "utf-8", errors = "strict") str_encode(s, encoding, errors),
     translate = function(table) {
       mapped <- vapply(str_chars(s), function(ch) {
@@ -582,15 +475,28 @@ str_method <- function(s, method) {
     },
     capitalize = function() {
       if (!nzchar(s)) return("")
-      paste0(str_case(substr(s, 1L, 1L), "upper"), str_case(substring(s, 2L), "lower"))
+      chars <- str_chars(s)
+      rest <- seq_along(chars)[-1L]
+      paste(c(case_chars(chars[[1L]], "title"), case_chars(chars[rest], "lower", chars, rest)), collapse = "")
     },
     title = function() {
-      gsub("(*UCP)([\\p{L}])([\\p{L}]*)", "\\U\\1\\L\\2", enc2utf8(s), perl = TRUE)
+      if (!nzchar(s)) return("")
+      chars <- str_chars(s)
+      inside <- which(follows_cased(code_points(chars)))
+      lowered <- case_chars(chars[inside], "lower", chars, inside)
+      chars <- case_chars(chars, "title")
+      chars[inside] <- lowered
+      paste(chars, collapse = "")
     },
     swapcase = function() {
       chars <- str_chars(s)
-      up <- case_chars(chars, "upper")
-      paste(ifelse(chars == up, tolower(chars), up), collapse = "")
+      points <- code_points(chars)
+      upper <- which(has_flag(points, "u"))
+      lower <- which(has_flag(points, "l"))
+      swapped <- chars
+      swapped[upper] <- case_chars(chars[upper], "lower", chars, upper)
+      swapped[lower] <- case_chars(chars[lower], "upper")
+      paste(swapped, collapse = "")
     },
     strip = function(chars = NULL) str_strip_impl(s, chars, "both"),
     lstrip = function(chars = NULL) str_strip_impl(s, chars, "left"),
@@ -639,13 +545,14 @@ str_method <- function(s, method) {
     },
     splitlines = function(keepends = FALSE) {
       if (!nzchar(s)) return(py_list())
-      m <- gregexpr("[^\r\n]*(\r\n|\r|\n)?", s, perl = TRUE)[[1L]]
+      ends <- "\n\v\f\r\u001c-\u001e\u0085\u2028\u2029"
+      m <- gregexpr(sprintf("[^%s]*(\r\n|[%s])?", ends, ends), s, perl = TRUE)[[1L]]
       parts <- regmatches(s, list(m))[[1L]]
       if (length(parts) > 0L && !nzchar(parts[[length(parts)]])) {
         parts <- parts[-length(parts)]
       }
       if (!isTRUE(keepends)) {
-        parts <- sub("(\r\n|\r|\n)$", "", parts, perl = TRUE)
+        parts <- sub(sprintf("(\r\n|[%s])$", ends), "", parts, perl = TRUE)
       }
       py_list(as.list(parts))
     },
@@ -716,16 +623,36 @@ str_method <- function(s, method) {
     center = function(width, fillchar = " ") {
       apply_padding(s, "", as.integer(width), "^", fillchar)
     },
-    isdigit = function() nzchar(s) && grepl("^[0-9]+$", s),
-    isdecimal = function() nzchar(s) && grepl("^[0-9]+$", s),
-    isnumeric = function() nzchar(s) && grepl("^[0-9]+$", s),
+    isdigit = function() all_chars(s, function(points) nzchar(unicode_property("digit", points))),
+    isdecimal = function() all_chars(s, function(points) nzchar(unicode_property("decimal", points))),
+    isnumeric = function() all_chars(s, function(points) nzchar(unicode_property("numeric", points))),
     isascii = function() !grepl("[^\\x01-\\x7f]", s, perl = TRUE),
-    isidentifier = function() grepl("^[[:alpha:]_][[:alnum:]_]*$", s),
-    isalpha = function() nzchar(s) && grepl("^[[:alpha:]]+$", s),
-    isalnum = function() nzchar(s) && grepl("^[[:alnum:]]+$", s),
-    isspace = function() nzchar(s) && grepl("^[[:space:]]+$", s),
-    isupper = function() grepl("[[:upper:]]", s) && !grepl("[[:lower:]]", s),
-    islower = function() grepl("[[:lower:]]", s) && !grepl("[[:upper:]]", s),
+    isidentifier = function() {
+      all_chars(s, function(points) c(has_flag(points[[1L]], "i"), has_flag(points[-1L], "c")))
+    },
+    isprintable = function() !nzchar(s) || escape_nonprintable(s) == s,
+    isalpha = function() all_chars(s, is_letter),
+    isalnum = function() {
+      all_chars(s, function(points) is_letter(points) | nzchar(unicode_property("numeric", points)))
+    },
+    isspace = function() all_chars(s, function(points) has_flag(points, "s")),
+    isupper = function() {
+      if (!nzchar(s)) return(FALSE)
+      points <- utf8ToInt(enc2utf8(s))
+      any(has_flag(points, "u")) && !any(has_flag(points, "l") | unicode_property("category", points) == "Lt")
+    },
+    islower = function() {
+      if (!nzchar(s)) return(FALSE)
+      points <- utf8ToInt(enc2utf8(s))
+      any(has_flag(points, "l")) && !any(has_flag(points, "u") | unicode_property("category", points) == "Lt")
+    },
+    istitle = function() {
+      if (!nzchar(s)) return(FALSE)
+      points <- utf8ToInt(enc2utf8(s))
+      starts <- has_flag(points, "u") | unicode_property("category", points) == "Lt"
+      inside <- follows_cased(points)
+      any(starts) && !any(starts & inside) && !any(has_flag(points, "l") & !inside)
+    },
     format = function(...) {
       str_brace_format(s, list(...))
     },
@@ -736,7 +663,7 @@ str_method <- function(s, method) {
 
 str_strip_impl <- function(s, chars, which) {
   if (is.null(chars)) {
-    return(trimws(s, which = which))
+    return(str_trim(s, which))
   }
   esc <- gsub("([\\^\\-\\]\\\\])", "\\\\\\1", chars, perl = TRUE)
   cls <- paste0("[", esc, "]+")
@@ -747,23 +674,23 @@ str_strip_impl <- function(s, chars, which) {
 
 str_split_impl <- function(s, sep, maxsplit, from_right) {
   if (is.null(sep)) {
-    s_trim <- trimws(s)
+    s_trim <- str_trim(s)
     if (!nzchar(s_trim)) return(py_list())
-    pieces <- strsplit(s_trim, "[[:space:]]+", perl = TRUE)[[1L]]
+    pieces <- strsplit(s_trim, paste0("[", py_spaces, "]+"), perl = TRUE)[[1L]]
     if (maxsplit < 0L || length(pieces) <= maxsplit + 1L) {
       return(py_list(as.list(pieces)))
     }
     # Re-join excess splits using original whitespace runs.
-    m <- gregexpr("[^[:space:]]+", s, perl = TRUE)[[1L]]
+    m <- gregexpr(paste0("[^", py_spaces, "]+"), s, perl = TRUE)[[1L]]
     lens <- attr(m, "match.length")
     n <- length(m)
     if (!from_right) {
       head_p <- pieces[seq_len(maxsplit)]
-      rest <- substring(s, m[[maxsplit + 1L]], m[[n]] + lens[[n]] - 1L)
+      rest <- substring(s, m[[maxsplit + 1L]])
       return(py_list(as.list(c(head_p, rest))))
     } else {
       tail_p <- pieces[seq.int(n - maxsplit + 1L, n)]
-      rest <- substr(s, m[[1L]], m[[n - maxsplit]] + lens[[n - maxsplit]] - 1L)
+      rest <- substr(s, 1L, m[[n - maxsplit]] + lens[[n - maxsplit]] - 1L)
       return(py_list(as.list(c(rest, tail_p))))
     }
   }

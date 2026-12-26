@@ -19,6 +19,7 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cls_4
   })()
   ip_address <- function(address) {
+    "ip_address"
     py_check_args(address)
     .py_exc_5 <- py_catch({
       return(IPv4Address(address))
@@ -47,6 +48,7 @@ py_module(converted_stdlib, "ipaddress", {
     py_raise("ValueError", py_fstring(py_format(address, "", 114L), " does not appear to be an IPv4 or IPv6 address"), cause = NULL)
   }
   ip_network <- function(address, strict = TRUE) {
+    "ip_network"
     py_check_args(address, strict)
     .py_exc_7 <- py_catch({
       return(IPv4Network(address, strict))
@@ -75,6 +77,7 @@ py_module(converted_stdlib, "ipaddress", {
     py_raise("ValueError", py_fstring(py_format(address, "", 114L), " does not appear to be an IPv4 or IPv6 network"), cause = NULL)
   }
   ip_interface <- function(address) {
+    "ip_interface"
     py_check_args(address)
     .py_exc_9 <- py_catch({
       return(IPv4Interface(address))
@@ -103,6 +106,7 @@ py_module(converted_stdlib, "ipaddress", {
     py_raise("ValueError", py_fstring(py_format(address, "", 114L), " does not appear to be an IPv4 or IPv6 interface"), cause = NULL)
   }
   v4_int_to_packed <- function(address) {
+    "v4_int_to_packed"
     py_check_args(address)
     .py_exc_11 <- py_catch({
       return(py_method(address, "to_bytes")(4L))
@@ -119,6 +123,7 @@ py_module(converted_stdlib, "ipaddress", {
     py_none()
   }
   v6_int_to_packed <- function(address) {
+    "v6_int_to_packed"
     py_check_args(address)
     .py_exc_12 <- py_catch({
       return(py_method(address, "to_bytes")(16L))
@@ -135,6 +140,7 @@ py_module(converted_stdlib, "ipaddress", {
     py_none()
   }
   `_split_optional_netmask` <- function(address) {
+    "_split_optional_netmask"
     py_check_args(address)
     addr <- py_method(py_builtin("str")(address), "split")("/")
     if (py_bool(py_gt(py_builtin("len")(addr), 2L))) {
@@ -143,6 +149,7 @@ py_module(converted_stdlib, "ipaddress", {
     return(addr)
   }
   `_find_address_range` <- function(addresses) {
+    "_find_address_range"
     py_check_args(addresses)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -182,6 +189,7 @@ py_module(converted_stdlib, "ipaddress", {
     })
   }
   `_count_righthand_zero_bits` <- function(number, bits) {
+    "_count_righthand_zero_bits"
     py_check_args(number, bits)
     if (py_bool(py_eq(number, 0L))) {
       return(bits)
@@ -189,6 +197,7 @@ py_module(converted_stdlib, "ipaddress", {
     return(py_builtin("min")(bits, py_method(py_bitand(py_invert(number), py_sub(number, 1L)), "bit_length")()))
   }
   summarize_address_range <- function(first, last) {
+    "summarize_address_range"
     py_check_args(first, last)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -262,6 +271,7 @@ py_module(converted_stdlib, "ipaddress", {
     })
   }
   `_collapse_addresses_internal` <- function(addresses) {
+    "_collapse_addresses_internal"
     py_check_args(addresses)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -317,6 +327,7 @@ py_module(converted_stdlib, "ipaddress", {
     })
   }
   collapse_addresses <- function(addresses) {
+    "collapse_addresses"
     py_check_args(addresses)
     addrs <- py_list()
     ips <- py_list()
@@ -369,6 +380,7 @@ py_module(converted_stdlib, "ipaddress", {
     return(`_collapse_addresses_internal`(py_add(addrs, nets)))
   }
   get_mixed_type_key <- function(obj) {
+    "get_mixed_type_key"
     py_check_args(obj)
     if (py_bool(py_builtin("isinstance")(obj, `_BaseNetwork`))) {
       return(py_method(obj, "_get_networks_key")())
@@ -381,18 +393,22 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_53 <- list()
     .py_cdict_53["__slots__"] <- list(py_tuple())
     .py_cdict_53[["exploded"]] <- py_property(function(self) {
+      "_IPAddressBase.exploded"
       py_check_args(self)
       return(py_method(self, "_explode_shorthand_ip_string")())
     })
     .py_cdict_53[["compressed"]] <- py_property(function(self) {
+      "_IPAddressBase.compressed"
       py_check_args(self)
       return(py_builtin("str")(self))
     })
     .py_cdict_53[["reverse_pointer"]] <- py_property(function(self) {
+      "_IPAddressBase.reverse_pointer"
       py_check_args(self)
       return(py_method(self, "_reverse_pointer")())
     })
     .py_cdict_53[["_check_int_address"]] <- function(self, address) {
+      "_IPAddressBase._check_int_address"
       py_check_args(self, address)
       if (py_bool(py_lt(address, 0L))) {
         msg <- "%d (< 0) is not permitted as an IPv%d address"
@@ -405,6 +421,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_53[["_check_packed_address"]] <- function(self, address, expected_len) {
+      "_IPAddressBase._check_packed_address"
       py_check_args(self, address, expected_len)
       address_len <- py_builtin("len")(address)
       if (py_bool(py_ne(address_len, expected_len))) {
@@ -414,10 +431,12 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_53[["_ip_int_from_prefix"]] <- py_classmethod(function(cls, prefixlen) {
+      "_IPAddressBase._ip_int_from_prefix"
       py_check_args(cls, prefixlen)
       return(py_bitxor(py_getattr(cls, "_ALL_ONES"), py_rshift(py_getattr(cls, "_ALL_ONES"), prefixlen)))
     })
     .py_cdict_53[["_prefix_from_ip_int"]] <- py_classmethod(function(cls, ip_int) {
+      "_IPAddressBase._prefix_from_ip_int"
       py_check_args(cls, ip_int)
       trailing_zeroes <- `_count_righthand_zero_bits`(ip_int, py_getattr(cls, "max_prefixlen"))
       prefixlen <- py_sub(py_getattr(cls, "max_prefixlen"), trailing_zeroes)
@@ -432,12 +451,15 @@ py_module(converted_stdlib, "ipaddress", {
       return(prefixlen)
     })
     .py_cdict_53[["_report_invalid_netmask"]] <- py_classmethod(function(cls, netmask_str) {
+      "_IPAddressBase._report_invalid_netmask"
       py_check_args(cls, netmask_str)
       msg <- py_mod("%r is not a valid netmask", netmask_str)
       py_raise(NetmaskValueError(msg), cause = py_none())
     })
     .py_cdict_53[["_prefix_from_prefix_string"]] <- py_classmethod(function(cls, prefixlen_str) {
+      "_IPAddressBase._prefix_from_prefix_string"
       py_check_args(cls, prefixlen_str)
+      .py_env <- environment()
       if (py_bool((!py_bool(({ .py_bool_55 <- py_method(prefixlen_str, "isascii")(); if (!py_bool(.py_bool_55)) .py_bool_55 else py_method(prefixlen_str, "isdigit")() }))))) {
         py_method(cls, "_report_invalid_netmask")(prefixlen_str)
       }
@@ -453,13 +475,15 @@ py_module(converted_stdlib, "ipaddress", {
           py_reraise(.py_exc_56)
         }
       }
-      if (py_bool((!py_bool(({ .py_cmp_57 <- 0L; .py_cmp_58 <- prefixlen; if (py_le(.py_cmp_57, .py_cmp_58)) { .py_cmp_59 <- py_getattr(cls, "max_prefixlen"); py_le(.py_cmp_58, .py_cmp_59) } else FALSE }))))) {
+      if (py_bool((!py_bool(({ .py_cmp_57 <- 0L; .py_cmp_58 <- py_local("prefixlen", .py_env); if (py_le(.py_cmp_57, .py_cmp_58)) { .py_cmp_59 <- py_getattr(cls, "max_prefixlen"); py_le(.py_cmp_58, .py_cmp_59) } else FALSE }))))) {
         py_method(cls, "_report_invalid_netmask")(prefixlen_str)
       }
-      return(prefixlen)
+      return(py_local("prefixlen", .py_env))
     })
     .py_cdict_53[["_prefix_from_ip_string"]] <- py_classmethod(function(cls, ip_str) {
+      "_IPAddressBase._prefix_from_ip_string"
       py_check_args(cls, ip_str)
+      .py_env <- environment()
       .py_exc_60 <- py_catch({
         ip_int <- py_method(cls, "_ip_int_from_string")(ip_str)
       })
@@ -473,7 +497,7 @@ py_module(converted_stdlib, "ipaddress", {
         }
       }
       .py_exc_61 <- py_catch({
-        return(py_method(cls, "_prefix_from_ip_int")(ip_int))
+        return(py_method(cls, "_prefix_from_ip_int")(py_local("ip_int", .py_env)))
       })
       if (!is.null(.py_exc_61)) {
         if (py_exc_matches(.py_exc_61, py_builtin("ValueError"))) {
@@ -484,7 +508,7 @@ py_module(converted_stdlib, "ipaddress", {
           py_reraise(.py_exc_61)
         }
       }
-      ip_int <- py_inplace("xor", ip_int, py_getattr(cls, "_ALL_ONES"))
+      ip_int <- py_inplace("xor", py_local("ip_int", .py_env), py_getattr(cls, "_ALL_ONES"))
       .py_exc_62 <- py_catch({
         return(py_method(cls, "_prefix_from_ip_int")(ip_int))
       })
@@ -500,6 +524,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     })
     .py_cdict_53[["_split_addr_prefix"]] <- py_classmethod(function(cls, address) {
+      "_IPAddressBase._split_addr_prefix"
       py_check_args(cls, address)
       if (py_bool(py_builtin("isinstance")(address, py_tuple(list(py_builtin("bytes"), py_builtin("int")))))) {
         return(py_tuple(list(address, py_getattr(cls, "max_prefixlen"))))
@@ -513,6 +538,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_tuple(list(py_getitem(address, 0L), py_getattr(cls, "max_prefixlen"))))
     })
     .py_cdict_53[["__reduce__"]] <- function(self) {
+      "_IPAddressBase.__reduce__"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "__class__"), py_tuple(list(py_builtin("str")(self))))))
     }
@@ -524,10 +550,12 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_63 <- list()
     .py_cdict_63["__slots__"] <- list(py_tuple())
     .py_cdict_63[["__int__"]] <- function(self) {
+      "_BaseAddress.__int__"
       py_check_args(self)
       return(py_getattr(self, "_ip"))
     }
     .py_cdict_63[["__eq__"]] <- function(self, other) {
+      "_BaseAddress.__eq__"
       py_check_args(self, other)
       .py_exc_66 <- py_catch({
         return(({ .py_bool_65 <- py_eq(py_getattr(self, "_ip"), py_getattr(other, "_ip")); if (!py_bool(.py_bool_65)) .py_bool_65 else py_eq(py_getattr(self, "version"), py_getattr(other, "version")) }))
@@ -544,6 +572,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_63[["__lt__"]] <- function(self, other) {
+      "_BaseAddress.__lt__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, `_BaseAddress`))))) {
         return(py_builtin("NotImplemented"))
@@ -557,6 +586,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(FALSE)
     }
     .py_cdict_63[["__add__"]] <- function(self, other) {
+      "_BaseAddress.__add__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, py_builtin("int")))))) {
         return(py_builtin("NotImplemented"))
@@ -564,6 +594,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_method(self, "__class__")(py_add(py_builtin("int")(self), other)))
     }
     .py_cdict_63[["__sub__"]] <- function(self, other) {
+      "_BaseAddress.__sub__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, py_builtin("int")))))) {
         return(py_builtin("NotImplemented"))
@@ -571,26 +602,32 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_method(self, "__class__")(py_sub(py_builtin("int")(self), other)))
     }
     .py_cdict_63[["__repr__"]] <- function(self) {
+      "_BaseAddress.__repr__"
       py_check_args(self)
       return(py_mod("%s(%r)", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("str")(self)))))
     }
     .py_cdict_63[["__str__"]] <- function(self) {
+      "_BaseAddress.__str__"
       py_check_args(self)
       return(py_builtin("str")(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip"))))
     }
     .py_cdict_63[["__hash__"]] <- function(self) {
+      "_BaseAddress.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_builtin("hex")(py_builtin("int")(py_getattr(self, "_ip")))))
     }
     .py_cdict_63[["_get_address_key"]] <- function(self) {
+      "_BaseAddress._get_address_key"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "version"), self)))
     }
     .py_cdict_63[["__reduce__"]] <- function(self) {
+      "_BaseAddress.__reduce__"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "__class__"), py_tuple(list(py_getattr(self, "_ip"))))))
     }
     .py_cdict_63[["__format__"]] <- function(self, fmt) {
+      "_BaseAddress.__format__"
       py_check_args(self, fmt)
       if (py_bool(({ .py_bool_67 <- (!py_bool(fmt)); if (py_bool(.py_bool_67)) .py_bool_67 else py_eq(py_getitem(fmt, py_neg(1L)), "s") }))) {
         return(py_builtin("format")(py_builtin("str")(self), fmt))
@@ -633,14 +670,17 @@ py_module(converted_stdlib, "ipaddress", {
   `_BaseNetwork` <- py_method(functools, "total_ordering")((function() {
     .py_cdict_69 <- list()
     .py_cdict_69[["__repr__"]] <- function(self) {
+      "_BaseNetwork.__repr__"
       py_check_args(self)
       return(py_mod("%s(%r)", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("str")(self)))))
     }
     .py_cdict_69[["__str__"]] <- function(self) {
+      "_BaseNetwork.__str__"
       py_check_args(self)
       return(py_mod("%s/%d", py_tuple(list(py_getattr(self, "network_address"), py_getattr(self, "prefixlen")))))
     }
     .py_cdict_69[["hosts"]] <- function(self) {
+      "_BaseNetwork.hosts"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -663,6 +703,7 @@ py_module(converted_stdlib, "ipaddress", {
       })
     }
     .py_cdict_69[["__iter__"]] <- function(self) {
+      "_BaseNetwork.__iter__"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -685,6 +726,7 @@ py_module(converted_stdlib, "ipaddress", {
       })
     }
     .py_cdict_69[["__getitem__"]] <- function(self, n) {
+      "_BaseNetwork.__getitem__"
       py_check_args(self, n)
       network <- py_builtin("int")(py_getattr(self, "network_address"))
       broadcast <- py_builtin("int")(py_getattr(self, "broadcast_address"))
@@ -703,6 +745,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_69[["__lt__"]] <- function(self, other) {
+      "_BaseNetwork.__lt__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("isinstance")(other, `_BaseNetwork`))))) {
         return(py_builtin("NotImplemented"))
@@ -719,6 +762,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(FALSE)
     }
     .py_cdict_69[["__eq__"]] <- function(self, other) {
+      "_BaseNetwork.__eq__"
       py_check_args(self, other)
       .py_exc_83 <- py_catch({
         return(({ .py_bool_82 <- py_eq(py_getattr(self, "version"), py_getattr(other, "version")); if (!py_bool(.py_bool_82)) .py_bool_82 else { .py_bool_81 <- py_eq(py_getattr(self, "network_address"), py_getattr(other, "network_address")); if (!py_bool(.py_bool_81)) .py_bool_81 else py_eq(py_builtin("int")(py_getattr(self, "netmask")), py_builtin("int")(py_getattr(other, "netmask"))) } }))
@@ -735,10 +779,12 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_69[["__hash__"]] <- function(self) {
+      "_BaseNetwork.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_tuple(list(py_builtin("int")(py_getattr(self, "network_address")), py_builtin("int")(py_getattr(self, "netmask"))))))
     }
     .py_cdict_69[["__contains__"]] <- function(self, other) {
+      "_BaseNetwork.__contains__"
       py_check_args(self, other)
       if (py_bool(py_ne(py_getattr(self, "version"), py_getattr(other, "version")))) {
         return(FALSE)
@@ -751,43 +797,53 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_69[["overlaps"]] <- function(self, other) {
+      "_BaseNetwork.overlaps"
       py_check_args(self, other)
       return(({ .py_bool_86 <- py_in(py_getattr(self, "network_address"), other); if (py_bool(.py_bool_86)) .py_bool_86 else ({ .py_bool_85 <- py_in(py_getattr(self, "broadcast_address"), other); if (py_bool(.py_bool_85)) .py_bool_85 else ({ .py_bool_84 <- py_in(py_getattr(other, "network_address"), self); if (py_bool(.py_bool_84)) .py_bool_84 else py_in(py_getattr(other, "broadcast_address"), self) }) }) }))
     }
     .py_cdict_69[["broadcast_address"]] <- py_method(functools, "cached_property")(function(self) {
+      "_BaseNetwork.broadcast_address"
       py_check_args(self)
       return(py_method(self, "_address_class")(py_bitor(py_builtin("int")(py_getattr(self, "network_address")), py_builtin("int")(py_getattr(self, "hostmask")))))
     })
     .py_cdict_69[["hostmask"]] <- py_method(functools, "cached_property")(function(self) {
+      "_BaseNetwork.hostmask"
       py_check_args(self)
       return(py_method(self, "_address_class")(py_bitxor(py_builtin("int")(py_getattr(self, "netmask")), py_getattr(self, "_ALL_ONES"))))
     })
     .py_cdict_69[["with_prefixlen"]] <- py_property(function(self) {
+      "_BaseNetwork.with_prefixlen"
       py_check_args(self)
       return(py_mod("%s/%d", py_tuple(list(py_getattr(self, "network_address"), py_getattr(self, "_prefixlen")))))
     })
     .py_cdict_69[["with_netmask"]] <- py_property(function(self) {
+      "_BaseNetwork.with_netmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_getattr(self, "network_address"), py_getattr(self, "netmask")))))
     })
     .py_cdict_69[["with_hostmask"]] <- py_property(function(self) {
+      "_BaseNetwork.with_hostmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_getattr(self, "network_address"), py_getattr(self, "hostmask")))))
     })
     .py_cdict_69[["num_addresses"]] <- py_property(function(self) {
+      "_BaseNetwork.num_addresses"
       py_check_args(self)
       return(py_add(py_sub(py_builtin("int")(py_getattr(self, "broadcast_address")), py_builtin("int")(py_getattr(self, "network_address"))), 1L))
     })
     .py_cdict_69[["_address_class"]] <- py_property(function(self) {
+      "_BaseNetwork._address_class"
       py_check_args(self)
       msg <- py_mod("%200s has no associated address class", py_tuple(list(py_builtin("type")(self))))
       py_raise("NotImplementedError", msg, cause = NULL)
     })
     .py_cdict_69[["prefixlen"]] <- py_property(function(self) {
+      "_BaseNetwork.prefixlen"
       py_check_args(self)
       return(py_getattr(self, "_prefixlen"))
     })
     .py_cdict_69[["address_exclude"]] <- function(self, other) {
+      "_BaseNetwork.address_exclude"
       py_check_args(self, other)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -870,6 +926,7 @@ py_module(converted_stdlib, "ipaddress", {
       })
     }
     .py_cdict_69[["compare_networks"]] <- function(self, other) {
+      "_BaseNetwork.compare_networks"
       py_check_args(self, other)
       if (py_bool(py_ne(py_getattr(self, "version"), py_getattr(other, "version")))) {
         py_raise("TypeError", py_mod("%s and %s are not of the same type", py_tuple(list(self, other))), cause = NULL)
@@ -889,10 +946,12 @@ py_module(converted_stdlib, "ipaddress", {
       return(0L)
     }
     .py_cdict_69[["_get_networks_key"]] <- function(self) {
+      "_BaseNetwork._get_networks_key"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "version"), py_getattr(self, "network_address"), py_getattr(self, "netmask"))))
     }
     .py_cdict_69[["subnets"]] <- function(self, prefixlen_diff = 1L, new_prefix = py_none()) {
+      "_BaseNetwork.subnets"
       py_check_args(self, prefixlen_diff, new_prefix)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -961,6 +1020,7 @@ py_module(converted_stdlib, "ipaddress", {
       })
     }
     .py_cdict_69[["supernet"]] <- function(self, prefixlen_diff = 1L, new_prefix = py_none()) {
+      "_BaseNetwork.supernet"
       py_check_args(self, prefixlen_diff, new_prefix)
       if (py_bool(py_eq(py_getattr(self, "_prefixlen"), 0L))) {
         return(self)
@@ -981,10 +1041,12 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_method(self, "__class__")(py_tuple(list(py_bitand(py_builtin("int")(py_getattr(self, "network_address")), py_lshift(py_builtin("int")(py_getattr(self, "netmask")), prefixlen_diff)), new_prefixlen))))
     }
     .py_cdict_69[["is_multicast"]] <- py_property(function(self) {
+      "_BaseNetwork.is_multicast"
       py_check_args(self)
       return(({ .py_bool_114 <- py_getattr(py_getattr(self, "network_address"), "is_multicast"); if (!py_bool(.py_bool_114)) .py_bool_114 else py_getattr(py_getattr(self, "broadcast_address"), "is_multicast") }))
     })
     .py_cdict_69[["_is_subnet_of"]] <- py_staticmethod(function(a, b) {
+      "_BaseNetwork._is_subnet_of"
       py_check_args(a, b)
       .py_exc_116 <- py_catch({
         if (py_bool(py_ne(py_getattr(a, "version"), py_getattr(b, "version")))) {
@@ -1004,22 +1066,27 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     })
     .py_cdict_69[["subnet_of"]] <- function(self, other) {
+      "_BaseNetwork.subnet_of"
       py_check_args(self, other)
       return(py_method(self, "_is_subnet_of")(self, other))
     }
     .py_cdict_69[["supernet_of"]] <- function(self, other) {
+      "_BaseNetwork.supernet_of"
       py_check_args(self, other)
       return(py_method(self, "_is_subnet_of")(other, self))
     }
     .py_cdict_69[["is_reserved"]] <- py_property(function(self) {
+      "_BaseNetwork.is_reserved"
       py_check_args(self)
       return(({ .py_bool_117 <- py_getattr(py_getattr(self, "network_address"), "is_reserved"); if (!py_bool(.py_bool_117)) .py_bool_117 else py_getattr(py_getattr(self, "broadcast_address"), "is_reserved") }))
     })
     .py_cdict_69[["is_link_local"]] <- py_property(function(self) {
+      "_BaseNetwork.is_link_local"
       py_check_args(self)
       return(({ .py_bool_118 <- py_getattr(py_getattr(self, "network_address"), "is_link_local"); if (!py_bool(.py_bool_118)) .py_bool_118 else py_getattr(py_getattr(self, "broadcast_address"), "is_link_local") }))
     })
     .py_cdict_69[["is_private"]] <- py_property(function(self) {
+      "_BaseNetwork.is_private"
       py_check_args(self)
       return(({ .py_bool_123 <- py_builtin("any")((function(.py_source) {
         force(.py_source)
@@ -1050,14 +1117,17 @@ py_module(converted_stdlib, "ipaddress", {
       })(py_iter(py_getattr(py_getattr(self, "_constants"), "_private_networks_exceptions")))) }))
     })
     .py_cdict_69[["is_global"]] <- py_property(function(self) {
+      "_BaseNetwork.is_global"
       py_check_args(self)
       return((!py_bool(py_getattr(self, "is_private"))))
     })
     .py_cdict_69[["is_unspecified"]] <- py_property(function(self) {
+      "_BaseNetwork.is_unspecified"
       py_check_args(self)
       return(({ .py_bool_128 <- py_getattr(py_getattr(self, "network_address"), "is_unspecified"); if (!py_bool(.py_bool_128)) .py_bool_128 else py_getattr(py_getattr(self, "broadcast_address"), "is_unspecified") }))
     })
     .py_cdict_69[["is_loopback"]] <- py_property(function(self) {
+      "_BaseNetwork.is_loopback"
       py_check_args(self)
       return(({ .py_bool_129 <- py_getattr(py_getattr(self, "network_address"), "is_loopback"); if (!py_bool(.py_bool_129)) .py_bool_129 else py_getattr(py_getattr(self, "broadcast_address"), "is_loopback") }))
     })
@@ -1079,10 +1149,12 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_132["max_prefixlen"] <- list(IPV4LENGTH)
     .py_cdict_132["_netmask_cache"] <- list(py_dict())
     .py_cdict_132[["_explode_shorthand_ip_string"]] <- function(self) {
+      "_BaseV4._explode_shorthand_ip_string"
       py_check_args(self)
       return(py_builtin("str")(self))
     }
     .py_cdict_132[["_make_netmask"]] <- py_classmethod(function(cls, arg) {
+      "_BaseV4._make_netmask"
       py_check_args(cls, arg)
       if (py_bool((!py_in(arg, py_getattr(cls, "_netmask_cache"))))) {
         if (py_bool(py_builtin("isinstance")(arg, py_builtin("int")))) {
@@ -1110,6 +1182,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_getitem(py_getattr(cls, "_netmask_cache"), arg))
     })
     .py_cdict_132[["_ip_int_from_string"]] <- py_classmethod(function(cls, ip_str) {
+      "_BaseV4._ip_int_from_string"
       py_check_args(cls, ip_str)
       if (py_bool((!py_bool(ip_str)))) {
         py_raise(AddressValueError("Address cannot be empty"), cause = NULL)
@@ -1134,6 +1207,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     })
     .py_cdict_132[["_parse_octet"]] <- py_classmethod(function(cls, octet_str) {
+      "_BaseV4._parse_octet"
       py_check_args(cls, octet_str)
       if (py_bool((!py_bool(octet_str)))) {
         py_raise("ValueError", "Empty octet not permitted", cause = NULL)
@@ -1157,10 +1231,12 @@ py_module(converted_stdlib, "ipaddress", {
       return(octet_int)
     })
     .py_cdict_132[["_string_from_ip_int"]] <- py_classmethod(function(cls, ip_int) {
+      "_BaseV4._string_from_ip_int"
       py_check_args(cls, ip_int)
       return(py_method(".", "join")(py_builtin("map")(py_builtin("str"), py_method(ip_int, "to_bytes")(4L, "big"))))
     })
     .py_cdict_132[["_reverse_pointer"]] <- function(self) {
+      "_BaseV4._reverse_pointer"
       py_check_args(self)
       reverse_octets <- py_getitem(py_method(py_builtin("str")(self), "split")("."), py_slice(NULL, NULL, py_neg(1L)))
       return(py_add(py_method(".", "join")(reverse_octets), ".in-addr.arpa"))
@@ -1172,6 +1248,7 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_141 <- list()
     .py_cdict_141["__slots__"] <- list(py_tuple(list("_ip", "__weakref__")))
     .py_cdict_141[["__init__"]] <- function(self, address) {
+      "IPv4Address.__init__"
       py_check_args(self, address)
       if (py_bool(py_builtin("isinstance")(address, py_builtin("int")))) {
         py_method(self, "_check_int_address")(address)
@@ -1191,14 +1268,17 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_141[["packed"]] <- py_property(function(self) {
+      "IPv4Address.packed"
       py_check_args(self)
       return(v4_int_to_packed(py_getattr(self, "_ip")))
     })
     .py_cdict_141[["is_reserved"]] <- py_property(function(self) {
+      "IPv4Address.is_reserved"
       py_check_args(self)
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_reserved_network")))
     })
     .py_cdict_141[["is_private"]] <- py_property(py_callable(py_method(functools, "lru_cache")())(function(self) {
+      "IPv4Address.is_private"
       py_check_args(self)
       return(({ .py_bool_146 <- py_builtin("any")((function(.py_source) {
         force(.py_source)
@@ -1229,26 +1309,32 @@ py_module(converted_stdlib, "ipaddress", {
       })(py_iter(py_getattr(py_getattr(self, "_constants"), "_private_networks_exceptions")))) }))
     }))
     .py_cdict_141[["is_global"]] <- py_property(py_callable(py_method(functools, "lru_cache")())(function(self) {
+      "IPv4Address.is_global"
       py_check_args(self)
       return(({ .py_bool_150 <- (!py_in(self, py_getattr(py_getattr(self, "_constants"), "_public_network"))); if (!py_bool(.py_bool_150)) .py_bool_150 else (!py_bool(py_getattr(self, "is_private"))) }))
     }))
     .py_cdict_141[["is_multicast"]] <- py_property(function(self) {
+      "IPv4Address.is_multicast"
       py_check_args(self)
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_multicast_network")))
     })
     .py_cdict_141[["is_unspecified"]] <- py_property(function(self) {
+      "IPv4Address.is_unspecified"
       py_check_args(self)
       return(py_eq(self, py_getattr(py_getattr(self, "_constants"), "_unspecified_address")))
     })
     .py_cdict_141[["is_loopback"]] <- py_property(function(self) {
+      "IPv4Address.is_loopback"
       py_check_args(self)
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_loopback_network")))
     })
     .py_cdict_141[["is_link_local"]] <- py_property(function(self) {
+      "IPv4Address.is_link_local"
       py_check_args(self)
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_linklocal_network")))
     })
     .py_cdict_141[["ipv6_mapped"]] <- py_property(function(self) {
+      "IPv4Address.ipv6_mapped"
       py_check_args(self)
       return(IPv6Address(py_fstring("::ffff:", py_format(self, "", -1L))))
     })
@@ -1258,6 +1344,7 @@ py_module(converted_stdlib, "ipaddress", {
   IPv4Interface <- (function() {
     .py_cdict_151 <- list()
     .py_cdict_151[["__init__"]] <- function(self, address) {
+      "IPv4Interface.__init__"
       py_check_args(self, address)
       .py_unp_153 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
       addr <- .py_unp_153[[1L]]
@@ -1269,14 +1356,17 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_151[["hostmask"]] <- py_method(functools, "cached_property")(function(self) {
+      "IPv4Interface.hostmask"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "network"), "hostmask"))
     })
     .py_cdict_151[["__str__"]] <- function(self) {
+      "IPv4Interface.__str__"
       py_check_args(self)
       return(py_mod("%s/%d", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "_prefixlen")))))
     }
     .py_cdict_151[["__eq__"]] <- function(self, other) {
+      "IPv4Interface.__eq__"
       py_check_args(self, other)
       address_equal <- py_method(IPv4Address, "__eq__")(self, other)
       if (py_bool(({ .py_bool_154 <- py_is(address_equal, py_builtin("NotImplemented")); if (py_bool(.py_bool_154)) .py_bool_154 else (!py_bool(address_equal)) }))) {
@@ -1297,6 +1387,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_151[["__lt__"]] <- function(self, other) {
+      "IPv4Interface.__lt__"
       py_check_args(self, other)
       address_less <- py_method(IPv4Address, "__lt__")(self, other)
       if (py_bool(py_is(address_less, py_builtin("NotImplemented")))) {
@@ -1317,23 +1408,28 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_151[["__hash__"]] <- function(self) {
+      "IPv4Interface.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_tuple(list(py_getattr(self, "_ip"), py_getattr(self, "_prefixlen"), py_builtin("int")(py_getattr(py_getattr(self, "network"), "network_address"))))))
     }
     .py_cdict_151["__reduce__"] <- list(py_getattr(`_IPAddressBase`, "__reduce__"))
     .py_cdict_151[["ip"]] <- py_property(function(self) {
+      "IPv4Interface.ip"
       py_check_args(self)
       return(IPv4Address(py_getattr(self, "_ip")))
     })
     .py_cdict_151[["with_prefixlen"]] <- py_property(function(self) {
+      "IPv4Interface.with_prefixlen"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "_prefixlen")))))
     })
     .py_cdict_151[["with_netmask"]] <- py_property(function(self) {
+      "IPv4Interface.with_netmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "netmask")))))
     })
     .py_cdict_151[["with_hostmask"]] <- py_property(function(self) {
+      "IPv4Interface.with_hostmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "hostmask")))))
     })
@@ -1344,6 +1440,7 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_159 <- list()
     .py_cdict_159["_address_class"] <- list(IPv4Address)
     .py_cdict_159[["__init__"]] <- function(self, address, strict = TRUE) {
+      "IPv4Network.__init__"
       py_check_args(self, address, strict)
       .py_unp_161 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
       addr <- .py_unp_161[[1L]]
@@ -1368,6 +1465,7 @@ py_module(converted_stdlib, "ipaddress", {
       py_none()
     }
     .py_cdict_159[["is_global"]] <- py_property(py_callable(py_method(functools, "lru_cache")())(function(self) {
+      "IPv4Network.is_global"
       py_check_args(self)
       return(({ .py_bool_163 <- (!py_bool(({ .py_bool_164 <- py_in(py_getattr(self, "network_address"), IPv4Network("100.64.0.0/10")); if (!py_bool(.py_bool_164)) .py_bool_164 else py_in(py_getattr(self, "broadcast_address"), IPv4Network("100.64.0.0/10")) }))); if (!py_bool(.py_bool_163)) .py_bool_163 else (!py_bool(py_getattr(self, "is_private"))) }))
     }))
@@ -1399,6 +1497,7 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cdict_167["max_prefixlen"] <- list(IPV6LENGTH)
     .py_cdict_167["_netmask_cache"] <- list(py_dict())
     .py_cdict_167[["_make_netmask"]] <- py_classmethod(function(cls, arg) {
+      "_BaseV6._make_netmask"
       py_check_args(cls, arg)
       if (py_bool((!py_in(arg, py_getattr(cls, "_netmask_cache"))))) {
         if (py_bool(py_builtin("isinstance")(arg, py_builtin("int")))) {
@@ -1415,6 +1514,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_getitem(py_getattr(cls, "_netmask_cache"), arg))
     })
     .py_cdict_167[["_ip_int_from_string"]] <- py_classmethod(function(cls, ip_str) {
+      "_BaseV6._ip_int_from_string"
       py_check_args(cls, ip_str)
       if (py_bool((!py_bool(ip_str)))) {
         py_raise(AddressValueError("Address cannot be empty"), cause = NULL)
@@ -1455,7 +1555,8 @@ py_module(converted_stdlib, "ipaddress", {
         py_raise(AddressValueError(msg), cause = NULL)
       }
       skip_index <- py_none()
-      for (i in py_range_seq(1L, py_sub(py_builtin("len")(parts), 1L))) {
+      for (.py_i_173 in py_range_seq(1L, py_sub(py_builtin("len")(parts), 1L))) {
+        i <- .py_i_173
         if (py_bool((!py_bool(py_getitem(parts, i))))) {
           if (py_bool((!py_is(skip_index, py_none())))) {
             msg <- py_mod("At most one '::' permitted in %r", ip_str)
@@ -1503,32 +1604,35 @@ py_module(converted_stdlib, "ipaddress", {
         parts_lo <- 0L
         parts_skipped <- 0L
       }
-      .py_exc_173 <- py_catch({
+      .py_exc_176 <- py_catch({
         ip_int <- 0L
-        for (i in py_range_seq(parts_hi)) {
+        for (.py_i_174 in py_range_seq(parts_hi)) {
+          i <- .py_i_174
           ip_int <- py_inplace("lshift", ip_int, 16L)
           ip_int <- py_inplace("or", ip_int, py_method(cls, "_parse_hextet")(py_getitem(parts, i)))
         }
         ip_int <- py_inplace("lshift", ip_int, py_mul(16L, parts_skipped))
-        for (i in py_range_seq(py_neg(parts_lo), 0L)) {
+        for (.py_i_175 in py_range_seq(py_neg(parts_lo), 0L)) {
+          i <- .py_i_175
           ip_int <- py_inplace("lshift", ip_int, 16L)
           ip_int <- py_inplace("or", ip_int, py_method(cls, "_parse_hextet")(py_getitem(parts, i)))
         }
         return(ip_int)
       })
-      if (!is.null(.py_exc_173)) {
-        if (py_exc_matches(.py_exc_173, py_builtin("ValueError"))) {
-          exc <- py_exc_value(.py_exc_173)
-          py_handle(.py_exc_173, {
+      if (!is.null(.py_exc_176)) {
+        if (py_exc_matches(.py_exc_176, py_builtin("ValueError"))) {
+          exc <- py_exc_value(.py_exc_176)
+          py_handle(.py_exc_176, {
             py_raise(AddressValueError(py_mod("%s in %r", py_tuple(list(exc, ip_str)))), cause = py_none())
           })
         } else {
-          py_reraise(.py_exc_173)
+          py_reraise(.py_exc_176)
         }
       }
       py_none()
     })
     .py_cdict_167[["_parse_hextet"]] <- py_classmethod(function(cls, hextet_str) {
+      "_BaseV6._parse_hextet"
       py_check_args(cls, hextet_str)
       if (py_bool((!py_bool(py_method(py_getattr(cls, "_HEX_DIGITS"), "issuperset")(hextet_str))))) {
         py_raise("ValueError", py_mod("Only hex digits permitted in %r", hextet_str), cause = NULL)
@@ -1540,18 +1644,19 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_builtin("int")(hextet_str, 16L))
     })
     .py_cdict_167[["_compress_hextets"]] <- py_classmethod(function(cls, hextets) {
+      "_BaseV6._compress_hextets"
       py_check_args(cls, hextets)
       best_doublecolon_start <- py_neg(1L)
       best_doublecolon_len <- 0L
       doublecolon_start <- py_neg(1L)
       doublecolon_len <- 0L
-      .py_it_174 <- py_iter(py_builtin("enumerate")(hextets))
+      .py_it_177 <- py_iter(py_builtin("enumerate")(hextets))
       while (TRUE) {
-        .py_step_175 <- py_iter_step(.py_it_174)
-        if (.py_step_175$stopped) break
-        .py_unp_176 <- py_unpack(.py_step_175$value, 2L)
-        index <- .py_unp_176[[1L]]
-        hextet <- .py_unp_176[[2L]]
+        .py_step_178 <- py_iter_step(.py_it_177)
+        if (.py_step_178$stopped) break
+        .py_unp_179 <- py_unpack(.py_step_178$value, 2L)
+        index <- .py_unp_179[[1L]]
+        hextet <- .py_unp_179[[2L]]
         if (py_bool(py_eq(hextet, "0"))) {
           doublecolon_len <- py_inplace("add", doublecolon_len, 1L)
           if (py_bool(py_eq(doublecolon_start, py_neg(1L)))) {
@@ -1579,6 +1684,7 @@ py_module(converted_stdlib, "ipaddress", {
       return(hextets)
     })
     .py_cdict_167[["_string_from_ip_int"]] <- py_classmethod(function(cls, ip_int = py_none()) {
+      "_BaseV6._string_from_ip_int"
       py_check_args(cls, ip_int)
       if (py_bool(py_is(ip_int, py_none()))) {
         ip_int <- py_builtin("int")(py_getattr(cls, "_ip"))
@@ -1588,20 +1694,18 @@ py_module(converted_stdlib, "ipaddress", {
       }
       hex_str <- py_mod("%032x", ip_int)
       hextets <- (function() {
-        .py_comp_177 <- list()
-        .py_it_178 <- py_iter(py_builtin("range")(0L, 32L, 4L))
-        while (TRUE) {
-          .py_step_179 <- py_iter_step(.py_it_178)
-          if (.py_step_179$stopped) break
-          x <- .py_step_179$value
-          .py_comp_177[length(.py_comp_177) + 1L] <- list(py_mod("%x", py_builtin("int")(py_getitem(hex_str, py_slice(x, py_add(x, 4L), NULL)), 16L)))
+        .py_comp_180 <- list()
+        for (.py_step_182 in py_range_seq(0L, 32L, 4L)) {
+          x <- .py_step_182
+          .py_comp_180[length(.py_comp_180) + 1L] <- list(py_mod("%x", py_builtin("int")(py_getitem(hex_str, py_slice(x, py_add(x, 4L), NULL)), 16L)))
         }
-        py_list(.py_comp_177)
+        py_list(.py_comp_180)
       })()
       hextets <- py_method(cls, "_compress_hextets")(hextets)
       return(py_method(":", "join")(hextets))
     })
     .py_cdict_167[["_explode_shorthand_ip_string"]] <- function(self) {
+      "_BaseV6._explode_shorthand_ip_string"
       py_check_args(self)
       if (py_bool(py_builtin("isinstance")(self, IPv6Network))) {
         ip_str <- py_builtin("str")(py_getattr(self, "network_address"))
@@ -1613,15 +1717,12 @@ py_module(converted_stdlib, "ipaddress", {
       ip_int <- py_method(self, "_ip_int_from_string")(ip_str)
       hex_str <- py_mod("%032x", ip_int)
       parts <- (function() {
-        .py_comp_180 <- list()
-        .py_it_181 <- py_iter(py_builtin("range")(0L, 32L, 4L))
-        while (TRUE) {
-          .py_step_182 <- py_iter_step(.py_it_181)
-          if (.py_step_182$stopped) break
-          x <- .py_step_182$value
-          .py_comp_180[length(.py_comp_180) + 1L] <- list(py_getitem(hex_str, py_slice(x, py_add(x, 4L), NULL)))
+        .py_comp_183 <- list()
+        for (.py_step_185 in py_range_seq(0L, 32L, 4L)) {
+          x <- .py_step_185
+          .py_comp_183[length(.py_comp_183) + 1L] <- list(py_getitem(hex_str, py_slice(x, py_add(x, 4L), NULL)))
         }
-        py_list(.py_comp_180)
+        py_list(.py_comp_183)
       })()
       if (py_bool(py_builtin("isinstance")(self, py_tuple(list(`_BaseNetwork`, IPv6Interface))))) {
         return(py_mod("%s/%d", py_tuple(list(py_method(":", "join")(parts), py_getattr(self, "_prefixlen")))))
@@ -1629,19 +1730,21 @@ py_module(converted_stdlib, "ipaddress", {
       return(py_method(":", "join")(parts))
     }
     .py_cdict_167[["_reverse_pointer"]] <- function(self) {
+      "_BaseV6._reverse_pointer"
       py_check_args(self)
       reverse_chars <- py_method(py_getitem(py_getattr(self, "exploded"), py_slice(NULL, NULL, py_neg(1L))), "replace")(":", "")
       return(py_add(py_method(".", "join")(reverse_chars), ".ip6.arpa"))
     }
     .py_cdict_167[["_split_scope_id"]] <- py_staticmethod(function(ip_str) {
+      "_BaseV6._split_scope_id"
       py_check_args(ip_str)
-      .py_unp_183 <- py_unpack(py_method(ip_str, "partition")("%"), 3L)
-      addr <- .py_unp_183[[1L]]
-      sep <- .py_unp_183[[2L]]
-      scope_id <- .py_unp_183[[3L]]
+      .py_unp_186 <- py_unpack(py_method(ip_str, "partition")("%"), 3L)
+      addr <- .py_unp_186[[1L]]
+      sep <- .py_unp_186[[2L]]
+      scope_id <- .py_unp_186[[3L]]
       if (py_bool((!py_bool(sep)))) {
         scope_id <- py_none()
-      } else if (py_bool(({ .py_bool_184 <- (!py_bool(scope_id)); if (py_bool(.py_bool_184)) .py_bool_184 else py_in("%", scope_id) }))) {
+      } else if (py_bool(({ .py_bool_187 <- (!py_bool(scope_id)); if (py_bool(.py_bool_187)) .py_bool_187 else py_in("%", scope_id) }))) {
         py_raise(AddressValueError(py_mod("Invalid IPv6 address: \"%r\"", ip_str)), cause = NULL)
       }
       return(py_tuple(list(addr, scope_id)))
@@ -1650,9 +1753,10 @@ py_module(converted_stdlib, "ipaddress", {
     .py_cls_168
   })()
   IPv6Address <- (function() {
-    .py_cdict_185 <- list()
-    .py_cdict_185["__slots__"] <- list(py_tuple(list("_ip", "_scope_id", "__weakref__")))
-    .py_cdict_185[["__init__"]] <- function(self, address) {
+    .py_cdict_188 <- list()
+    .py_cdict_188["__slots__"] <- list(py_tuple(list("_ip", "_scope_id", "__weakref__")))
+    .py_cdict_188[["__init__"]] <- function(self, address) {
+      "IPv6Address.__init__"
       py_check_args(self, address)
       if (py_bool(py_builtin("isinstance")(address, py_builtin("int")))) {
         py_method(self, "_check_int_address")(address)
@@ -1670,35 +1774,38 @@ py_module(converted_stdlib, "ipaddress", {
       if (py_bool(py_in("/", addr_str))) {
         py_raise(AddressValueError(py_fstring("Unexpected '/' in ", py_format(address, "", 114L))), cause = NULL)
       }
-      .py_unp_187 <- py_unpack(py_method(self, "_split_scope_id")(addr_str), 2L)
-      addr_str <- .py_unp_187[[1L]]
-      py_setattr(self, "_scope_id", .py_unp_187[[2L]])
+      .py_unp_190 <- py_unpack(py_method(self, "_split_scope_id")(addr_str), 2L)
+      addr_str <- .py_unp_190[[1L]]
+      py_setattr(self, "_scope_id", .py_unp_190[[2L]])
       py_setattr(self, "_ip", py_method(self, "_ip_int_from_string")(addr_str))
       py_none()
     }
-    .py_cdict_185[["_explode_shorthand_ip_string"]] <- function(self) {
+    .py_cdict_188[["_explode_shorthand_ip_string"]] <- function(self) {
+      "IPv6Address._explode_shorthand_ip_string"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool(py_is(ipv4_mapped, py_none()))) {
-        return(py_method(py_super(.py_cls_186, self), "_explode_shorthand_ip_string")())
+        return(py_method(py_super(.py_cls_189, self), "_explode_shorthand_ip_string")())
       }
       prefix_len <- 30L
-      raw_exploded_str <- py_method(py_super(.py_cls_186, self), "_explode_shorthand_ip_string")()
+      raw_exploded_str <- py_method(py_super(.py_cls_189, self), "_explode_shorthand_ip_string")()
       return(py_fstring(py_format(py_getitem(raw_exploded_str, py_slice(NULL, prefix_len, NULL)), "", -1L), py_format(ipv4_mapped, "", 115L)))
     }
-    .py_cdict_185[["_reverse_pointer"]] <- function(self) {
+    .py_cdict_188[["_reverse_pointer"]] <- function(self) {
+      "IPv6Address._reverse_pointer"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool(py_is(ipv4_mapped, py_none()))) {
-        return(py_method(py_super(.py_cls_186, self), "_reverse_pointer")())
+        return(py_method(py_super(.py_cls_189, self), "_reverse_pointer")())
       }
       prefix_len <- 30L
-      raw_exploded_str <- py_getitem(py_method(py_super(.py_cls_186, self), "_explode_shorthand_ip_string")(), py_slice(NULL, prefix_len, NULL))
+      raw_exploded_str <- py_getitem(py_method(py_super(.py_cls_189, self), "_explode_shorthand_ip_string")(), py_slice(NULL, prefix_len, NULL))
       ipv4_int <- py_getattr(ipv4_mapped, "_ip")
       reverse_chars <- py_method(py_getitem(py_fstring(py_format(raw_exploded_str, "", -1L), py_format(ipv4_int, "008x", -1L)), py_slice(NULL, NULL, py_neg(1L))), "replace")(":", "")
       return(py_add(py_method(".", "join")(reverse_chars), ".ip6.arpa"))
     }
-    .py_cdict_185[["_ipv4_mapped_ipv6_to_str"]] <- function(self) {
+    .py_cdict_188[["_ipv4_mapped_ipv6_to_str"]] <- function(self) {
+      "IPv6Address._ipv4_mapped_ipv6_to_str"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool(py_is(ipv4_mapped, py_none()))) {
@@ -1707,23 +1814,26 @@ py_module(converted_stdlib, "ipaddress", {
       high_order_bits <- py_rshift(py_getattr(self, "_ip"), 32L)
       return(py_mod("%s:%s", py_tuple(list(py_method(self, "_string_from_ip_int")(high_order_bits), py_builtin("str")(ipv4_mapped)))))
     }
-    .py_cdict_185[["__str__"]] <- function(self) {
+    .py_cdict_188[["__str__"]] <- function(self) {
+      "IPv6Address.__str__"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool(py_is(ipv4_mapped, py_none()))) {
-        ip_str <- py_method(py_super(.py_cls_186, self), "__str__")()
+        ip_str <- py_method(py_super(.py_cls_189, self), "__str__")()
       } else {
         ip_str <- py_method(self, "_ipv4_mapped_ipv6_to_str")()
       }
       return((if (py_bool(py_getattr(self, "_scope_id"))) py_add(py_add(ip_str, "%"), py_getattr(self, "_scope_id")) else ip_str))
     }
-    .py_cdict_185[["__hash__"]] <- function(self) {
+    .py_cdict_188[["__hash__"]] <- function(self) {
+      "IPv6Address.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_tuple(list(py_getattr(self, "_ip"), py_getattr(self, "_scope_id")))))
     }
-    .py_cdict_185[["__eq__"]] <- function(self, other) {
+    .py_cdict_188[["__eq__"]] <- function(self, other) {
+      "IPv6Address.__eq__"
       py_check_args(self, other)
-      address_equal <- py_method(py_super(.py_cls_186, self), "__eq__")(other)
+      address_equal <- py_method(py_super(.py_cls_189, self), "__eq__")(other)
       if (py_bool(py_is(address_equal, py_builtin("NotImplemented")))) {
         return(py_builtin("NotImplemented"))
       }
@@ -1732,19 +1842,23 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return(py_eq(py_getattr(self, "_scope_id"), py_builtin("getattr")(other, "_scope_id", py_none())))
     }
-    .py_cdict_185[["__reduce__"]] <- function(self) {
+    .py_cdict_188[["__reduce__"]] <- function(self) {
+      "IPv6Address.__reduce__"
       py_check_args(self)
       return(py_tuple(list(py_getattr(self, "__class__"), py_tuple(list(py_builtin("str")(self))))))
     }
-    .py_cdict_185[["scope_id"]] <- py_property(function(self) {
+    .py_cdict_188[["scope_id"]] <- py_property(function(self) {
+      "IPv6Address.scope_id"
       py_check_args(self)
       return(py_getattr(self, "_scope_id"))
     })
-    .py_cdict_185[["packed"]] <- py_property(function(self) {
+    .py_cdict_188[["packed"]] <- py_property(function(self) {
+      "IPv6Address.packed"
       py_check_args(self)
       return(v6_int_to_packed(py_getattr(self, "_ip")))
     })
-    .py_cdict_185[["is_multicast"]] <- py_property(function(self) {
+    .py_cdict_188[["is_multicast"]] <- py_property(function(self) {
+      "IPv6Address.is_multicast"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1752,7 +1866,8 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_multicast_network")))
     })
-    .py_cdict_185[["is_reserved"]] <- py_property(function(self) {
+    .py_cdict_188[["is_reserved"]] <- py_property(function(self) {
+      "IPv6Address.is_reserved"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1762,18 +1877,19 @@ py_module(converted_stdlib, "ipaddress", {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_188", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_189 <- function(.py_sent = NULL) {
-            .py_forstep_190 <- py_iter_step(.py_forit_188)
-            if (.py_forstep_190$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("x", .py_forstep_190$value, envir = .py_gen_env)
-            py_yield(py_in(self, x), cont = .py_forloop_189)
+          assign(".py_forit_191", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_192 <- function(.py_sent = NULL) {
+            .py_forstep_193 <- py_iter_step(.py_forit_191)
+            if (.py_forstep_193$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("x", .py_forstep_193$value, envir = .py_gen_env)
+            py_yield(py_in(self, x), cont = .py_forloop_192)
           }
-          py_bounce(.py_forloop_189)
+          py_bounce(.py_forloop_192)
         })
       })(py_iter(py_getattr(py_getattr(self, "_constants"), "_reserved_networks")))))
     })
-    .py_cdict_185[["is_link_local"]] <- py_property(function(self) {
+    .py_cdict_188[["is_link_local"]] <- py_property(function(self) {
+      "IPv6Address.is_link_local"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1781,45 +1897,48 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_linklocal_network")))
     })
-    .py_cdict_185[["is_site_local"]] <- py_property(function(self) {
+    .py_cdict_188[["is_site_local"]] <- py_property(function(self) {
+      "IPv6Address.is_site_local"
       py_check_args(self)
       return(py_in(self, py_getattr(py_getattr(self, "_constants"), "_sitelocal_network")))
     })
-    .py_cdict_185[["is_private"]] <- py_property(py_callable(py_method(functools, "lru_cache")())(function(self) {
+    .py_cdict_188[["is_private"]] <- py_property(py_callable(py_method(functools, "lru_cache")())(function(self) {
+      "IPv6Address.is_private"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
         return(py_getattr(ipv4_mapped, "is_private"))
       }
-      return(({ .py_bool_194 <- py_builtin("any")((function(.py_source) {
+      return(({ .py_bool_197 <- py_builtin("any")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_195", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_196 <- function(.py_sent = NULL) {
-            .py_forstep_197 <- py_iter_step(.py_forit_195)
-            if (.py_forstep_197$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("net", .py_forstep_197$value, envir = .py_gen_env)
-            py_yield(py_in(self, net), cont = .py_forloop_196)
+          assign(".py_forit_198", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_199 <- function(.py_sent = NULL) {
+            .py_forstep_200 <- py_iter_step(.py_forit_198)
+            if (.py_forstep_200$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("net", .py_forstep_200$value, envir = .py_gen_env)
+            py_yield(py_in(self, net), cont = .py_forloop_199)
           }
-          py_bounce(.py_forloop_196)
+          py_bounce(.py_forloop_199)
         })
-      })(py_iter(py_getattr(py_getattr(self, "_constants"), "_private_networks")))); if (!py_bool(.py_bool_194)) .py_bool_194 else py_builtin("all")((function(.py_source) {
+      })(py_iter(py_getattr(py_getattr(self, "_constants"), "_private_networks")))); if (!py_bool(.py_bool_197)) .py_bool_197 else py_builtin("all")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_191", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_192 <- function(.py_sent = NULL) {
-            .py_forstep_193 <- py_iter_step(.py_forit_191)
-            if (.py_forstep_193$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("net", .py_forstep_193$value, envir = .py_gen_env)
-            py_yield((!py_in(self, net)), cont = .py_forloop_192)
+          assign(".py_forit_194", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_195 <- function(.py_sent = NULL) {
+            .py_forstep_196 <- py_iter_step(.py_forit_194)
+            if (.py_forstep_196$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("net", .py_forstep_196$value, envir = .py_gen_env)
+            py_yield((!py_in(self, net)), cont = .py_forloop_195)
           }
-          py_bounce(.py_forloop_192)
+          py_bounce(.py_forloop_195)
         })
       })(py_iter(py_getattr(py_getattr(self, "_constants"), "_private_networks_exceptions")))) }))
     }))
-    .py_cdict_185[["is_global"]] <- py_property(function(self) {
+    .py_cdict_188[["is_global"]] <- py_property(function(self) {
+      "IPv6Address.is_global"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1827,7 +1946,8 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return((!py_bool(py_getattr(self, "is_private"))))
     })
-    .py_cdict_185[["is_unspecified"]] <- py_property(function(self) {
+    .py_cdict_188[["is_unspecified"]] <- py_property(function(self) {
+      "IPv6Address.is_unspecified"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1835,7 +1955,8 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return(py_eq(py_getattr(self, "_ip"), 0L))
     })
-    .py_cdict_185[["is_loopback"]] <- py_property(function(self) {
+    .py_cdict_188[["is_loopback"]] <- py_property(function(self) {
+      "IPv6Address.is_loopback"
       py_check_args(self)
       ipv4_mapped <- py_getattr(self, "ipv4_mapped")
       if (py_bool((!py_is(ipv4_mapped, py_none())))) {
@@ -1843,79 +1964,66 @@ py_module(converted_stdlib, "ipaddress", {
       }
       return(py_eq(py_getattr(self, "_ip"), 1L))
     })
-    .py_cdict_185[["ipv4_mapped"]] <- py_property(function(self) {
+    .py_cdict_188[["ipv4_mapped"]] <- py_property(function(self) {
+      "IPv6Address.ipv4_mapped"
       py_check_args(self)
       if (py_bool(py_ne(py_rshift(py_getattr(self, "_ip"), 32L), 65535L))) {
         return(py_none())
       }
       return(IPv4Address(py_bitand(py_getattr(self, "_ip"), gmp::as.bigz("4294967295"))))
     })
-    .py_cdict_185[["teredo"]] <- py_property(function(self) {
+    .py_cdict_188[["teredo"]] <- py_property(function(self) {
+      "IPv6Address.teredo"
       py_check_args(self)
       if (py_bool(py_ne(py_rshift(py_getattr(self, "_ip"), 96L), 536936448L))) {
         return(py_none())
       }
       return(py_tuple(list(IPv4Address(py_bitand(py_rshift(py_getattr(self, "_ip"), 64L), gmp::as.bigz("4294967295"))), IPv4Address(py_bitand(py_invert(py_getattr(self, "_ip")), gmp::as.bigz("4294967295"))))))
     })
-    .py_cdict_185[["sixtofour"]] <- py_property(function(self) {
+    .py_cdict_188[["sixtofour"]] <- py_property(function(self) {
+      "IPv6Address.sixtofour"
       py_check_args(self)
       if (py_bool(py_ne(py_rshift(py_getattr(self, "_ip"), 112L), 8194L))) {
         return(py_none())
       }
       return(IPv4Address(py_bitand(py_rshift(py_getattr(self, "_ip"), 80L), gmp::as.bigz("4294967295"))))
     })
-    .py_cls_186 <- py_class("IPv6Address", bases = list(`_BaseV6`, `_BaseAddress`), dict = .py_cdict_185)
-    .py_cls_186
+    .py_cls_189 <- py_class("IPv6Address", bases = list(`_BaseV6`, `_BaseAddress`), dict = .py_cdict_188)
+    .py_cls_189
   })()
   IPv6Interface <- (function() {
-    .py_cdict_198 <- list()
-    .py_cdict_198[["__init__"]] <- function(self, address) {
+    .py_cdict_201 <- list()
+    .py_cdict_201[["__init__"]] <- function(self, address) {
+      "IPv6Interface.__init__"
       py_check_args(self, address)
-      .py_unp_200 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
-      addr <- .py_unp_200[[1L]]
-      mask <- .py_unp_200[[2L]]
+      .py_unp_203 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
+      addr <- .py_unp_203[[1L]]
+      mask <- .py_unp_203[[2L]]
       py_method(IPv6Address, "__init__")(self, addr)
       py_setattr(self, "network", IPv6Network(py_tuple(list(addr, mask)), strict = FALSE))
       py_setattr(self, "netmask", py_getattr(py_getattr(self, "network"), "netmask"))
       py_setattr(self, "_prefixlen", py_getattr(py_getattr(self, "network"), "_prefixlen"))
       py_none()
     }
-    .py_cdict_198[["hostmask"]] <- py_method(functools, "cached_property")(function(self) {
+    .py_cdict_201[["hostmask"]] <- py_method(functools, "cached_property")(function(self) {
+      "IPv6Interface.hostmask"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "network"), "hostmask"))
     })
-    .py_cdict_198[["__str__"]] <- function(self) {
+    .py_cdict_201[["__str__"]] <- function(self) {
+      "IPv6Interface.__str__"
       py_check_args(self)
-      return(py_mod("%s/%d", py_tuple(list(py_method(py_super(.py_cls_199, self), "__str__")(), py_getattr(self, "_prefixlen")))))
+      return(py_mod("%s/%d", py_tuple(list(py_method(py_super(.py_cls_202, self), "__str__")(), py_getattr(self, "_prefixlen")))))
     }
-    .py_cdict_198[["__eq__"]] <- function(self, other) {
+    .py_cdict_201[["__eq__"]] <- function(self, other) {
+      "IPv6Interface.__eq__"
       py_check_args(self, other)
       address_equal <- py_method(IPv6Address, "__eq__")(self, other)
-      if (py_bool(({ .py_bool_201 <- py_is(address_equal, py_builtin("NotImplemented")); if (py_bool(.py_bool_201)) .py_bool_201 else (!py_bool(address_equal)) }))) {
+      if (py_bool(({ .py_bool_204 <- py_is(address_equal, py_builtin("NotImplemented")); if (py_bool(.py_bool_204)) .py_bool_204 else (!py_bool(address_equal)) }))) {
         return(address_equal)
       }
-      .py_exc_202 <- py_catch({
-        return(py_eq(py_getattr(self, "network"), py_getattr(other, "network")))
-      })
-      if (!is.null(.py_exc_202)) {
-        if (py_exc_matches(.py_exc_202, py_builtin("AttributeError"))) {
-          py_handle(.py_exc_202, {
-            return(FALSE)
-          })
-        } else {
-          py_reraise(.py_exc_202)
-        }
-      }
-      py_none()
-    }
-    .py_cdict_198[["__lt__"]] <- function(self, other) {
-      py_check_args(self, other)
-      address_less <- py_method(IPv6Address, "__lt__")(self, other)
-      if (py_bool(py_is(address_less, py_builtin("NotImplemented")))) {
-        return(address_less)
-      }
       .py_exc_205 <- py_catch({
-        return(({ .py_bool_204 <- py_lt(py_getattr(self, "network"), py_getattr(other, "network")); if (py_bool(.py_bool_204)) .py_bool_204 else ({ .py_bool_203 <- py_eq(py_getattr(self, "network"), py_getattr(other, "network")); if (!py_bool(.py_bool_203)) .py_bool_203 else address_less }) }))
+        return(py_eq(py_getattr(self, "network"), py_getattr(other, "network")))
       })
       if (!is.null(.py_exc_205)) {
         if (py_exc_matches(.py_exc_205, py_builtin("AttributeError"))) {
@@ -1928,50 +2036,79 @@ py_module(converted_stdlib, "ipaddress", {
       }
       py_none()
     }
-    .py_cdict_198[["__hash__"]] <- function(self) {
+    .py_cdict_201[["__lt__"]] <- function(self, other) {
+      "IPv6Interface.__lt__"
+      py_check_args(self, other)
+      address_less <- py_method(IPv6Address, "__lt__")(self, other)
+      if (py_bool(py_is(address_less, py_builtin("NotImplemented")))) {
+        return(address_less)
+      }
+      .py_exc_208 <- py_catch({
+        return(({ .py_bool_207 <- py_lt(py_getattr(self, "network"), py_getattr(other, "network")); if (py_bool(.py_bool_207)) .py_bool_207 else ({ .py_bool_206 <- py_eq(py_getattr(self, "network"), py_getattr(other, "network")); if (!py_bool(.py_bool_206)) .py_bool_206 else address_less }) }))
+      })
+      if (!is.null(.py_exc_208)) {
+        if (py_exc_matches(.py_exc_208, py_builtin("AttributeError"))) {
+          py_handle(.py_exc_208, {
+            return(FALSE)
+          })
+        } else {
+          py_reraise(.py_exc_208)
+        }
+      }
+      py_none()
+    }
+    .py_cdict_201[["__hash__"]] <- function(self) {
+      "IPv6Interface.__hash__"
       py_check_args(self)
       return(py_builtin("hash")(py_tuple(list(py_getattr(self, "_ip"), py_getattr(self, "_prefixlen"), py_builtin("int")(py_getattr(py_getattr(self, "network"), "network_address"))))))
     }
-    .py_cdict_198["__reduce__"] <- list(py_getattr(`_IPAddressBase`, "__reduce__"))
-    .py_cdict_198[["ip"]] <- py_property(function(self) {
+    .py_cdict_201["__reduce__"] <- list(py_getattr(`_IPAddressBase`, "__reduce__"))
+    .py_cdict_201[["ip"]] <- py_property(function(self) {
+      "IPv6Interface.ip"
       py_check_args(self)
       return(IPv6Address(py_getattr(self, "_ip")))
     })
-    .py_cdict_198[["with_prefixlen"]] <- py_property(function(self) {
+    .py_cdict_201[["with_prefixlen"]] <- py_property(function(self) {
+      "IPv6Interface.with_prefixlen"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "_prefixlen")))))
     })
-    .py_cdict_198[["with_netmask"]] <- py_property(function(self) {
+    .py_cdict_201[["with_netmask"]] <- py_property(function(self) {
+      "IPv6Interface.with_netmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "netmask")))))
     })
-    .py_cdict_198[["with_hostmask"]] <- py_property(function(self) {
+    .py_cdict_201[["with_hostmask"]] <- py_property(function(self) {
+      "IPv6Interface.with_hostmask"
       py_check_args(self)
       return(py_mod("%s/%s", py_tuple(list(py_method(self, "_string_from_ip_int")(py_getattr(self, "_ip")), py_getattr(self, "hostmask")))))
     })
-    .py_cdict_198[["is_unspecified"]] <- py_property(function(self) {
+    .py_cdict_201[["is_unspecified"]] <- py_property(function(self) {
+      "IPv6Interface.is_unspecified"
       py_check_args(self)
-      return(({ .py_bool_206 <- py_eq(py_getattr(self, "_ip"), 0L); if (!py_bool(.py_bool_206)) .py_bool_206 else py_getattr(py_getattr(self, "network"), "is_unspecified") }))
+      return(({ .py_bool_209 <- py_eq(py_getattr(self, "_ip"), 0L); if (!py_bool(.py_bool_209)) .py_bool_209 else py_getattr(py_getattr(self, "network"), "is_unspecified") }))
     })
-    .py_cdict_198[["is_loopback"]] <- py_property(function(self) {
+    .py_cdict_201[["is_loopback"]] <- py_property(function(self) {
+      "IPv6Interface.is_loopback"
       py_check_args(self)
-      return(({ .py_bool_207 <- py_getattr(py_super(.py_cls_199, self), "is_loopback"); if (!py_bool(.py_bool_207)) .py_bool_207 else py_getattr(py_getattr(self, "network"), "is_loopback") }))
+      return(({ .py_bool_210 <- py_getattr(py_super(.py_cls_202, self), "is_loopback"); if (!py_bool(.py_bool_210)) .py_bool_210 else py_getattr(py_getattr(self, "network"), "is_loopback") }))
     })
-    .py_cls_199 <- py_class("IPv6Interface", bases = list(IPv6Address), dict = .py_cdict_198)
-    .py_cls_199
+    .py_cls_202 <- py_class("IPv6Interface", bases = list(IPv6Address), dict = .py_cdict_201)
+    .py_cls_202
   })()
   IPv6Network <- (function() {
-    .py_cdict_208 <- list()
-    .py_cdict_208["_address_class"] <- list(IPv6Address)
-    .py_cdict_208[["__init__"]] <- function(self, address, strict = TRUE) {
+    .py_cdict_211 <- list()
+    .py_cdict_211["_address_class"] <- list(IPv6Address)
+    .py_cdict_211[["__init__"]] <- function(self, address, strict = TRUE) {
+      "IPv6Network.__init__"
       py_check_args(self, address, strict)
-      .py_unp_210 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
-      addr <- .py_unp_210[[1L]]
-      mask <- .py_unp_210[[2L]]
+      .py_unp_213 <- py_unpack(py_method(self, "_split_addr_prefix")(address), 2L)
+      addr <- .py_unp_213[[1L]]
+      mask <- .py_unp_213[[2L]]
       py_setattr(self, "network_address", IPv6Address(addr))
-      .py_unp_211 <- py_unpack(py_method(self, "_make_netmask")(mask), 2L)
-      py_setattr(self, "netmask", .py_unp_211[[1L]])
-      py_setattr(self, "_prefixlen", .py_unp_211[[2L]])
+      .py_unp_214 <- py_unpack(py_method(self, "_make_netmask")(mask), 2L)
+      py_setattr(self, "netmask", .py_unp_214[[1L]])
+      py_setattr(self, "_prefixlen", .py_unp_214[[2L]])
       packed <- py_builtin("int")(py_getattr(self, "network_address"))
       if (py_bool(py_ne(py_bitand(packed, py_builtin("int")(py_getattr(self, "netmask"))), packed))) {
         if (py_bool(strict)) {
@@ -1987,45 +2124,47 @@ py_module(converted_stdlib, "ipaddress", {
       }
       py_none()
     }
-    .py_cdict_208[["hosts"]] <- function(self) {
+    .py_cdict_211[["hosts"]] <- function(self) {
+      "IPv6Network.hosts"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
-        .py_k_216 <- function(.py_sent = NULL) {
-          .py_k_215 <- function(.py_sent = NULL) {
-            assign(".py_forit_212", py_iter(py_builtin("range")(py_add(network, 1L), py_add(broadcast, 1L))), envir = .py_gen_env)
-            .py_forloop_213 <- function(.py_sent = NULL) {
-              .py_forstep_214 <- py_iter_step(.py_forit_212)
-              if (.py_forstep_214$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("x", .py_forstep_214$value, envir = .py_gen_env)
-              py_yield(py_method(self, "_address_class")(x), cont = .py_forloop_213)
+        .py_k_219 <- function(.py_sent = NULL) {
+          .py_k_218 <- function(.py_sent = NULL) {
+            assign(".py_forit_215", py_iter(py_builtin("range")(py_add(network, 1L), py_add(broadcast, 1L))), envir = .py_gen_env)
+            .py_forloop_216 <- function(.py_sent = NULL) {
+              .py_forstep_217 <- py_iter_step(.py_forit_215)
+              if (.py_forstep_217$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("x", .py_forstep_217$value, envir = .py_gen_env)
+              py_yield(py_method(self, "_address_class")(x), cont = .py_forloop_216)
             }
-            py_bounce(.py_forloop_213)
+            py_bounce(.py_forloop_216)
           }
           assign("broadcast", py_builtin("int")(py_getattr(self, "broadcast_address")), envir = .py_gen_env)
-          py_bounce(.py_k_215)
+          py_bounce(.py_k_218)
         }
         assign("network", py_builtin("int")(py_getattr(self, "network_address")), envir = .py_gen_env)
-        py_bounce(.py_k_216)
+        py_bounce(.py_k_219)
       })
     }
-    .py_cdict_208[["is_site_local"]] <- py_property(function(self) {
+    .py_cdict_211[["is_site_local"]] <- py_property(function(self) {
+      "IPv6Network.is_site_local"
       py_check_args(self)
-      return(({ .py_bool_217 <- py_getattr(py_getattr(self, "network_address"), "is_site_local"); if (!py_bool(.py_bool_217)) .py_bool_217 else py_getattr(py_getattr(self, "broadcast_address"), "is_site_local") }))
+      return(({ .py_bool_220 <- py_getattr(py_getattr(self, "network_address"), "is_site_local"); if (!py_bool(.py_bool_220)) .py_bool_220 else py_getattr(py_getattr(self, "broadcast_address"), "is_site_local") }))
     })
-    .py_cls_209 <- py_class("IPv6Network", bases = list(`_BaseV6`, `_BaseNetwork`), dict = .py_cdict_208)
-    .py_cls_209
+    .py_cls_212 <- py_class("IPv6Network", bases = list(`_BaseV6`, `_BaseNetwork`), dict = .py_cdict_211)
+    .py_cls_212
   })()
   `_IPv6Constants` <- (function() {
-    .py_cdict_218 <- list()
-    .py_cdict_218["_linklocal_network"] <- list(IPv6Network("fe80::/10"))
-    .py_cdict_218["_multicast_network"] <- list(IPv6Network("ff00::/8"))
-    .py_cdict_218["_private_networks"] <- list(py_list(list(IPv6Network("::1/128"), IPv6Network("::/128"), IPv6Network("::ffff:0:0/96"), IPv6Network("64:ff9b:1::/48"), IPv6Network("100::/64"), IPv6Network("2001::/23"), IPv6Network("2001:db8::/32"), IPv6Network("2002::/16"), IPv6Network("3fff::/20"), IPv6Network("fc00::/7"), IPv6Network("fe80::/10"))))
-    .py_cdict_218["_private_networks_exceptions"] <- list(py_list(list(IPv6Network("2001:1::1/128"), IPv6Network("2001:1::2/128"), IPv6Network("2001:3::/32"), IPv6Network("2001:4:112::/48"), IPv6Network("2001:20::/28"), IPv6Network("2001:30::/28"))))
-    .py_cdict_218["_reserved_networks"] <- list(py_list(list(IPv6Network("::/8"), IPv6Network("100::/8"), IPv6Network("200::/7"), IPv6Network("400::/6"), IPv6Network("800::/5"), IPv6Network("1000::/4"), IPv6Network("4000::/3"), IPv6Network("6000::/3"), IPv6Network("8000::/3"), IPv6Network("A000::/3"), IPv6Network("C000::/3"), IPv6Network("E000::/4"), IPv6Network("F000::/5"), IPv6Network("F800::/6"), IPv6Network("FE00::/9"))))
-    .py_cdict_218["_sitelocal_network"] <- list(IPv6Network("fec0::/10"))
-    .py_cls_219 <- py_class("_IPv6Constants", bases = list(), dict = .py_cdict_218)
-    .py_cls_219
+    .py_cdict_221 <- list()
+    .py_cdict_221["_linklocal_network"] <- list(IPv6Network("fe80::/10"))
+    .py_cdict_221["_multicast_network"] <- list(IPv6Network("ff00::/8"))
+    .py_cdict_221["_private_networks"] <- list(py_list(list(IPv6Network("::1/128"), IPv6Network("::/128"), IPv6Network("::ffff:0:0/96"), IPv6Network("64:ff9b:1::/48"), IPv6Network("100::/64"), IPv6Network("2001::/23"), IPv6Network("2001:db8::/32"), IPv6Network("2002::/16"), IPv6Network("3fff::/20"), IPv6Network("fc00::/7"), IPv6Network("fe80::/10"))))
+    .py_cdict_221["_private_networks_exceptions"] <- list(py_list(list(IPv6Network("2001:1::1/128"), IPv6Network("2001:1::2/128"), IPv6Network("2001:3::/32"), IPv6Network("2001:4:112::/48"), IPv6Network("2001:20::/28"), IPv6Network("2001:30::/28"))))
+    .py_cdict_221["_reserved_networks"] <- list(py_list(list(IPv6Network("::/8"), IPv6Network("100::/8"), IPv6Network("200::/7"), IPv6Network("400::/6"), IPv6Network("800::/5"), IPv6Network("1000::/4"), IPv6Network("4000::/3"), IPv6Network("6000::/3"), IPv6Network("8000::/3"), IPv6Network("A000::/3"), IPv6Network("C000::/3"), IPv6Network("E000::/4"), IPv6Network("F000::/5"), IPv6Network("F800::/6"), IPv6Network("FE00::/9"))))
+    .py_cdict_221["_sitelocal_network"] <- list(IPv6Network("fec0::/10"))
+    .py_cls_222 <- py_class("_IPv6Constants", bases = list(), dict = .py_cdict_221)
+    .py_cls_222
   })()
   py_setattr(IPv6Address, "_constants", `_IPv6Constants`)
   py_setattr(IPv6Network, "_constants", `_IPv6Constants`)

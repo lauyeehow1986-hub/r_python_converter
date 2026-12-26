@@ -458,6 +458,16 @@ mapping_proxy_class <- function(Mapping) {
 }
 
 # `list[int]` and the like, for `__class_getitem__ = classmethod(GenericAlias)`.
+is_literal <- function(x) identical(instance_value(x, "_form")$name, "Literal")
+
+# `Literal[1, 2] == Literal[2, 1]`, but `Literal[1] != Literal[True]`.
+same_literals <- function(x, y) {
+  values <- function(alias) {
+    unique(vapply(py_collect(own_value(alias, "__args__")), function(v) paste(type_label(v), py_repr(v)), character(1)))
+  }
+  setequal(values(x), values(y))
+}
+
 generic_alias_class <- function() {
   py_class("GenericAlias", dict = list(
     `__init__` = function(self, origin, args) {
@@ -472,21 +482,19 @@ generic_alias_class <- function() {
       if (!inherits(other, "pyrt_instance") || !same_class(unwrap_cls(py_type(self)), unwrap_cls(py_type(other)))) {
         return(not_implemented)
       }
+      if (is_literal(self) && is_literal(other)) return(same_literals(self, other))
       py_eq(own_value(self, "__origin__"), own_value(other, "__origin__")) &&
         py_eq(own_value(self, "__args__"), own_value(other, "__args__"))
     },
+    `__hash__` = function(self) {
+      args <- own_value(self, "__args__")
+      py_builtin_hash(if (is_literal(self)) py_builtin("frozenset")(args) else args)
+    },
     `__repr__` = function(self) {
-      type_text <- function(x) {
-        if (inherits(x, "pyrt_ellipsis")) return("...")
-        name <- builtin_type_name(x)
-        if (!is.null(name)) return(name)
-        if (inherits(x, "pyrt_class")) {
-          return(paste0(py_getattr(x, "__module__"), ".", py_getattr(x, "__qualname__")))
-        }
-        py_repr(x)
-      }
-      args <- vapply(py_collect(own_value(self, "__args__")), type_text, character(1))
-      sprintf("%s[%s]", type_text(own_value(self, "__origin__")), paste(args, collapse = ", "))
+      args <- vapply(py_collect(own_value(self, "__args__")), if (is_literal(self)) py_repr else type_text, character(1))
+      form <- instance_value(self, "_form")
+      if (is.null(form)) form <- own_value(self, "__origin__")
+      sprintf("%s[%s]", type_text(form), paste(args, collapse = ", "))
     }
   ))
 }

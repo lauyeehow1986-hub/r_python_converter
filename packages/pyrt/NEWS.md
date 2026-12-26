@@ -1,3 +1,34 @@
+# pyrt 0.3.0
+
+## Performance
+
+* Arithmetic, comparisons, truth tests, item access and iteration are much faster. In nine small benchmarks, converted code runs 1.2 to 35 times as fast as with 0.2.0. CPython is still about 60 to 1,100 times faster in the same benchmarks.
+
+## New features
+
+* New modules in `py_stdlib()`: `colorsys`, `graphlib`, `inspect` (signatures and members), `pprint`, `secrets`, `statistics`, `tomllib` and `uuid`.
+* `json` has the classes `JSONEncoder` and `JSONDecoder`, and the `cls` argument.
+* `random` has `gammavariate()`, `betavariate()`, `vonmisesvariate()`, `paretovariate()`, `weibullvariate()`, `binomialvariate()`, `randbytes()`, `SystemRandom` and `sample(counts=)`.
+* `heapq` has `merge(key=, reverse=)` and the functions for max-heaps.
+* `contextlib` has `ContextDecorator`, `redirect_stdout()`, `redirect_stderr()` and `chdir()`. Context managers made with `@contextmanager` also work as decorators.
+* `math` and `operator` have the functions they lacked, `pathlib` can read and write files and folders, and `string` has `Template` and `Formatter`.
+* `except*`, `functools.singledispatch()` with annotations, and `typing.get_type_hints()`.
+
+## Fixes
+
+* `format()` and f-strings follow CPython for all format specifications. For example, `f"{1234567.891:,}"` gave `1.23457e+06`.
+* Division of complex numbers no longer drops the imaginary part. Arithmetic with complex numbers keeps signed zeros.
+* `Counter` objects compare by their counts, and support `&`, `|` and unary `+` and `-`.
+* Heaps have the same order of elements as in CPython.
+* `json.dumps(skipkeys=True)` leaves out keys of other types instead of raising an error.
+* `functools.lru_cache()` forgets the least recently used results, and `cache_info()` counts calls.
+* Changing the size of a dictionary or set during iteration raises `RuntimeError`.
+* `sys.stdout` can be replaced, and `print()` follows it.
+* String methods use the Unicode tables of Python 3.14 for case, digits and character classes.
+* Importing `zipfile._path` before `zipfile` no longer leaves `zipfile.Path` unusable. A module now always loads after its package.
+* Nested calls reach more levels before `RecursionError`: a recursive method about 600 instead of 500.
+* More error messages match those of CPython.
+
 # pyrt 0.2.0
 
 ## New features

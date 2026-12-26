@@ -5,6 +5,7 @@ generic_type <- function(name) {
   cls <- py_class(name)
   env <- unwrap_cls(cls)
   env$generic <- TRUE
+  env$fixed_attrs <- TRUE
   if (name == "Protocol") {
     env$checks_abstract <- TRUE
     env$protocol_root <- TRUE
@@ -35,7 +36,7 @@ runtime_checkable <- function(cls) {
 not_protocol_members <- c(
   "__abstractmethods__", "__annotations__", "__dict__", "__doc__", "__init__", "__module__", "__new__", "__slots__",
   "__subclasshook__", "__weakref__", "__class_getitem__", "__match_args__", "__static_attributes__",
-  "__firstlineno__", "__qualname__", ".py_fields", ".py_kw_only"
+  "__firstlineno__", "__qualname__", ".py_fields", ".py_kw_only", ".py_annotate"
 )
 
 protocol_members <- function(cls) {

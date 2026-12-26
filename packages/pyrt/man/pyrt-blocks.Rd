@@ -7,6 +7,11 @@
 \alias{py_exc_value}
 \alias{py_handle}
 \alias{py_reraise}
+\alias{py_star_begin}
+\alias{py_star_match}
+\alias{py_star_handle}
+\alias{py_star_raised}
+\alias{py_star_end}
 \alias{py_finally}
 \alias{py_enter}
 \alias{py_with_block}
@@ -21,6 +26,16 @@ py_exc_value(exc)
 py_handle(exc, body)
 
 py_reraise(exc)
+
+py_star_begin(exc)
+
+py_star_match(state, types, fallback = NULL)
+
+py_star_handle(state, exc, body)
+
+py_star_raised(state, exc)
+
+py_star_end(state)
 
 py_finally(body, final)
 
@@ -37,11 +52,14 @@ py_with_block(mgr, body)
 
 \item{fallback}{Class name to use when \code{types} cannot be evaluated.}
 
+\item{state}{Value of \code{py_star_begin()}.}
+
 \item{mgr}{A Python context manager.}
 }
 \value{
 \code{py_catch()} returns \code{NULL} or a condition, \code{py_exc_matches()} a
-logical, \code{py_exc_value()} the exception object, and \code{py_enter()} the value
+logical, \code{py_exc_value()} the exception object, \code{py_star_begin()} an
+environment, \code{py_star_match()} \code{NULL} or a condition, and \code{py_enter()} the value
 bound by \code{as}. The others are called for their side effects.
 }
 \description{
@@ -60,6 +78,11 @@ raised. R errors are converted to the matching Python exception.
 \item \code{py_handle()} evaluates an \code{except} body while \code{exc} is the active exception.
 \item \code{py_reraise()} signals a caught exception again.
 \item \code{py_finally()} evaluates \code{final} after \code{body}, however \code{body} finishes.
+\item \code{py_star_begin()} starts the \verb{except*} clauses for a caught exception and
+returns their shared state. \code{py_star_match()} takes the exceptions of one
+clause out of the group, or returns \code{NULL} if there are none.
+\code{py_star_handle()} evaluates the body of the clause. \code{py_star_raised()}
+records an exception that a body raised. \code{py_star_end()} raises what is left.
 \item \code{py_enter()} and \code{py_with_block()} run the two halves of a \code{with} statement.
 }
 }

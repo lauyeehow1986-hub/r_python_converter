@@ -22,7 +22,8 @@ runs <- function(name) {
 ints <- function(name, i) as.integer(column(read_table(name), i))
 
 properties <- c(
-  "category", "bidirectional", "combining", "mirrored", "east_asian_width", "decimal", "digit", "numeric"
+  "category", "bidirectional", "combining", "mirrored", "east_asian_width", "decimal", "digit", "numeric",
+  "flags"
 )
 unicode_data <- list(
   version = readLines(file.path(dir, "version.txt")),
@@ -34,5 +35,10 @@ unicode_data <- list(
   decompositions = paste(column(read_table("decomposition"), 2L), collapse = "\n"),
   compositions = list(first = ints("compositions", 1L), second = ints("compositions", 2L), joined = ints("compositions", 3L))
 )
+# Changed characters of each case; `to` holds one or more code points.
+cases <- c("upper", "lower", "title", "casefold")
+unicode_data$case <- lapply(stats::setNames(cases, cases), function(name) {
+  list(from = ints(name, 1L), to = column(read_table(name), 2L))
+})
 save(unicode_data, file = "packages/pyrt/R/sysdata.rda", compress = "xz", version = 3L)
 cat("sysdata.rda:", file.size("packages/pyrt/R/sysdata.rda"), "bytes\n")

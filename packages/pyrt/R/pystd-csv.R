@@ -35,6 +35,7 @@ py_module(converted_stdlib, "csv", {
     .py_cdict_1["lineterminator"] <- list(py_none())
     .py_cdict_1["quoting"] <- list(py_none())
     .py_cdict_1[["__init__"]] <- function(self) {
+      "Dialect.__init__"
       py_check_args(self)
       if (py_bool(py_ne(py_getattr(self, "__class__"), Dialect))) {
         py_setattr(self, "_valid", TRUE)
@@ -43,6 +44,7 @@ py_module(converted_stdlib, "csv", {
       py_none()
     }
     .py_cdict_1[["_validate"]] <- function(self) {
+      "Dialect._validate"
       py_check_args(self)
       .py_exc_3 <- py_catch({
         `_Dialect`(self)
@@ -96,6 +98,7 @@ py_module(converted_stdlib, "csv", {
   DictReader <- (function() {
     .py_cdict_10 <- list()
     .py_cdict_10[["__init__"]] <- function(self, f, fieldnames = py_none(), restkey = py_none(), restval = py_none(), dialect = "excel", ...) {
+      "DictReader.__init__"
       py_check_args(self, f, fieldnames, restkey, restval, dialect)
       .py_va_12 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_12$args
@@ -112,10 +115,12 @@ py_module(converted_stdlib, "csv", {
       py_none()
     }
     .py_cdict_10[["__iter__"]] <- function(self) {
+      "DictReader.__iter__"
       py_check_args(self)
       return(self)
     }
     .py_cdict_10[["fieldnames"]] <- py_property(function(self) {
+      "DictReader.fieldnames"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(self, "_fieldnames"), py_none()))) {
         .py_exc_14 <- py_catch({
@@ -135,11 +140,13 @@ py_module(converted_stdlib, "csv", {
       return(py_getattr(self, "_fieldnames"))
     })
     .py_cdict_10[["fieldnames"]] <- .py_cdict_10[["fieldnames"]]$setter(function(self, value) {
+      "DictReader.fieldnames"
       py_check_args(self, value)
       py_setattr(self, "_fieldnames", value)
       py_none()
     })
     .py_cdict_10[["__next__"]] <- function(self) {
+      "DictReader.__next__"
       py_check_args(self)
       if (py_bool(py_eq(py_getattr(self, "line_num"), 0L))) {
         py_getattr(self, "fieldnames")
@@ -172,6 +179,7 @@ py_module(converted_stdlib, "csv", {
   DictWriter <- (function() {
     .py_cdict_17 <- list()
     .py_cdict_17[["__init__"]] <- function(self, f, fieldnames, restval = "", extrasaction = "raise", dialect = "excel", ...) {
+      "DictWriter.__init__"
       py_check_args(self, f, fieldnames, restval, extrasaction, dialect)
       .py_va_19 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_19$args
@@ -190,11 +198,13 @@ py_module(converted_stdlib, "csv", {
       py_none()
     }
     .py_cdict_17[["writeheader"]] <- function(self) {
+      "DictWriter.writeheader"
       py_check_args(self)
       header <- py_builtin("dict")(py_builtin("zip")(py_getattr(self, "fieldnames"), py_getattr(self, "fieldnames")))
       return(py_method(self, "writerow")(header))
     }
     .py_cdict_17[["_dict_to_list"]] <- function(self, rowdict) {
+      "DictWriter._dict_to_list"
       py_check_args(self, rowdict)
       if (py_bool(py_eq(py_getattr(self, "extrasaction"), "raise"))) {
         wrong_fields <- py_sub(py_method(rowdict, "keys")(), py_getattr(self, "fieldnames"))
@@ -228,10 +238,12 @@ py_module(converted_stdlib, "csv", {
       })(py_iter(py_getattr(self, "fieldnames"))))
     }
     .py_cdict_17[["writerow"]] <- function(self, rowdict) {
+      "DictWriter.writerow"
       py_check_args(self, rowdict)
       return(py_method(py_getattr(self, "writer"), "writerow")(py_method(self, "_dict_to_list")(rowdict)))
     }
     .py_cdict_17[["writerows"]] <- function(self, rowdicts) {
+      "DictWriter.writerows"
       py_check_args(self, rowdicts)
       return(py_method(py_getattr(self, "writer"), "writerows")(py_builtin("map")(py_getattr(self, "_dict_to_list"), rowdicts)))
     }
@@ -242,11 +254,13 @@ py_module(converted_stdlib, "csv", {
   Sniffer <- (function() {
     .py_cdict_27 <- list()
     .py_cdict_27[["__init__"]] <- function(self) {
+      "Sniffer.__init__"
       py_check_args(self)
       py_setattr(self, "preferred", py_list(list(",", "\t", ";", " ", ":")))
       py_none()
     }
     .py_cdict_27[["sniff"]] <- function(self, `sample`, delimiters = py_none()) {
+      "Sniffer.sniff"
       py_check_args(self, `sample`, delimiters)
       `sample` <- py_method(py_method(`sample`, "replace")("\r\n", "\n"), "replace")("\r", "\n")
       .py_unp_29 <- py_unpack(py_method(self, "_guess_quote_and_delimiter")(`sample`, delimiters), 4L)
@@ -277,7 +291,9 @@ py_module(converted_stdlib, "csv", {
       return(dialect)
     }
     .py_cdict_27[["_guess_quote_and_delimiter"]] <- function(self, data, delimiters) {
+      "Sniffer._guess_quote_and_delimiter"
       py_check_args(self, data, delimiters)
+      .py_env <- environment()
       re <- py_stdlib("re")
       `body` <- "(?:(?P=quote){2}|(?!(?P=quote)).)*+"
       matches <- py_list()
@@ -298,7 +314,7 @@ py_module(converted_stdlib, "csv", {
       quotes <- py_dict()
       delims <- py_dict()
       spaces <- 0L
-      groupindex <- py_getattr(regexp, "groupindex")
+      groupindex <- py_getattr(py_local("regexp", .py_env), "groupindex")
       .py_it_36 <- py_iter(matches)
       while (TRUE) {
         .py_step_37 <- py_iter_step(.py_it_36)
@@ -374,15 +390,13 @@ py_module(converted_stdlib, "csv", {
       return(py_tuple(list(quotechar, doublequote, delim, skipinitialspace)))
     }
     .py_cdict_27[["_guess_delimiter"]] <- function(self, data, delimiters) {
+      "Sniffer._guess_delimiter"
       py_check_args(self, data, delimiters)
       data <- py_builtin("list")(py_builtin("filter")(py_none(), py_method(data, "split")("\n")))
       ascii <- (function() {
         .py_comp_45 <- list()
-        .py_it_46 <- py_iter(py_builtin("range")(1L, 127L))
-        while (TRUE) {
-          .py_step_47 <- py_iter_step(.py_it_46)
-          if (.py_step_47$stopped) break
-          c <- .py_step_47$value
+        for (.py_step_47 in py_range_seq(1L, 127L)) {
+          c <- .py_step_47
           .py_comp_45[length(.py_comp_45) + 1L] <- list(py_builtin("chr")(c))
         }
         py_list(.py_comp_45)
@@ -505,20 +519,22 @@ py_module(converted_stdlib, "csv", {
       return(py_tuple(list(delim, skipinitialspace)))
     }
     .py_cdict_27[["has_header"]] <- function(self, `sample`) {
+      "Sniffer.has_header"
       py_check_args(self, `sample`)
       rdr <- reader(StringIO(`sample`), py_method(self, "sniff")(`sample`))
       header <- py_builtin("next")(rdr)
       columns <- py_builtin("len")(header)
       columnTypes <- py_dict()
-      for (i in py_range_seq(columns)) {
+      for (.py_i_72 in py_range_seq(columns)) {
+        i <- .py_i_72
         py_setitem(columnTypes, i, py_none())
       }
       checked <- 0L
-      .py_it_72 <- py_iter(rdr)
+      .py_it_73 <- py_iter(rdr)
       while (TRUE) {
-        .py_step_73 <- py_iter_step(.py_it_72)
-        if (.py_step_73$stopped) break
-        `row` <- .py_step_73$value
+        .py_step_74 <- py_iter_step(.py_it_73)
+        if (.py_step_74$stopped) break
+        `row` <- .py_step_74$value
         if (py_bool(py_gt(checked, 20L))) {
           break
         }
@@ -526,22 +542,22 @@ py_module(converted_stdlib, "csv", {
         if (py_bool(py_ne(py_builtin("len")(`row`), columns))) {
           next
         }
-        .py_it_74 <- py_iter(py_builtin("list")(py_method(columnTypes, "keys")()))
+        .py_it_75 <- py_iter(py_builtin("list")(py_method(columnTypes, "keys")()))
         while (TRUE) {
-          .py_step_75 <- py_iter_step(.py_it_74)
-          if (.py_step_75$stopped) break
-          `col` <- .py_step_75$value
+          .py_step_76 <- py_iter_step(.py_it_75)
+          if (.py_step_76$stopped) break
+          `col` <- .py_step_76$value
           thisType <- py_builtin("complex")
-          .py_exc_76 <- py_catch({
+          .py_exc_77 <- py_catch({
             py_callable(thisType)(py_getitem(`row`, `col`))
           })
-          if (!is.null(.py_exc_76)) {
-            if (py_exc_matches(.py_exc_76, py_tuple(list(py_builtin("ValueError"), py_builtin("OverflowError"))))) {
-              py_handle(.py_exc_76, {
+          if (!is.null(.py_exc_77)) {
+            if (py_exc_matches(.py_exc_77, py_tuple(list(py_builtin("ValueError"), py_builtin("OverflowError"))))) {
+              py_handle(.py_exc_77, {
                 thisType <- py_builtin("len")(py_getitem(`row`, `col`))
               })
             } else {
-              py_reraise(.py_exc_76)
+              py_reraise(.py_exc_77)
             }
           }
           if (py_bool(py_ne(thisType, py_getitem(columnTypes, `col`)))) {
@@ -554,13 +570,13 @@ py_module(converted_stdlib, "csv", {
         }
       }
       hasHeader <- 0L
-      .py_it_77 <- py_iter(py_method(columnTypes, "items")())
+      .py_it_78 <- py_iter(py_method(columnTypes, "items")())
       while (TRUE) {
-        .py_step_78 <- py_iter_step(.py_it_77)
-        if (.py_step_78$stopped) break
-        .py_unp_79 <- py_unpack(.py_step_78$value, 2L)
-        `col` <- .py_unp_79[[1L]]
-        colType <- .py_unp_79[[2L]]
+        .py_step_79 <- py_iter_step(.py_it_78)
+        if (.py_step_79$stopped) break
+        .py_unp_80 <- py_unpack(.py_step_79$value, 2L)
+        `col` <- .py_unp_80[[1L]]
+        colType <- .py_unp_80[[2L]]
         if (py_bool(py_builtin("isinstance")(colType, py_builtin("int")))) {
           if (py_bool(py_ne(py_builtin("len")(py_getitem(header, `col`)), colType))) {
             hasHeader <- py_inplace("add", hasHeader, 1L)
@@ -568,16 +584,16 @@ py_module(converted_stdlib, "csv", {
             hasHeader <- py_inplace("sub", hasHeader, 1L)
           }
         } else {
-          .py_exc_80 <- py_catch({
+          .py_exc_81 <- py_catch({
             py_callable(colType)(py_getitem(header, `col`))
           })
-          if (!is.null(.py_exc_80)) {
-            if (py_exc_matches(.py_exc_80, py_tuple(list(py_builtin("ValueError"), py_builtin("TypeError"))))) {
-              py_handle(.py_exc_80, {
+          if (!is.null(.py_exc_81)) {
+            if (py_exc_matches(.py_exc_81, py_tuple(list(py_builtin("ValueError"), py_builtin("TypeError"))))) {
+              py_handle(.py_exc_81, {
                 hasHeader <- py_inplace("add", hasHeader, 1L)
               })
             } else {
-              py_reraise(.py_exc_80)
+              py_reraise(.py_exc_81)
             }
           } else {
             hasHeader <- py_inplace("sub", hasHeader, 1L)

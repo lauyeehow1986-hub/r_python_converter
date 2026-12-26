@@ -266,7 +266,12 @@ generate_rd_for_package <- function(r_pkg_name, title, description, exports, env
           usage_args <- c(usage_args, paste0(fn_i, " = ", dep))
         }
       }
-      usage_str <- sprintf("%s(%s)", r_ident(sym), paste(usage_args, collapse = ", "))
+      usage <- sprintf("%s(%s)", r_ident(sym), paste(usage_args, collapse = ", "))
+      # `R CMD check --as-cran` reports usage lines wider than 90 characters.
+      if (nchar(usage, "width") > 90L) {
+        separators <- rep(c(",", ""), c(length(usage_args) - 1L, 1L))
+        usage <- c(sprintf("%s(", r_ident(sym)), paste0("  ", usage_args, separators), ")")
+      }
       arg_items <- vapply(item_names, function(nm) {
         sprintf("  \\item{%s}{Argument passed to \\code{%s}.}", escape_rd(nm), escape_rd(sym))
       }, character(1))
@@ -279,7 +284,7 @@ generate_rd_for_package <- function(r_pkg_name, title, description, exports, env
         sprintf("  Transpiled Python function \\code{%s}.", escape_rd(sym)),
         "}",
         "\\usage{",
-        escape_rd(usage_str),
+        escape_rd(usage),
         "}",
         if (length(arg_items) > 0L) c("\\arguments{", arg_items, "}") else NULL,
         "\\value{",
@@ -759,7 +764,8 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   package_modules <- unique(c(package_modules, native_modules, dependency_module_names(dependencies)))
   exported <- unique(unlist(lapply(trees, extract_module_exports, package_modules = mod_names)))
   reassigned <- unique(unlist(lapply(trees, reassigned_globals)))
-  named_functions <- any(vapply(trees, reads_function_names, logical(1)))
+  annotated_functions <- any(vapply(trees, reads_annotations, logical(1)))
+  named_functions <- annotated_functions || any(vapply(trees, reads_function_names, logical(1)))
 
   for (i in seq_along(trees)) {
     rel_i <- discovered$rel[[i]]
@@ -767,7 +773,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
                                 dependencies = dependencies))
     r_code <- transpile_module(trees[[i]], module_name = rel_i, package_names = exported,
                                imported_names = star_names, package_modules = package_modules,
-                               named_functions = named_functions)
+                               named_functions = named_functions, annotated_functions = annotated_functions)
     info_i <- attr(r_code, "analysis")
     all_diags <- c(all_diags, attr(r_code, "diagnostics"))
     m_syn <- regmatches(as.character(r_code), gregexpr("\\.py_[A-Za-z0-9_]+", as.character(r_code)))[[1L]]
@@ -902,7 +908,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     "Depends: R (>= 4.3.0)",
     "Imports:",
     "    gmp (>= 0.7-1),",
-    "    pyrt (>= 0.2.0),",
+    "    pyrt (>= 0.3.0),",
     sprintf("    %s,", sort(unique(dependencies))),
     "    utils",
     "Suggests:",

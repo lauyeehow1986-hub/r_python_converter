@@ -1,3 +1,20 @@
+# pyport 0.3.0
+
+## Breaking changes
+
+* Generated packages need `pyrt` 0.3.0 or later.
+
+## New features
+
+* Generated code is faster, because it leaves out checks for variables that are always set and for literals.
+* `except*`, `yield` inside expressions and lambdas, and annotations that code reads at run time.
+* Classes and modules keep their docstrings in `__doc__`, as functions already did.
+
+## Fixes
+
+* Help pages of generated packages break long usage lines, which gave a note in `R CMD check --as-cran`.
+* Calls of unsupported built-in functions, such as `exec()`, raise an error that names them.
+
 # pyport 0.2.0
 
 ## Breaking changes

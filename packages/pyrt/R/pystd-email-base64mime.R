@@ -13,6 +13,7 @@ py_module(converted_stdlib, "email.base64mime", {
   EMPTYSTRING <- ""
   MISC_LEN <- 7L
   header_length <- function(bytearray) {
+    "header_length"
     py_check_args(bytearray)
     .py_unp_1 <- py_unpack(py_builtin("divmod")(py_builtin("len")(bytearray), 3L), 2L)
     groups_of_3 <- .py_unp_1[[1L]]
@@ -24,6 +25,7 @@ py_module(converted_stdlib, "email.base64mime", {
     return(n)
   }
   header_encode <- function(header_bytes, charset = "iso-8859-1") {
+    "header_encode"
     py_check_args(header_bytes, charset)
     if (py_bool((!py_bool(header_bytes)))) {
       return("")
@@ -37,13 +39,15 @@ py_module(converted_stdlib, "email.base64mime", {
   body_encode <- (function() {
     .py_def_2 <- NL
     function(s, maxlinelen = 76L, eol = .py_def_2) {
+      "body_encode"
       py_check_args(s, maxlinelen, eol)
       if (py_bool((!py_bool(s)))) {
         return("")
       }
       encvec <- py_list()
       max_unencoded <- py_floordiv(py_mul(maxlinelen, 3L), 4L)
-      for (i in py_range_seq(0L, py_builtin("len")(s), max_unencoded)) {
+      for (.py_i_4 in py_range_seq(0L, py_builtin("len")(s), max_unencoded)) {
+        i <- .py_i_4
         enc <- py_method(b2a_base64(py_getitem(s, py_slice(i, py_add(i, max_unencoded), NULL))), "decode")("ascii")
         if (py_bool(({ .py_bool_3 <- py_method(enc, "endswith")(NL); if (!py_bool(.py_bool_3)) .py_bool_3 else py_ne(eol, NL) }))) {
           enc <- py_add(py_getitem(enc, py_slice(NULL, py_neg(1L), NULL)), eol)
@@ -54,6 +58,7 @@ py_module(converted_stdlib, "email.base64mime", {
     }
   })()
   decode <- function(string) {
+    "decode"
     py_check_args(string)
     if (py_bool((!py_bool(string)))) {
       return(py_builtin("bytes")())

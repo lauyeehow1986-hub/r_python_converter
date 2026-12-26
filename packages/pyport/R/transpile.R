@@ -198,7 +198,7 @@ rename_syntax_names <- function(code, renamed) {
   is_variable <- tokens$token %in% c("SYMBOL", "SYMBOL_FUNCTION_CALL") &
     tokens$text %in% paste0("`", renamed, "`") & !(before(1L) %in% c("$", "@"))
   is_assigned <- tokens$token == "STR_CONST" & tokens$text %in% paste0("\"", renamed, "\"") &
-    before(1L) == "(" & before(2L) == "assign"
+    before(1L) == "(" & before(2L) %in% c("assign", "py_local")
   lines <- strsplit(code, "\n", fixed = TRUE)[[1L]]
   # `py_check_args()` inspects the parameters before they are renamed.
   is_variable <- is_variable & !grepl("^ *pyrt::py_check_args\\(", lines[tokens$line1])
@@ -223,10 +223,39 @@ stdlib_public_names <- function(mod_name) {
   ls(target, all.names = TRUE)
 }
 
-# Whether code reads the name or docstring of a function. `type(x).__name__` and
-# the like read those of a class.
+# The docstring of a module, class or function, or `NULL`.
+docstring_of <- function(body) {
+  if (length(body) == 0L || !is_py_ast(body[[1L]], "Expr")) return(NULL)
+  value <- body[[1L]]$value
+  if (is_py_ast(value, "Constant") && identical(value$ctype, "str")) clean_docstring(value$value)
+}
+
+# The modules of a package share one namespace in R, so that `__doc__` cannot be
+# a variable: each use becomes the text itself.
+insert_module_doc <- function(tree) {
+  names <- Filter(function(node) node$id == "__doc__", find_nodes(tree, "Name"))
+  if (length(names) == 0L) return(tree)
+  doc <- docstring_of(tree$body)
+  value <- if (is.null(doc)) ast_node("Constant", value = NULL, ctype = "None") else ast_node("Constant", value = doc, ctype = "str")
+  is_set <- any(vapply(names, function(node) !is_py_ast(node$ctx, "Load"), logical(1)))
+  if (is_set) {
+    target <- ast_node("Name", id = "__doc__", ctx = ast_op("Store"))
+    tree$body <- c(list(ast_node("Assign", targets = list(target), value = value)), if (is.null(doc)) tree$body else tree$body[-1L])
+    return(tree)
+  }
+  insert <- function(node) {
+    if (is_py_ast(node, "Name") && node$id == "__doc__") return(value)
+    for (i in seq_along(node)) if (is.list(node[[i]]) && length(node[[i]]) > 0L) node[[i]] <- insert(node[[i]])
+    node
+  }
+  insert(tree)
+}
+
+# Whether code reads the name or docstring of a function or the docstring of a
+# class. `type(x).__name__` and the like read the name of a class.
 reads_function_names <- function(tree) {
   function_names <- c("__name__", "__qualname__", "__doc__")
+  readers <- c("wraps", "update_wrapper", "getdoc")
   is_class <- function(node) {
     (is_py_ast(node, "Attribute") && node$attr == "__class__") ||
       (is_py_ast(node, "Call") && is_py_ast(node$func, "Name") && node$func$id == "type")
@@ -234,9 +263,9 @@ reads_function_names <- function(tree) {
   nodes <- find_nodes(tree, c("Attribute", "Constant", "Name", "ImportFrom"))
   for (node in nodes) {
     found <- switch(node$kind,
-      Attribute = (node$attr %in% function_names && !is_class(node$value)) || node$attr %in% c("wraps", "update_wrapper"),
+      Attribute = (node$attr %in% function_names && (node$attr == "__doc__" || !is_class(node$value))) || node$attr %in% readers,
       Constant = is.character(node$value) && length(node$value) == 1L && node$value %in% function_names,
-      ImportFrom = any(vapply(node$names, function(al) al$name %in% c("wraps", "update_wrapper"), logical(1))),
+      ImportFrom = any(vapply(node$names, function(al) al$name %in% readers, logical(1))),
       FALSE
     )
     if (found) return(TRUE)
@@ -335,10 +364,11 @@ qualify_base_calls <- function(code, shadowed) {
 # those outside the module. `imported_names` are names that this module binds in
 # ways that its code does not show, such as `from .utils import *`.
 # `named_functions` records the names and docstrings of functions, for code that
-# reads them. They are left out otherwise.
+# reads them. They are left out otherwise. `annotated_functions` does the same for
+# annotations, also those of classes.
 transpile_module <- function(source, module_name = NULL, package_names = character(),
                              imported_names = character(), package_modules = character(),
-                             named_functions = NULL) {
+                             named_functions = NULL, annotated_functions = NULL) {
   tree <- if (is_py_ast(source)) {
     source
   } else if (is.character(source)) {
@@ -346,11 +376,13 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   } else {
     stop("`source` must be a Python source string or a `py_ast_node`.")
   }
-  tree <- mangle_private_names(tree)
+  tree <- insert_module_doc(mangle_private_names(tree))
   analysis <- analyze_python(tree)
   diagnostics <- analysis$diagnostics
   any_object_names <- data_names(tree)
-  if (is.null(named_functions)) named_functions <- reads_function_names(tree)
+  if (is.null(annotated_functions)) annotated_functions <- reads_annotations(tree)
+  if (is.null(named_functions)) named_functions <- annotated_functions || reads_function_names(tree)
+  text_annotations <- has_text_annotations(tree)
 
   module_names <- unique(c(bound_names(analysis$scope), package_names, imported_names))
   shadowed <- module_names[vapply(module_names, exists, logical(1), envir = baseenv(),
@@ -440,7 +472,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
 
     switch(node$kind,
       Constant = emit_constant(node),
-      Name = emit_name_load(node$id, ctx),
+      Name = emit_name_load(node$id, ctx, isTRUE(node$maybe_unbound)),
       BinOp = emit_binop(node, ctx),
       UnaryOp = emit_unaryop(node, ctx),
       BoolOp = emit_boolop(node, ctx),
@@ -551,18 +583,10 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     emit_constant(list(value = bytes, ctype = "bytes"))
   }
 
-  emit_name_load <- function(id, ctx) {
+  emit_name_load <- function(id, ctx, maybe_unbound = FALSE) {
     id <- mangle(id, ctx)
     if (id %in% ctx$comp_vars) return(r_ident(id))
-    if (id %in% ctx$deleted) {
-      # After `del x`, R would go on to find an `x` outside this function.
-      env <- if (isTRUE(ctx$in_cps)) ".py_gen_env" else "environment()"
-      return(sprintf(
-        '(if (exists(%s, envir = %s, inherits = FALSE)) %s else pyrt::py_raise("UnboundLocalError", %s))',
-        deparse_r_str(id), env, r_ident(id),
-        deparse_r_str(sprintf("cannot access local variable '%s' where it is not associated with a value", id))
-      ))
-    }
+    if (maybe_unbound) return(sprintf("pyrt::py_local(%s, %s)", deparse_r_str(id), ctx$local_env))
     if (ctx$scope$kind != "module" && id %in% ctx$globals) {
       return(sprintf("pyrt::py_global(%s, .py_mod_env)", deparse_r_str(id)))
     }
@@ -592,7 +616,8 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   }
 
   emit_free_name <- function(id, known) {
-    if (known) return(r_ident(id))
+    # Generated names begin with a dot, which Python names cannot.
+    if (known || startsWith(id, ".py_")) return(r_ident(id))
     if (id %in% pyrt::py_builtin_names()) {
       return(sprintf("pyrt::py_builtin(%s)", deparse_r_str(id)))
     }
@@ -770,7 +795,33 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
   emit_subscript_load <- function(node, ctx) {
     val <- emit_expr(node$value, ctx)
     sl <- emit_expr(node$slice, ctx)
-    sprintf("pyrt::py_getitem(%s, %s)", val, sl)
+    sprintf(if (isTRUE(ctx$in_annotation)) "pyrt::py_type_hint(%s, %s)" else "pyrt::py_getitem(%s, %s)", val, sl)
+  }
+
+  # Function that gives the annotations, whose names may be defined after it.
+  # Its argument asks for the types that annotations in quotes stand for.
+  emit_annotate <- function(names, annotations, ctx) {
+    if (length(names) == 0L) return(NULL)
+    ctx$in_annotation <- TRUE
+    keys <- lapply(names, function(name) ast_node("Constant", value = name, ctype = "str"))
+    as_dict <- function(values) emit_expr(ast_node("Dict", keys = keys, values = values), ctx)
+    shown <- as_dict(if (text_annotations) lapply(annotations, annotation_as_text) else annotations)
+    meant <- as_dict(lapply(annotations, annotation_as_type))
+    if (shown == meant) return(sprintf("function(.py_hints) %s", shown))
+    sprintf("function(.py_hints) if (.py_hints) %s else %s", meant, shown)
+  }
+
+  emit_function_annotate <- function(node, ctx) {
+    # In the order of CPython.
+    params <- c(
+      node$args$args, node$args$posonlyargs, list(node$args$vararg), node$args$kwonlyargs, list(node$args$kwarg)
+    )
+    params <- Filter(function(p) !is.null(p$annotation), params)
+    emit_annotate(
+      c(vapply(params, function(p) p$arg, character(1)), if (!is.null(node$returns)) "return"),
+      c(lapply(params, function(p) p$annotation), if (!is.null(node$returns)) list(node$returns)),
+      ctx
+    )
   }
 
   # Expression to put before `(`. R ignores non-functions when it looks up the
@@ -864,11 +915,16 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       hoisted <<- c(hoisted, sprintf("%s <- %s", var, code))
       var
     }
-    param_names <- vapply(c(pos_args, args_node$kwonlyargs), function(p) r_ident(p$arg), character(1))
+    # Callers cannot use the name of a positional-only parameter as a keyword.
+    is_pos_only <- seq_len(n_pos) <= length(args_node$posonlyargs)
+    pos_names <- vapply(pos_args, function(p) r_ident(p$arg), character(1))
+    pos_only <- vapply(args_node$posonlyargs, function(p) paste0(".pos_", p$arg), character(1))
+    pos_formals <- c(pos_only, pos_names[!is_pos_only])
+    param_names <- c(pos_formals, vapply(args_node$kwonlyargs, function(p) r_ident(p$arg), character(1)))
 
     sig_parts <- character()
     for (i in seq_len(n_pos)) {
-      p_name <- r_ident(pos_args[[i]]$arg)
+      p_name <- pos_formals[[i]]
       if (i > def_offset) {
         d_expr <- default_code(args_node$defaults[[i - def_offset]])
         sig_parts <- c(sig_parts, paste0(p_name, " = ", d_expr))
@@ -880,7 +936,9 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     has_vararg <- !is.null(args_node$vararg)
     has_kwarg <- !is.null(args_node$kwarg)
 
-    if (has_vararg) {
+    # Without `...`, R would match positional arguments to keyword-only parameters.
+    has_kwonly <- length(args_node$kwonlyargs) > 0L
+    if (has_vararg || has_kwonly) {
       sig_parts <- c(sig_parts, "...")
     }
 
@@ -894,7 +952,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       }
     }
 
-    if (!has_vararg && has_kwarg) {
+    if (!has_vararg && !has_kwonly && has_kwarg) {
       sig_parts <- c(sig_parts, "...")
     }
 
@@ -908,6 +966,12 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         prologue,
         sprintf("%s <- base::get(\"%s\", inherits = FALSE)", private_name(name), name),
         sprintf("base::rm(list = \"%s\")", name)
+      )
+    }
+    if (any(is_pos_only)) prologue <- c(prologue, sprintf("%s <- %s", pos_names[is_pos_only], pos_only))
+    if (has_kwonly && !has_vararg && !has_kwarg) {
+      prologue <- c(
+        prologue, "if (...length() > 0L) pyrt::py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)"
       )
     }
     if (has_vararg || has_kwarg) {
@@ -947,6 +1011,20 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     sig_info <- build_signature(node$args, ctx)
     fn_ctx <- make_ctx(fn_scope, parent_ctx = ctx,
                        current_class = ctx$current_class, self_param = ctx$self_param)
+    if (isTRUE(fn_scope$is_generator)) {
+      fn_ctx$in_cps <- TRUE
+      fn_ctx$local_env <- ".py_gen_env"
+      result <- ast_node("Return", value = node$body, .loc = node$loc)
+      lines <- c(
+        sig_info$prologue,
+        ".py_gen_env <- environment()",
+        "pyrt::py_generator(function(.py_sent = NULL) {",
+        indent_lines(emit_cps_stmts(list(result), "function() pyrt::py_stop_iteration()", NULL, NULL, fn_ctx), 2L),
+        "})"
+      )
+      fn_code <- sprintf("function(%s) {\n%s\n}", sig_info$sig, indent_lines(paste(lines, collapse = "\n"), 2L))
+      return(wrap_hoisted(fn_code, sig_info$hoisted))
+    }
     body_code <- emit_expr(node$body, fn_ctx)
     fn_code <- if (length(sig_info$prologue) == 0L) {
       sprintf("function(%s) %s", sig_info$sig, body_code)
@@ -970,7 +1048,6 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       "environment()"
     }
     ctx$walrus_env <- ".py_outer"
-    ctx$deleted <- NULL
     ctx$known_vars <- unique(c(ctx$known_vars, targets))
     ctx$comp_vars <- unique(c(ctx$comp_vars, targets))
     ctx$in_cps <- FALSE
@@ -1010,6 +1087,16 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       }
       it_var <- gensym("it")
       step_var <- gensym("step")
+      if (is_native_range(gen$target, gen$iter, ctx)) {
+        body <- paste(
+          sprintf("for (%s in pyrt::py_range_seq(%s)) {", step_var, emit_args(gen$iter$args, ctx)),
+          indent_lines(emit_assign_target(gen$target, step_var, ctx), 2L),
+          indent_lines(body, 2L),
+          "}",
+          sep = "\n"
+        )
+        next
+      }
       bind_code <- emit_assign_target(gen$target, paste0(step_var, "$value"), ctx)
       body <- paste(
         sprintf("%s <- pyrt::py_iter(%s)", it_var, emit_expr(gen$iter, ctx)),
@@ -1167,6 +1254,31 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       normal <- emit_stmt(stmt, ctx)
       return(paste(normal, sprintf("pyrt::py_bounce(%s)", k_code), sep = "\n"))
     }
+    if (stmt$kind == "While" && ast_has_yield(stmt$test)) {
+      # The statements before the test belong to the loop.
+      test <- hoist_yields(stmt$test, function() gensym("yield"))
+      loop_fn <- gensym("wloop")
+      choice <- gensym("wtest")
+      return(paste(
+        sprintf("%s <- function(.py_sent = NULL) {", loop_fn),
+        sprintf("  %s <- function(.py_sent = NULL) {", choice),
+        sprintf("    if (pyrt::py_bool(%s)) {", emit_expr(test$expr, ctx)),
+        indent_lines(emit_cps_stmts(stmt$body, loop_fn, k_code, loop_fn, ctx), 6L),
+        "    } else {",
+        indent_lines(emit_cps_stmts(stmt$orelse, k_code, break_k, cont_k, ctx), 6L),
+        "    }",
+        "  }",
+        indent_lines(emit_cps_stmts(test$pre, choice, NULL, NULL, ctx), 2L),
+        "}",
+        sprintf("pyrt::py_bounce(%s)", loop_fn),
+        sep = "\n"
+      ))
+    }
+    hoisted <- hoist_statement(stmt, function() gensym("yield"))
+    if (length(hoisted$pre) > 0L) {
+      return(emit_cps_stmts(c(hoisted$pre, list(hoisted$stmt)), k_code, break_k, cont_k, ctx))
+    }
+    stmt <- hoisted$stmt
 
     switch(stmt$kind,
       Expr = {
@@ -1338,9 +1450,13 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     }
     body_code <- emit_cps_stmts(stmt$body, leave(after_body), leave(break_k), leave(cont_k), ctx)
     exc_var <- gensym("exc")
-    handlers <- emit_handlers(stmt$handlers, exc_var, ctx, function(stmts, h_ctx) {
-      emit_cps_stmts(stmts, k_code, break_k, cont_k, h_ctx)
-    })
+    handlers <- if (stmt$kind == "TryStar") {
+      emit_cps_star_handlers(stmt$handlers, exc_var, k_code, ctx)
+    } else {
+      emit_handlers(stmt$handlers, exc_var, ctx, function(stmts, h_ctx) {
+        emit_cps_stmts(stmts, k_code, break_k, cont_k, h_ctx)
+      })
+    }
     paste(c(
       orelse_def,
       "pyrt::py_gen_block(",
@@ -1535,7 +1651,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     }
     tgt <- node$target
     store <- switch(tgt$kind,
-      Name = emit_name_store(tgt$id, update(emit_name_load(tgt$id, ctx)), ctx),
+      Name = emit_name_store(tgt$id, update(emit_expr(tgt, ctx)), ctx),
       Attribute = {
         obj <- once(tgt$value)
         attr <- deparse_r_str(mangle(tgt$attr, ctx))
@@ -1608,6 +1724,22 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     )
   }
 
+  # Can R's own `for` loop run over this `range(...)`?
+  is_native_range <- function(target, iter, ctx) {
+    is_py_ast(target, "Name") &&
+      is_py_ast(iter, "Call") &&
+      is_py_ast(iter$func, "Name") &&
+      identical(iter$func$id, "range") &&
+      !("range" %in% ctx$known_vars) &&
+      length(iter$keywords) == 0L &&
+      length(iter$args) %in% 1:3 &&
+      !any(vapply(iter$args, is_py_ast, logical(1), "Starred"))
+  }
+
+  emit_args <- function(args, ctx) {
+    paste(vapply(args, emit_expr, character(1), ctx = ctx), collapse = ", ")
+  }
+
   emit_for <- function(node, ctx) {
     has_orelse <- length(node$orelse) > 0L
     flag <- if (has_orelse) gensym("broke") else NULL
@@ -1619,23 +1751,14 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     # `else` clause directly to a native R `for` loop over `pyrt::py_range_seq(...)`
     # when `<id>` is a local variable.
     if (!has_orelse &&
-        is_py_ast(node$target, "Name") &&
+        is_native_range(node$target, node$iter, ctx) &&
         !(node$target$id %in% ctx$globals) &&
-        !(node$target$id %in% ctx$nonlocals) &&
-        is_py_ast(node$iter, "Call") &&
-        is_py_ast(node$iter$func, "Name") &&
-        identical(node$iter$func$id, "range") &&
-        !("range" %in% ctx$known_vars) &&
-        length(node$iter$keywords) == 0L &&
-        length(node$iter$args) %in% 1:3 &&
-        all(vapply(node$iter$args, function(a) !is_py_ast(a, "Starred"), logical(1)))) {
-      r_args <- paste(vapply(node$iter$args, emit_expr, character(1), ctx = ctx), collapse = ", ")
+        !(node$target$id %in% ctx$nonlocals)) {
+      r_args <- emit_args(node$iter$args, ctx)
       body_code <- emit_stmts(node$body, loop_ctx)
-      loop_var <- r_ident(node$target$id)
-      if (isTRUE(ctx$in_cps) || ctx$scope$kind == "class") {
-        loop_var <- gensym("i")
-        body_code <- paste(emit_name_store(node$target$id, loop_var, ctx), body_code, sep = "\n")
-      }
+      # A loop of R over nothing would set its variable to `NULL`.
+      loop_var <- gensym("i")
+      body_code <- paste(emit_name_store(node$target$id, loop_var, ctx), body_code, sep = "\n")
       return(paste(
         sprintf("for (%s in pyrt::py_range_seq(%s)) {", loop_var, r_args),
         indent_lines(body_code, 2L),
@@ -1686,20 +1809,14 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     fn_ctx$escape_info <- esc_info
     qualname <- paste0(ctx$qualname, node$name)
     fn_ctx$qualname <- paste0(qualname, ".<locals>.")
-    fn_ctx$deleted <- setdiff(
-      vapply(unique(deleted_names(node$body)), mangle, character(1), ctx = fn_ctx),
-      c(fn_ctx$globals, fn_ctx$nonlocals)
+    fn_ctx$local_env <- if (isTRUE(fn_scope$is_generator)) ".py_gen_env" else ".py_env"
+    node <- mark_unbound_names(
+      node, setdiff(fn_scope$locals, c(fn_scope$globals, fn_scope$nonlocals)), fn_scope$params
     )
 
     body_stmts <- node$body
-    docstring <- NULL
-    if (length(body_stmts) >= 1L &&
-        is_py_ast(body_stmts[[1L]], "Expr") &&
-        is_py_ast(body_stmts[[1L]]$value, "Constant") &&
-        identical(body_stmts[[1L]]$value$ctype, "str")) {
-      docstring <- clean_docstring(body_stmts[[1L]]$value$value)
-      body_stmts <- body_stmts[-1L]
-    }
+    docstring <- docstring_of(body_stmts)
+    if (!is.null(docstring)) body_stmts <- body_stmts[-1L]
 
     if (isTRUE(fn_scope$is_generator)) {
       cps_code <- emit_cps_stmts(
@@ -1718,6 +1835,7 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
         body_stmts[[length(body_stmts)]]$kind %in% c("Return", "Raise")
       lines <- c(
         sig_info$prologue,
+        if (grepl("pyrt::py_local(", body_code, fixed = TRUE)) ".py_env <- environment()",
         body_code,
         if (!last_is_return) "pyrt::py_none()" else character()
       )
@@ -1732,6 +1850,8 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       )
     }
 
+    # Error messages about the arguments take the name of the function from here.
+    lines <- c(deparse_ascii_str(qualname), lines)
     fn_code <- paste(
       sprintf("function(%s) {", sig_info$sig),
       indent_lines(paste(lines[nzchar(lines)], collapse = "\n"), 2L),
@@ -1740,16 +1860,11 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     )
     fn_code <- wrap_hoisted(fn_code, sig_info$hoisted)
     if (!named_functions) return(fn_code)
-    sprintf("pyrt::py_function(%s, %s%s%s)", fn_code, deparse_r_str(node$name),
+    annotate <- if (annotated_functions) emit_function_annotate(node, ctx)
+    sprintf("pyrt::py_function(%s, %s%s%s%s)", fn_code, deparse_r_str(node$name),
             if (qualname != node$name) paste0(", ", deparse_r_str(qualname)) else "",
-            if (is.null(docstring)) "" else paste0(", doc = ", deparse_ascii_str(docstring)))
-  }
-
-  # Names that `node` removes with `del`, not counting nested functions.
-  deleted_names <- function(node) {
-    if (is_py_ast(node, c("FunctionDef", "AsyncFunctionDef", "ClassDef", "Lambda"))) return(character())
-    if (is_py_ast(node, "Delete")) return(unlist(lapply(node$targets, collect_target_ids)))
-    if (is.list(node)) unlist(lapply(node, deleted_names)) else character()
+            if (is.null(docstring)) "" else paste0(", doc = ", deparse_ascii_str(docstring)),
+            if (is.null(annotate)) "" else paste0(", annotate = ", annotate))
   }
 
   emit_function_def <- function(node, ctx) {
@@ -1795,11 +1910,19 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
 
     body_lines <- c(
       sprintf("%s <- list()", dict_var),
+      if (named_functions && !is.null(docstring <- docstring_of(node$body))) {
+        sprintf('%s[["__doc__"]] <- %s', dict_var, deparse_ascii_str(docstring))
+      },
       if (length(fields) > 0L) {
         sprintf('%s[[".py_fields"]] <- c(%s)', dict_var, paste(fields, collapse = ", "))
       },
       if (length(kw_only) > 0L) {
         sprintf('%s[[".py_kw_only"]] <- c(%s)', dict_var, paste(kw_only, collapse = ", "))
+      },
+      if (annotated_functions && length(annotated) > 0L) {
+        sprintf('%s[[".py_annotate"]] <- %s', dict_var, emit_annotate(
+          vapply(annotated, function(st) st$target$id, character(1)), lapply(annotated, function(st) st$annotation), cls_ctx
+        ))
       },
       vapply(node$body, emit_class_stmt, character(1), ctx = cls_ctx),
       sprintf("%s <- pyrt::py_class(%s, bases = list(%s), dict = %s%s)",
@@ -1876,9 +1999,13 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
     in_guarded_import <<- outer_guard
     if (length(node$handlers) > 0L) {
       exc_var <- gensym("exc")
-      handlers <- emit_handlers(node$handlers, exc_var, ctx, function(stmts, h_ctx) {
-        paste(sprintf("pyrt::py_handle(%s, {", exc_var), indent_lines(emit_stmts(stmts, h_ctx), 2L), "})", sep = "\n")
-      })
+      handlers <- if (node$kind == "TryStar") {
+        emit_star_handlers(node$handlers, exc_var, ctx)
+      } else {
+        emit_handlers(node$handlers, exc_var, ctx, function(stmts, h_ctx) {
+          paste(sprintf("pyrt::py_handle(%s, {", exc_var), indent_lines(emit_stmts(stmts, h_ctx), 2L), "})", sep = "\n")
+        })
+      }
       code <- paste(c(
         sprintf("%s <- pyrt::py_catch({", exc_var),
         indent_lines(code, 2L),
@@ -1926,6 +2053,63 @@ transpile_module <- function(source, module_name = NULL, package_names = charact
       }
     }
     chain
+  }
+
+  # `except*`: each clause handles its part of the exception group in `exc_var`.
+  emit_star_handlers <- function(handlers, exc_var, ctx) {
+    state <- gensym("star")
+    clauses <- vapply(handlers, function(h) {
+      part <- gensym("part")
+      h_ctx <- ctx
+      h_ctx$exc_var <- part
+      paste(c(
+        sprintf("%s <- pyrt::py_star_match(%s, %s)", part, state, emit_handler_types(h$type, ctx)),
+        sprintf("if (!is.null(%s)) pyrt::py_star_handle(%s, %s, {", part, state, part),
+        if (!is.null(h$name)) {
+          indent_lines(emit_name_store(h$name, sprintf("pyrt::py_exc_value(%s)", part), ctx), 2L)
+        },
+        indent_lines(emit_stmts(h$body, h_ctx), 2L),
+        "})"
+      ), collapse = "\n")
+    }, character(1))
+    paste(c(
+      sprintf("%s <- pyrt::py_star_begin(%s)", state, exc_var), clauses, sprintf("pyrt::py_star_end(%s)", state)
+    ), collapse = "\n")
+  }
+
+  # The same for generators, where each clause goes on to the next one.
+  emit_cps_star_handlers <- function(handlers, exc_var, k_code, ctx) {
+    state <- gensym("star")
+    chain <- sprintf("pyrt::py_star_end(%s)\npyrt::py_bounce(%s)", state, k_code)
+    for (h in rev(handlers)) {
+      part <- gensym("part")
+      following <- gensym("next")
+      h_ctx <- ctx
+      h_ctx$exc_var <- part
+      chain <- paste(c(
+        sprintf("%s <- function(.py_sent = NULL) {", following),
+        indent_lines(chain, 2L),
+        "}",
+        sprintf("%s <- pyrt::py_star_match(%s, %s)", part, state, emit_handler_types(h$type, ctx)),
+        sprintf("if (is.null(%s)) {", part),
+        sprintf("  pyrt::py_bounce(%s)", following),
+        "} else {",
+        if (!is.null(h$name)) {
+          indent_lines(emit_name_store(h$name, sprintf("pyrt::py_exc_value(%s)", part), ctx), 2L)
+        },
+        "  pyrt::py_gen_block(",
+        "    function() {",
+        indent_lines(emit_cps_stmts(h$body, leave(following), NULL, NULL, h_ctx), 6L),
+        "    },",
+        "    on_exc = function(.py_exc) {",
+        sprintf("      pyrt::py_star_raised(%s, .py_exc)", state),
+        sprintf("      pyrt::py_bounce(%s)", following),
+        "    }",
+        "  )",
+        "}"
+      ), collapse = "\n")
+    }
+    paste(sprintf("%s <- pyrt::py_star_begin(%s)", state, exc_var), chain, sep = "\n")
   }
 
   # An exception class from a module that has no R counterpart cannot be

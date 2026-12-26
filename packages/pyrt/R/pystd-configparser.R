@@ -21,12 +21,14 @@ py_module(converted_stdlib, "configparser", {
   Error <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, msg = "") {
+      "Error.__init__"
       py_check_args(self, msg)
       py_setattr(self, "message", msg)
       py_method(py_builtin("Exception"), "__init__")(self, msg)
       py_none()
     }
     .py_cdict_1[["__repr__"]] <- function(self) {
+      "Error.__repr__"
       py_check_args(self)
       return(py_getattr(self, "message"))
     }
@@ -37,6 +39,7 @@ py_module(converted_stdlib, "configparser", {
   NoSectionError <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["__init__"]] <- function(self, section) {
+      "NoSectionError.__init__"
       py_check_args(self, section)
       py_method(Error, "__init__")(self, py_mod("No section: %r", py_tuple(list(section))))
       py_setattr(self, "section", section)
@@ -49,6 +52,7 @@ py_module(converted_stdlib, "configparser", {
   DuplicateSectionError <- (function() {
     .py_cdict_5 <- list()
     .py_cdict_5[["__init__"]] <- function(self, section, `source` = py_none(), lineno = py_none()) {
+      "DuplicateSectionError.__init__"
       py_check_args(self, section, `source`, lineno)
       msg <- py_list(list(py_builtin("repr")(section), " already exists"))
       if (py_bool((!py_is(`source`, py_none())))) {
@@ -75,6 +79,7 @@ py_module(converted_stdlib, "configparser", {
   DuplicateOptionError <- (function() {
     .py_cdict_7 <- list()
     .py_cdict_7[["__init__"]] <- function(self, section, option, `source` = py_none(), lineno = py_none()) {
+      "DuplicateOptionError.__init__"
       py_check_args(self, section, option, `source`, lineno)
       msg <- py_list(list(py_builtin("repr")(option), " in section ", py_builtin("repr")(section), " already exists"))
       if (py_bool((!py_is(`source`, py_none())))) {
@@ -102,6 +107,7 @@ py_module(converted_stdlib, "configparser", {
   NoOptionError <- (function() {
     .py_cdict_9 <- list()
     .py_cdict_9[["__init__"]] <- function(self, option, section) {
+      "NoOptionError.__init__"
       py_check_args(self, option, section)
       py_method(Error, "__init__")(self, py_mod("No option %r in section: %r", py_tuple(list(option, section))))
       py_setattr(self, "option", option)
@@ -115,6 +121,7 @@ py_module(converted_stdlib, "configparser", {
   InterpolationError <- (function() {
     .py_cdict_11 <- list()
     .py_cdict_11[["__init__"]] <- function(self, option, section, msg) {
+      "InterpolationError.__init__"
       py_check_args(self, option, section, msg)
       py_method(Error, "__init__")(self, msg)
       py_setattr(self, "option", option)
@@ -128,6 +135,7 @@ py_module(converted_stdlib, "configparser", {
   InterpolationMissingOptionError <- (function() {
     .py_cdict_13 <- list()
     .py_cdict_13[["__init__"]] <- function(self, option, section, rawval, reference) {
+      "InterpolationMissingOptionError.__init__"
       py_check_args(self, option, section, rawval, reference)
       msg <- py_method("Bad value substitution: option {!r} in section {!r} contains an interpolation key {!r} which is not a valid option name. Raw value: {!r}", "format")(option, section, reference, rawval)
       py_method(InterpolationError, "__init__")(self, option, section, msg)
@@ -146,6 +154,7 @@ py_module(converted_stdlib, "configparser", {
   InterpolationDepthError <- (function() {
     .py_cdict_17 <- list()
     .py_cdict_17[["__init__"]] <- function(self, option, section, rawval) {
+      "InterpolationDepthError.__init__"
       py_check_args(self, option, section, rawval)
       msg <- py_method("Recursion limit exceeded in value substitution: option {!r} in section {!r} contains an interpolation key which cannot be substituted in {} steps. Raw value: {!r}", "format")(option, section, MAX_INTERPOLATION_DEPTH, rawval)
       py_method(InterpolationError, "__init__")(self, option, section, msg)
@@ -158,6 +167,7 @@ py_module(converted_stdlib, "configparser", {
   ParsingError <- (function() {
     .py_cdict_19 <- list()
     .py_cdict_19[["__init__"]] <- function(self, `source`, ...) {
+      "ParsingError.__init__"
       py_check_args(self, `source`)
       .py_va_21 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_21$args
@@ -171,12 +181,14 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_19[["append"]] <- function(self, lineno, line) {
+      "ParsingError.append"
       py_check_args(self, lineno, line)
       py_method(py_getattr(self, "errors"), "append")(py_tuple(list(lineno, line)))
       py_setattr(self, "message", py_inplace("add", py_getattr(self, "message"), py_fstring("\n\t[line ", py_format(lineno, "2d", -1L), "]: ", py_format(line, "", 114L))))
       py_none()
     }
     .py_cdict_19[["combine"]] <- function(self, others) {
+      "ParsingError.combine"
       py_check_args(self, others)
       messages <- py_list(list(py_getattr(self, "message")))
       .py_it_22 <- py_iter(others)
@@ -199,6 +211,7 @@ py_module(converted_stdlib, "configparser", {
       return(self)
     }
     .py_cdict_19[["_raise_all"]] <- py_staticmethod(function(exceptions) {
+      "ParsingError._raise_all"
       py_check_args(exceptions)
       exceptions <- py_builtin("iter")(exceptions)
       .py_mgr_27 <- py_method(contextlib, "suppress")(py_builtin("StopIteration"))
@@ -214,6 +227,7 @@ py_module(converted_stdlib, "configparser", {
   MissingSectionHeaderError <- (function() {
     .py_cdict_28 <- list()
     .py_cdict_28[["__init__"]] <- function(self, filename, lineno, line) {
+      "MissingSectionHeaderError.__init__"
       py_check_args(self, filename, lineno, line)
       py_method(Error, "__init__")(self, py_mod("File contains no section headers.\nfile: %r, line: %d\n%r", py_tuple(list(filename, lineno, line))))
       py_setattr(self, "source", filename)
@@ -228,6 +242,7 @@ py_module(converted_stdlib, "configparser", {
   MultilineContinuationError <- (function() {
     .py_cdict_30 <- list()
     .py_cdict_30[["__init__"]] <- function(self, filename, lineno, line) {
+      "MultilineContinuationError.__init__"
       py_check_args(self, filename, lineno, line)
       py_method(Error, "__init__")(self, py_mod("Key without value continued with an indented line.\nfile: %r, line: %d\n%r", py_tuple(list(filename, lineno, line))))
       py_setattr(self, "source", filename)
@@ -242,6 +257,7 @@ py_module(converted_stdlib, "configparser", {
   UnnamedSectionDisabledError <- (function() {
     .py_cdict_32 <- list()
     .py_cdict_32[["__init__"]] <- function(self) {
+      "UnnamedSectionDisabledError.__init__"
       py_check_args(self)
       py_method(Error, "__init__")(self, "Support for UNNAMED_SECTION is disabled.")
       py_none()
@@ -252,6 +268,7 @@ py_module(converted_stdlib, "configparser", {
   `_UnnamedSection` <- (function() {
     .py_cdict_34 <- list()
     .py_cdict_34[["__repr__"]] <- function(self) {
+      "_UnnamedSection.__repr__"
       py_check_args(self)
       return("<UNNAMED_SECTION>")
     }
@@ -261,6 +278,7 @@ py_module(converted_stdlib, "configparser", {
   InvalidWriteError <- (function() {
     .py_cdict_36 <- list()
     .py_cdict_36[["__init__"]] <- function(self, msg = "") {
+      "InvalidWriteError.__init__"
       py_check_args(self, msg)
       py_method(Error, "__init__")(self, msg)
       py_none()
@@ -273,18 +291,22 @@ py_module(converted_stdlib, "configparser", {
   Interpolation <- (function() {
     .py_cdict_38 <- list()
     .py_cdict_38[["before_get"]] <- function(self, parser, section, option, value, defaults) {
+      "Interpolation.before_get"
       py_check_args(self, parser, section, option, value, defaults)
       return(value)
     }
     .py_cdict_38[["before_set"]] <- function(self, parser, section, option, value) {
+      "Interpolation.before_set"
       py_check_args(self, parser, section, option, value)
       return(value)
     }
     .py_cdict_38[["before_read"]] <- function(self, parser, section, option, value) {
+      "Interpolation.before_read"
       py_check_args(self, parser, section, option, value)
       return(value)
     }
     .py_cdict_38[["before_write"]] <- function(self, parser, section, option, value) {
+      "Interpolation.before_write"
       py_check_args(self, parser, section, option, value)
       return(value)
     }
@@ -295,12 +317,14 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_40 <- list()
     .py_cdict_40["_KEYCRE"] <- list(py_method(re, "compile")("%\\(([^)]+)\\)s"))
     .py_cdict_40[["before_get"]] <- function(self, parser, section, option, value, defaults) {
+      "BasicInterpolation.before_get"
       py_check_args(self, parser, section, option, value, defaults)
       L <- py_list()
       py_method(self, "_interpolate_some")(parser, option, L, value, section, defaults, 1L)
       return(py_method("", "join")(L))
     }
     .py_cdict_40[["before_set"]] <- function(self, parser, section, option, value) {
+      "BasicInterpolation.before_set"
       py_check_args(self, parser, section, option, value)
       tmp_value <- py_method(value, "replace")("%%", "")
       tmp_value <- py_method(py_getattr(self, "_KEYCRE"), "sub")("", tmp_value)
@@ -310,6 +334,7 @@ py_module(converted_stdlib, "configparser", {
       return(value)
     }
     .py_cdict_40[["_interpolate_some"]] <- function(self, parser, option, accum, rest, section, map, depth) {
+      "BasicInterpolation._interpolate_some"
       py_check_args(self, parser, option, accum, rest, section, map, depth)
       rawval <- py_method(parser, "get")(section, option, `raw` = TRUE, fallback = rest)
       if (py_bool(py_gt(depth, MAX_INTERPOLATION_DEPTH))) {
@@ -366,12 +391,14 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_43 <- list()
     .py_cdict_43["_KEYCRE"] <- list(py_method(re, "compile")("\\$\\{([^}]+)\\}"))
     .py_cdict_43[["before_get"]] <- function(self, parser, section, option, value, defaults) {
+      "ExtendedInterpolation.before_get"
       py_check_args(self, parser, section, option, value, defaults)
       L <- py_list()
       py_method(self, "_interpolate_some")(parser, option, L, value, section, defaults, 1L)
       return(py_method("", "join")(L))
     }
     .py_cdict_43[["before_set"]] <- function(self, parser, section, option, value) {
+      "ExtendedInterpolation.before_set"
       py_check_args(self, parser, section, option, value)
       tmp_value <- py_method(value, "replace")("$$", "")
       tmp_value <- py_method(py_getattr(self, "_KEYCRE"), "sub")("", tmp_value)
@@ -381,6 +408,7 @@ py_module(converted_stdlib, "configparser", {
       return(value)
     }
     .py_cdict_43[["_interpolate_some"]] <- function(self, parser, option, accum, rest, section, map, depth) {
+      "ExtendedInterpolation._interpolate_some"
       py_check_args(self, parser, option, accum, rest, section, map, depth)
       rawval <- py_method(parser, "get")(section, option, `raw` = TRUE, fallback = rest)
       if (py_bool(py_gt(depth, MAX_INTERPOLATION_DEPTH))) {
@@ -456,6 +484,7 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_46["lineno"] <- list(0L)
     .py_cdict_46["indent_level"] <- list(0L)
     .py_cdict_46[["__init__"]] <- function(self) {
+      "_ReadState.__init__"
       py_check_args(self)
       py_setattr(self, "elements_added", py_builtin("set")())
       py_setattr(self, "errors", py_builtin("list")())
@@ -468,6 +497,7 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_48 <- list()
     .py_cdict_48["__slots__"] <- list(py_tuple(list("clean", "has_comments")))
     .py_cdict_48[["__new__"]] <- function(cls, val, ...) {
+      "_Line.__new__"
       py_check_args(cls, val)
       .py_va_50 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
       `args` <- .py_va_50$args
@@ -475,6 +505,7 @@ py_module(converted_stdlib, "configparser", {
       return(py_method(py_super(.py_cls_49, cls), "__new__")(cls, val))
     }
     .py_cdict_48[["__init__"]] <- function(self, val, comments) {
+      "_Line.__init__"
       py_check_args(self, val, comments)
       trimmed <- py_method(val, "strip")()
       py_setattr(self, "clean", py_method(comments, "strip")(trimmed))
@@ -487,6 +518,7 @@ py_module(converted_stdlib, "configparser", {
   `_CommentSpec` <- (function() {
     .py_cdict_51 <- list()
     .py_cdict_51[["__init__"]] <- function(self, full_prefixes, inline_prefixes) {
+      "_CommentSpec.__init__"
       py_check_args(self, full_prefixes, inline_prefixes)
       full_patterns <- (function(.py_source) {
         force(.py_source)
@@ -520,10 +552,12 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_51[["strip"]] <- function(self, text) {
+      "_CommentSpec.strip"
       py_check_args(self, text)
       return(py_method(py_method(py_getattr(self, "pattern"), "sub")("", text), "rstrip")())
     }
     .py_cdict_51[["wrap"]] <- function(self, text) {
+      "_CommentSpec.wrap"
       py_check_args(self, text)
       return(`_Line`(text, self))
     }
@@ -548,8 +582,10 @@ py_module(converted_stdlib, "configparser", {
       .py_def_64 <- DEFAULTSECT
       .py_def_65 <- `_UNSET`
       .py_def_66 <- `_UNSET`
-      function(self, defaults = py_none(), dict_type = .py_def_61, allow_no_value = FALSE, delimiters = .py_def_62, comment_prefixes = .py_def_63, inline_comment_prefixes = py_none(), strict = TRUE, empty_lines_in_values = TRUE, default_section = .py_def_64, interpolation = .py_def_65, converters = .py_def_66, allow_unnamed_section = FALSE) {
+      function(self, defaults = py_none(), dict_type = .py_def_61, allow_no_value = FALSE, ..., delimiters = .py_def_62, comment_prefixes = .py_def_63, inline_comment_prefixes = py_none(), strict = TRUE, empty_lines_in_values = TRUE, default_section = .py_def_64, interpolation = .py_def_65, converters = .py_def_66, allow_unnamed_section = FALSE) {
+        "RawConfigParser.__init__"
         py_check_args(self, defaults, dict_type, allow_no_value, delimiters, comment_prefixes, inline_comment_prefixes, strict, empty_lines_in_values, default_section, interpolation, converters, allow_unnamed_section)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         py_setattr(self, "_dict", dict_type)
         py_setattr(self, "_sections", py_method(self, "_dict")())
         py_setattr(self, "_defaults", py_method(self, "_dict")())
@@ -606,14 +642,17 @@ py_module(converted_stdlib, "configparser", {
       }
     })()
     .py_cdict_59[["defaults"]] <- function(self) {
+      "RawConfigParser.defaults"
       py_check_args(self)
       return(py_getattr(self, "_defaults"))
     }
     .py_cdict_59[["sections"]] <- function(self) {
+      "RawConfigParser.sections"
       py_check_args(self)
       return(py_builtin("list")(py_method(py_getattr(self, "_sections"), "keys")()))
     }
     .py_cdict_59[["add_section"]] <- function(self, section) {
+      "RawConfigParser.add_section"
       py_check_args(self, section)
       if (py_bool(py_eq(section, py_getattr(self, "default_section")))) {
         py_raise("ValueError", py_mod("Invalid section name: %r", section), cause = NULL)
@@ -631,10 +670,12 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["has_section"]] <- function(self, section) {
+      "RawConfigParser.has_section"
       py_check_args(self, section)
       return(py_in(section, py_getattr(self, "_sections")))
     }
     .py_cdict_59[["options"]] <- function(self, section) {
+      "RawConfigParser.options"
       py_check_args(self, section)
       .py_exc_72 <- py_catch({
         opts <- py_method(py_getitem(py_getattr(self, "_sections"), section), "copy")()
@@ -652,6 +693,7 @@ py_module(converted_stdlib, "configparser", {
       return(py_builtin("list")(py_method(opts, "keys")()))
     }
     .py_cdict_59[["read"]] <- function(self, filenames, encoding = py_none()) {
+      "RawConfigParser.read"
       py_check_args(self, filenames, encoding)
       if (py_bool(py_builtin("isinstance")(filenames, py_tuple(list(py_builtin("str"), py_builtin("bytes"), py_getattr(os, "PathLike")))))) {
         filenames <- py_list(list(filenames))
@@ -687,6 +729,7 @@ py_module(converted_stdlib, "configparser", {
       return(read_ok)
     }
     .py_cdict_59[["read_file"]] <- function(self, f, `source` = py_none()) {
+      "RawConfigParser.read_file"
       py_check_args(self, f, `source`)
       if (py_bool(py_is(`source`, py_none()))) {
         .py_exc_77 <- py_catch({
@@ -706,12 +749,14 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["read_string"]] <- function(self, string, `source` = "<string>") {
+      "RawConfigParser.read_string"
       py_check_args(self, string, `source`)
       sfile <- py_method(io, "StringIO")(string)
       py_method(self, "read_file")(sfile, `source`)
       py_none()
     }
     .py_cdict_59[["read_dict"]] <- function(self, dictionary, `source` = "<dict>") {
+      "RawConfigParser.read_dict"
       py_check_args(self, dictionary, `source`)
       elements_added <- py_builtin("set")()
       .py_it_78 <- py_iter(py_method(dictionary, "items")())
@@ -761,8 +806,10 @@ py_module(converted_stdlib, "configparser", {
     }
     .py_cdict_59[["get"]] <- (function() {
       .py_def_87 <- `_UNSET`
-      function(self, section, option, `raw` = FALSE, vars = py_none(), fallback = .py_def_87) {
+      function(self, section, option, ..., `raw` = FALSE, vars = py_none(), fallback = .py_def_87) {
+        "RawConfigParser.get"
         py_check_args(self, section, option, `raw`, vars, fallback)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         .py_exc_88 <- py_catch({
           d <- py_method(self, "_unify_values")(section, vars)
         })
@@ -805,6 +852,7 @@ py_module(converted_stdlib, "configparser", {
       }
     })()
     .py_cdict_59[["_get"]] <- function(self, section, conv, option, ...) {
+      "RawConfigParser._get"
       py_check_args(self, section, conv, option)
       .py_va_91 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       kwargs <- .py_va_91$kwargs
@@ -812,7 +860,8 @@ py_module(converted_stdlib, "configparser", {
     }
     .py_cdict_59[["_get_conv"]] <- (function() {
       .py_def_92 <- `_UNSET`
-      function(self, section, option, conv, `raw` = FALSE, vars = py_none(), fallback = .py_def_92, ...) {
+      function(self, section, option, conv, ..., `raw` = FALSE, vars = py_none(), fallback = .py_def_92) {
+        "RawConfigParser._get_conv"
         py_check_args(self, section, option, conv, `raw`, vars, fallback)
         .py_va_93 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         kwargs <- .py_va_93$kwargs
@@ -836,7 +885,8 @@ py_module(converted_stdlib, "configparser", {
     })()
     .py_cdict_59[["getint"]] <- (function() {
       .py_def_95 <- `_UNSET`
-      function(self, section, option, `raw` = FALSE, vars = py_none(), fallback = .py_def_95, ...) {
+      function(self, section, option, ..., `raw` = FALSE, vars = py_none(), fallback = .py_def_95) {
+        "RawConfigParser.getint"
         py_check_args(self, section, option, `raw`, vars, fallback)
         .py_va_96 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         kwargs <- .py_va_96$kwargs
@@ -845,7 +895,8 @@ py_module(converted_stdlib, "configparser", {
     })()
     .py_cdict_59[["getfloat"]] <- (function() {
       .py_def_97 <- `_UNSET`
-      function(self, section, option, `raw` = FALSE, vars = py_none(), fallback = .py_def_97, ...) {
+      function(self, section, option, ..., `raw` = FALSE, vars = py_none(), fallback = .py_def_97) {
+        "RawConfigParser.getfloat"
         py_check_args(self, section, option, `raw`, vars, fallback)
         .py_va_98 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         kwargs <- .py_va_98$kwargs
@@ -854,7 +905,8 @@ py_module(converted_stdlib, "configparser", {
     })()
     .py_cdict_59[["getboolean"]] <- (function() {
       .py_def_99 <- `_UNSET`
-      function(self, section, option, `raw` = FALSE, vars = py_none(), fallback = .py_def_99, ...) {
+      function(self, section, option, ..., `raw` = FALSE, vars = py_none(), fallback = .py_def_99) {
+        "RawConfigParser.getboolean"
         py_check_args(self, section, option, `raw`, vars, fallback)
         .py_va_100 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         kwargs <- .py_va_100$kwargs
@@ -864,6 +916,7 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_59[["items"]] <- (function() {
       .py_def_101 <- `_UNSET`
       function(self, section = .py_def_101, `raw` = FALSE, vars = py_none()) {
+        "RawConfigParser.items"
         py_check_args(self, section, `raw`, vars)
         if (py_bool(py_is(section, `_UNSET`))) {
           return(py_method(py_super(.py_cls_60, self), "items")())
@@ -913,6 +966,7 @@ py_module(converted_stdlib, "configparser", {
       }
     })()
     .py_cdict_59[["popitem"]] <- function(self) {
+      "RawConfigParser.popitem"
       py_check_args(self)
       .py_it_109 <- py_iter(py_method(self, "sections")())
       while (TRUE) {
@@ -926,10 +980,12 @@ py_module(converted_stdlib, "configparser", {
       py_raise("KeyError", cause = NULL)
     }
     .py_cdict_59[["optionxform"]] <- function(self, optionstr) {
+      "RawConfigParser.optionxform"
       py_check_args(self, optionstr)
       return(py_method(optionstr, "lower")())
     }
     .py_cdict_59[["has_option"]] <- function(self, section, option) {
+      "RawConfigParser.has_option"
       py_check_args(self, section, option)
       if (py_bool(({ .py_bool_111 <- (!py_bool(section)); if (py_bool(.py_bool_111)) .py_bool_111 else py_eq(section, py_getattr(self, "default_section")) }))) {
         option <- py_method(self, "optionxform")(option)
@@ -943,6 +999,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["set"]] <- function(self, section, option, value = py_none()) {
+      "RawConfigParser.set"
       py_check_args(self, section, option, value)
       if (py_bool(value)) {
         value <- py_method(py_getattr(self, "_interpolation"), "before_set")(self, section, option, value)
@@ -967,6 +1024,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["write"]] <- function(self, fp, space_around_delimiters = TRUE) {
+      "RawConfigParser.write"
       py_check_args(self, fp, space_around_delimiters)
       if (py_bool(space_around_delimiters)) {
         d <- py_method(" {} ", "format")(py_getitem(py_getattr(self, "_delimiters"), 0L))
@@ -992,6 +1050,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_write_section"]] <- function(self, fp, section_name, section_items, delimiter, unnamed = FALSE) {
+      "RawConfigParser._write_section"
       py_check_args(self, fp, section_name, section_items, delimiter, unnamed)
       if (py_bool((!py_bool(unnamed)))) {
         py_method(fp, "write")(py_method("[{}]\n", "format")(section_name))
@@ -1016,6 +1075,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["remove_option"]] <- function(self, section, option) {
+      "RawConfigParser.remove_option"
       py_check_args(self, section, option)
       if (py_bool(({ .py_bool_122 <- (!py_bool(section)); if (py_bool(.py_bool_122)) .py_bool_122 else py_eq(section, py_getattr(self, "default_section")) }))) {
         sectdict <- py_getattr(self, "_defaults")
@@ -1041,6 +1101,7 @@ py_module(converted_stdlib, "configparser", {
       return(existed)
     }
     .py_cdict_59[["remove_section"]] <- function(self, section) {
+      "RawConfigParser.remove_section"
       py_check_args(self, section)
       existed <- py_in(section, py_getattr(self, "_sections"))
       if (py_bool(existed)) {
@@ -1050,6 +1111,7 @@ py_module(converted_stdlib, "configparser", {
       return(existed)
     }
     .py_cdict_59[["__getitem__"]] <- function(self, key) {
+      "RawConfigParser.__getitem__"
       py_check_args(self, key)
       if (py_bool(({ .py_bool_124 <- py_ne(key, py_getattr(self, "default_section")); if (!py_bool(.py_bool_124)) .py_bool_124 else (!py_bool(py_method(self, "has_section")(key))) }))) {
         py_raise("KeyError", key, cause = NULL)
@@ -1057,6 +1119,7 @@ py_module(converted_stdlib, "configparser", {
       return(py_getitem(py_getattr(self, "_proxies"), key))
     }
     .py_cdict_59[["__setitem__"]] <- function(self, key, value) {
+      "RawConfigParser.__setitem__"
       py_check_args(self, key, value)
       if (py_bool(({ .py_bool_125 <- py_in(key, self); if (!py_bool(.py_bool_125)) .py_bool_125 else py_is(py_getitem(self, key), value) }))) {
         return(py_none())
@@ -1070,6 +1133,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["__delitem__"]] <- function(self, key) {
+      "RawConfigParser.__delitem__"
       py_check_args(self, key)
       if (py_bool(py_eq(key, py_getattr(self, "default_section")))) {
         py_raise("ValueError", "Cannot remove the default section.", cause = NULL)
@@ -1081,18 +1145,22 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["__contains__"]] <- function(self, key) {
+      "RawConfigParser.__contains__"
       py_check_args(self, key)
       return(({ .py_bool_126 <- py_eq(key, py_getattr(self, "default_section")); if (py_bool(.py_bool_126)) .py_bool_126 else py_method(self, "has_section")(key) }))
     }
     .py_cdict_59[["__len__"]] <- function(self) {
+      "RawConfigParser.__len__"
       py_check_args(self)
       return(py_add(py_builtin("len")(py_getattr(self, "_sections")), 1L))
     }
     .py_cdict_59[["__iter__"]] <- function(self) {
+      "RawConfigParser.__iter__"
       py_check_args(self)
       return(py_method(itertools, "chain")(py_tuple(list(py_getattr(self, "default_section"))), py_method(py_getattr(self, "_sections"), "keys")()))
     }
     .py_cdict_59[["_read"]] <- function(self, fp, fpname) {
+      "RawConfigParser._read"
       py_check_args(self, fp, fpname)
       py_finally({
         py_method(ParsingError, "_raise_all")(py_method(self, "_read_inner")(fp, fpname))
@@ -1102,6 +1170,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_read_inner"]] <- function(self, fp, fpname) {
+      "RawConfigParser._read_inner"
       py_check_args(self, fp, fpname)
       st <- `_ReadState`()
       .py_it_127 <- py_iter(py_builtin("enumerate")(py_builtin("map")(py_getattr(py_getattr(self, "_comments"), "wrap"), fp), start = 1L))
@@ -1131,6 +1200,7 @@ py_module(converted_stdlib, "configparser", {
       return(py_getattr(st, "errors"))
     }
     .py_cdict_59[["_handle_continuation_line"]] <- function(self, st, line, fpname) {
+      "RawConfigParser._handle_continuation_line"
       py_check_args(self, st, line, fpname)
       is_continue <- ({ .py_bool_134 <- (!py_is(py_getattr(st, "cursect"), py_none())); if (!py_bool(.py_bool_134)) .py_bool_134 else { .py_bool_133 <- py_getattr(st, "optname"); if (!py_bool(.py_bool_133)) .py_bool_133 else py_gt(py_getattr(st, "cur_indent_level"), py_getattr(st, "indent_level")) } })
       if (py_bool(is_continue)) {
@@ -1142,6 +1212,7 @@ py_module(converted_stdlib, "configparser", {
       return(is_continue)
     }
     .py_cdict_59[["_handle_rest"]] <- function(self, st, line, fpname) {
+      "RawConfigParser._handle_rest"
       py_check_args(self, st, line, fpname)
       if (py_bool(({ .py_bool_135 <- py_getattr(self, "_allow_unnamed_section"); if (!py_bool(.py_bool_135)) .py_bool_135 else py_is(py_getattr(st, "cursect"), py_none()) }))) {
         py_method(self, "_handle_header")(st, UNNAMED_SECTION, fpname)
@@ -1155,6 +1226,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_handle_header"]] <- function(self, st, sectname, fpname) {
+      "RawConfigParser._handle_header"
       py_check_args(self, st, sectname, fpname)
       py_setattr(st, "sectname", sectname)
       if (py_bool(py_in(py_getattr(st, "sectname"), py_getattr(self, "_sections")))) {
@@ -1175,6 +1247,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_handle_option"]] <- function(self, st, line, fpname) {
+      "RawConfigParser._handle_option"
       py_check_args(self, st, line, fpname)
       py_setattr(st, "indent_level", py_getattr(st, "cur_indent_level"))
       mo <- py_method(py_getattr(self, "_optcre"), "match")(py_getattr(line, "clean"))
@@ -1203,6 +1276,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_join_multiline_values"]] <- function(self) {
+      "RawConfigParser._join_multiline_values"
       py_check_args(self)
       defaults <- py_tuple(list(py_getattr(self, "default_section"), py_getattr(self, "_defaults")))
       all_sections <- py_method(itertools, "chain")(py_tuple(list(defaults)), py_method(py_getattr(self, "_sections"), "items")())
@@ -1229,6 +1303,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_read_defaults"]] <- function(self, defaults) {
+      "RawConfigParser._read_defaults"
       py_check_args(self, defaults)
       .py_it_146 <- py_iter(py_method(defaults, "items")())
       while (TRUE) {
@@ -1242,6 +1317,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["_unify_values"]] <- function(self, section, vars) {
+      "RawConfigParser._unify_values"
       py_check_args(self, section, vars)
       sectiondict <- py_dict()
       .py_exc_149 <- py_catch({
@@ -1276,6 +1352,7 @@ py_module(converted_stdlib, "configparser", {
       return(`_ChainMap`(vardict, sectiondict, py_getattr(self, "_defaults")))
     }
     .py_cdict_59[["_convert_to_boolean"]] <- function(self, value) {
+      "RawConfigParser._convert_to_boolean"
       py_check_args(self, value)
       if (py_bool((!py_in(py_method(value, "lower")(), py_getattr(self, "BOOLEAN_STATES"))))) {
         py_raise("ValueError", py_mod("Not a boolean: %s", value), cause = NULL)
@@ -1283,6 +1360,7 @@ py_module(converted_stdlib, "configparser", {
       return(py_getitem(py_getattr(self, "BOOLEAN_STATES"), py_method(value, "lower")()))
     }
     .py_cdict_59[["_validate_key_contents"]] <- function(self, key) {
+      "RawConfigParser._validate_key_contents"
       py_check_args(self, key)
       if (py_bool(py_method(re, "match")(py_getattr(self, "SECTCRE"), key))) {
         py_raise(InvalidWriteError(py_fstring("Cannot write key ", py_format(key, "", -1L), "; begins with section pattern")), cause = NULL)
@@ -1298,8 +1376,10 @@ py_module(converted_stdlib, "configparser", {
       }
       py_none()
     }
-    .py_cdict_59[["_validate_value_types"]] <- function(self, section = "", option = "", value = "") {
+    .py_cdict_59[["_validate_value_types"]] <- function(self, ..., section = "", option = "", value = "") {
+      "RawConfigParser._validate_value_types"
       py_check_args(self, section, option, value)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(py_is(section, UNNAMED_SECTION))) {
         if (py_bool((!py_bool(py_getattr(self, "_allow_unnamed_section"))))) {
           py_raise(UnnamedSectionDisabledError, cause = NULL)
@@ -1318,6 +1398,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_59[["converters"]] <- py_property(function(self) {
+      "RawConfigParser.converters"
       py_check_args(self)
       return(py_getattr(self, "_converters"))
     })
@@ -1328,25 +1409,29 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_156 <- list()
     .py_cdict_156["_DEFAULT_INTERPOLATION"] <- list(BasicInterpolation())
     .py_cdict_156[["set"]] <- function(self, section, option, value = py_none()) {
+      "ConfigParser.set"
       py_check_args(self, section, option, value)
       py_method(self, "_validate_value_types")(option = option, value = value)
       py_method(py_super(.py_cls_157, self), "set")(section, option, value)
       py_none()
     }
     .py_cdict_156[["add_section"]] <- function(self, section) {
+      "ConfigParser.add_section"
       py_check_args(self, section)
       py_method(self, "_validate_value_types")(section = section)
       py_method(py_super(.py_cls_157, self), "add_section")(section)
       py_none()
     }
     .py_cdict_156[["_read_defaults"]] <- function(self, defaults) {
+      "ConfigParser._read_defaults"
       py_check_args(self, defaults)
+      .py_env <- environment()
       py_finally({
         hold_interpolation <- py_getattr(self, "_interpolation")
         py_setattr(self, "_interpolation", Interpolation())
         py_method(self, "read_dict")(py_dict(list(list(py_getattr(self, "default_section"), defaults))))
       }, {
-        py_setattr(self, "_interpolation", hold_interpolation)
+        py_setattr(self, "_interpolation", py_local("hold_interpolation", .py_env))
       })
       py_none()
     }
@@ -1356,6 +1441,7 @@ py_module(converted_stdlib, "configparser", {
   SectionProxy <- (function() {
     .py_cdict_158 <- list()
     .py_cdict_158[["__init__"]] <- function(self, parser, name) {
+      "SectionProxy.__init__"
       py_check_args(self, parser, name)
       py_setattr(self, "_parser", parser)
       py_setattr(self, "_name", name)
@@ -1371,10 +1457,12 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_158[["__repr__"]] <- function(self) {
+      "SectionProxy.__repr__"
       py_check_args(self)
       return(py_method("<Section: {}>", "format")(py_getattr(self, "_name")))
     }
     .py_cdict_158[["__getitem__"]] <- function(self, key) {
+      "SectionProxy.__getitem__"
       py_check_args(self, key)
       if (py_bool((!py_bool(py_method(py_getattr(self, "_parser"), "has_option")(py_getattr(self, "_name"), key))))) {
         py_raise("KeyError", key, cause = NULL)
@@ -1382,11 +1470,13 @@ py_module(converted_stdlib, "configparser", {
       return(py_method(py_getattr(self, "_parser"), "get")(py_getattr(self, "_name"), key))
     }
     .py_cdict_158[["__setitem__"]] <- function(self, key, value) {
+      "SectionProxy.__setitem__"
       py_check_args(self, key, value)
       py_method(py_getattr(self, "_parser"), "_validate_value_types")(option = key, value = value)
       return(py_method(py_getattr(self, "_parser"), "set")(py_getattr(self, "_name"), key, value))
     }
     .py_cdict_158[["__delitem__"]] <- function(self, key) {
+      "SectionProxy.__delitem__"
       py_check_args(self, key)
       if (py_bool((!py_bool(({ .py_bool_162 <- py_method(py_getattr(self, "_parser"), "has_option")(py_getattr(self, "_name"), key); if (!py_bool(.py_bool_162)) .py_bool_162 else py_method(py_getattr(self, "_parser"), "remove_option")(py_getattr(self, "_name"), key) }))))) {
         py_raise("KeyError", key, cause = NULL)
@@ -1394,18 +1484,22 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_158[["__contains__"]] <- function(self, key) {
+      "SectionProxy.__contains__"
       py_check_args(self, key)
       return(py_method(py_getattr(self, "_parser"), "has_option")(py_getattr(self, "_name"), key))
     }
     .py_cdict_158[["__len__"]] <- function(self) {
+      "SectionProxy.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_method(self, "_options")()))
     }
     .py_cdict_158[["__iter__"]] <- function(self) {
+      "SectionProxy.__iter__"
       py_check_args(self)
       return(py_method(py_method(self, "_options")(), "__iter__")())
     }
     .py_cdict_158[["_options"]] <- function(self) {
+      "SectionProxy._options"
       py_check_args(self)
       if (py_bool(py_ne(py_getattr(self, "_name"), py_getattr(py_getattr(self, "_parser"), "default_section")))) {
         return(py_method(py_getattr(self, "_parser"), "options")(py_getattr(self, "_name")))
@@ -1415,14 +1509,17 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_158[["parser"]] <- py_property(function(self) {
+      "SectionProxy.parser"
       py_check_args(self)
       return(py_getattr(self, "_parser"))
     })
     .py_cdict_158[["name"]] <- py_property(function(self) {
+      "SectionProxy.name"
       py_check_args(self)
       return(py_getattr(self, "_name"))
     })
-    .py_cdict_158[["get"]] <- function(self, option, fallback = py_none(), `raw` = FALSE, vars = py_none(), `_impl` = py_none(), ...) {
+    .py_cdict_158[["get"]] <- function(self, option, fallback = py_none(), ..., `raw` = FALSE, vars = py_none(), `_impl` = py_none()) {
+      "SectionProxy.get"
       py_check_args(self, option, fallback, `raw`, vars, `_impl`)
       .py_va_163 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       kwargs <- .py_va_163$kwargs
@@ -1438,6 +1535,7 @@ py_module(converted_stdlib, "configparser", {
     .py_cdict_164 <- list()
     .py_cdict_164["GETTERCRE"] <- list(py_method(re, "compile")("^get(?P<name>.+)$"))
     .py_cdict_164[["__init__"]] <- function(self, parser) {
+      "ConverterMapping.__init__"
       py_check_args(self, parser)
       py_setattr(self, "_parser", parser)
       py_setattr(self, "_data", py_dict())
@@ -1455,10 +1553,12 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_164[["__getitem__"]] <- function(self, key) {
+      "ConverterMapping.__getitem__"
       py_check_args(self, key)
       return(py_getitem(py_getattr(self, "_data"), key))
     }
     .py_cdict_164[["__setitem__"]] <- function(self, key, value) {
+      "ConverterMapping.__setitem__"
       py_check_args(self, key, value)
       .py_exc_169 <- py_catch({
         k <- py_add("get", key)
@@ -1490,6 +1590,7 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_164[["__delitem__"]] <- function(self, key) {
+      "ConverterMapping.__delitem__"
       py_check_args(self, key)
       .py_exc_173 <- py_catch({
         k <- py_add("get", ({ .py_bool_172 <- key; if (py_bool(.py_bool_172)) .py_bool_172 else py_none() }))
@@ -1525,10 +1626,12 @@ py_module(converted_stdlib, "configparser", {
       py_none()
     }
     .py_cdict_164[["__iter__"]] <- function(self) {
+      "ConverterMapping.__iter__"
       py_check_args(self)
       return(py_builtin("iter")(py_getattr(self, "_data")))
     }
     .py_cdict_164[["__len__"]] <- function(self) {
+      "ConverterMapping.__len__"
       py_check_args(self)
       return(py_builtin("len")(py_getattr(self, "_data")))
     }

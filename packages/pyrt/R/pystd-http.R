@@ -10,6 +10,7 @@ py_module(converted_stdlib, "http", {
   HTTPStatus <- py_callable(`_simple_enum`(IntEnum))((function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__new__"]] <- function(cls, value, phrase, description = "") {
+      "HTTPStatus.__new__"
       py_check_args(cls, value, phrase, description)
       obj <- py_method(py_builtin("int"), "__new__")(cls, value)
       py_setattr(obj, "_value_", value)
@@ -18,22 +19,27 @@ py_module(converted_stdlib, "http", {
       return(obj)
     }
     .py_cdict_1[["is_informational"]] <- py_property(function(self) {
+      "HTTPStatus.is_informational"
       py_check_args(self)
       return(({ .py_cmp_3 <- 100L; .py_cmp_4 <- self; if (py_le(.py_cmp_3, .py_cmp_4)) { .py_cmp_5 <- 199L; py_le(.py_cmp_4, .py_cmp_5) } else FALSE }))
     })
     .py_cdict_1[["is_success"]] <- py_property(function(self) {
+      "HTTPStatus.is_success"
       py_check_args(self)
       return(({ .py_cmp_6 <- 200L; .py_cmp_7 <- self; if (py_le(.py_cmp_6, .py_cmp_7)) { .py_cmp_8 <- 299L; py_le(.py_cmp_7, .py_cmp_8) } else FALSE }))
     })
     .py_cdict_1[["is_redirection"]] <- py_property(function(self) {
+      "HTTPStatus.is_redirection"
       py_check_args(self)
       return(({ .py_cmp_9 <- 300L; .py_cmp_10 <- self; if (py_le(.py_cmp_9, .py_cmp_10)) { .py_cmp_11 <- 399L; py_le(.py_cmp_10, .py_cmp_11) } else FALSE }))
     })
     .py_cdict_1[["is_client_error"]] <- py_property(function(self) {
+      "HTTPStatus.is_client_error"
       py_check_args(self)
       return(({ .py_cmp_12 <- 400L; .py_cmp_13 <- self; if (py_le(.py_cmp_12, .py_cmp_13)) { .py_cmp_14 <- 499L; py_le(.py_cmp_13, .py_cmp_14) } else FALSE }))
     })
     .py_cdict_1[["is_server_error"]] <- py_property(function(self) {
+      "HTTPStatus.is_server_error"
       py_check_args(self)
       return(({ .py_cmp_15 <- 500L; .py_cmp_16 <- self; if (py_le(.py_cmp_15, .py_cmp_16)) { .py_cmp_17 <- 599L; py_le(.py_cmp_16, .py_cmp_17) } else FALSE }))
     })
@@ -109,6 +115,7 @@ py_module(converted_stdlib, "http", {
   HTTPMethod <- py_callable(`_simple_enum`(StrEnum))((function() {
     .py_cdict_18 <- list()
     .py_cdict_18[["__new__"]] <- function(cls, value, description) {
+      "HTTPMethod.__new__"
       py_check_args(cls, value, description)
       obj <- py_method(py_builtin("str"), "__new__")(cls, value)
       py_setattr(obj, "_value_", value)
@@ -116,6 +123,7 @@ py_module(converted_stdlib, "http", {
       return(obj)
     }
     .py_cdict_18[["__repr__"]] <- function(self) {
+      "HTTPMethod.__repr__"
       py_check_args(self)
       return(py_mod("<%s.%s>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "_name_")))))
     }

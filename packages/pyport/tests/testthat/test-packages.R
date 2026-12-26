@@ -307,3 +307,24 @@ test_that("a converted package can use other converted packages", {
   expect_error(convert_files(files, dependencies = c(basepkg = "nosuchrpkg")), "nosuchrpkg")
   expect_error(convert_files(files, dependencies = "xbasepkg"), "named")
 })
+
+test_that("help pages break usage lines that are too wide for R CMD check", {
+  result <- convert_files(list("src/mypkg/__init__.py" = paste(
+    "def wide(first_argument=None, second_argument=None, third_argument=None, text='a, b'):",
+    "    return first_argument", "def short(a, b=1): return a", sep = "\n"
+  )))
+  usage <- function(name) {
+    page <- readLines(file.path(result$dir, "man", paste0("py_", name, ".Rd")))
+    start <- which(page == "\\usage{")
+    page[seq(start + 1L, which(page == "}" & seq_along(page) > start)[[1L]] - 1L)]
+  }
+  expect_identical(usage("wide"), c(
+    "wide(",
+    "  first_argument = pyrt::py_none(),",
+    "  second_argument = pyrt::py_none(),",
+    "  third_argument = pyrt::py_none(),",
+    "  text = \"a, b\"",
+    ")"
+  ))
+  expect_identical(usage("short"), "short(a, b = 1L)")
+})

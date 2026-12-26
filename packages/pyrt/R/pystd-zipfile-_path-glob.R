@@ -12,6 +12,7 @@ py_module(converted_stdlib, "zipfile._path.glob", {
     .py_cdict_1[["__init__"]] <- (function() {
       .py_def_3 <- `_default_seps`
       function(self, seps = .py_def_3) {
+        "Translator.__init__"
         py_check_args(self, seps)
         py_assert(({ .py_bool_4 <- seps; if (!py_bool(.py_bool_4)) .py_bool_4 else py_le(py_builtin("set")(seps), py_builtin("set")(`_default_seps`)) }), "Invalid separators")
         py_setattr(self, "seps", seps)
@@ -19,27 +20,33 @@ py_module(converted_stdlib, "zipfile._path.glob", {
       }
     })()
     .py_cdict_1[["translate"]] <- function(self, pattern) {
+      "Translator.translate"
       py_check_args(self, pattern)
       return(py_method(self, "extend")(py_method(self, "match_dirs")(py_method(self, "translate_core")(pattern))))
     }
     .py_cdict_1[["extend"]] <- function(self, pattern) {
+      "Translator.extend"
       py_check_args(self, pattern)
       return(py_fstring("(?s:", py_format(pattern, "", -1L), ")\\z"))
     }
     .py_cdict_1[["match_dirs"]] <- function(self, pattern) {
+      "Translator.match_dirs"
       py_check_args(self, pattern)
       return(py_fstring(py_format(pattern, "", -1L), "[/]?"))
     }
     .py_cdict_1[["translate_core"]] <- function(self, pattern) {
+      "Translator.translate_core"
       py_check_args(self, pattern)
       py_method(self, "restrict_rglob")(pattern)
       return(py_method("", "join")(py_builtin("map")(py_getattr(self, "replace"), separate(py_method(self, "star_not_empty")(pattern)))))
     }
     .py_cdict_1[["replace"]] <- function(self, `match`) {
+      "Translator.replace"
       py_check_args(self, `match`)
       return(({ .py_bool_5 <- py_method(`match`, "group")("set"); if (py_bool(.py_bool_5)) .py_bool_5 else py_method(py_method(py_method(py_method(re, "escape")(py_method(`match`, "group")(0L)), "replace")("\\*\\*", ".*"), "replace")("\\*", py_fstring("[^", py_format(py_method(re, "escape")(py_getattr(self, "seps")), "", -1L), "]*")), "replace")("\\?", "[^/]") }))
     }
     .py_cdict_1[["restrict_rglob"]] <- function(self, pattern) {
+      "Translator.restrict_rglob"
       py_check_args(self, pattern)
       seps_pattern <- py_fstring("[", py_format(py_method(re, "escape")(py_getattr(self, "seps")), "", -1L), "]+")
       segments <- py_method(re, "split")(seps_pattern, pattern)
@@ -62,8 +69,10 @@ py_module(converted_stdlib, "zipfile._path.glob", {
       py_none()
     }
     .py_cdict_1[["star_not_empty"]] <- function(self, pattern) {
+      "Translator.star_not_empty"
       py_check_args(self, pattern)
       handle_segment <- function(`match`) {
+        "Translator.star_not_empty.<locals>.handle_segment"
         py_check_args(`match`)
         segment <- py_method(`match`, "group")(0L)
         return((if (py_bool(py_eq(segment, "*"))) "?*" else segment))
@@ -75,6 +84,7 @@ py_module(converted_stdlib, "zipfile._path.glob", {
     .py_cls_2
   })()
   separate <- function(pattern) {
+    "separate"
     py_check_args(pattern)
     return(py_method(re, "finditer")("([^\\[]+)|(?P<set>[\\[].*?[\\]])|([\\[][^\\]]*$)", pattern))
   }

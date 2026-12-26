@@ -58,8 +58,10 @@ py_module(converted_stdlib, "urllib.request", {
   `_opener` <- py_none()
   urlopen <- (function() {
     .py_def_2 <- py_getattr(socket, "_GLOBAL_DEFAULT_TIMEOUT")
-    function(`url`, data = py_none(), timeout = .py_def_2, context = py_none()) {
+    function(`url`, data = py_none(), timeout = .py_def_2, ..., context = py_none()) {
+      "urlopen"
       py_check_args(`url`, data, timeout, context)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(context)) {
         https_handler <- HTTPSHandler(context = context)
         opener <- build_opener(https_handler)
@@ -74,13 +76,16 @@ py_module(converted_stdlib, "urllib.request", {
     }
   })()
   install_opener <- function(opener) {
+    "install_opener"
     py_check_args(opener)
     assign("_opener", opener, envir = .py_mod_env)
     py_none()
   }
   `_url_tempfiles` <- py_list()
   urlretrieve <- function(`url`, filename = py_none(), reporthook = py_none(), data = py_none()) {
+    "urlretrieve"
     py_check_args(`url`, filename, reporthook, data)
+    .py_env <- base::environment()
     .py_unp_4 <- py_unpack(`_splittype`(`url`), 2L)
     url_type <- .py_unp_4[[1L]]
     path <- .py_unp_4[[2L]]
@@ -122,12 +127,13 @@ py_module(converted_stdlib, "urllib.request", {
         }
       })
     })
-    if (py_bool(({ .py_bool_8 <- py_ge(size, 0L); if (!py_bool(.py_bool_8)) .py_bool_8 else py_lt(read, size) }))) {
-      py_raise(ContentTooShortError(py_mod("retrieval incomplete: got only %i out of %i bytes", py_tuple(list(read, size))), result), cause = NULL)
+    if (py_bool(({ .py_bool_8 <- py_ge(py_local("size", .py_env), 0L); if (!py_bool(.py_bool_8)) .py_bool_8 else py_lt(py_local("read", .py_env), py_local("size", .py_env)) }))) {
+      py_raise(ContentTooShortError(py_mod("retrieval incomplete: got only %i out of %i bytes", py_tuple(list(py_local("read", .py_env), py_local("size", .py_env)))), py_local("result", .py_env)), cause = NULL)
     }
-    return(result)
+    return(py_local("result", .py_env))
   }
   urlcleanup <- function() {
+    "urlcleanup"
     .py_it_9 <- py_iter(`_url_tempfiles`)
     while (TRUE) {
       .py_step_10 <- py_iter_step(.py_it_9)
@@ -154,6 +160,7 @@ py_module(converted_stdlib, "urllib.request", {
   }
   `_cut_port_re` <- py_method(re, "compile")(":\\d+$", py_getattr(re, "ASCII"))
   request_host <- function(request) {
+    "request_host"
     py_check_args(request)
     `url` <- py_getattr(request, "full_url")
     host <- py_getitem(urlparse(`url`), 1L)
@@ -168,6 +175,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_12[["__init__"]] <- (function() {
       .py_def_14 <- py_dict()
       function(self, `url`, data = py_none(), headers = .py_def_14, origin_req_host = py_none(), unverifiable = FALSE, method = py_none()) {
+        "Request.__init__"
         py_check_args(self, `url`, data, headers, origin_req_host, unverifiable, method)
         py_setattr(self, "full_url", `url`)
         py_setattr(self, "headers", py_dict())
@@ -196,6 +204,7 @@ py_module(converted_stdlib, "urllib.request", {
       }
     })()
     .py_cdict_12[["full_url"]] <- py_property(function(self) {
+      "Request.full_url"
       py_check_args(self)
       if (py_bool(py_getattr(self, "fragment"))) {
         return(py_method("{}#{}", "format")(py_getattr(self, "_full_url"), py_getattr(self, "fragment")))
@@ -203,6 +212,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_getattr(self, "_full_url"))
     })
     .py_cdict_12[["full_url"]] <- .py_cdict_12[["full_url"]]$setter(function(self, `url`) {
+      "Request.full_url"
       py_check_args(self, `url`)
       py_setattr(self, "_full_url", unwrap(`url`))
       .py_unp_18 <- py_unpack(`_splittag`(py_getattr(self, "_full_url")), 2L)
@@ -212,6 +222,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     })
     .py_cdict_12[["full_url"]] <- .py_cdict_12[["full_url"]]$deleter(function(self) {
+      "Request.full_url"
       py_check_args(self)
       py_setattr(self, "_full_url", py_none())
       py_setattr(self, "fragment", py_none())
@@ -219,10 +230,12 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     })
     .py_cdict_12[["data"]] <- py_property(function(self) {
+      "Request.data"
       py_check_args(self)
       return(py_getattr(self, "_data"))
     })
     .py_cdict_12[["data"]] <- .py_cdict_12[["data"]]$setter(function(self, data) {
+      "Request.data"
       py_check_args(self, data)
       if (py_bool(py_ne(data, py_getattr(self, "_data")))) {
         py_setattr(self, "_data", data)
@@ -233,11 +246,13 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     })
     .py_cdict_12[["data"]] <- .py_cdict_12[["data"]]$deleter(function(self) {
+      "Request.data"
       py_check_args(self)
       py_setattr(self, "data", py_none())
       py_none()
     })
     .py_cdict_12[["_parse"]] <- function(self) {
+      "Request._parse"
       py_check_args(self)
       .py_unp_19 <- py_unpack(`_splittype`(py_getattr(self, "_full_url")), 2L)
       py_setattr(self, "type", .py_unp_19[[1L]])
@@ -254,15 +269,18 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_12[["get_method"]] <- function(self) {
+      "Request.get_method"
       py_check_args(self)
       default_method <- (if (py_bool((!py_is(py_getattr(self, "data"), py_none())))) "POST" else "GET")
       return(py_builtin("getattr")(self, "method", default_method))
     }
     .py_cdict_12[["get_full_url"]] <- function(self) {
+      "Request.get_full_url"
       py_check_args(self)
       return(py_getattr(self, "full_url"))
     }
     .py_cdict_12[["set_proxy"]] <- function(self, host, type) {
+      "Request.set_proxy"
       py_check_args(self, host, type)
       if (py_bool(({ .py_bool_21 <- py_eq(py_getattr(self, "type"), "https"); if (!py_bool(.py_bool_21)) .py_bool_21 else (!py_bool(py_getattr(self, "_tunnel_host"))) }))) {
         py_setattr(self, "_tunnel_host", py_getattr(self, "host"))
@@ -274,34 +292,41 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_12[["has_proxy"]] <- function(self) {
+      "Request.has_proxy"
       py_check_args(self)
       return(py_eq(py_getattr(self, "selector"), py_getattr(self, "full_url")))
     }
     .py_cdict_12[["add_header"]] <- function(self, key, val) {
+      "Request.add_header"
       py_check_args(self, key, val)
       py_setitem(py_getattr(self, "headers"), py_method(key, "capitalize")(), val)
       py_none()
     }
     .py_cdict_12[["add_unredirected_header"]] <- function(self, key, val) {
+      "Request.add_unredirected_header"
       py_check_args(self, key, val)
       py_setitem(py_getattr(self, "unredirected_hdrs"), py_method(key, "capitalize")(), val)
       py_none()
     }
     .py_cdict_12[["has_header"]] <- function(self, header_name) {
+      "Request.has_header"
       py_check_args(self, header_name)
       return(({ .py_bool_22 <- py_in(header_name, py_getattr(self, "headers")); if (py_bool(.py_bool_22)) .py_bool_22 else py_in(header_name, py_getattr(self, "unredirected_hdrs")) }))
     }
     .py_cdict_12[["get_header"]] <- function(self, header_name, default = py_none()) {
+      "Request.get_header"
       py_check_args(self, header_name, default)
       return(py_method(py_getattr(self, "headers"), "get")(header_name, py_method(py_getattr(self, "unredirected_hdrs"), "get")(header_name, default)))
     }
     .py_cdict_12[["remove_header"]] <- function(self, header_name) {
+      "Request.remove_header"
       py_check_args(self, header_name)
       py_method(py_getattr(self, "headers"), "pop")(header_name, py_none())
       py_method(py_getattr(self, "unredirected_hdrs"), "pop")(header_name, py_none())
       py_none()
     }
     .py_cdict_12[["header_items"]] <- function(self) {
+      "Request.header_items"
       py_check_args(self)
       hdrs <- ({ .py_dict_23 <- py_dict(); .py_dict_23$update(py_getattr(self, "unredirected_hdrs")); .py_dict_23$update(py_getattr(self, "headers")); .py_dict_23 })
       return(py_builtin("list")(py_method(hdrs, "items")()))
@@ -312,6 +337,7 @@ py_module(converted_stdlib, "urllib.request", {
   OpenerDirector <- (function() {
     .py_cdict_24 <- list()
     .py_cdict_24[["__init__"]] <- function(self) {
+      "OpenerDirector.__init__"
       py_check_args(self)
       client_version <- py_mod("Python-urllib/%s", `__version__`)
       py_setattr(self, "addheaders", py_list(list(py_tuple(list("User-agent", client_version)))))
@@ -323,6 +349,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_24[["add_handler"]] <- function(self, handler) {
+      "OpenerDirector.add_handler"
       py_check_args(self, handler)
       if (py_bool((!py_bool(py_builtin("hasattr")(handler, "add_parent"))))) {
         py_raise("TypeError", py_mod("expected BaseHandler instance, got %r", py_builtin("type")(handler)), cause = NULL)
@@ -383,11 +410,13 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_24[["close"]] <- function(self) {
+      "OpenerDirector.close"
       py_check_args(self)
       invisible(NULL)
       py_none()
     }
     .py_cdict_24[["_call_chain"]] <- function(self, chain, kind, meth_name, ...) {
+      "OpenerDirector._call_chain"
       py_check_args(self, chain, kind, meth_name)
       .py_va_29 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_29$args
@@ -408,6 +437,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_24[["open"]] <- (function() {
       .py_def_32 <- py_getattr(socket, "_GLOBAL_DEFAULT_TIMEOUT")
       function(self, fullurl, data = py_none(), timeout = .py_def_32) {
+        "OpenerDirector.open"
         py_check_args(self, fullurl, data, timeout)
         if (py_bool(py_builtin("isinstance")(fullurl, py_builtin("str")))) {
           req <- Request(fullurl, data)
@@ -443,6 +473,7 @@ py_module(converted_stdlib, "urllib.request", {
       }
     })()
     .py_cdict_24[["_open"]] <- function(self, req, data = py_none()) {
+      "OpenerDirector._open"
       py_check_args(self, req, data)
       result <- py_method(self, "_call_chain")(py_getattr(self, "handle_open"), "default", "default_open", req)
       if (py_bool(result)) {
@@ -456,9 +487,11 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_method(self, "_call_chain")(py_getattr(self, "handle_open"), "unknown", "unknown_open", req))
     }
     .py_cdict_24[["error"]] <- function(self, proto, ...) {
+      "OpenerDirector.error"
       py_check_args(self, proto)
       .py_va_37 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_37$args
+      .py_env <- base::environment()
       if (py_bool(py_in(proto, py_tuple(list("http", "https"))))) {
         dict <- py_getitem(py_getattr(self, "handle_error"), "http")
         proto <- py_getitem(`args`, 2L)
@@ -476,7 +509,7 @@ py_module(converted_stdlib, "urllib.request", {
         return(result)
       }
       if (py_bool(http_err)) {
-        `args` <- py_add(py_tuple(list(dict, "default", "http_error_default")), orig_args)
+        `args` <- py_add(py_tuple(list(dict, "default", "http_error_default")), py_local("orig_args", .py_env))
         return(py_call(py_method(self, "_call_chain"), c(py_collect(`args`)), list()))
       }
       py_none()
@@ -485,6 +518,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_25
   })()
   build_opener <- function(...) {
+    "build_opener"
     .py_va_38 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     handlers <- .py_va_38$args
     opener <- OpenerDirector()
@@ -542,16 +576,19 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_49 <- list()
     .py_cdict_49["handler_order"] <- list(500L)
     .py_cdict_49[["add_parent"]] <- function(self, parent) {
+      "BaseHandler.add_parent"
       py_check_args(self, parent)
       py_setattr(self, "parent", parent)
       py_none()
     }
     .py_cdict_49[["close"]] <- function(self) {
+      "BaseHandler.close"
       py_check_args(self)
       invisible(NULL)
       py_none()
     }
     .py_cdict_49[["__lt__"]] <- function(self, other) {
+      "BaseHandler.__lt__"
       py_check_args(self, other)
       if (py_bool((!py_bool(py_builtin("hasattr")(other, "handler_order"))))) {
         return(TRUE)
@@ -565,6 +602,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_51 <- list()
     .py_cdict_51["handler_order"] <- list(1000L)
     .py_cdict_51[["http_response"]] <- function(self, request, response) {
+      "HTTPErrorProcessor.http_response"
       py_check_args(self, request, response)
       .py_unp_53 <- py_unpack(py_tuple(list(py_getattr(response, "code"), py_getattr(response, "msg"), py_method(response, "info")())), 3L)
       code <- .py_unp_53[[1L]]
@@ -582,6 +620,7 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPDefaultErrorHandler <- (function() {
     .py_cdict_57 <- list()
     .py_cdict_57[["http_error_default"]] <- function(self, req, fp, code, msg, hdrs) {
+      "HTTPDefaultErrorHandler.http_error_default"
       py_check_args(self, req, fp, code, msg, hdrs)
       py_raise(HTTPError(py_getattr(req, "full_url"), code, msg, hdrs, fp), cause = NULL)
     }
@@ -593,6 +632,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_59["max_repeats"] <- list(4L)
     .py_cdict_59["max_redirections"] <- list(10L)
     .py_cdict_59[["redirect_request"]] <- function(self, req, fp, code, msg, headers, newurl) {
+      "HTTPRedirectHandler.redirect_request"
       py_check_args(self, req, fp, code, msg, headers, newurl)
       m <- py_method(req, "get_method")()
       if (py_bool((!py_bool(({ .py_bool_62 <- ({ .py_bool_63 <- py_in(code, py_tuple(list(301L, 302L, 303L, 307L, 308L))); if (!py_bool(.py_bool_63)) .py_bool_63 else py_in(m, py_tuple(list("GET", "HEAD"))) }); if (py_bool(.py_bool_62)) .py_bool_62 else ({ .py_bool_61 <- py_in(code, py_tuple(list(301L, 302L, 303L))); if (!py_bool(.py_bool_61)) .py_bool_61 else py_eq(m, "POST") }) }))))) {
@@ -618,6 +658,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(Request(newurl, method = (if (py_bool(py_eq(m, "HEAD"))) "HEAD" else "GET"), headers = newheaders, origin_req_host = py_getattr(req, "origin_req_host"), unverifiable = TRUE))
     }
     .py_cdict_59[["http_error_302"]] <- function(self, req, fp, code, msg, headers) {
+      "HTTPRedirectHandler.http_error_302"
       py_check_args(self, req, fp, code, msg, headers)
       if (py_bool(py_in("location", headers))) {
         newurl <- py_getitem(headers, "location")
@@ -669,6 +710,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_60
   })()
   `_parse_proxy` <- function(proxy) {
+    "_parse_proxy"
     py_check_args(proxy)
     .py_unp_73 <- py_unpack(`_splittype`(proxy), 2L)
     scheme <- .py_unp_73[[1L]]
@@ -709,6 +751,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_77 <- list()
     .py_cdict_77["handler_order"] <- list(100L)
     .py_cdict_77[["__init__"]] <- function(self, proxies = py_none()) {
+      "ProxyHandler.__init__"
       py_check_args(self, proxies)
       if (py_bool(py_is(proxies, py_none()))) {
         proxies <- py_callable(getproxies)()
@@ -733,6 +776,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_77[["proxy_open"]] <- function(self, req, proxy, type) {
+      "ProxyHandler.proxy_open"
       py_check_args(self, req, proxy, type)
       orig_type <- py_getattr(req, "type")
       .py_unp_85 <- py_unpack(`_parse_proxy`(proxy), 4L)
@@ -766,11 +810,13 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPPasswordMgr <- (function() {
     .py_cdict_89 <- list()
     .py_cdict_89[["__init__"]] <- function(self) {
+      "HTTPPasswordMgr.__init__"
       py_check_args(self)
       py_setattr(self, "passwd", py_dict())
       py_none()
     }
     .py_cdict_89[["add_password"]] <- function(self, realm, uri, user, passwd) {
+      "HTTPPasswordMgr.add_password"
       py_check_args(self, realm, uri, user, passwd)
       if (py_bool(py_builtin("isinstance")(uri, py_builtin("str")))) {
         uri <- py_list(list(uri))
@@ -802,6 +848,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_89[["find_user_password"]] <- function(self, realm, authuri) {
+      "HTTPPasswordMgr.find_user_password"
       py_check_args(self, realm, authuri)
       domains <- py_method(py_getattr(self, "passwd"), "get")(realm, py_dict())
       .py_it_96 <- py_iter(py_tuple(list(TRUE, FALSE)))
@@ -831,6 +878,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_tuple(list(py_none(), py_none())))
     }
     .py_cdict_89[["reduce_uri"]] <- function(self, uri, default_port = TRUE) {
+      "HTTPPasswordMgr.reduce_uri"
       py_check_args(self, uri, default_port)
       parts <- urlsplit(uri)
       if (py_bool(py_getitem(parts, 1L))) {
@@ -854,6 +902,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_tuple(list(authority, path)))
     }
     .py_cdict_89[["is_suburi"]] <- function(self, base, test) {
+      "HTTPPasswordMgr.is_suburi"
       py_check_args(self, base, test)
       if (py_bool(py_eq(base, test))) {
         return(TRUE)
@@ -873,6 +922,7 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPPasswordMgrWithDefaultRealm <- (function() {
     .py_cdict_107 <- list()
     .py_cdict_107[["find_user_password"]] <- function(self, realm, authuri) {
+      "HTTPPasswordMgrWithDefaultRealm.find_user_password"
       py_check_args(self, realm, authuri)
       .py_unp_109 <- py_unpack(py_method(HTTPPasswordMgr, "find_user_password")(self, realm, authuri), 2L)
       user <- .py_unp_109[[1L]]
@@ -888,12 +938,14 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPPasswordMgrWithPriorAuth <- (function() {
     .py_cdict_110 <- list()
     .py_cdict_110[["__init__"]] <- function(self) {
+      "HTTPPasswordMgrWithPriorAuth.__init__"
       py_check_args(self)
       py_setattr(self, "authenticated", py_dict())
       py_method(py_super(.py_cls_111, self), "__init__")()
       py_none()
     }
     .py_cdict_110[["add_password"]] <- function(self, realm, uri, user, passwd, is_authenticated = FALSE) {
+      "HTTPPasswordMgrWithPriorAuth.add_password"
       py_check_args(self, realm, uri, user, passwd, is_authenticated)
       py_method(self, "update_authenticated")(uri, is_authenticated)
       if (py_bool((!py_is(realm, py_none())))) {
@@ -903,6 +955,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_110[["update_authenticated"]] <- function(self, uri, is_authenticated = FALSE) {
+      "HTTPPasswordMgrWithPriorAuth.update_authenticated"
       py_check_args(self, uri, is_authenticated)
       if (py_bool(py_builtin("isinstance")(uri, py_builtin("str")))) {
         uri <- py_list(list(uri))
@@ -924,6 +977,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_110[["is_authenticated"]] <- function(self, authuri) {
+      "HTTPPasswordMgrWithPriorAuth.is_authenticated"
       py_check_args(self, authuri)
       .py_it_116 <- py_iter(py_tuple(list(TRUE, FALSE)))
       while (TRUE) {
@@ -950,6 +1004,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_120 <- list()
     .py_cdict_120["rx"] <- list(py_method(re, "compile")("(?:^|,)[ \t]*([^ \t,]+)[ \t]+realm=([\"']?)([^\"']*)\\2", py_getattr(re, "I")))
     .py_cdict_120[["__init__"]] <- function(self, password_mgr = py_none()) {
+      "AbstractBasicAuthHandler.__init__"
       py_check_args(self, password_mgr)
       if (py_bool(py_is(password_mgr, py_none()))) {
         password_mgr <- HTTPPasswordMgr()
@@ -959,6 +1014,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_120[["_parse_realm"]] <- function(self, header) {
+      "AbstractBasicAuthHandler._parse_realm"
       py_check_args(self, header)
       .py_gen_env <- base::environment()
       py_generator(function(.py_sent = NULL) {
@@ -1010,7 +1066,9 @@ py_module(converted_stdlib, "urllib.request", {
       })
     }
     .py_cdict_120[["http_error_auth_reqed"]] <- function(self, authreq, host, req, headers) {
+      "AbstractBasicAuthHandler.http_error_auth_reqed"
       py_check_args(self, authreq, host, req, headers)
+      .py_env <- base::environment()
       headers <- py_method(headers, "get_all")(authreq)
       if (py_bool((!py_bool(headers)))) {
         return(py_none())
@@ -1038,11 +1096,12 @@ py_module(converted_stdlib, "urllib.request", {
         }
       }
       if (py_bool((!py_is(unsupported, py_none())))) {
-        py_raise("ValueError", py_mod("AbstractBasicAuthHandler does not support the following scheme: %r", py_tuple(list(scheme))), cause = NULL)
+        py_raise("ValueError", py_mod("AbstractBasicAuthHandler does not support the following scheme: %r", py_tuple(list(py_local("scheme", .py_env)))), cause = NULL)
       }
       py_none()
     }
     .py_cdict_120[["retry_http_basic_auth"]] <- function(self, host, req, realm) {
+      "AbstractBasicAuthHandler.retry_http_basic_auth"
       py_check_args(self, host, req, realm)
       .py_unp_137 <- py_unpack(py_method(py_getattr(self, "passwd"), "find_user_password")(realm, host), 2L)
       user <- .py_unp_137[[1L]]
@@ -1061,6 +1120,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_120[["http_request"]] <- function(self, req) {
+      "AbstractBasicAuthHandler.http_request"
       py_check_args(self, req)
       if (py_bool(({ .py_bool_138 <- (!py_bool(py_builtin("hasattr")(py_getattr(self, "passwd"), "is_authenticated"))); if (py_bool(.py_bool_138)) .py_bool_138 else (!py_bool(py_method(py_getattr(self, "passwd"), "is_authenticated")(py_getattr(req, "full_url")))) }))) {
         return(req)
@@ -1076,6 +1136,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(req)
     }
     .py_cdict_120[["http_response"]] <- function(self, req, response) {
+      "AbstractBasicAuthHandler.http_response"
       py_check_args(self, req, response)
       if (py_bool(py_builtin("hasattr")(py_getattr(self, "passwd"), "is_authenticated"))) {
         if (py_bool(({ .py_cmp_140 <- 200L; .py_cmp_141 <- py_getattr(response, "code"); if (py_le(.py_cmp_140, .py_cmp_141)) { .py_cmp_142 <- 300L; py_lt(.py_cmp_141, .py_cmp_142) } else FALSE }))) {
@@ -1095,6 +1156,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_143 <- list()
     .py_cdict_143["auth_header"] <- list("Authorization")
     .py_cdict_143[["http_error_401"]] <- function(self, req, fp, code, msg, headers) {
+      "HTTPBasicAuthHandler.http_error_401"
       py_check_args(self, req, fp, code, msg, headers)
       `url` <- py_getattr(req, "full_url")
       response <- py_method(self, "http_error_auth_reqed")("www-authenticate", `url`, req, headers)
@@ -1107,6 +1169,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_145 <- list()
     .py_cdict_145["auth_header"] <- list("Proxy-authorization")
     .py_cdict_145[["http_error_407"]] <- function(self, req, fp, code, msg, headers) {
+      "ProxyBasicAuthHandler.http_error_407"
       py_check_args(self, req, fp, code, msg, headers)
       authority <- py_getattr(req, "host")
       response <- py_method(self, "http_error_auth_reqed")("proxy-authenticate", authority, req, headers)
@@ -1119,6 +1182,7 @@ py_module(converted_stdlib, "urllib.request", {
   AbstractDigestAuthHandler <- (function() {
     .py_cdict_147 <- list()
     .py_cdict_147[["__init__"]] <- function(self, passwd = py_none()) {
+      "AbstractDigestAuthHandler.__init__"
       py_check_args(self, passwd)
       if (py_bool(py_is(passwd, py_none()))) {
         passwd <- HTTPPasswordMgr()
@@ -1131,11 +1195,13 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_147[["reset_retry_count"]] <- function(self) {
+      "AbstractDigestAuthHandler.reset_retry_count"
       py_check_args(self)
       py_setattr(self, "retried", 0L)
       py_none()
     }
     .py_cdict_147[["http_error_auth_reqed"]] <- function(self, auth_header, host, req, headers) {
+      "AbstractDigestAuthHandler.http_error_auth_reqed"
       py_check_args(self, auth_header, host, req, headers)
       authreq <- py_method(headers, "get")(auth_header, py_none())
       if (py_bool(py_gt(py_getattr(self, "retried"), 5L))) {
@@ -1154,6 +1220,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_147[["retry_http_digest_auth"]] <- function(self, req, auth) {
+      "AbstractDigestAuthHandler.retry_http_digest_auth"
       py_check_args(self, req, auth)
       .py_unp_149 <- py_unpack(py_method(auth, "split")(" ", 1L), 2L)
       token <- .py_unp_149[[1L]]
@@ -1172,6 +1239,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_147[["get_cnonce"]] <- function(self, nonce) {
+      "AbstractDigestAuthHandler.get_cnonce"
       py_check_args(self, nonce)
       s <- py_mod("%s:%s:%s:", py_tuple(list(py_getattr(self, "nonce_count"), nonce, py_method(time, "ctime")())))
       b <- py_add(py_method(s, "encode")("ascii"), py_callable(`_randombytes`)(8L))
@@ -1179,7 +1247,9 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_getitem(dig, py_slice(NULL, 16L, NULL)))
     }
     .py_cdict_147[["get_authorization"]] <- function(self, req, chal) {
+      "AbstractDigestAuthHandler.get_authorization"
       py_check_args(self, req, chal)
+      .py_env <- base::environment()
       .py_exc_150 <- py_catch({
         realm <- py_getitem(chal, "realm")
         nonce <- py_getitem(chal, "nonce")
@@ -1240,11 +1310,12 @@ py_module(converted_stdlib, "urllib.request", {
       }
       base <- py_inplace("add", base, py_mod(", algorithm=\"%s\"", algorithm))
       if (py_bool(qop)) {
-        base <- py_inplace("add", base, py_mod(", qop=auth, nc=%s, cnonce=\"%s\"", py_tuple(list(ncvalue, cnonce))))
+        base <- py_inplace("add", base, py_mod(", qop=auth, nc=%s, cnonce=\"%s\"", py_tuple(list(py_local("ncvalue", .py_env), py_local("cnonce", .py_env)))))
       }
       return(base)
     }
     .py_cdict_147[["get_algorithm_impls"]] <- function(self, algorithm) {
+      "AbstractDigestAuthHandler.get_algorithm_impls"
       py_check_args(self, algorithm)
       if (py_bool(py_eq(algorithm, "MD5"))) {
         H <- function(x) { py_check_args(x); py_method(py_method(hashlib, "md5")(py_method(x, "encode")("ascii")), "hexdigest")() }
@@ -1259,6 +1330,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_tuple(list(H, KD)))
     }
     .py_cdict_147[["get_entity_digest"]] <- function(self, data, chal) {
+      "AbstractDigestAuthHandler.get_entity_digest"
       py_check_args(self, data, chal)
       return(py_none())
     }
@@ -1270,6 +1342,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_153["auth_header"] <- list("Authorization")
     .py_cdict_153["handler_order"] <- list(490L)
     .py_cdict_153[["http_error_401"]] <- function(self, req, fp, code, msg, headers) {
+      "HTTPDigestAuthHandler.http_error_401"
       py_check_args(self, req, fp, code, msg, headers)
       host <- py_getitem(urlparse(py_getattr(req, "full_url")), 1L)
       retry <- py_method(self, "http_error_auth_reqed")("www-authenticate", host, req, headers)
@@ -1284,6 +1357,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_155["auth_header"] <- list("Proxy-Authorization")
     .py_cdict_155["handler_order"] <- list(490L)
     .py_cdict_155[["http_error_407"]] <- function(self, req, fp, code, msg, headers) {
+      "ProxyDigestAuthHandler.http_error_407"
       py_check_args(self, req, fp, code, msg, headers)
       host <- py_getattr(req, "host")
       retry <- py_method(self, "http_error_auth_reqed")("proxy-authenticate", host, req, headers)
@@ -1296,20 +1370,24 @@ py_module(converted_stdlib, "urllib.request", {
   AbstractHTTPHandler <- (function() {
     .py_cdict_157 <- list()
     .py_cdict_157[["__init__"]] <- function(self, debuglevel = py_none()) {
+      "AbstractHTTPHandler.__init__"
       py_check_args(self, debuglevel)
       py_setattr(self, "_debuglevel", (if (py_bool((!py_is(debuglevel, py_none())))) debuglevel else py_getattr(py_getattr(py_getattr(http, "client"), "HTTPConnection"), "debuglevel")))
       py_none()
     }
     .py_cdict_157[["set_http_debuglevel"]] <- function(self, level) {
+      "AbstractHTTPHandler.set_http_debuglevel"
       py_check_args(self, level)
       py_setattr(self, "_debuglevel", level)
       py_none()
     }
     .py_cdict_157[["_get_content_length"]] <- function(self, request) {
+      "AbstractHTTPHandler._get_content_length"
       py_check_args(self, request)
       return(py_method(py_getattr(py_getattr(http, "client"), "HTTPConnection"), "_get_content_length")(py_getattr(request, "data"), py_method(request, "get_method")()))
     }
     .py_cdict_157[["do_request_"]] <- function(self, request) {
+      "AbstractHTTPHandler.do_request_"
       py_check_args(self, request)
       host <- py_getattr(request, "host")
       if (py_bool((!py_bool(host)))) {
@@ -1360,6 +1438,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(request)
     }
     .py_cdict_157[["do_open"]] <- function(self, http_class, req, ...) {
+      "AbstractHTTPHandler.do_open"
       py_check_args(self, http_class, req)
       .py_va_165 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       http_conn_args <- .py_va_165$kwargs
@@ -1430,6 +1509,7 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPHandler <- (function() {
     .py_cdict_172 <- list()
     .py_cdict_172[["http_open"]] <- function(self, req) {
+      "HTTPHandler.http_open"
       py_check_args(self, req)
       return(py_method(self, "do_open")(py_getattr(py_getattr(http, "client"), "HTTPConnection"), req))
     }
@@ -1441,6 +1521,7 @@ py_module(converted_stdlib, "urllib.request", {
     HTTPSHandler <- (function() {
       .py_cdict_174 <- list()
       .py_cdict_174[["__init__"]] <- function(self, debuglevel = py_none(), context = py_none(), check_hostname = py_none()) {
+        "HTTPSHandler.__init__"
         py_check_args(self, debuglevel, context, check_hostname)
         debuglevel <- (if (py_bool((!py_is(debuglevel, py_none())))) debuglevel else py_getattr(py_getattr(py_getattr(http, "client"), "HTTPSConnection"), "debuglevel"))
         py_method(AbstractHTTPHandler, "__init__")(self, debuglevel)
@@ -1455,6 +1536,7 @@ py_module(converted_stdlib, "urllib.request", {
         py_none()
       }
       .py_cdict_174[["https_open"]] <- function(self, req) {
+        "HTTPSHandler.https_open"
         py_check_args(self, req)
         return(py_method(self, "do_open")(py_getattr(py_getattr(http, "client"), "HTTPSConnection"), req, context = py_getattr(self, "_context")))
       }
@@ -1467,6 +1549,7 @@ py_module(converted_stdlib, "urllib.request", {
   HTTPCookieProcessor <- (function() {
     .py_cdict_176 <- list()
     .py_cdict_176[["__init__"]] <- function(self, cookiejar = py_none()) {
+      "HTTPCookieProcessor.__init__"
       py_check_args(self, cookiejar)
       http <- py_stdlib("http")
       if (py_bool(py_is(cookiejar, py_none()))) {
@@ -1476,11 +1559,13 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_176[["http_request"]] <- function(self, request) {
+      "HTTPCookieProcessor.http_request"
       py_check_args(self, request)
       py_method(py_getattr(self, "cookiejar"), "add_cookie_header")(request)
       return(request)
     }
     .py_cdict_176[["http_response"]] <- function(self, request, response) {
+      "HTTPCookieProcessor.http_response"
       py_check_args(self, request, response)
       py_method(py_getattr(self, "cookiejar"), "extract_cookies")(response, request)
       return(response)
@@ -1493,6 +1578,7 @@ py_module(converted_stdlib, "urllib.request", {
   UnknownHandler <- (function() {
     .py_cdict_178 <- list()
     .py_cdict_178[["unknown_open"]] <- function(self, req) {
+      "UnknownHandler.unknown_open"
       py_check_args(self, req)
       type <- py_getattr(req, "type")
       py_raise(URLError(py_mod("unknown url type: %s", type)), cause = NULL)
@@ -1501,6 +1587,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_179
   })()
   parse_keqv_list <- function(l) {
+    "parse_keqv_list"
     py_check_args(l)
     parsed <- py_dict()
     .py_it_180 <- py_iter(l)
@@ -1519,6 +1606,7 @@ py_module(converted_stdlib, "urllib.request", {
     return(parsed)
   }
   parse_http_list <- function(s) {
+    "parse_http_list"
     py_check_args(s)
     res <- py_list()
     part <- ""
@@ -1574,6 +1662,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cdict_190 <- list()
     .py_cdict_190["names"] <- list(py_none())
     .py_cdict_190[["get_names"]] <- function(self) {
+      "FileHandler.get_names"
       py_check_args(self)
       if (py_bool(py_is(py_getattr(FileHandler, "names"), py_none()))) {
         .py_exc_192 <- py_catch({
@@ -1592,6 +1681,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(py_getattr(FileHandler, "names"))
     }
     .py_cdict_190[["open_local_file"]] <- function(self, req) {
+      "FileHandler.open_local_file"
       py_check_args(self, req)
       email <- py_stdlib("email")
       mimetypes <- py_stdlib("mimetypes")
@@ -1622,6 +1712,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_191
   })()
   `_is_local_authority` <- function(authority, resolve) {
+    "_is_local_authority"
     py_check_args(authority, resolve)
     if (py_bool(({ .py_bool_195 <- (!py_bool(authority)); if (py_bool(.py_bool_195)) .py_bool_195 else py_eq(authority, "localhost") }))) {
       return(TRUE)
@@ -1662,6 +1753,7 @@ py_module(converted_stdlib, "urllib.request", {
   FTPHandler <- (function() {
     .py_cdict_198 <- list()
     .py_cdict_198[["ftp_open"]] <- function(self, req) {
+      "FTPHandler.ftp_open"
       py_check_args(self, req)
       ftplib <- get0("ftplib", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("ftplib"))
       mimetypes <- py_stdlib("mimetypes")
@@ -1763,6 +1855,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_198[["connect_ftp"]] <- function(self, user, passwd, host, port, dirs, timeout) {
+      "FTPHandler.connect_ftp"
       py_check_args(self, user, passwd, host, port, dirs, timeout)
       return(ftpwrapper(user, passwd, host, port, dirs, timeout, persistent = FALSE))
     }
@@ -1772,6 +1865,7 @@ py_module(converted_stdlib, "urllib.request", {
   CacheFTPHandler <- (function() {
     .py_cdict_219 <- list()
     .py_cdict_219[["__init__"]] <- function(self) {
+      "CacheFTPHandler.__init__"
       py_check_args(self)
       py_setattr(self, "cache", py_dict())
       py_setattr(self, "timeout", py_dict())
@@ -1781,16 +1875,19 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_219[["setTimeout"]] <- function(self, `t`) {
+      "CacheFTPHandler.setTimeout"
       py_check_args(self, `t`)
       py_setattr(self, "delay", `t`)
       py_none()
     }
     .py_cdict_219[["setMaxConns"]] <- function(self, m) {
+      "CacheFTPHandler.setMaxConns"
       py_check_args(self, m)
       py_setattr(self, "max_conns", m)
       py_none()
     }
     .py_cdict_219[["connect_ftp"]] <- function(self, user, passwd, host, port, dirs, timeout) {
+      "CacheFTPHandler.connect_ftp"
       py_check_args(self, user, passwd, host, port, dirs, timeout)
       key <- py_tuple(list(user, host, port, py_method("/", "join")(dirs), timeout))
       conn <- py_method(py_getattr(self, "cache"), "get")(key)
@@ -1807,6 +1904,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(conn)
     }
     .py_cdict_219[["check_cache"]] <- function(self) {
+      "CacheFTPHandler.check_cache"
       py_check_args(self)
       `t` <- py_method(time, "time")()
       if (py_bool(py_le(py_getattr(self, "soonest"), `t`))) {
@@ -1844,6 +1942,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_219[["clear_cache"]] <- function(self) {
+      "CacheFTPHandler.clear_cache"
       py_check_args(self)
       .py_it_229 <- py_iter(py_method(py_getattr(self, "cache"), "values")())
       while (TRUE) {
@@ -1862,6 +1961,7 @@ py_module(converted_stdlib, "urllib.request", {
   DataHandler <- (function() {
     .py_cdict_231 <- list()
     .py_cdict_231[["data_open"]] <- function(self, req) {
+      "DataHandler.data_open"
       py_check_args(self, req)
       `url` <- py_getattr(req, "full_url")
       .py_unp_233 <- py_unpack(py_method(`url`, "split")(":", 1L), 2L)
@@ -1887,8 +1987,10 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_232 <- py_class("DataHandler", bases = list(BaseHandler), dict = .py_cdict_231)
     .py_cls_232
   })()
-  url2pathname <- function(`url`, require_scheme = FALSE, resolve_host = FALSE) {
+  url2pathname <- function(`url`, ..., require_scheme = FALSE, resolve_host = FALSE) {
+    "url2pathname"
     py_check_args(`url`, require_scheme, resolve_host)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool((!py_bool(require_scheme)))) {
       `url` <- py_add("file:", `url`)
     }
@@ -1922,8 +2024,10 @@ py_module(converted_stdlib, "urllib.request", {
     errors <- py_method(sys, "getfilesystemencodeerrors")()
     return(unquote(`url`, encoding = encoding, errors = errors))
   }
-  pathname2url <- function(pathname, add_scheme = FALSE) {
+  pathname2url <- function(pathname, ..., add_scheme = FALSE) {
+    "pathname2url"
     py_check_args(pathname, add_scheme)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool(py_eq(py_getattr(os, "name"), "nt"))) {
       pathname <- py_method(pathname, "replace")("\\", "/")
     }
@@ -1953,6 +2057,7 @@ py_module(converted_stdlib, "urllib.request", {
   }
   `_localhost` <- py_none()
   localhost <- function() {
+    "localhost"
     if (py_bool(py_is(py_global("_localhost", .py_mod_env), py_none()))) {
       assign("_localhost", py_method(socket, "gethostbyname")("localhost"), envir = .py_mod_env)
     }
@@ -1960,6 +2065,7 @@ py_module(converted_stdlib, "urllib.request", {
   }
   `_thishost` <- py_none()
   thishost <- function() {
+    "thishost"
     if (py_bool(py_is(py_global("_thishost", .py_mod_env), py_none()))) {
       .py_exc_238 <- py_catch({
         assign("_thishost", py_builtin("tuple")(py_getitem(py_method(socket, "gethostbyname_ex")(py_method(socket, "gethostname")()), 2L)), envir = .py_mod_env)
@@ -1978,6 +2084,7 @@ py_module(converted_stdlib, "urllib.request", {
   }
   `_ftperrors` <- py_none()
   ftperrors <- function() {
+    "ftperrors"
     if (py_bool(py_is(py_global("_ftperrors", .py_mod_env), py_none()))) {
       ftplib <- get0("ftplib", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("ftplib"))
       assign("_ftperrors", py_getattr(ftplib, "all_errors"), envir = .py_mod_env)
@@ -1986,6 +2093,7 @@ py_module(converted_stdlib, "urllib.request", {
   }
   `_noheaders` <- py_none()
   noheaders <- function() {
+    "noheaders"
     if (py_bool(py_is(py_global("_noheaders", .py_mod_env), py_none()))) {
       assign("_noheaders", py_method(email, "message_from_string")(""), envir = .py_mod_env)
     }
@@ -1994,6 +2102,7 @@ py_module(converted_stdlib, "urllib.request", {
   ftpwrapper <- (function() {
     .py_cdict_239 <- list()
     .py_cdict_239[["__init__"]] <- function(self, user, passwd, host, port, dirs, timeout = py_none(), persistent = TRUE) {
+      "ftpwrapper.__init__"
       py_check_args(self, user, passwd, host, port, dirs, timeout, persistent)
       py_setattr(self, "user", user)
       py_setattr(self, "passwd", passwd)
@@ -2015,6 +2124,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_239[["init"]] <- function(self) {
+      "ftpwrapper.init"
       py_check_args(self)
       ftplib <- get0("ftplib", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("ftplib"))
       py_setattr(self, "busy", 0L)
@@ -2026,7 +2136,9 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_239[["retrfile"]] <- function(self, `file`, type) {
+      "ftpwrapper.retrfile"
       py_check_args(self, `file`, type)
+      .py_env <- base::environment()
       ftplib <- get0("ftplib", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("ftplib"))
       py_method(self, "endtransfer")()
       if (py_bool(py_in(type, py_tuple(list("d", "D"))))) {
@@ -2103,9 +2215,10 @@ py_module(converted_stdlib, "urllib.request", {
       ftpobj <- addclosehook(py_method(conn, "makefile")("rb"), py_getattr(self, "file_close"))
       py_setattr(self, "refcount", py_inplace("add", py_getattr(self, "refcount"), 1L))
       py_method(conn, "close")()
-      return(py_tuple(list(ftpobj, retrlen)))
+      return(py_tuple(list(ftpobj, py_local("retrlen", .py_env))))
     }
     .py_cdict_239[["endtransfer"]] <- function(self) {
+      "ftpwrapper.endtransfer"
       py_check_args(self)
       if (py_bool((!py_bool(py_getattr(self, "busy"))))) {
         return(py_none())
@@ -2126,6 +2239,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_239[["close"]] <- function(self) {
+      "ftpwrapper.close"
       py_check_args(self)
       py_setattr(self, "keepalive", FALSE)
       if (py_bool(py_le(py_getattr(self, "refcount"), 0L))) {
@@ -2134,6 +2248,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_239[["file_close"]] <- function(self) {
+      "ftpwrapper.file_close"
       py_check_args(self)
       py_method(self, "endtransfer")()
       py_setattr(self, "refcount", py_inplace("sub", py_getattr(self, "refcount"), 1L))
@@ -2143,6 +2258,7 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     .py_cdict_239[["real_close"]] <- function(self) {
+      "ftpwrapper.real_close"
       py_check_args(self)
       py_method(self, "endtransfer")()
       .py_exc_250 <- py_catch({
@@ -2163,6 +2279,7 @@ py_module(converted_stdlib, "urllib.request", {
     .py_cls_240
   })()
   getproxies_environment <- function() {
+    "getproxies_environment"
     proxies <- py_dict()
     `environment` <- py_list()
     .py_it_251 <- py_iter(py_getattr(os, "environ"))
@@ -2201,6 +2318,7 @@ py_module(converted_stdlib, "urllib.request", {
     return(proxies)
   }
   proxy_bypass_environment <- function(host, proxies = py_none()) {
+    "proxy_bypass_environment"
     py_check_args(host, proxies)
     if (py_bool(py_is(proxies, py_none()))) {
       proxies <- getproxies_environment()
@@ -2245,6 +2363,7 @@ py_module(converted_stdlib, "urllib.request", {
     return(FALSE)
   }
   `_proxy_bypass_macosx_sysconf` <- function(host, proxy_settings) {
+    "_proxy_bypass_macosx_sysconf"
     py_check_args(host, proxy_settings)
     fnmatch <- py_import_from(py_stdlib("fnmatch"), "fnmatch")
     AddressValueError <- py_import_from(py_stdlib("ipaddress"), "AddressValueError")
@@ -2253,6 +2372,7 @@ py_module(converted_stdlib, "urllib.request", {
     hostonly <- .py_unp_264[[1L]]
     port <- .py_unp_264[[2L]]
     ip2num <- function(ipAddr) {
+      "_proxy_bypass_macosx_sysconf.<locals>.ip2num"
       py_check_args(ipAddr)
       parts <- py_method(ipAddr, "split")(".")
       parts <- py_builtin("list")(py_builtin("map")(py_builtin("int"), parts))
@@ -2310,6 +2430,7 @@ py_module(converted_stdlib, "urllib.request", {
     return(FALSE)
   }
   `_proxy_bypass_winreg_override` <- function(host, override) {
+    "_proxy_bypass_winreg_override"
     py_check_args(host, override)
     fnmatch <- py_import_from(py_stdlib("fnmatch"), "fnmatch")
     .py_unp_270 <- py_unpack(`_splitport`(host), 2L)
@@ -2336,14 +2457,17 @@ py_module(converted_stdlib, "urllib.request", {
     `_get_proxy_settings` <- py_import_from(get0("_scproxy", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("_scproxy")), "_get_proxy_settings", lazy = TRUE)
     `_get_proxies` <- py_import_from(get0("_scproxy", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("_scproxy")), "_get_proxies", lazy = TRUE)
     proxy_bypass_macosx_sysconf <- function(host) {
+      "proxy_bypass_macosx_sysconf"
       py_check_args(host)
       proxy_settings <- `_get_proxy_settings`()
       return(`_proxy_bypass_macosx_sysconf`(host, proxy_settings))
     }
     getproxies_macosx_sysconf <- function() {
+      "getproxies_macosx_sysconf"
       return(`_get_proxies`())
     }
     proxy_bypass <- function(host) {
+      "proxy_bypass"
       py_check_args(host)
       proxies <- getproxies_environment()
       if (py_bool(proxies)) {
@@ -2354,10 +2478,12 @@ py_module(converted_stdlib, "urllib.request", {
       py_none()
     }
     getproxies <- function() {
+      "getproxies"
       return(({ .py_bool_273 <- getproxies_environment(); if (py_bool(.py_bool_273)) .py_bool_273 else getproxies_macosx_sysconf() }))
     }
   } else if (py_bool(py_eq(py_getattr(os, "name"), "nt"))) {
     getproxies_registry <- function() {
+      "getproxies_registry"
       proxies <- py_dict()
       .py_exc_274 <- py_catch({
         winreg <- get0("winreg", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("winreg", strict = TRUE))
@@ -2416,9 +2542,11 @@ py_module(converted_stdlib, "urllib.request", {
       return(proxies)
     }
     getproxies <- function() {
+      "getproxies"
       return(({ .py_bool_282 <- getproxies_environment(); if (py_bool(.py_bool_282)) .py_bool_282 else getproxies_registry() }))
     }
     proxy_bypass_registry <- function(host) {
+      "proxy_bypass_registry"
       py_check_args(host)
       .py_exc_283 <- py_catch({
         winreg <- get0("winreg", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("winreg", strict = TRUE))
@@ -2452,6 +2580,7 @@ py_module(converted_stdlib, "urllib.request", {
       return(`_proxy_bypass_winreg_override`(host, proxyOverride))
     }
     proxy_bypass <- function(host) {
+      "proxy_bypass"
       py_check_args(host)
       proxies <- getproxies_environment()
       if (py_bool(proxies)) {

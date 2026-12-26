@@ -4,7 +4,7 @@
 \alias{py_function}
 \title{Name a Python function}
 \usage{
-py_function(fn, name, qualname = name, doc = NULL)
+py_function(fn, name, qualname = name, doc = NULL, annotate = NULL)
 }
 \arguments{
 \item{fn}{A function.}
@@ -12,6 +12,9 @@ py_function(fn, name, qualname = name, doc = NULL)
 \item{name, qualname}{Values for \verb{__name__} and \verb{__qualname__}.}
 
 \item{doc}{The docstring, or \code{NULL}.}
+
+\item{annotate}{\code{NULL}, or a function that gives the annotations as a \code{dict}.
+Its argument tells whether annotations in quotes are wanted as types.}
 }
 \value{
 \code{fn} with these attributes.

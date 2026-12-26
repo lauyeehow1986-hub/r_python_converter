@@ -10,6 +10,7 @@ py_module(converted_stdlib, "compression._common._streams", {
   BaseStream <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["_check_not_closed"]] <- function(self) {
+      "BaseStream._check_not_closed"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed file", cause = NULL)
@@ -17,6 +18,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       py_none()
     }
     .py_cdict_1[["_check_can_read"]] <- function(self) {
+      "BaseStream._check_can_read"
       py_check_args(self)
       if (py_bool((!py_bool(py_method(self, "readable")())))) {
         py_raise(py_method(io, "UnsupportedOperation")("File not open for reading"), cause = NULL)
@@ -24,6 +26,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       py_none()
     }
     .py_cdict_1[["_check_can_write"]] <- function(self) {
+      "BaseStream._check_can_write"
       py_check_args(self)
       if (py_bool((!py_bool(py_method(self, "writable")())))) {
         py_raise(py_method(io, "UnsupportedOperation")("File not open for writing"), cause = NULL)
@@ -31,6 +34,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       py_none()
     }
     .py_cdict_1[["_check_can_seek"]] <- function(self) {
+      "BaseStream._check_can_seek"
       py_check_args(self)
       if (py_bool((!py_bool(py_method(self, "readable")())))) {
         py_raise(py_method(io, "UnsupportedOperation")("Seeking is only supported on files open for reading"), cause = NULL)
@@ -46,12 +50,14 @@ py_module(converted_stdlib, "compression._common._streams", {
   DecompressReader <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["readable"]] <- function(self) {
+      "DecompressReader.readable"
       py_check_args(self)
       return(TRUE)
     }
     .py_cdict_3[["__init__"]] <- (function() {
       .py_def_5 <- py_tuple()
       function(self, fp, decomp_factory, trailing_error = .py_def_5, ...) {
+        "DecompressReader.__init__"
         py_check_args(self, fp, decomp_factory, trailing_error)
         .py_va_6 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
         decomp_args <- .py_va_6$kwargs
@@ -67,16 +73,20 @@ py_module(converted_stdlib, "compression._common._streams", {
       }
     })()
     .py_cdict_3[["close"]] <- function(self) {
+      "DecompressReader.close"
       py_check_args(self)
       py_setattr(self, "_decompressor", py_none())
       return(py_method(py_super(.py_cls_4, self), "close")())
     }
     .py_cdict_3[["seekable"]] <- function(self) {
+      "DecompressReader.seekable"
       py_check_args(self)
       return(py_method(py_getattr(self, "_fp"), "seekable")())
     }
     .py_cdict_3[["readinto"]] <- function(self, b) {
+      "DecompressReader.readinto"
       py_check_args(self, b)
+      .py_env <- environment()
       .py_mgr_8 <- py_builtin("memoryview")(b)
       view <- py_enter(.py_mgr_8)
       py_with_block(.py_mgr_8, {
@@ -87,9 +97,10 @@ py_module(converted_stdlib, "compression._common._streams", {
           py_setitem(byte_view, py_slice(NULL, py_builtin("len")(data), NULL), data)
         })
       })
-      return(py_builtin("len")(data))
+      return(py_builtin("len")(py_local("data", .py_env)))
     }
     .py_cdict_3[["read"]] <- function(self, size = py_neg(1L)) {
+      "DecompressReader.read"
       py_check_args(self, size)
       if (py_bool(py_lt(size, 0L))) {
         return(py_method(self, "readall")())
@@ -141,6 +152,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       return(data)
     }
     .py_cdict_3[["readall"]] <- function(self) {
+      "DecompressReader.readall"
       py_check_args(self)
       chunks <- py_list()
       while (py_bool((data <- py_method(self, "read")(py_getattr(sys, "maxsize"))))) {
@@ -149,6 +161,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       return(py_method(raw(0L), "join")(chunks))
     }
     .py_cdict_3[["_rewind"]] <- function(self) {
+      "DecompressReader._rewind"
       py_check_args(self)
       py_method(py_getattr(self, "_fp"), "seek")(0L)
       py_setattr(self, "_eof", FALSE)
@@ -159,6 +172,7 @@ py_module(converted_stdlib, "compression._common._streams", {
     .py_cdict_3[["seek"]] <- (function() {
       .py_def_12 <- py_getattr(io, "SEEK_SET")
       function(self, offset, whence = .py_def_12) {
+        "DecompressReader.seek"
         py_check_args(self, offset, whence)
         if (py_bool(py_eq(whence, py_getattr(io, "SEEK_SET")))) {
           invisible(NULL)
@@ -190,6 +204,7 @@ py_module(converted_stdlib, "compression._common._streams", {
       }
     })()
     .py_cdict_3[["tell"]] <- function(self) {
+      "DecompressReader.tell"
       py_check_args(self)
       return(py_getattr(self, "_pos"))
     }

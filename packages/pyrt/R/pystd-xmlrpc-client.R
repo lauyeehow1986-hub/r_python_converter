@@ -27,6 +27,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
   }
   escape <- function(s) {
+    "escape"
     py_check_args(s)
     s <- py_method(s, "replace")("&", "&amp;")
     s <- py_method(s, "replace")("<", "&lt;")
@@ -56,6 +57,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   ProtocolError <- (function() {
     .py_cdict_4 <- list()
     .py_cdict_4[["__init__"]] <- function(self, `url`, errcode, errmsg, headers) {
+      "ProtocolError.__init__"
       py_check_args(self, `url`, errcode, errmsg, headers)
       py_method(Error, "__init__")(self)
       py_setattr(self, "url", `url`)
@@ -65,6 +67,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_4[["__repr__"]] <- function(self) {
+      "ProtocolError.__repr__"
       py_check_args(self)
       return(py_mod("<%s for %s: %s %s>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "url"), py_getattr(self, "errcode"), py_getattr(self, "errmsg")))))
     }
@@ -79,6 +82,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   Fault <- (function() {
     .py_cdict_8 <- list()
     .py_cdict_8[["__init__"]] <- function(self, faultCode, faultString, ...) {
+      "Fault.__init__"
       py_check_args(self, faultCode, faultString)
       .py_va_10 <- py_split_varargs(list(...), vararg = FALSE, kwarg = TRUE)
       extra <- .py_va_10$kwargs
@@ -88,6 +92,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_8[["__repr__"]] <- function(self) {
+      "Fault.__repr__"
       py_check_args(self)
       return(py_mod("<%s %s: %r>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "faultCode"), py_getattr(self, "faultString")))))
     }
@@ -98,6 +103,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   boolean <- .py_rhs_11
   Boolean <- .py_rhs_11
   `_iso8601_format` <- function(value) {
+    "_iso8601_format"
     py_check_args(value)
     if (py_bool((!py_is(py_getattr(value, "tzinfo"), py_none())))) {
       value <- py_method(value, "replace")(tzinfo = py_none())
@@ -105,6 +111,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     return(py_method(py_method(value, "isoformat")(timespec = "seconds"), "replace")("-", ""))
   }
   `_strftime` <- function(value) {
+    "_strftime"
     py_check_args(value)
     if (py_bool(py_builtin("isinstance")(value, datetime))) {
       return(`_iso8601_format`(value))
@@ -120,6 +127,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   DateTime <- (function() {
     .py_cdict_12 <- list()
     .py_cdict_12[["__init__"]] <- function(self, value = 0L) {
+      "DateTime.__init__"
       py_check_args(self, value)
       if (py_bool(py_builtin("isinstance")(value, py_builtin("str")))) {
         py_setattr(self, "value", value)
@@ -129,6 +137,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_12[["make_comparable"]] <- function(self, other) {
+      "DateTime.make_comparable"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, DateTime))) {
         s <- py_getattr(self, "value")
@@ -149,6 +158,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_tuple(list(s, o)))
     }
     .py_cdict_12[["__lt__"]] <- function(self, other) {
+      "DateTime.__lt__"
       py_check_args(self, other)
       .py_unp_14 <- py_unpack(py_method(self, "make_comparable")(other), 2L)
       s <- .py_unp_14[[1L]]
@@ -159,6 +169,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_lt(s, o))
     }
     .py_cdict_12[["__le__"]] <- function(self, other) {
+      "DateTime.__le__"
       py_check_args(self, other)
       .py_unp_15 <- py_unpack(py_method(self, "make_comparable")(other), 2L)
       s <- .py_unp_15[[1L]]
@@ -169,6 +180,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_le(s, o))
     }
     .py_cdict_12[["__gt__"]] <- function(self, other) {
+      "DateTime.__gt__"
       py_check_args(self, other)
       .py_unp_16 <- py_unpack(py_method(self, "make_comparable")(other), 2L)
       s <- .py_unp_16[[1L]]
@@ -179,6 +191,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_gt(s, o))
     }
     .py_cdict_12[["__ge__"]] <- function(self, other) {
+      "DateTime.__ge__"
       py_check_args(self, other)
       .py_unp_17 <- py_unpack(py_method(self, "make_comparable")(other), 2L)
       s <- .py_unp_17[[1L]]
@@ -189,6 +202,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_ge(s, o))
     }
     .py_cdict_12[["__eq__"]] <- function(self, other) {
+      "DateTime.__eq__"
       py_check_args(self, other)
       .py_unp_18 <- py_unpack(py_method(self, "make_comparable")(other), 2L)
       s <- .py_unp_18[[1L]]
@@ -199,23 +213,28 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_eq(s, o))
     }
     .py_cdict_12[["timetuple"]] <- function(self) {
+      "DateTime.timetuple"
       py_check_args(self)
       return(py_method(time, "strptime")(py_getattr(self, "value"), "%Y%m%dT%H:%M:%S"))
     }
     .py_cdict_12[["__str__"]] <- function(self) {
+      "DateTime.__str__"
       py_check_args(self)
       return(py_getattr(self, "value"))
     }
     .py_cdict_12[["__repr__"]] <- function(self) {
+      "DateTime.__repr__"
       py_check_args(self)
       return(py_mod("<%s %r at %#x>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "value"), py_builtin("id")(self)))))
     }
     .py_cdict_12[["decode"]] <- function(self, data) {
+      "DateTime.decode"
       py_check_args(self, data)
       py_setattr(self, "value", py_method(py_builtin("str")(data), "strip")())
       py_none()
     }
     .py_cdict_12[["encode"]] <- function(self, out) {
+      "DateTime.encode"
       py_check_args(self, out)
       py_method(out, "write")("<value><dateTime.iso8601>")
       py_method(out, "write")(py_getattr(self, "value"))
@@ -226,18 +245,21 @@ py_module(converted_stdlib, "xmlrpc.client", {
     .py_cls_13
   })()
   `_datetime` <- function(data) {
+    "_datetime"
     py_check_args(data)
     value <- DateTime()
     py_method(value, "decode")(data)
     return(value)
   }
   `_datetime_type` <- function(data) {
+    "_datetime_type"
     py_check_args(data)
     return(py_method(datetime, "strptime")(data, "%Y%m%dT%H:%M:%S"))
   }
   Binary <- (function() {
     .py_cdict_19 <- list()
     .py_cdict_19[["__init__"]] <- function(self, data = py_none()) {
+      "Binary.__init__"
       py_check_args(self, data)
       if (py_bool(py_is(data, py_none()))) {
         data <- raw(0L)
@@ -251,10 +273,12 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_19[["__str__"]] <- function(self) {
+      "Binary.__str__"
       py_check_args(self)
       return(py_builtin("str")(py_getattr(self, "data"), "latin-1"))
     }
     .py_cdict_19[["__eq__"]] <- function(self, other) {
+      "Binary.__eq__"
       py_check_args(self, other)
       if (py_bool(py_builtin("isinstance")(other, Binary))) {
         other <- py_getattr(other, "data")
@@ -262,11 +286,13 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_eq(py_getattr(self, "data"), other))
     }
     .py_cdict_19[["decode"]] <- function(self, data) {
+      "Binary.decode"
       py_check_args(self, data)
       py_setattr(self, "data", py_method(base64, "decodebytes")(data))
       py_none()
     }
     .py_cdict_19[["encode"]] <- function(self, out) {
+      "Binary.encode"
       py_check_args(self, out)
       py_method(out, "write")("<value><base64>\n")
       encoded <- py_method(base64, "encodebytes")(py_getattr(self, "data"))
@@ -278,6 +304,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     .py_cls_20
   })()
   `_binary` <- function(data) {
+    "_binary"
     py_check_args(data)
     value <- Binary()
     py_method(value, "decode")(data)
@@ -287,6 +314,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   ExpatParser <- (function() {
     .py_cdict_21 <- list()
     .py_cdict_21[["__init__"]] <- function(self, target) {
+      "ExpatParser.__init__"
       py_check_args(self, target)
       .py_rhs_23 <- py_method(expat, "ParserCreate")(py_none(), py_none())
       py_setattr(self, "_parser", .py_rhs_23)
@@ -300,11 +328,13 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_21[["feed"]] <- function(self, data) {
+      "ExpatParser.feed"
       py_check_args(self, data)
       py_method(py_getattr(self, "_parser"), "Parse")(data, FALSE)
       py_none()
     }
     .py_cdict_21[["close"]] <- function(self) {
+      "ExpatParser.close"
       py_check_args(self)
       .py_exc_24 <- py_catch({
         parser <- py_getattr(self, "_parser")
@@ -330,6 +360,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   Marshaller <- (function() {
     .py_cdict_25 <- list()
     .py_cdict_25[["__init__"]] <- function(self, encoding = py_none(), allow_none = FALSE) {
+      "Marshaller.__init__"
       py_check_args(self, encoding, allow_none)
       py_setattr(self, "memo", py_dict())
       py_setattr(self, "data", py_none())
@@ -339,6 +370,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     .py_cdict_25["dispatch"] <- list(py_dict())
     .py_cdict_25[["dumps"]] <- function(self, values) {
+      "Marshaller.dumps"
       py_check_args(self, values)
       out <- py_list()
       `write` <- py_getattr(out, "append")
@@ -364,6 +396,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(result)
     }
     .py_cdict_25[["_Marshaller__dump"]] <- function(self, value, `write`) {
+      "Marshaller.__dump"
       py_check_args(self, value, `write`)
       .py_exc_29 <- py_catch({
         f <- py_getitem(py_getattr(self, "dispatch"), py_builtin("type")(value))
@@ -393,6 +426,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_25[["dump_nil"]] <- function(self, value, `write`) {
+      "Marshaller.dump_nil"
       py_check_args(self, value, `write`)
       if (py_bool((!py_bool(py_getattr(self, "allow_none"))))) {
         py_raise("TypeError", "cannot marshal None unless allow_none is enabled", cause = NULL)
@@ -402,6 +436,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("type")(py_none()), .py_cdict_25[["dump_nil"]])
     .py_cdict_25[["dump_bool"]] <- function(self, value, `write`) {
+      "Marshaller.dump_bool"
       py_check_args(self, value, `write`)
       py_callable(`write`)("<value><boolean>")
       py_callable(`write`)(({ .py_bool_32 <- ({ .py_bool_33 <- value; if (!py_bool(.py_bool_33)) .py_bool_33 else "1" }); if (py_bool(.py_bool_32)) .py_bool_32 else "0" }))
@@ -410,6 +445,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("bool"), .py_cdict_25[["dump_bool"]])
     .py_cdict_25[["dump_long"]] <- function(self, value, `write`) {
+      "Marshaller.dump_long"
       py_check_args(self, value, `write`)
       if (py_bool(({ .py_bool_34 <- py_gt(value, MAXINT); if (py_bool(.py_bool_34)) .py_bool_34 else py_lt(value, MININT) }))) {
         py_raise("OverflowError", "int exceeds XML-RPC limits", cause = NULL)
@@ -422,6 +458,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("int"), .py_cdict_25[["dump_long"]])
     .py_cdict_25["dump_int"] <- list(.py_cdict_25[["dump_long"]])
     .py_cdict_25[["dump_double"]] <- function(self, value, `write`) {
+      "Marshaller.dump_double"
       py_check_args(self, value, `write`)
       py_callable(`write`)("<value><double>")
       py_callable(`write`)(py_builtin("repr")(value))
@@ -432,6 +469,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     .py_cdict_25[["dump_unicode"]] <- (function() {
       .py_def_35 <- escape
       function(self, value, `write`, escape = .py_def_35) {
+        "Marshaller.dump_unicode"
         py_check_args(self, value, `write`, escape)
         py_callable(`write`)("<value><string>")
         py_callable(`write`)(py_callable(escape)(value))
@@ -441,6 +479,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     })()
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("str"), .py_cdict_25[["dump_unicode"]])
     .py_cdict_25[["dump_bytes"]] <- function(self, value, `write`) {
+      "Marshaller.dump_bytes"
       py_check_args(self, value, `write`)
       py_callable(`write`)("<value><base64>\n")
       encoded <- py_method(base64, "encodebytes")(value)
@@ -451,6 +490,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("bytes"), .py_cdict_25[["dump_bytes"]])
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("bytearray"), .py_cdict_25[["dump_bytes"]])
     .py_cdict_25[["dump_array"]] <- function(self, value, `write`) {
+      "Marshaller.dump_array"
       py_check_args(self, value, `write`)
       i <- py_builtin("id")(value)
       if (py_bool(py_in(i, py_getattr(self, "memo")))) {
@@ -475,6 +515,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     .py_cdict_25[["dump_struct"]] <- (function() {
       .py_def_38 <- escape
       function(self, value, `write`, escape = .py_def_38) {
+        "Marshaller.dump_struct"
         py_check_args(self, value, `write`, escape)
         i <- py_builtin("id")(value)
         if (py_bool(py_in(i, py_getattr(self, "memo")))) {
@@ -505,6 +546,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     })()
     py_setitem(.py_cdict_25[["dispatch"]], py_builtin("dict"), .py_cdict_25[["dump_struct"]])
     .py_cdict_25[["dump_datetime"]] <- function(self, value, `write`) {
+      "Marshaller.dump_datetime"
       py_check_args(self, value, `write`)
       py_callable(`write`)("<value><dateTime.iso8601>")
       py_callable(`write`)(`_strftime`(value))
@@ -513,6 +555,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_25[["dispatch"]], datetime, .py_cdict_25[["dump_datetime"]])
     .py_cdict_25[["dump_instance"]] <- function(self, value, `write`) {
+      "Marshaller.dump_instance"
       py_check_args(self, value, `write`)
       if (py_bool(py_in(py_getattr(value, "__class__"), WRAPPERS))) {
         py_setattr(self, "write", `write`)
@@ -532,6 +575,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
   Unmarshaller <- (function() {
     .py_cdict_42 <- list()
     .py_cdict_42[["__init__"]] <- function(self, use_datetime = FALSE, use_builtin_types = FALSE) {
+      "Unmarshaller.__init__"
       py_check_args(self, use_datetime, use_builtin_types)
       py_setattr(self, "_type", py_none())
       py_setattr(self, "_stack", py_list())
@@ -546,6 +590,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_42[["close"]] <- function(self) {
+      "Unmarshaller.close"
       py_check_args(self)
       if (py_bool(({ .py_bool_45 <- py_is(py_getattr(self, "_type"), py_none()); if (py_bool(.py_bool_45)) .py_bool_45 else py_getattr(self, "_marks") }))) {
         py_raise(ResponseError(), cause = NULL)
@@ -556,15 +601,18 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_builtin("tuple")(py_getattr(self, "_stack")))
     }
     .py_cdict_42[["getmethodname"]] <- function(self) {
+      "Unmarshaller.getmethodname"
       py_check_args(self)
       return(py_getattr(self, "_methodname"))
     }
     .py_cdict_42[["xml"]] <- function(self, encoding, standalone) {
+      "Unmarshaller.xml"
       py_check_args(self, encoding, standalone)
       py_setattr(self, "_encoding", encoding)
       py_none()
     }
     .py_cdict_42[["start"]] <- function(self, tag, attrs) {
+      "Unmarshaller.start"
       py_check_args(self, tag, attrs)
       if (py_bool(py_in(":", tag))) {
         tag <- py_getitem(py_method(tag, "split")(":"), py_neg(1L))
@@ -580,11 +628,13 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_none()
     }
     .py_cdict_42[["data"]] <- function(self, text) {
+      "Unmarshaller.data"
       py_check_args(self, text)
       py_method(py_getattr(self, "_data"), "append")(text)
       py_none()
     }
     .py_cdict_42[["end"]] <- function(self, tag) {
+      "Unmarshaller.end"
       py_check_args(self, tag)
       .py_exc_48 <- py_catch({
         f <- py_getitem(py_getattr(self, "dispatch"), tag)
@@ -615,6 +665,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
       return(py_callable(f)(self, py_method("", "join")(py_getattr(self, "_data"))))
     }
     .py_cdict_42[["end_dispatch"]] <- function(self, tag, data) {
+      "Unmarshaller.end_dispatch"
       py_check_args(self, tag, data)
       .py_exc_50 <- py_catch({
         f <- py_getitem(py_getattr(self, "dispatch"), tag)
@@ -646,6 +697,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     .py_cdict_42["dispatch"] <- list(py_dict())
     .py_cdict_42[["end_nil"]] <- function(self, data) {
+      "Unmarshaller.end_nil"
       py_check_args(self, data)
       py_method(self, "append")(py_none())
       py_setattr(self, "_value", 0L)
@@ -653,6 +705,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "nil", .py_cdict_42[["end_nil"]])
     .py_cdict_42[["end_boolean"]] <- function(self, data) {
+      "Unmarshaller.end_boolean"
       py_check_args(self, data)
       if (py_bool(py_eq(data, "0"))) {
         py_method(self, "append")(FALSE)
@@ -666,6 +719,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "boolean", .py_cdict_42[["end_boolean"]])
     .py_cdict_42[["end_int"]] <- function(self, data) {
+      "Unmarshaller.end_int"
       py_check_args(self, data)
       py_method(self, "append")(py_builtin("int")(data))
       py_setattr(self, "_value", 0L)
@@ -678,6 +732,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     py_setitem(.py_cdict_42[["dispatch"]], "int", .py_cdict_42[["end_int"]])
     py_setitem(.py_cdict_42[["dispatch"]], "biginteger", .py_cdict_42[["end_int"]])
     .py_cdict_42[["end_double"]] <- function(self, data) {
+      "Unmarshaller.end_double"
       py_check_args(self, data)
       py_method(self, "append")(py_builtin("float")(data))
       py_setattr(self, "_value", 0L)
@@ -686,6 +741,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     py_setitem(.py_cdict_42[["dispatch"]], "double", .py_cdict_42[["end_double"]])
     py_setitem(.py_cdict_42[["dispatch"]], "float", .py_cdict_42[["end_double"]])
     .py_cdict_42[["end_bigdecimal"]] <- function(self, data) {
+      "Unmarshaller.end_bigdecimal"
       py_check_args(self, data)
       py_method(self, "append")(Decimal(data))
       py_setattr(self, "_value", 0L)
@@ -693,6 +749,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "bigdecimal", .py_cdict_42[["end_bigdecimal"]])
     .py_cdict_42[["end_string"]] <- function(self, data) {
+      "Unmarshaller.end_string"
       py_check_args(self, data)
       if (py_bool(py_getattr(self, "_encoding"))) {
         data <- py_method(data, "decode")(py_getattr(self, "_encoding"))
@@ -704,6 +761,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     py_setitem(.py_cdict_42[["dispatch"]], "string", .py_cdict_42[["end_string"]])
     py_setitem(.py_cdict_42[["dispatch"]], "name", .py_cdict_42[["end_string"]])
     .py_cdict_42[["end_array"]] <- function(self, data) {
+      "Unmarshaller.end_array"
       py_check_args(self, data)
       mark <- py_method(py_getattr(self, "_marks"), "pop")()
       py_setitem(py_getattr(self, "_stack"), py_slice(mark, NULL, NULL), py_list(list(py_getitem(py_getattr(self, "_stack"), py_slice(mark, NULL, NULL)))))
@@ -712,11 +770,13 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "array", .py_cdict_42[["end_array"]])
     .py_cdict_42[["end_struct"]] <- function(self, data) {
+      "Unmarshaller.end_struct"
       py_check_args(self, data)
       mark <- py_method(py_getattr(self, "_marks"), "pop")()
       dict <- py_dict()
       items <- py_getitem(py_getattr(self, "_stack"), py_slice(mark, NULL, NULL))
-      for (i in py_range_seq(0L, py_builtin("len")(items), 2L)) {
+      for (.py_i_52 in py_range_seq(0L, py_builtin("len")(items), 2L)) {
+        i <- .py_i_52
         py_setitem(dict, py_getitem(items, i), py_getitem(items, py_add(i, 1L)))
       }
       py_setitem(py_getattr(self, "_stack"), py_slice(mark, NULL, NULL), py_list(list(dict)))
@@ -725,6 +785,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "struct", .py_cdict_42[["end_struct"]])
     .py_cdict_42[["end_base64"]] <- function(self, data) {
+      "Unmarshaller.end_base64"
       py_check_args(self, data)
       value <- Binary()
       py_method(value, "decode")(py_method(data, "encode")("ascii"))
@@ -737,6 +798,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "base64", .py_cdict_42[["end_base64"]])
     .py_cdict_42[["end_dateTime"]] <- function(self, data) {
+      "Unmarshaller.end_dateTime"
       py_check_args(self, data)
       value <- DateTime()
       py_method(value, "decode")(data)
@@ -748,6 +810,7 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "dateTime.iso8601", .py_cdict_42[["end_dateTime"]])
     .py_cdict_42[["end_value"]] <- function(self, data) {
+      "Unmarshaller.end_value"
       py_check_args(self, data)
       if (py_bool(py_getattr(self, "_value"))) {
         py_method(self, "end_string")(data)
@@ -756,18 +819,21 @@ py_module(converted_stdlib, "xmlrpc.client", {
     }
     py_setitem(.py_cdict_42[["dispatch"]], "value", .py_cdict_42[["end_value"]])
     .py_cdict_42[["end_params"]] <- function(self, data) {
+      "Unmarshaller.end_params"
       py_check_args(self, data)
       py_setattr(self, "_type", "params")
       py_none()
     }
     py_setitem(.py_cdict_42[["dispatch"]], "params", .py_cdict_42[["end_params"]])
     .py_cdict_42[["end_fault"]] <- function(self, data) {
+      "Unmarshaller.end_fault"
       py_check_args(self, data)
       py_setattr(self, "_type", "fault")
       py_none()
     }
     py_setitem(.py_cdict_42[["dispatch"]], "fault", .py_cdict_42[["end_fault"]])
     .py_cdict_42[["end_methodName"]] <- function(self, data) {
+      "Unmarshaller.end_methodName"
       py_check_args(self, data)
       if (py_bool(py_getattr(self, "_encoding"))) {
         data <- py_method(data, "decode")(py_getattr(self, "_encoding"))
@@ -781,35 +847,40 @@ py_module(converted_stdlib, "xmlrpc.client", {
     .py_cls_43
   })()
   `_MultiCallMethod` <- (function() {
-    .py_cdict_52 <- list()
-    .py_cdict_52[["__init__"]] <- function(self, call_list, name) {
+    .py_cdict_53 <- list()
+    .py_cdict_53[["__init__"]] <- function(self, call_list, name) {
+      "_MultiCallMethod.__init__"
       py_check_args(self, call_list, name)
       py_setattr(self, "_MultiCallMethod__call_list", call_list)
       py_setattr(self, "_MultiCallMethod__name", name)
       py_none()
     }
-    .py_cdict_52[["__getattr__"]] <- function(self, name) {
+    .py_cdict_53[["__getattr__"]] <- function(self, name) {
+      "_MultiCallMethod.__getattr__"
       py_check_args(self, name)
       return(`_MultiCallMethod`(py_getattr(self, "_MultiCallMethod__call_list"), py_mod("%s.%s", py_tuple(list(py_getattr(self, "_MultiCallMethod__name"), name)))))
     }
-    .py_cdict_52[["__call__"]] <- function(self, ...) {
+    .py_cdict_53[["__call__"]] <- function(self, ...) {
+      "_MultiCallMethod.__call__"
       py_check_args(self)
-      .py_va_54 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
-      `args` <- .py_va_54$args
+      .py_va_55 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+      `args` <- .py_va_55$args
       py_method(py_getattr(self, "_MultiCallMethod__call_list"), "append")(py_tuple(list(py_getattr(self, "_MultiCallMethod__name"), `args`)))
       py_none()
     }
-    .py_cls_53 <- py_class("_MultiCallMethod", bases = list(), dict = .py_cdict_52)
-    .py_cls_53
+    .py_cls_54 <- py_class("_MultiCallMethod", bases = list(), dict = .py_cdict_53)
+    .py_cls_54
   })()
   MultiCallIterator <- (function() {
-    .py_cdict_55 <- list()
-    .py_cdict_55[["__init__"]] <- function(self, results) {
+    .py_cdict_56 <- list()
+    .py_cdict_56[["__init__"]] <- function(self, results) {
+      "MultiCallIterator.__init__"
       py_check_args(self, results)
       py_setattr(self, "results", results)
       py_none()
     }
-    .py_cdict_55[["__getitem__"]] <- function(self, i) {
+    .py_cdict_56[["__getitem__"]] <- function(self, i) {
+      "MultiCallIterator.__getitem__"
       py_check_args(self, i)
       item <- py_getitem(py_getattr(self, "results"), i)
       if (py_bool(py_builtin("isinstance")(item, py_builtin("dict")))) {
@@ -821,49 +892,54 @@ py_module(converted_stdlib, "xmlrpc.client", {
       }
       py_none()
     }
-    .py_cls_56 <- py_class("MultiCallIterator", bases = list(), dict = .py_cdict_55)
-    .py_cls_56
+    .py_cls_57 <- py_class("MultiCallIterator", bases = list(), dict = .py_cdict_56)
+    .py_cls_57
   })()
   MultiCall <- (function() {
-    .py_cdict_57 <- list()
-    .py_cdict_57[["__init__"]] <- function(self, server) {
+    .py_cdict_58 <- list()
+    .py_cdict_58[["__init__"]] <- function(self, server) {
+      "MultiCall.__init__"
       py_check_args(self, server)
       py_setattr(self, "_MultiCall__server", server)
       py_setattr(self, "_MultiCall__call_list", py_list())
       py_none()
     }
-    .py_cdict_57[["__repr__"]] <- function(self) {
+    .py_cdict_58[["__repr__"]] <- function(self) {
+      "MultiCall.__repr__"
       py_check_args(self)
       return(py_mod("<%s at %#x>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_builtin("id")(self)))))
     }
-    .py_cdict_57[["__getattr__"]] <- function(self, name) {
+    .py_cdict_58[["__getattr__"]] <- function(self, name) {
+      "MultiCall.__getattr__"
       py_check_args(self, name)
       return(`_MultiCallMethod`(py_getattr(self, "_MultiCall__call_list"), name))
     }
-    .py_cdict_57[["__call__"]] <- function(self) {
+    .py_cdict_58[["__call__"]] <- function(self) {
+      "MultiCall.__call__"
       py_check_args(self)
       marshalled_list <- py_list()
-      .py_it_59 <- py_iter(py_getattr(self, "_MultiCall__call_list"))
+      .py_it_60 <- py_iter(py_getattr(self, "_MultiCall__call_list"))
       while (TRUE) {
-        .py_step_60 <- py_iter_step(.py_it_59)
-        if (.py_step_60$stopped) break
-        .py_unp_61 <- py_unpack(.py_step_60$value, 2L)
-        name <- .py_unp_61[[1L]]
-        `args` <- .py_unp_61[[2L]]
+        .py_step_61 <- py_iter_step(.py_it_60)
+        if (.py_step_61$stopped) break
+        .py_unp_62 <- py_unpack(.py_step_61$value, 2L)
+        name <- .py_unp_62[[1L]]
+        `args` <- .py_unp_62[[2L]]
         py_method(marshalled_list, "append")(py_dict(list(list("methodName", name), list("params", `args`))))
       }
       return(MultiCallIterator(py_method(py_getattr(py_getattr(self, "_MultiCall__server"), "system"), "multicall")(marshalled_list)))
     }
-    .py_cls_58 <- py_class("MultiCall", bases = list(), dict = .py_cdict_57)
-    .py_cls_58
+    .py_cls_59 <- py_class("MultiCall", bases = list(), dict = .py_cdict_58)
+    .py_cls_59
   })()
-  .py_rhs_62 <- py_none()
-  FastMarshaller <- .py_rhs_62
-  FastParser <- .py_rhs_62
-  FastUnmarshaller <- .py_rhs_62
+  .py_rhs_63 <- py_none()
+  FastMarshaller <- .py_rhs_63
+  FastParser <- .py_rhs_63
+  FastUnmarshaller <- .py_rhs_63
   getparser <- function(use_datetime = FALSE, use_builtin_types = FALSE) {
+    "getparser"
     py_check_args(use_datetime, use_builtin_types)
-    if (py_bool(({ .py_bool_63 <- FastParser; if (!py_bool(.py_bool_63)) .py_bool_63 else FastUnmarshaller }))) {
+    if (py_bool(({ .py_bool_64 <- FastParser; if (!py_bool(.py_bool_64)) .py_bool_64 else FastUnmarshaller }))) {
       if (py_bool(use_builtin_types)) {
         mkdatetime <- `_datetime_type`
         mkbytes <- py_getattr(base64, "decodebytes")
@@ -887,11 +963,12 @@ py_module(converted_stdlib, "xmlrpc.client", {
     return(py_tuple(list(parser, target)))
   }
   dumps <- function(params, methodname = py_none(), methodresponse = py_none(), encoding = py_none(), allow_none = FALSE) {
+    "dumps"
     py_check_args(params, methodname, methodresponse, encoding, allow_none)
     py_assert(py_builtin("isinstance")(params, py_tuple(list(py_builtin("tuple"), Fault))), "argument must be tuple or Fault instance")
     if (py_bool(py_builtin("isinstance")(params, Fault))) {
       methodresponse <- 1L
-    } else if (py_bool(({ .py_bool_64 <- methodresponse; if (!py_bool(.py_bool_64)) .py_bool_64 else py_builtin("isinstance")(params, py_builtin("tuple")) }))) {
+    } else if (py_bool(({ .py_bool_65 <- methodresponse; if (!py_bool(.py_bool_65)) .py_bool_65 else py_builtin("isinstance")(params, py_builtin("tuple")) }))) {
       py_assert(py_eq(py_builtin("len")(params), 1L), "response tuple must be a singleton")
     }
     if (py_bool((!py_bool(encoding)))) {
@@ -918,60 +995,65 @@ py_module(converted_stdlib, "xmlrpc.client", {
     return(py_method("", "join")(data))
   }
   loads <- function(data, use_datetime = FALSE, use_builtin_types = FALSE) {
+    "loads"
     py_check_args(data, use_datetime, use_builtin_types)
-    .py_unp_65 <- py_unpack(getparser(use_datetime = use_datetime, use_builtin_types = use_builtin_types), 2L)
-    p <- .py_unp_65[[1L]]
-    u <- .py_unp_65[[2L]]
+    .py_unp_66 <- py_unpack(getparser(use_datetime = use_datetime, use_builtin_types = use_builtin_types), 2L)
+    p <- .py_unp_66[[1L]]
+    u <- .py_unp_66[[2L]]
     py_method(p, "feed")(data)
     py_method(p, "close")()
     return(py_tuple(list(py_method(u, "close")(), py_method(u, "getmethodname")())))
   }
   gzip_encode <- function(data) {
+    "gzip_encode"
     py_check_args(data)
     if (py_bool((!py_bool(gzip)))) {
       py_raise("NotImplementedError", cause = NULL)
     }
     f <- BytesIO()
-    .py_mgr_66 <- py_method(gzip, "GzipFile")(mode = "wb", fileobj = f, compresslevel = 1L)
-    gzf <- py_enter(.py_mgr_66)
-    py_with_block(.py_mgr_66, {
+    .py_mgr_67 <- py_method(gzip, "GzipFile")(mode = "wb", fileobj = f, compresslevel = 1L)
+    gzf <- py_enter(.py_mgr_67)
+    py_with_block(.py_mgr_67, {
       py_method(gzf, "write")(data)
     })
     return(py_method(f, "getvalue")())
   }
   gzip_decode <- function(data, max_decode = 20971520L) {
+    "gzip_decode"
     py_check_args(data, max_decode)
+    .py_env <- environment()
     if (py_bool((!py_bool(gzip)))) {
       py_raise("NotImplementedError", cause = NULL)
     }
-    .py_mgr_68 <- py_method(gzip, "GzipFile")(mode = "rb", fileobj = BytesIO(data))
-    gzf <- py_enter(.py_mgr_68)
-    py_with_block(.py_mgr_68, {
-      .py_exc_67 <- py_catch({
+    .py_mgr_69 <- py_method(gzip, "GzipFile")(mode = "rb", fileobj = BytesIO(data))
+    gzf <- py_enter(.py_mgr_69)
+    py_with_block(.py_mgr_69, {
+      .py_exc_68 <- py_catch({
         if (py_bool(py_lt(max_decode, 0L))) {
           decoded <- py_method(gzf, "read")()
         } else {
           decoded <- py_method(gzf, "read")(py_add(max_decode, 1L))
         }
       })
-      if (!is.null(.py_exc_67)) {
-        if (py_exc_matches(.py_exc_67, py_builtin("OSError"))) {
-          py_handle(.py_exc_67, {
+      if (!is.null(.py_exc_68)) {
+        if (py_exc_matches(.py_exc_68, py_builtin("OSError"))) {
+          py_handle(.py_exc_68, {
             py_raise("ValueError", "invalid data", cause = NULL)
           })
         } else {
-          py_reraise(.py_exc_67)
+          py_reraise(.py_exc_68)
         }
       }
     })
-    if (py_bool(({ .py_bool_69 <- py_ge(max_decode, 0L); if (!py_bool(.py_bool_69)) .py_bool_69 else py_gt(py_builtin("len")(decoded), max_decode) }))) {
+    if (py_bool(({ .py_bool_70 <- py_ge(max_decode, 0L); if (!py_bool(.py_bool_70)) .py_bool_70 else py_gt(py_builtin("len")(py_local("decoded", .py_env)), max_decode) }))) {
       py_raise("ValueError", "max gzipped payload length exceeded", cause = NULL)
     }
-    return(decoded)
+    return(py_local("decoded", .py_env))
   }
   GzipDecodedResponse <- (function() {
-    .py_cdict_70 <- list()
-    .py_cdict_70[["__init__"]] <- function(self, response) {
+    .py_cdict_71 <- list()
+    .py_cdict_71[["__init__"]] <- function(self, response) {
+      "GzipDecodedResponse.__init__"
       py_check_args(self, response)
       if (py_bool((!py_bool(gzip)))) {
         py_raise("NotImplementedError", cause = NULL)
@@ -980,7 +1062,8 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_method(py_getattr(gzip, "GzipFile"), "__init__")(self, mode = "rb", fileobj = py_getattr(self, "io"))
       py_none()
     }
-    .py_cdict_70[["close"]] <- function(self) {
+    .py_cdict_71[["close"]] <- function(self) {
+      "GzipDecodedResponse.close"
       py_check_args(self)
       py_finally({
         py_method(py_getattr(gzip, "GzipFile"), "close")(self)
@@ -989,39 +1072,44 @@ py_module(converted_stdlib, "xmlrpc.client", {
       })
       py_none()
     }
-    .py_cls_71 <- py_class("GzipDecodedResponse", bases = list((if (py_bool(gzip)) py_getattr(gzip, "GzipFile") else py_builtin("object"))), dict = .py_cdict_70)
-    .py_cls_71
+    .py_cls_72 <- py_class("GzipDecodedResponse", bases = list((if (py_bool(gzip)) py_getattr(gzip, "GzipFile") else py_builtin("object"))), dict = .py_cdict_71)
+    .py_cls_72
   })()
   `_Method` <- (function() {
-    .py_cdict_72 <- list()
-    .py_cdict_72[["__init__"]] <- function(self, send, name) {
+    .py_cdict_73 <- list()
+    .py_cdict_73[["__init__"]] <- function(self, send, name) {
+      "_Method.__init__"
       py_check_args(self, send, name)
       py_setattr(self, "_Method__send", send)
       py_setattr(self, "_Method__name", name)
       py_none()
     }
-    .py_cdict_72[["__getattr__"]] <- function(self, name) {
+    .py_cdict_73[["__getattr__"]] <- function(self, name) {
+      "_Method.__getattr__"
       py_check_args(self, name)
       return(`_Method`(py_getattr(self, "_Method__send"), py_mod("%s.%s", py_tuple(list(py_getattr(self, "_Method__name"), name)))))
     }
-    .py_cdict_72[["__call__"]] <- function(self, ...) {
+    .py_cdict_73[["__call__"]] <- function(self, ...) {
+      "_Method.__call__"
       py_check_args(self)
-      .py_va_74 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
-      `args` <- .py_va_74$args
+      .py_va_75 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+      `args` <- .py_va_75$args
       return(py_method(self, "_Method__send")(py_getattr(self, "_Method__name"), `args`))
     }
-    .py_cls_73 <- py_class("_Method", bases = list(), dict = .py_cdict_72)
-    .py_cls_73
+    .py_cls_74 <- py_class("_Method", bases = list(), dict = .py_cdict_73)
+    .py_cls_74
   })()
   Transport <- (function() {
-    .py_cdict_75 <- list()
-    .py_cdict_75["user_agent"] <- list(py_mod("Python-xmlrpc/%s", `__version__`))
-    .py_cdict_75["accept_gzip_encoding"] <- list(TRUE)
-    .py_cdict_75["encode_threshold"] <- list(py_none())
-    .py_cdict_75[["__init__"]] <- (function() {
-      .py_def_77 <- py_tuple()
-      function(self, use_datetime = FALSE, use_builtin_types = FALSE, headers = .py_def_77) {
+    .py_cdict_76 <- list()
+    .py_cdict_76["user_agent"] <- list(py_mod("Python-xmlrpc/%s", `__version__`))
+    .py_cdict_76["accept_gzip_encoding"] <- list(TRUE)
+    .py_cdict_76["encode_threshold"] <- list(py_none())
+    .py_cdict_76[["__init__"]] <- (function() {
+      .py_def_78 <- py_tuple()
+      function(self, use_datetime = FALSE, use_builtin_types = FALSE, ..., headers = .py_def_78) {
+        "Transport.__init__"
         py_check_args(self, use_datetime, use_builtin_types, headers)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         py_setattr(self, "_use_datetime", use_datetime)
         py_setattr(self, "_use_builtin_types", use_builtin_types)
         py_setattr(self, "_connection", py_tuple(list(py_none(), py_none())))
@@ -1030,42 +1118,44 @@ py_module(converted_stdlib, "xmlrpc.client", {
         py_none()
       }
     })()
-    .py_cdict_75[["request"]] <- function(self, host, handler, request_body, verbose = FALSE) {
+    .py_cdict_76[["request"]] <- function(self, host, handler, request_body, verbose = FALSE) {
+      "Transport.request"
       py_check_args(self, host, handler, request_body, verbose)
-      .py_it_78 <- py_iter(py_tuple(list(0L, 1L)))
+      .py_it_79 <- py_iter(py_tuple(list(0L, 1L)))
       while (TRUE) {
-        .py_step_79 <- py_iter_step(.py_it_78)
-        if (.py_step_79$stopped) break
-        i <- .py_step_79$value
-        .py_exc_80 <- py_catch({
+        .py_step_80 <- py_iter_step(.py_it_79)
+        if (.py_step_80$stopped) break
+        i <- .py_step_80$value
+        .py_exc_81 <- py_catch({
           return(py_method(self, "single_request")(host, handler, request_body, verbose))
         })
-        if (!is.null(.py_exc_80)) {
-          if (py_exc_matches(.py_exc_80, py_getattr(py_getattr(http, "client"), "RemoteDisconnected"), fallback = c("RemoteDisconnected"))) {
-            py_handle(.py_exc_80, {
+        if (!is.null(.py_exc_81)) {
+          if (py_exc_matches(.py_exc_81, py_getattr(py_getattr(http, "client"), "RemoteDisconnected"), fallback = c("RemoteDisconnected"))) {
+            py_handle(.py_exc_81, {
               if (py_bool(i)) {
-                py_reraise(.py_exc_80)
+                py_reraise(.py_exc_81)
               }
             })
           } else {
-            if (py_exc_matches(.py_exc_80, py_builtin("OSError"))) {
-              e <- py_exc_value(.py_exc_80)
-              py_handle(.py_exc_80, {
-                if (py_bool(({ .py_bool_81 <- i; if (py_bool(.py_bool_81)) .py_bool_81 else (!py_in(py_getattr(e, "errno"), py_tuple(list(py_getattr(errno, "ECONNRESET"), py_getattr(errno, "ECONNABORTED"), py_getattr(errno, "EPIPE"))))) }))) {
-                  py_reraise(.py_exc_80)
+            if (py_exc_matches(.py_exc_81, py_builtin("OSError"))) {
+              e <- py_exc_value(.py_exc_81)
+              py_handle(.py_exc_81, {
+                if (py_bool(({ .py_bool_82 <- i; if (py_bool(.py_bool_82)) .py_bool_82 else (!py_in(py_getattr(e, "errno"), py_tuple(list(py_getattr(errno, "ECONNRESET"), py_getattr(errno, "ECONNABORTED"), py_getattr(errno, "EPIPE"))))) }))) {
+                  py_reraise(.py_exc_81)
                 }
               })
             } else {
-              py_reraise(.py_exc_80)
+              py_reraise(.py_exc_81)
             }
           }
         }
       }
       py_none()
     }
-    .py_cdict_75[["single_request"]] <- function(self, host, handler, request_body, verbose = FALSE) {
+    .py_cdict_76[["single_request"]] <- function(self, host, handler, request_body, verbose = FALSE) {
+      "Transport.single_request"
       py_check_args(self, host, handler, request_body, verbose)
-      .py_exc_82 <- py_catch({
+      .py_exc_83 <- py_catch({
         http_conn <- py_method(self, "send_request")(host, handler, request_body, verbose)
         resp <- py_method(http_conn, "getresponse")()
         if (py_bool(py_eq(py_getattr(resp, "status"), 200L))) {
@@ -1073,19 +1163,19 @@ py_module(converted_stdlib, "xmlrpc.client", {
           return(py_method(self, "parse_response")(resp))
         }
       })
-      if (!is.null(.py_exc_82)) {
-        if (py_exc_matches(.py_exc_82, Fault)) {
-          py_handle(.py_exc_82, {
-            py_reraise(.py_exc_82)
+      if (!is.null(.py_exc_83)) {
+        if (py_exc_matches(.py_exc_83, Fault)) {
+          py_handle(.py_exc_83, {
+            py_reraise(.py_exc_83)
           })
         } else {
-          if (py_exc_matches(.py_exc_82, py_builtin("Exception"))) {
-            py_handle(.py_exc_82, {
+          if (py_exc_matches(.py_exc_83, py_builtin("Exception"))) {
+            py_handle(.py_exc_83, {
               py_method(self, "close")()
-              py_reraise(.py_exc_82)
+              py_reraise(.py_exc_83)
             })
           } else {
-            py_reraise(.py_exc_82)
+            py_reraise(.py_exc_83)
           }
         }
       }
@@ -1094,21 +1184,23 @@ py_module(converted_stdlib, "xmlrpc.client", {
       }
       py_raise(ProtocolError(py_add(host, handler), py_getattr(resp, "status"), py_getattr(resp, "reason"), py_builtin("dict")(py_method(resp, "getheaders")())), cause = NULL)
     }
-    .py_cdict_75[["getparser"]] <- function(self) {
+    .py_cdict_76[["getparser"]] <- function(self) {
+      "Transport.getparser"
       py_check_args(self)
       return(getparser(use_datetime = py_getattr(self, "_use_datetime"), use_builtin_types = py_getattr(self, "_use_builtin_types")))
     }
-    .py_cdict_75[["get_host_info"]] <- function(self, host) {
+    .py_cdict_76[["get_host_info"]] <- function(self, host) {
+      "Transport.get_host_info"
       py_check_args(self, host)
       x509 <- py_dict()
       if (py_bool(py_builtin("isinstance")(host, py_builtin("tuple")))) {
-        .py_unp_83 <- py_unpack(host, 2L)
-        host <- .py_unp_83[[1L]]
-        x509 <- .py_unp_83[[2L]]
+        .py_unp_84 <- py_unpack(host, 2L)
+        host <- .py_unp_84[[1L]]
+        x509 <- .py_unp_84[[2L]]
       }
-      .py_unp_84 <- py_unpack(py_method(py_getattr(urllib, "parse"), "_splituser")(host), 2L)
-      auth <- .py_unp_84[[1L]]
-      host <- .py_unp_84[[2L]]
+      .py_unp_85 <- py_unpack(py_method(py_getattr(urllib, "parse"), "_splituser")(host), 2L)
+      auth <- .py_unp_85[[1L]]
+      host <- .py_unp_85[[2L]]
       if (py_bool(auth)) {
         auth <- py_method(py_getattr(urllib, "parse"), "unquote_to_bytes")(auth)
         auth <- py_method(py_method(base64, "encodebytes")(auth), "decode")("utf-8")
@@ -1119,37 +1211,40 @@ py_module(converted_stdlib, "xmlrpc.client", {
       }
       return(py_tuple(list(host, extra_headers, x509)))
     }
-    .py_cdict_75[["make_connection"]] <- function(self, host) {
+    .py_cdict_76[["make_connection"]] <- function(self, host) {
+      "Transport.make_connection"
       py_check_args(self, host)
-      if (py_bool(({ .py_bool_85 <- py_getattr(self, "_connection"); if (!py_bool(.py_bool_85)) .py_bool_85 else py_eq(host, py_getitem(py_getattr(self, "_connection"), 0L)) }))) {
+      if (py_bool(({ .py_bool_86 <- py_getattr(self, "_connection"); if (!py_bool(.py_bool_86)) .py_bool_86 else py_eq(host, py_getitem(py_getattr(self, "_connection"), 0L)) }))) {
         return(py_getitem(py_getattr(self, "_connection"), 1L))
       }
-      .py_unp_86 <- py_unpack(py_method(self, "get_host_info")(host), 3L)
-      chost <- .py_unp_86[[1L]]
-      py_setattr(self, "_extra_headers", .py_unp_86[[2L]])
-      x509 <- .py_unp_86[[3L]]
+      .py_unp_87 <- py_unpack(py_method(self, "get_host_info")(host), 3L)
+      chost <- .py_unp_87[[1L]]
+      py_setattr(self, "_extra_headers", .py_unp_87[[2L]])
+      x509 <- .py_unp_87[[3L]]
       py_setattr(self, "_connection", py_tuple(list(host, py_method(py_getattr(http, "client"), "HTTPConnection")(chost))))
       return(py_getitem(py_getattr(self, "_connection"), 1L))
     }
-    .py_cdict_75[["close"]] <- function(self) {
+    .py_cdict_76[["close"]] <- function(self) {
+      "Transport.close"
       py_check_args(self)
-      .py_unp_87 <- py_unpack(py_getattr(self, "_connection"), 2L)
-      host <- .py_unp_87[[1L]]
-      connection <- .py_unp_87[[2L]]
+      .py_unp_88 <- py_unpack(py_getattr(self, "_connection"), 2L)
+      host <- .py_unp_88[[1L]]
+      connection <- .py_unp_88[[2L]]
       if (py_bool(connection)) {
         py_setattr(self, "_connection", py_tuple(list(py_none(), py_none())))
         py_method(connection, "close")()
       }
       py_none()
     }
-    .py_cdict_75[["send_request"]] <- function(self, host, handler, request_body, `debug`) {
+    .py_cdict_76[["send_request"]] <- function(self, host, handler, request_body, `debug`) {
+      "Transport.send_request"
       py_check_args(self, host, handler, request_body, `debug`)
       connection <- py_method(self, "make_connection")(host)
       headers <- py_add(py_getattr(self, "_headers"), py_getattr(self, "_extra_headers"))
       if (py_bool(`debug`)) {
         py_method(connection, "set_debuglevel")(1L)
       }
-      if (py_bool(({ .py_bool_88 <- py_getattr(self, "accept_gzip_encoding"); if (!py_bool(.py_bool_88)) .py_bool_88 else gzip }))) {
+      if (py_bool(({ .py_bool_89 <- py_getattr(self, "accept_gzip_encoding"); if (!py_bool(.py_bool_89)) .py_bool_89 else gzip }))) {
         py_method(connection, "putrequest")("POST", handler, skip_accept_encoding = TRUE)
         py_method(headers, "append")(py_tuple(list("Accept-Encoding", "gzip")))
       } else {
@@ -1161,22 +1256,24 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_method(self, "send_content")(connection, request_body)
       return(connection)
     }
-    .py_cdict_75[["send_headers"]] <- function(self, connection, headers) {
+    .py_cdict_76[["send_headers"]] <- function(self, connection, headers) {
+      "Transport.send_headers"
       py_check_args(self, connection, headers)
-      .py_it_89 <- py_iter(headers)
+      .py_it_90 <- py_iter(headers)
       while (TRUE) {
-        .py_step_90 <- py_iter_step(.py_it_89)
-        if (.py_step_90$stopped) break
-        .py_unp_91 <- py_unpack(.py_step_90$value, 2L)
-        key <- .py_unp_91[[1L]]
-        val <- .py_unp_91[[2L]]
+        .py_step_91 <- py_iter_step(.py_it_90)
+        if (.py_step_91$stopped) break
+        .py_unp_92 <- py_unpack(.py_step_91$value, 2L)
+        key <- .py_unp_92[[1L]]
+        val <- .py_unp_92[[2L]]
         py_method(connection, "putheader")(key, val)
       }
       py_none()
     }
-    .py_cdict_75[["send_content"]] <- function(self, connection, request_body) {
+    .py_cdict_76[["send_content"]] <- function(self, connection, request_body) {
+      "Transport.send_content"
       py_check_args(self, connection, request_body)
-      if (py_bool(({ .py_bool_93 <- (!py_is(py_getattr(self, "encode_threshold"), py_none())); if (!py_bool(.py_bool_93)) .py_bool_93 else { .py_bool_92 <- py_lt(py_getattr(self, "encode_threshold"), py_builtin("len")(request_body)); if (!py_bool(.py_bool_92)) .py_bool_92 else gzip } }))) {
+      if (py_bool(({ .py_bool_94 <- (!py_is(py_getattr(self, "encode_threshold"), py_none())); if (!py_bool(.py_bool_94)) .py_bool_94 else { .py_bool_93 <- py_lt(py_getattr(self, "encode_threshold"), py_builtin("len")(request_body)); if (!py_bool(.py_bool_93)) .py_bool_93 else gzip } }))) {
         py_method(connection, "putheader")("Content-Encoding", "gzip")
         request_body <- gzip_encode(request_body)
       }
@@ -1184,7 +1281,8 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_method(connection, "endheaders")(request_body)
       py_none()
     }
-    .py_cdict_75[["parse_response"]] <- function(self, response) {
+    .py_cdict_76[["parse_response"]] <- function(self, response) {
+      "Transport.parse_response"
       py_check_args(self, response)
       if (py_bool(py_builtin("hasattr")(response, "getheader"))) {
         if (py_bool(py_eq(py_method(response, "getheader")("Content-Encoding", ""), "gzip"))) {
@@ -1195,9 +1293,9 @@ py_module(converted_stdlib, "xmlrpc.client", {
       } else {
         stream <- response
       }
-      .py_unp_94 <- py_unpack(py_method(self, "getparser")(), 2L)
-      p <- .py_unp_94[[1L]]
-      u <- .py_unp_94[[2L]]
+      .py_unp_95 <- py_unpack(py_method(self, "getparser")(), 2L)
+      p <- .py_unp_95[[1L]]
+      u <- .py_unp_95[[2L]]
       while (py_bool((data <- py_method(stream, "read")(1024L)))) {
         if (py_bool(py_getattr(self, "verbose"))) {
           py_builtin("print")("body:", py_builtin("repr")(data))
@@ -1210,44 +1308,49 @@ py_module(converted_stdlib, "xmlrpc.client", {
       py_method(p, "close")()
       return(py_method(u, "close")())
     }
-    .py_cls_76 <- py_class("Transport", bases = list(), dict = .py_cdict_75)
-    .py_cls_76
+    .py_cls_77 <- py_class("Transport", bases = list(), dict = .py_cdict_76)
+    .py_cls_77
   })()
   SafeTransport <- (function() {
-    .py_cdict_95 <- list()
-    .py_cdict_95[["__init__"]] <- (function() {
-      .py_def_97 <- py_tuple()
-      function(self, use_datetime = FALSE, use_builtin_types = FALSE, headers = .py_def_97, context = py_none()) {
+    .py_cdict_96 <- list()
+    .py_cdict_96[["__init__"]] <- (function() {
+      .py_def_98 <- py_tuple()
+      function(self, use_datetime = FALSE, use_builtin_types = FALSE, ..., headers = .py_def_98, context = py_none()) {
+        "SafeTransport.__init__"
         py_check_args(self, use_datetime, use_builtin_types, headers, context)
-        py_method(py_super(.py_cls_96, self), "__init__")(use_datetime = use_datetime, use_builtin_types = use_builtin_types, headers = headers)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
+        py_method(py_super(.py_cls_97, self), "__init__")(use_datetime = use_datetime, use_builtin_types = use_builtin_types, headers = headers)
         py_setattr(self, "context", context)
         py_none()
       }
     })()
-    .py_cdict_95[["make_connection"]] <- function(self, host) {
+    .py_cdict_96[["make_connection"]] <- function(self, host) {
+      "SafeTransport.make_connection"
       py_check_args(self, host)
-      if (py_bool(({ .py_bool_98 <- py_getattr(self, "_connection"); if (!py_bool(.py_bool_98)) .py_bool_98 else py_eq(host, py_getitem(py_getattr(self, "_connection"), 0L)) }))) {
+      if (py_bool(({ .py_bool_99 <- py_getattr(self, "_connection"); if (!py_bool(.py_bool_99)) .py_bool_99 else py_eq(host, py_getitem(py_getattr(self, "_connection"), 0L)) }))) {
         return(py_getitem(py_getattr(self, "_connection"), 1L))
       }
       if (py_bool((!py_bool(py_builtin("hasattr")(py_getattr(http, "client"), "HTTPSConnection"))))) {
         py_raise("NotImplementedError", "your version of http.client doesn't support HTTPS", cause = NULL)
       }
-      .py_unp_99 <- py_unpack(py_method(self, "get_host_info")(host), 3L)
-      chost <- .py_unp_99[[1L]]
-      py_setattr(self, "_extra_headers", .py_unp_99[[2L]])
-      x509 <- .py_unp_99[[3L]]
-      py_setattr(self, "_connection", py_tuple(list(host, py_call(py_method(py_getattr(http, "client"), "HTTPSConnection"), c(list(chost), list(py_none())), c(list(context = py_getattr(self, "context")), py_unpack_kwargs(({ .py_bool_100 <- x509; if (py_bool(.py_bool_100)) .py_bool_100 else py_dict() })))))))
+      .py_unp_100 <- py_unpack(py_method(self, "get_host_info")(host), 3L)
+      chost <- .py_unp_100[[1L]]
+      py_setattr(self, "_extra_headers", .py_unp_100[[2L]])
+      x509 <- .py_unp_100[[3L]]
+      py_setattr(self, "_connection", py_tuple(list(host, py_call(py_method(py_getattr(http, "client"), "HTTPSConnection"), c(list(chost), list(py_none())), c(list(context = py_getattr(self, "context")), py_unpack_kwargs(({ .py_bool_101 <- x509; if (py_bool(.py_bool_101)) .py_bool_101 else py_dict() })))))))
       return(py_getitem(py_getattr(self, "_connection"), 1L))
     }
-    .py_cls_96 <- py_class("SafeTransport", bases = list(Transport), dict = .py_cdict_95)
-    .py_cls_96
+    .py_cls_97 <- py_class("SafeTransport", bases = list(Transport), dict = .py_cdict_96)
+    .py_cls_97
   })()
   ServerProxy <- (function() {
-    .py_cdict_101 <- list()
-    .py_cdict_101[["__init__"]] <- (function() {
-      .py_def_103 <- py_tuple()
-      function(self, uri, transport = py_none(), encoding = py_none(), verbose = FALSE, allow_none = FALSE, use_datetime = FALSE, use_builtin_types = FALSE, headers = .py_def_103, context = py_none()) {
+    .py_cdict_102 <- list()
+    .py_cdict_102[["__init__"]] <- (function() {
+      .py_def_104 <- py_tuple()
+      function(self, uri, transport = py_none(), encoding = py_none(), verbose = FALSE, allow_none = FALSE, use_datetime = FALSE, use_builtin_types = FALSE, ..., headers = .py_def_104, context = py_none()) {
+        "ServerProxy.__init__"
         py_check_args(self, uri, transport, encoding, verbose, allow_none, use_datetime, use_builtin_types, headers, context)
+        if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
         p <- py_method(py_getattr(urllib, "parse"), "urlsplit")(uri)
         if (py_bool((!py_in(py_getattr(p, "scheme"), py_tuple(list("http", "https")))))) {
           py_raise("OSError", "unsupported XML-RPC protocol", cause = NULL)
@@ -1268,18 +1371,20 @@ py_module(converted_stdlib, "xmlrpc.client", {
           transport <- py_call(py_callable(handler), list(), c(list(use_datetime = use_datetime), list(use_builtin_types = use_builtin_types), list(headers = headers), py_unpack_kwargs(extra_kwargs)))
         }
         py_setattr(self, "_ServerProxy__transport", transport)
-        py_setattr(self, "_ServerProxy__encoding", ({ .py_bool_104 <- encoding; if (py_bool(.py_bool_104)) .py_bool_104 else "utf-8" }))
+        py_setattr(self, "_ServerProxy__encoding", ({ .py_bool_105 <- encoding; if (py_bool(.py_bool_105)) .py_bool_105 else "utf-8" }))
         py_setattr(self, "_ServerProxy__verbose", verbose)
         py_setattr(self, "_ServerProxy__allow_none", allow_none)
         py_none()
       }
     })()
-    .py_cdict_101[["_ServerProxy__close"]] <- function(self) {
+    .py_cdict_102[["_ServerProxy__close"]] <- function(self) {
+      "ServerProxy.__close"
       py_check_args(self)
       py_method(py_getattr(self, "_ServerProxy__transport"), "close")()
       py_none()
     }
-    .py_cdict_101[["_ServerProxy__request"]] <- function(self, methodname, params) {
+    .py_cdict_102[["_ServerProxy__request"]] <- function(self, methodname, params) {
+      "ServerProxy.__request"
       py_check_args(self, methodname, params)
       request <- py_method(dumps(params, methodname, encoding = py_getattr(self, "_ServerProxy__encoding"), allow_none = py_getattr(self, "_ServerProxy__allow_none")), "encode")(py_getattr(self, "_ServerProxy__encoding"), "xmlcharrefreplace")
       response <- py_method(py_getattr(self, "_ServerProxy__transport"), "request")(py_getattr(self, "_ServerProxy__host"), py_getattr(self, "_ServerProxy__handler"), request, verbose = py_getattr(self, "_ServerProxy__verbose"))
@@ -1288,15 +1393,18 @@ py_module(converted_stdlib, "xmlrpc.client", {
       }
       return(response)
     }
-    .py_cdict_101[["__repr__"]] <- function(self) {
+    .py_cdict_102[["__repr__"]] <- function(self) {
+      "ServerProxy.__repr__"
       py_check_args(self)
       return(py_mod("<%s for %s%s>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_getattr(self, "_ServerProxy__host"), py_getattr(self, "_ServerProxy__handler")))))
     }
-    .py_cdict_101[["__getattr__"]] <- function(self, name) {
+    .py_cdict_102[["__getattr__"]] <- function(self, name) {
+      "ServerProxy.__getattr__"
       py_check_args(self, name)
       return(`_Method`(py_getattr(self, "_ServerProxy__request"), name))
     }
-    .py_cdict_101[["__call__"]] <- function(self, `attr`) {
+    .py_cdict_102[["__call__"]] <- function(self, `attr`) {
+      "ServerProxy.__call__"
       py_check_args(self, `attr`)
       if (py_bool(py_eq(`attr`, "close"))) {
         return(py_getattr(self, "_ServerProxy__close"))
@@ -1305,57 +1413,59 @@ py_module(converted_stdlib, "xmlrpc.client", {
       }
       py_raise("AttributeError", py_mod("Attribute %r not found", py_tuple(list(`attr`))), cause = NULL)
     }
-    .py_cdict_101[["__enter__"]] <- function(self) {
+    .py_cdict_102[["__enter__"]] <- function(self) {
+      "ServerProxy.__enter__"
       py_check_args(self)
       return(self)
     }
-    .py_cdict_101[["__exit__"]] <- function(self, ...) {
+    .py_cdict_102[["__exit__"]] <- function(self, ...) {
+      "ServerProxy.__exit__"
       py_check_args(self)
-      .py_va_105 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
-      `args` <- .py_va_105$args
+      .py_va_106 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+      `args` <- .py_va_106$args
       py_method(self, "_ServerProxy__close")()
       py_none()
     }
-    .py_cls_102 <- py_class("ServerProxy", bases = list(), dict = .py_cdict_101)
-    .py_cls_102
+    .py_cls_103 <- py_class("ServerProxy", bases = list(), dict = .py_cdict_102)
+    .py_cls_103
   })()
   Server <- ServerProxy
   if (py_bool(py_eq(py_global("__name__", .py_mod_env), "__main__"))) {
     server <- ServerProxy("http://localhost:8000")
-    .py_exc_106 <- py_catch({
+    .py_exc_107 <- py_catch({
       py_builtin("print")(py_method(py_getattr(server, "currentTime"), "getCurrentTime")())
     })
-    if (!is.null(.py_exc_106)) {
-      if (py_exc_matches(.py_exc_106, Error)) {
-        v <- py_exc_value(.py_exc_106)
-        py_handle(.py_exc_106, {
+    if (!is.null(.py_exc_107)) {
+      if (py_exc_matches(.py_exc_107, Error)) {
+        v <- py_exc_value(.py_exc_107)
+        py_handle(.py_exc_107, {
           py_builtin("print")("ERROR", v)
         })
       } else {
-        py_reraise(.py_exc_106)
+        py_reraise(.py_exc_107)
       }
     }
     multi <- MultiCall(server)
     py_method(multi, "getData")()
     py_method(multi, "pow")(2L, 9L)
     py_method(multi, "add")(1L, 2L)
-    .py_exc_109 <- py_catch({
-      .py_it_107 <- py_iter(py_callable(multi)())
+    .py_exc_110 <- py_catch({
+      .py_it_108 <- py_iter(py_callable(multi)())
       while (TRUE) {
-        .py_step_108 <- py_iter_step(.py_it_107)
-        if (.py_step_108$stopped) break
-        response <- .py_step_108$value
+        .py_step_109 <- py_iter_step(.py_it_108)
+        if (.py_step_109$stopped) break
+        response <- .py_step_109$value
         py_builtin("print")(response)
       }
     })
-    if (!is.null(.py_exc_109)) {
-      if (py_exc_matches(.py_exc_109, Error)) {
-        v <- py_exc_value(.py_exc_109)
-        py_handle(.py_exc_109, {
+    if (!is.null(.py_exc_110)) {
+      if (py_exc_matches(.py_exc_110, Error)) {
+        v <- py_exc_value(.py_exc_110)
+        py_handle(.py_exc_110, {
           py_builtin("print")("ERROR", v)
         })
       } else {
-        py_reraise(.py_exc_109)
+        py_reraise(.py_exc_110)
       }
     }
   }

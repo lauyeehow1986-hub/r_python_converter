@@ -26,7 +26,7 @@ method_class <- function() {
 # ---- `int | str` -------------------------------------------------------------
 
 is_type_like <- function(x) {
-  is.null(x) || inherits(x, c("pyrt_class", "pyrt_union")) || is_namedtuple_type(x) || !is.null(builtin_type_name(x))
+  is.null(x) || inherits(x, c("pyrt_class", "pyrt_union", "pyrt_typing_form")) || is_generic_alias(x) || is_namedtuple_type(x) || !is.null(builtin_type_name(x))
 }
 
 make_union <- function(x, y) {
@@ -264,7 +264,7 @@ build_abc_module <- function() {
     py_class(name, bases = list(py_builtin(base)), dict = list(`__isabstractmethod__` = TRUE))
   }
   make_mod_env(
-    ABC = py_class("ABC", kwds = list(metaclass = meta)),
+    ABC = py_class("ABC", dict = list(`__slots__` = py_tuple(list())), kwds = list(metaclass = meta)),
     ABCMeta = meta,
     abstractmethod = function(funcobj) {
       attr(funcobj, "__isabstractmethod__") <- TRUE

@@ -11,9 +11,41 @@ exception_group_class <- function(name) {
   wrap_callable_class(exc_class_cache[[name]])
 }
 
+is_exception_group <- function(x) py_isinstance(x, exception_group_class("BaseExceptionGroup"))
+
+# The group's exceptions for which `keep` is true and those for which it is not,
+# each as a group of the same shape or `None`.
+split_group <- function(group, keep) {
+  if (keep(group)) return(list(group, NULL))
+  sides <- list(list(), list())
+  for (member in py_collect(py_getattr(group, "exceptions"))) {
+    halves <- if (is_exception_group(member)) {
+      split_group(member, keep)
+    } else if (keep(member)) {
+      list(member, NULL)
+    } else {
+      list(NULL, member)
+    }
+    for (i in 1:2) if (!is.null(halves[[i]])) sides[[i]] <- c(sides[[i]], list(halves[[i]]))
+  }
+  lapply(sides, function(members) {
+    if (length(members) == 0L) return(NULL)
+    out <- py_getattr(group, "derive")(py_list(members))
+    for (name in c("__cause__", "__context__")) {
+      assign(name, py_getattr_default(group, name, NULL), envir = .subset2(out, "__dict__"))
+    }
+    out
+  })
+}
+
+# The exceptions in a group and in the groups inside of it, as a list.
+group_leaves <- function(x) {
+  if (!is_exception_group(x)) return(list(x))
+  unlist(lapply(py_collect(py_getattr(x, "exceptions")), group_leaves), recursive = FALSE)
+}
+
 exception_group_dict <- function() {
   is_a <- function(x, type) py_isinstance(x, make_builtin_exc_class(type))
-  is_group <- function(x) py_isinstance(x, exception_group_class("BaseExceptionGroup"))
   make <- function(cls, ...) {
     parts <- list(...)
     fail <- function(kind, message, ...) py_raise(kind, sprintf(message, ...))
@@ -41,24 +73,6 @@ exception_group_dict <- function() {
     assign("exceptions", py_tuple(members), envir = .subset2(out, "__dict__"))
     out
   }
-  # The group's exceptions for which `keep` is true and those for which it is
-  # not, each as a group of the same shape or `None`.
-  divide <- function(self, keep) {
-    if (keep(self)) return(list(self, NULL))
-    sides <- list(list(), list())
-    for (member in py_collect(py_getattr(self, "exceptions"))) {
-      halves <- if (is_group(member)) divide(member, keep) else if (keep(member)) list(member, NULL) else list(NULL, member)
-      for (i in 1:2) if (!is.null(halves[[i]])) sides[[i]] <- c(sides[[i]], list(halves[[i]]))
-    }
-    lapply(sides, function(members) {
-      if (length(members) == 0L) return(NULL)
-      out <- py_getattr(self, "derive")(py_list(members))
-      for (name in c("__cause__", "__context__")) {
-        assign(name, py_getattr_default(self, name, NULL), envir = .subset2(out, "__dict__"))
-      }
-      out
-    })
-  }
   matcher <- function(condition) {
     is_type <- inherits(condition, c("pyrt_class", "pyrt_tuple"))
     function(x) if (is_type) py_isinstance(x, condition) else py_bool(condition(x))
@@ -70,7 +84,7 @@ exception_group_dict <- function() {
       sprintf("%s (%d sub-exception%s)", py_getattr(self, "message"), n, if (n == 1L) "" else "s")
     },
     derive = function(self, excs) exception_group_class("BaseExceptionGroup")(py_getattr(self, "message"), excs),
-    split = function(self, condition) py_tuple(divide(self, matcher(condition))),
-    subgroup = function(self, condition) divide(self, matcher(condition))[[1L]]
+    split = function(self, condition) py_tuple(split_group(self, matcher(condition))),
+    subgroup = function(self, condition) split_group(self, matcher(condition))[[1L]]
   )
 }

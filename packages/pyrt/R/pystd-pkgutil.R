@@ -16,6 +16,7 @@ py_module(converted_stdlib, "pkgutil", {
   ModuleInfo <- namedtuple("ModuleInfo", "module_finder name ispkg")
   py_setattr(ModuleInfo, "__doc__", "A namedtuple with minimal info about a module.")
   read_code <- py_function(function(stream) {
+    "read_code"
     py_check_args(stream)
     marshal <- get0("marshal", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("marshal"))
     magic <- py_method(stream, "read")(4L)
@@ -26,6 +27,7 @@ py_module(converted_stdlib, "pkgutil", {
     return(py_method(marshal, "load")(stream))
   }, "read_code")
   walk_packages <- py_function(function(path = py_none(), prefix = "", onerror = py_none()) {
+    "walk_packages"
     py_check_args(path, prefix, onerror)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -96,6 +98,7 @@ py_module(converted_stdlib, "pkgutil", {
       assign("seen", py_function((function() {
         .py_def_14 <- py_dict()
         function(p, m = .py_def_14) {
+          "walk_packages.<locals>.seen"
           py_check_args(p, m)
           if (py_bool(py_in(p, m))) {
             return(TRUE)
@@ -108,6 +111,7 @@ py_module(converted_stdlib, "pkgutil", {
     })
   }, "walk_packages", doc = "Yields ModuleInfo for all modules recursively\non path, or, if path is None, all accessible modules.\n\n'path' should be either None or a list of paths to look for\nmodules in.\n\n'prefix' is a string to output on the front of every module name\non output.\n\nNote that this function must import all *packages* (NOT all\nmodules!) on the given path, in order to access the __path__\nattribute to find submodules.\n\n'onerror' is a function which gets called with one argument (the\nname of the package which was being imported) if any exception\noccurs while trying to import a package.  If no onerror function is\nsupplied, ImportErrors are caught and ignored, while all other\nexceptions are propagated, terminating the search.\n\nExamples:\n\n# list all modules python can access\nwalk_packages()\n\n# list all submodules of ctypes\nwalk_packages(ctypes.__path__, ctypes.__name__+'.')\n")
   iter_modules <- py_function(function(path = py_none(), prefix = "") {
+    "iter_modules"
     py_check_args(path, prefix)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -153,6 +157,7 @@ py_module(converted_stdlib, "pkgutil", {
     })
   }, "iter_modules", doc = "Yields ModuleInfo for all submodules on path,\nor, if path is None, all top-level modules on sys.path.\n\n'path' should be either None or a list of paths to look for\nmodules in.\n\n'prefix' is a string to output on the front of every module name\non output.\n")
   iter_importer_modules <- simplegeneric(py_function(function(importer, prefix = "") {
+    "iter_importer_modules"
     py_check_args(importer, prefix)
     if (py_bool((!py_bool(py_builtin("hasattr")(importer, "iter_modules"))))) {
       return(py_list())
@@ -160,6 +165,7 @@ py_module(converted_stdlib, "pkgutil", {
     return(py_method(importer, "iter_modules")(prefix))
   }, "iter_importer_modules"))
   `_iter_file_finder_modules` <- py_function(function(importer, prefix = "") {
+    "_iter_file_finder_modules"
     py_check_args(importer, prefix)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -268,7 +274,7 @@ py_module(converted_stdlib, "pkgutil", {
             }
             py_bounce(.py_k_47)
           }
-          assign("inspect", get0("inspect", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("inspect")), envir = .py_gen_env)
+          assign("inspect", py_stdlib("inspect"), envir = .py_gen_env)
           py_bounce(.py_k_49)
         }
         assign("yielded", py_dict(), envir = .py_gen_env)
@@ -286,6 +292,7 @@ py_module(converted_stdlib, "pkgutil", {
     zipimport <- py_stdlib("zipimport")
     zipimporter <- py_import_from(py_stdlib("zipimport"), "zipimporter")
     iter_zipimport_modules <- py_function(function(importer, prefix = "") {
+      "iter_zipimport_modules"
       py_check_args(importer, prefix)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -355,7 +362,7 @@ py_module(converted_stdlib, "pkgutil", {
                   }
                   py_bounce(.py_forloop_54)
                 }
-                assign("inspect", get0("inspect", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("inspect", strict = TRUE)), envir = .py_gen_env)
+                assign("inspect", py_stdlib("inspect"), envir = .py_gen_env)
                 py_bounce(.py_k_67)
               }
               assign("yielded", py_dict(), envir = .py_gen_env)
@@ -383,6 +390,7 @@ py_module(converted_stdlib, "pkgutil", {
     }
   }
   get_importer <- py_function(function(path_item) {
+    "get_importer"
     py_check_args(path_item)
     path_item <- py_method(os, "fsdecode")(path_item)
     .py_exc_73 <- py_catch({
@@ -423,6 +431,7 @@ py_module(converted_stdlib, "pkgutil", {
     return(importer)
   }, "get_importer", doc = "Retrieve a finder for the given path item\n\nThe returned finder is cached in sys.path_importer_cache\nif it was newly created by a path hook.\n\nThe cache (or part of it) can be cleared manually if a\nrescan of sys.path_hooks is necessary.\n")
   iter_importers <- py_function(function(fullname = "") {
+    "iter_importers"
     py_check_args(fullname)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -471,6 +480,7 @@ py_module(converted_stdlib, "pkgutil", {
     })
   }, "iter_importers", doc = "Yield finders for the given module name\n\nIf fullname contains a '.', the finders will be for the package\ncontaining fullname, otherwise they will be all registered top level\nfinders (i.e. those on both sys.meta_path and sys.path_hooks).\n\nIf the named module is in a package, that package is imported as a side\neffect of invoking this function.\n\nIf no module name is specified, all top level finders are produced.\n")
   extend_path <- py_function(function(path, name) {
+    "extend_path"
     py_check_args(path, name)
     if (py_bool((!py_bool(py_builtin("isinstance")(path, py_builtin("list")))))) {
       return(path)
@@ -564,6 +574,7 @@ py_module(converted_stdlib, "pkgutil", {
     return(path)
   }, "extend_path", doc = "Extend a package's path.\n\nIntended use is to place the following code in a package's __init__.py:\n\n    from pkgutil import extend_path\n    __path__ = extend_path(__path__, __name__)\n\nFor each directory on sys.path that has a subdirectory that\nmatches the package name, add the subdirectory to the package's\n__path__.  This is useful if one wants to distribute different\nparts of a single logical package as multiple directories.\n\nIt also looks for *.pkg files beginning where * matches the name\nargument.  This feature is similar to *.pth files (see site.py),\nexcept that it doesn't special-case lines starting with 'import'.\nA *.pkg file is trusted at face value: apart from checking for\nduplicates, all entries found in a *.pkg file are added to the\npath, regardless of whether they are exist the filesystem.  (This\nis a feature.)\n\nIf the input path is not a list (as is the case for frozen\npackages) it is returned unchanged.  The input path is not\nmodified; an extended copy is returned.  Items are only appended\nto the copy at the end.\n\nIt is assumed that sys.path is a sequence.  Items of sys.path that\nare not (unicode or 8-bit) strings referring to existing\ndirectories are ignored.  Unicode items of sys.path that cause\nerrors when used as filenames may cause this function to raise an\nexception (in line with os.path.isdir() behavior).\n")
   get_data <- py_function(function(package, resource) {
+    "get_data"
     py_check_args(package, resource)
     mod <- py_method(importlib, "import_module")(package)
     if (py_bool((!py_bool(py_builtin("getattr")(mod, "__file__", py_none()))))) {
@@ -581,6 +592,7 @@ py_module(converted_stdlib, "pkgutil", {
   }, "get_data", doc = "Get a resource from a package.\n\nThis is a wrapper round the PEP 302 loader get_data API. The package\nargument should be the name of a package, in standard module format\n(foo.bar). The resource argument should be in the form of a relative\nfilename, using '/' as the path separator. The parent directory name '..'\nis not allowed, and nor is a rooted name (starting with a '/').\n\nThe function returns a binary string, which is the contents of the\nspecified resource.\n\nFor packages located in the filesystem, which have already been imported,\nthis is the rough equivalent of\n\n    d = os.path.dirname(sys.modules[package].__file__)\n    data = open(os.path.join(d, resource), 'rb').read()\n\nIf the package cannot be located or loaded, or it uses a PEP 302 loader\nwhich does not support get_data(), then None is returned.\n")
   `_NAME_PATTERN` <- py_none()
   resolve_name <- py_function(function(name) {
+    "resolve_name"
     py_check_args(name)
     if (py_bool(py_is(py_global("_NAME_PATTERN", .py_mod_env), py_none()))) {
       re <- py_stdlib("re")

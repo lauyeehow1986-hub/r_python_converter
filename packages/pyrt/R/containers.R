@@ -9,12 +9,16 @@
 # Canonical hash-bucket key so `1L`, `1.0`, `TRUE`, and `as.bigz(1)` map to the
 # same bucket in `py_dict` and `py_set` (just as `hash(1) == hash(1.0) ==
 # hash(True)` in Python), while unhashable mutable containers raise `TypeError`.
-hash_key <- function(k) {
+#
+# `use` says what the key is for, such as "a dict key", and `outer` is the whole
+# key when `k` is a part of it.
+hash_key <- function(k, use = NULL, outer = k) {
+  if (!is.null(key <- .Call(ffi_scalar_hash_key, k))) return(key)
   if (inherits(k, "pyrt_frozenset")) {
     return(paste0("fset:(", paste(sort(k$.hashes, method = "radix"), collapse = ","), ")"))
   }
   if (inherits(k, "pyrt_list") || inherits(k, "pyrt_dict") || inherits(k, "pyrt_set")) {
-    py_raise("TypeError", paste0("unhashable type: '", type_label(k), "'"))
+    refuse_hash(type_label(k), use, outer)
   }
   if (inherits(k, "pyrt_instance")) {
     mro <- cls_field(k$`__class__`, "mro")
@@ -28,7 +32,7 @@ hash_key <- function(k) {
       return(hash_key(hash_hit$attr(k)))
     }
     if (hash_hit$found || find_in_mro(mro, "__eq__")$found) {
-      py_raise("TypeError", paste0("unhashable type: '", type_label(k), "'"))
+      refuse_hash(type_label(k), use, outer)
     }
     return(paste0("inst:", .subset2(k, ".id")))
   }
@@ -40,7 +44,7 @@ hash_key <- function(k) {
   }
   if (!is.null(type_name <- builtin_type_name(k))) return(paste0("type:", type_name))
   if (inherits(k, "pyrt_buffer")) {
-    if (is_bytearray(k)) py_raise("TypeError", "unhashable type: 'bytearray'")
+    if (is_bytearray(k)) refuse_hash("bytearray", use, outer)
     if (!.subset2(k, ".readonly")) py_raise("ValueError", "cannot hash writable memoryview object")
     k <- bytes_of(k)
   }
@@ -61,10 +65,40 @@ hash_key <- function(k) {
     return(paste0("str:", k))
   }
   if (inherits(k, "pyrt_tuple")) {
-    sub_keys <- vapply(k$items, hash_key, character(1))
+    sub_keys <- vapply(k$items, hash_key, character(1), use = use, outer = outer)
     return(paste0("tup:(", paste(nchar(sub_keys), sub_keys, sep = ":", collapse = ","), ")"))
   }
   paste0("obj:", paste(format(k), collapse = ";"))
+}
+
+refuse_hash <- function(type_name, use, outer) {
+  reason <- sprintf("unhashable type: '%s'", type_name)
+  if (!is.null(use)) reason <- sprintf("cannot use '%s' as %s (%s)", type_label(outer), use, reason)
+  py_raise("TypeError", reason)
+}
+
+# Position of the first of `items` that equals `x`, or 0, and the hash key of `x`.
+# `items` is `self$.keys` or `self$.items`, and `self$.hashes` holds their hash keys.
+#
+# `self$.index` finds the positions of a hash key. Code that does more to `.hashes`
+# than adding elements at the end has to set it to `NULL`.
+hash_position <- function(self, items, x) {
+  hk <- .Call(ffi_scalar_hash_key, x)
+  if (is.null(hk)) hk <- hash_key(x, if (is.null(.subset2(self, ".keys"))) "a set element" else "a dict key")
+  hashes <- .subset2(self, ".hashes")
+  n <- length(hashes)
+  index <- NULL
+  if (n > 8L) {
+    index <- .subset2(self, ".index")
+    if (is.null(index) || index[[1L]] != n) {
+      index <- .Call(ffi_index_sync, index, hashes)
+      self$.index <- index
+    }
+  }
+  for (idx in .Call(ffi_index_find, index, hashes, hk)) {
+    if (py_eq(items[[idx]], x)) return(list(idx = idx, hk = hk))
+  }
+  list(idx = 0L, hk = hk)
 }
 
 #' Python `len()` and container constructors (`list`, `tuple`, `dict`, `set`)
@@ -90,6 +124,7 @@ hash_key <- function(k) {
 #' py_len(alias)
 #' py_getitem(alias, -1L)
 py_len <- function(x) {
+  if (inherits(x, "pyrt_list")) return(length(.subset2(x, ".items")))
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") ||
       inherits(x, "pyrt_Series") || inherits(x, "pyrt_DataFrame")) {
     fn <- py_getattr_default(x, "__len__", NULL)
@@ -237,7 +272,11 @@ py_list <- function(x = NULL) {
 
   self$append <- function(item) {
     force(item)
-    self$.items[length(self$.items) + 1L] <- list(item)
+    # With a second reference to the items, R would copy them all.
+    items <- .subset2(self, ".items")
+    on.exit(self$.items <- items)
+    self$.items <- NULL
+    items[length(items) + 1L] <- list(item)
     invisible(NULL)
   }
   self$extend <- function(iterable) {
@@ -299,7 +338,7 @@ py_list <- function(x = NULL) {
         if (py_eq(self$.items[[i]], value)) return(i - 1L)
       }
     }
-    py_raise("ValueError", paste0(py_repr(value), " is not in list"))
+    py_raise("ValueError", "list.index(x): x not in list")
   }
   self$sort <- function(key = NULL, reverse = FALSE) {
     n <- length(self$.items)
@@ -347,28 +386,32 @@ py_dict <- function(x = NULL, ...) {
   self$.keys <- list()
   self$.vals <- list()
 
-  find_pos <- function(k) {
-    hk <- hash_key(k)
-    cand <- which(self$.hashes == hk)
-    for (idx in cand) {
-      if (py_eq(self$.keys[[idx]], k)) return(list(idx = idx, hk = hk))
-    }
-    list(idx = 0L, hk = hk)
-  }
+  find_pos <- function(k) hash_position(self, self$.keys, k)
 
   self$len <- function() length(self$.keys)
 
   self$set <- function(key, value) {
     force(value)
     loc <- find_pos(key)
-    if (loc$idx > 0L) {
-      self$.vals[loc$idx] <- list(value)
-    } else {
-      n <- length(self$.keys) + 1L
-      self$.hashes[[n]] <- loc$hk
-      self$.keys[n] <- list(key)
-      self$.vals[n] <- list(value)
+    position <- loc$idx
+    # As in `append()` of a list: one reference, so that R does not copy.
+    vals <- .subset2(self, ".vals")
+    if (position == 0L) {
+      keys <- .subset2(self, ".keys")
+      hashes <- .subset2(self, ".hashes")
+      position <- length(keys) + 1L
+      on.exit({
+        self$.hashes <- hashes
+        self$.keys <- keys
+      })
+      self$.keys <- NULL
+      self$.hashes <- NULL
+      hashes[[position]] <- loc$hk
+      keys[position] <- list(key)
     }
+    on.exit(self$.vals <- vals, add = TRUE)
+    self$.vals <- NULL
+    vals[position] <- list(value)
     invisible(value)
   }
 
@@ -391,6 +434,7 @@ py_dict <- function(x = NULL, ...) {
     loc <- find_pos(key)
     if (loc$idx == 0L) py_raise("KeyError", key)
     i <- loc$idx
+    self$.index <- NULL
     self$.hashes <- self$.hashes[-i]
     self$.keys <- self$.keys[-i]
     self$.vals <- self$.vals[-i]
@@ -398,7 +442,8 @@ py_dict <- function(x = NULL, ...) {
   }
 
   self$pop <- function(key, default = missing_sentinel) {
-    loc <- find_pos(key)
+    # CPython does not hash the key when there is nothing to find.
+    loc <- if (length(self$.keys) == 0L) list(idx = 0L) else find_pos(key)
     if (loc$idx == 0L) {
       if (inherits(default, "pyrt_missing")) py_raise("KeyError", key)
       return(default)
@@ -413,6 +458,7 @@ py_dict <- function(x = NULL, ...) {
     if (n == 0L) py_raise("KeyError", "popitem(): dictionary is empty")
     k <- self$.keys[[n]]
     v <- self$.vals[[n]]
+    self$.index <- NULL
     self$.hashes <- self$.hashes[-n]
     self$.keys <- self$.keys[-n]
     self$.vals <- self$.vals[-n]
@@ -427,6 +473,7 @@ py_dict <- function(x = NULL, ...) {
   }
 
   self$clear <- function() {
+    self$.index <- NULL
     self$.hashes <- character()
     self$.keys <- list()
     self$.vals <- list()
@@ -514,14 +561,7 @@ py_set <- function(x = NULL) {
   self$.hashes <- character()
   self$.items <- list()
 
-  find_pos <- function(v) {
-    hk <- hash_key(v)
-    cand <- which(self$.hashes == hk)
-    for (idx in cand) {
-      if (py_eq(self$.items[[idx]], v)) return(list(idx = idx, hk = hk))
-    }
-    list(idx = 0L, hk = hk)
-  }
+  find_pos <- function(v) hash_position(self, self$.items, v)
 
   self$len <- function() length(self$.items)
   self$as_r_list <- function() self$.items
@@ -531,9 +571,17 @@ py_set <- function(x = NULL) {
     force(v)
     loc <- find_pos(v)
     if (loc$idx == 0L) {
-      n <- length(self$.items) + 1L
-      self$.hashes[[n]] <- loc$hk
-      self$.items[n] <- list(v)
+      items <- .subset2(self, ".items")
+      hashes <- .subset2(self, ".hashes")
+      on.exit({
+        self$.items <- items
+        self$.hashes <- hashes
+      })
+      self$.items <- NULL
+      self$.hashes <- NULL
+      n <- length(items) + 1L
+      hashes[[n]] <- loc$hk
+      items[n] <- list(v)
     }
     invisible(NULL)
   }
@@ -541,6 +589,7 @@ py_set <- function(x = NULL) {
     loc <- find_pos(v)
     if (loc$idx > 0L) {
       i <- loc$idx
+      self$.index <- NULL
       self$.hashes <- self$.hashes[-i]
       self$.items <- self$.items[-i]
     }
@@ -550,6 +599,7 @@ py_set <- function(x = NULL) {
     loc <- find_pos(v)
     if (loc$idx == 0L) py_raise("KeyError", v)
     i <- loc$idx
+    self$.index <- NULL
     self$.hashes <- self$.hashes[-i]
     self$.items <- self$.items[-i]
     invisible(NULL)
@@ -557,11 +607,13 @@ py_set <- function(x = NULL) {
   self$pop <- function() {
     if (length(self$.items) == 0L) py_raise("KeyError", "pop from an empty set")
     v <- self$.items[[1L]]
+    self$.index <- NULL
     self$.hashes <- self$.hashes[-1L]
     self$.items <- self$.items[-1L]
     v
   }
   self$clear <- function() {
+    self$.index <- NULL
     self$.hashes <- character()
     self$.items <- list()
     invisible(NULL)

@@ -33,6 +33,7 @@ py_module(converted_stdlib, "http.cookies", {
   `_is_legal_key` <- py_getattr(py_method(re, "compile")(py_mod("[%s]+", py_method(re, "escape")(`_LegalChars`))), "fullmatch")
   `_control_character_re` <- py_method(re, "compile")("[\\x00-\\x1F\\x7F]")
   `_has_control_character` <- function(...) {
+    "_has_control_character"
     .py_va_6 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     val <- .py_va_6$args
     return(py_builtin("any")((function(.py_source) {
@@ -51,6 +52,7 @@ py_module(converted_stdlib, "http.cookies", {
     })(py_iter(val))))
   }
   `_quote` <- function(str) {
+    "_quote"
     py_check_args(str)
     if (py_bool(({ .py_bool_10 <- py_is(str, py_none()); if (py_bool(.py_bool_10)) .py_bool_10 else py_callable(`_is_legal_key`)(str) }))) {
       return(str)
@@ -61,6 +63,7 @@ py_module(converted_stdlib, "http.cookies", {
   }
   `_unquote_sub` <- py_getattr(py_method(re, "compile")("\\\\(?:([0-3][0-7][0-7])|(.))"), "sub")
   `_unquote_replace` <- function(m) {
+    "_unquote_replace"
     py_check_args(m)
     if (py_bool(py_getitem(m, 1L))) {
       return(py_builtin("chr")(py_builtin("int")(py_getitem(m, 1L), 8L)))
@@ -70,6 +73,7 @@ py_module(converted_stdlib, "http.cookies", {
     py_none()
   }
   `_unquote` <- function(str) {
+    "_unquote"
     py_check_args(str)
     if (py_bool(({ .py_bool_11 <- py_is(str, py_none()); if (py_bool(.py_bool_11)) .py_bool_11 else py_lt(py_builtin("len")(str), 2L) }))) {
       return(str)
@@ -86,6 +90,7 @@ py_module(converted_stdlib, "http.cookies", {
     .py_def_13 <- `_weekdayname`
     .py_def_14 <- `_monthname`
     function(future = 0L, weekdayname = .py_def_13, monthname = .py_def_14) {
+      "_getdate"
       py_check_args(future, weekdayname, monthname)
       gmtime <- py_import_from(py_stdlib("time"), "gmtime")
       time <- py_import_from(py_stdlib("time"), "time")
@@ -109,6 +114,7 @@ py_module(converted_stdlib, "http.cookies", {
     .py_cdict_16["_reserved_defaults"] <- list(py_method(py_builtin("dict"), "fromkeys")(.py_cdict_16[["_reserved"]], ""))
     .py_cdict_16["_flags"] <- list(py_set(list("secure", "httponly", "partitioned")))
     .py_cdict_16[["__init__"]] <- function(self) {
+      "Morsel.__init__"
       py_check_args(self)
       .py_rhs_18 <- py_none()
       py_setattr(self, "_key", .py_rhs_18)
@@ -118,18 +124,22 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_16[["key"]] <- py_property(function(self) {
+      "Morsel.key"
       py_check_args(self)
       return(py_getattr(self, "_key"))
     })
     .py_cdict_16[["value"]] <- py_property(function(self) {
+      "Morsel.value"
       py_check_args(self)
       return(py_getattr(self, "_value"))
     })
     .py_cdict_16[["coded_value"]] <- py_property(function(self) {
+      "Morsel.coded_value"
       py_check_args(self)
       return(py_getattr(self, "_coded_value"))
     })
     .py_cdict_16[["__setitem__"]] <- function(self, K, V) {
+      "Morsel.__setitem__"
       py_check_args(self, K, V)
       K <- py_method(K, "lower")()
       if (py_bool((!py_bool(py_in(K, py_getattr(self, "_reserved")))))) {
@@ -142,6 +152,7 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_16[["setdefault"]] <- function(self, key, val = py_none()) {
+      "Morsel.setdefault"
       py_check_args(self, key, val)
       key <- py_method(key, "lower")()
       if (py_bool((!py_in(key, py_getattr(self, "_reserved"))))) {
@@ -153,6 +164,7 @@ py_module(converted_stdlib, "http.cookies", {
       return(py_method(py_builtin("dict"), "setdefault")(self, key, val))
     }
     .py_cdict_16[["__eq__"]] <- function(self, morsel) {
+      "Morsel.__eq__"
       py_check_args(self, morsel)
       if (py_bool((!py_bool(py_builtin("isinstance")(morsel, Morsel))))) {
         return(py_builtin("NotImplemented"))
@@ -161,6 +173,7 @@ py_module(converted_stdlib, "http.cookies", {
     }
     .py_cdict_16["__ne__"] <- list(py_getattr(py_builtin("object"), "__ne__"))
     .py_cdict_16[["copy"]] <- function(self) {
+      "Morsel.copy"
       py_check_args(self)
       morsel <- Morsel()
       py_method(py_builtin("dict"), "update")(morsel, self)
@@ -168,6 +181,7 @@ py_module(converted_stdlib, "http.cookies", {
       return(morsel)
     }
     .py_cdict_16[["update"]] <- function(self, values) {
+      "Morsel.update"
       py_check_args(self, values)
       data <- py_dict()
       .py_it_22 <- py_iter(py_method(py_builtin("dict")(values), "items")())
@@ -190,15 +204,18 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_16[["__ior__"]] <- function(self, values) {
+      "Morsel.__ior__"
       py_check_args(self, values)
       py_method(self, "update")(values)
       return(self)
     }
     .py_cdict_16[["isReservedKey"]] <- function(self, K) {
+      "Morsel.isReservedKey"
       py_check_args(self, K)
       return(py_in(py_method(K, "lower")(), py_getattr(self, "_reserved")))
     }
     .py_cdict_16[["set"]] <- function(self, key, val, coded_val) {
+      "Morsel.set"
       py_check_args(self, key, val, coded_val)
       if (py_bool(py_in(py_method(key, "lower")(), py_getattr(self, "_reserved")))) {
         py_raise(CookieError(py_mod("Attempt to set a reserved key %r", py_tuple(list(key)))), cause = NULL)
@@ -215,10 +232,12 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_16[["__getstate__"]] <- function(self) {
+      "Morsel.__getstate__"
       py_check_args(self)
       return(py_dict(list(list("key", py_getattr(self, "_key")), list("value", py_getattr(self, "_value")), list("coded_value", py_getattr(self, "_coded_value")))))
     }
     .py_cdict_16[["__setstate__"]] <- function(self, state) {
+      "Morsel.__setstate__"
       py_check_args(self, state)
       key <- py_getitem(state, "key")
       value <- py_getitem(state, "value")
@@ -232,15 +251,18 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_16[["output"]] <- function(self, attrs = py_none(), header = "Set-Cookie:") {
+      "Morsel.output"
       py_check_args(self, attrs, header)
       return(py_mod("%s %s", py_tuple(list(header, py_method(self, "OutputString")(attrs)))))
     }
     .py_cdict_16["__str__"] <- list(.py_cdict_16[["output"]])
     .py_cdict_16[["__repr__"]] <- function(self) {
+      "Morsel.__repr__"
       py_check_args(self)
       return(py_mod("<%s: %s>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_method(self, "OutputString")()))))
     }
     .py_cdict_16[["js_output"]] <- function(self, attrs = py_none()) {
+      "Morsel.js_output"
       py_check_args(self, attrs)
       urllib <- py_stdlib("urllib")
       output_string <- py_method(self, "OutputString")(attrs)
@@ -251,6 +273,7 @@ py_module(converted_stdlib, "http.cookies", {
       return(py_mod("\n        <script type=\"text/javascript\">\n        <!-- begin hiding\n        document.cookie = decodeURIComponent(\"%s\");\n        // end hiding -->\n        </script>\n        ", py_tuple(list(output_encoded))))
     }
     .py_cdict_16[["OutputString"]] <- function(self, attrs = py_none()) {
+      "Morsel.OutputString"
       py_check_args(self, attrs)
       result <- py_list()
       `append` <- py_getattr(result, "append")
@@ -298,15 +321,18 @@ py_module(converted_stdlib, "http.cookies", {
   BaseCookie <- (function() {
     .py_cdict_31 <- list()
     .py_cdict_31[["value_decode"]] <- function(self, val) {
+      "BaseCookie.value_decode"
       py_check_args(self, val)
       return(py_tuple(list(val, val)))
     }
     .py_cdict_31[["value_encode"]] <- function(self, val) {
+      "BaseCookie.value_encode"
       py_check_args(self, val)
       strval <- py_builtin("str")(val)
       return(py_tuple(list(strval, strval)))
     }
     .py_cdict_31[["__init__"]] <- function(self, input = py_none()) {
+      "BaseCookie.__init__"
       py_check_args(self, input)
       if (py_bool(input)) {
         py_method(self, "load")(input)
@@ -314,6 +340,7 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_31[["_BaseCookie__set"]] <- function(self, key, real_value, coded_value) {
+      "BaseCookie.__set"
       py_check_args(self, key, real_value, coded_value)
       M <- py_method(self, "get")(key, Morsel())
       py_method(M, "set")(key, real_value, coded_value)
@@ -321,6 +348,7 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_31[["__setitem__"]] <- function(self, key, value) {
+      "BaseCookie.__setitem__"
       py_check_args(self, key, value)
       if (py_bool(py_builtin("isinstance")(value, Morsel))) {
         py_method(py_builtin("dict"), "__setitem__")(self, key, value)
@@ -333,6 +361,7 @@ py_module(converted_stdlib, "http.cookies", {
       py_none()
     }
     .py_cdict_31[["output"]] <- function(self, attrs = py_none(), header = "Set-Cookie:", sep = "\r\n") {
+      "BaseCookie.output"
       py_check_args(self, attrs, header, sep)
       result <- py_list()
       items <- py_builtin("sorted")(py_method(self, "items")())
@@ -353,6 +382,7 @@ py_module(converted_stdlib, "http.cookies", {
     }
     .py_cdict_31["__str__"] <- list(.py_cdict_31[["output"]])
     .py_cdict_31[["__repr__"]] <- function(self) {
+      "BaseCookie.__repr__"
       py_check_args(self)
       l <- py_list()
       items <- py_builtin("sorted")(py_method(self, "items")())
@@ -368,6 +398,7 @@ py_module(converted_stdlib, "http.cookies", {
       return(py_mod("<%s: %s>", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__name__"), py_callable(`_spacejoin`)(l)))))
     }
     .py_cdict_31[["js_output"]] <- function(self, attrs = py_none()) {
+      "BaseCookie.js_output"
       py_check_args(self, attrs)
       result <- py_list()
       items <- py_builtin("sorted")(py_method(self, "items")())
@@ -383,6 +414,7 @@ py_module(converted_stdlib, "http.cookies", {
       return(py_callable(`_nulljoin`)(result))
     }
     .py_cdict_31[["load"]] <- function(self, rawdata) {
+      "BaseCookie.load"
       py_check_args(self, rawdata)
       if (py_bool(py_builtin("isinstance")(rawdata, py_builtin("str")))) {
         py_method(self, "_BaseCookie__parse_string")(rawdata)
@@ -402,6 +434,7 @@ py_module(converted_stdlib, "http.cookies", {
     .py_cdict_31[["_BaseCookie__parse_string"]] <- (function() {
       .py_def_46 <- `_CookiePattern`
       function(self, str, patt = .py_def_46) {
+        "BaseCookie.__parse_string"
         py_check_args(self, str, patt)
         i <- 0L
         n <- py_builtin("len")(str)
@@ -473,10 +506,12 @@ py_module(converted_stdlib, "http.cookies", {
   SimpleCookie <- (function() {
     .py_cdict_55 <- list()
     .py_cdict_55[["value_decode"]] <- function(self, val) {
+      "SimpleCookie.value_decode"
       py_check_args(self, val)
       return(py_tuple(list(`_unquote`(val), val)))
     }
     .py_cdict_55[["value_encode"]] <- function(self, val) {
+      "SimpleCookie.value_encode"
       py_check_args(self, val)
       strval <- py_builtin("str")(val)
       return(py_tuple(list(strval, `_quote`(strval))))

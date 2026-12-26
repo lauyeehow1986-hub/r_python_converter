@@ -24,6 +24,7 @@ py_module(converted_stdlib, "quopri", {
     }
   }
   needsquoting <- function(`c`, quotetabs, header) {
+    "needsquoting"
     py_check_args(`c`, quotetabs, header)
     py_assert(py_builtin("isinstance")(`c`, py_builtin("bytes")), NULL)
     if (py_bool(py_in(`c`, as.raw(base::c(0x20L, 0x09L))))) {
@@ -35,13 +36,16 @@ py_module(converted_stdlib, "quopri", {
     return(({ .py_bool_5 <- py_eq(`c`, ESCAPE); if (py_bool(.py_bool_5)) .py_bool_5 else (!py_bool(({ .py_cmp_2 <- as.raw(base::c(0x20L)); .py_cmp_3 <- `c`; if (py_le(.py_cmp_2, .py_cmp_3)) { .py_cmp_4 <- as.raw(base::c(0x7eL)); py_le(.py_cmp_3, .py_cmp_4) } else FALSE }))) }))
   }
   `quote` <- function(`c`) {
+    "quote"
     py_check_args(`c`)
     py_assert(({ .py_bool_6 <- py_builtin("isinstance")(`c`, py_builtin("bytes")); if (!py_bool(.py_bool_6)) .py_bool_6 else py_eq(py_builtin("len")(`c`), 1L) }), NULL)
     `c` <- py_builtin("ord")(`c`)
     return(py_add(ESCAPE, py_builtin("bytes")(py_tuple(list(py_getitem(HEX, py_floordiv(`c`, 16L)), py_getitem(HEX, py_mod(`c`, 16L)))))))
   }
   encode <- function(input, output, quotetabs, header = FALSE) {
+    "encode"
     py_check_args(input, output, quotetabs, header)
+    .py_env <- environment()
     if (py_bool((!py_is(b2a_qp, py_none())))) {
       data <- py_method(input, "read")()
       odata <- py_callable(b2a_qp)(data, quotetabs = quotetabs, header = header)
@@ -51,6 +55,7 @@ py_module(converted_stdlib, "quopri", {
     `write` <- (function() {
       .py_def_7 <- output
       function(s, output = .py_def_7, lineEnd = as.raw(base::c(0x0aL))) {
+        "encode.<locals>.write"
         py_check_args(s, output, lineEnd)
         if (py_bool(({ .py_bool_8 <- s; if (!py_bool(.py_bool_8)) .py_bool_8 else py_in(py_getitem(s, py_slice(py_neg(1L), NULL, NULL)), as.raw(base::c(0x20L, 0x09L))) }))) {
           py_method(output, "write")(py_add(py_add(py_getitem(s, py_slice(NULL, py_neg(1L), NULL)), `quote`(py_getitem(s, py_slice(py_neg(1L), NULL, NULL)))), lineEnd))
@@ -96,11 +101,12 @@ py_module(converted_stdlib, "quopri", {
       prevline <- thisline
     }
     if (py_bool((!py_is(prevline, py_none())))) {
-      `write`(prevline, lineEnd = stripped)
+      `write`(prevline, lineEnd = py_local("stripped", .py_env))
     }
     py_none()
   }
   encodestring <- function(s, quotetabs = FALSE, header = FALSE) {
+    "encodestring"
     py_check_args(s, quotetabs, header)
     if (py_bool((!py_is(b2a_qp, py_none())))) {
       return(py_callable(b2a_qp)(s, quotetabs = quotetabs, header = header))
@@ -112,6 +118,7 @@ py_module(converted_stdlib, "quopri", {
     return(py_method(outfp, "getvalue")())
   }
   decode <- function(input, output, header = FALSE) {
+    "decode"
     py_check_args(input, output, header)
     if (py_bool((!py_is(a2b_qp, py_none())))) {
       data <- py_method(input, "read")()
@@ -166,6 +173,7 @@ py_module(converted_stdlib, "quopri", {
     py_none()
   }
   decodestring <- function(s, header = FALSE) {
+    "decodestring"
     py_check_args(s, header)
     if (py_bool((!py_is(a2b_qp, py_none())))) {
       return(py_callable(a2b_qp)(s, header = header))
@@ -177,12 +185,15 @@ py_module(converted_stdlib, "quopri", {
     return(py_method(outfp, "getvalue")())
   }
   ishex <- function(`c`) {
+    "ishex"
     py_check_args(`c`)
     py_assert(py_builtin("isinstance")(`c`, py_builtin("bytes")), NULL)
     return(({ .py_bool_27 <- ({ .py_cmp_28 <- as.raw(base::c(0x30L)); .py_cmp_29 <- `c`; if (py_le(.py_cmp_28, .py_cmp_29)) { .py_cmp_30 <- as.raw(base::c(0x39L)); py_le(.py_cmp_29, .py_cmp_30) } else FALSE }); if (py_bool(.py_bool_27)) .py_bool_27 else { .py_bool_23 <- ({ .py_cmp_24 <- as.raw(base::c(0x61L)); .py_cmp_25 <- `c`; if (py_le(.py_cmp_24, .py_cmp_25)) { .py_cmp_26 <- as.raw(base::c(0x66L)); py_le(.py_cmp_25, .py_cmp_26) } else FALSE }); if (py_bool(.py_bool_23)) .py_bool_23 else ({ .py_cmp_20 <- as.raw(base::c(0x41L)); .py_cmp_21 <- `c`; if (py_le(.py_cmp_20, .py_cmp_21)) { .py_cmp_22 <- as.raw(base::c(0x46L)); py_le(.py_cmp_21, .py_cmp_22) } else FALSE }) } }))
   }
   unhex <- function(s) {
+    "unhex"
     py_check_args(s)
+    .py_env <- environment()
     bits <- 0L
     .py_it_31 <- py_iter(s)
     while (TRUE) {
@@ -199,11 +210,13 @@ py_module(converted_stdlib, "quopri", {
       } else {
         py_assert(FALSE, py_add("non-hex digit ", py_builtin("repr")(`c`)))
       }
-      bits <- py_add(py_mul(bits, 16L), py_sub(py_builtin("ord")(`c`), i))
+      bits <- py_add(py_mul(bits, 16L), py_sub(py_builtin("ord")(`c`), py_local("i", .py_env)))
     }
     return(bits)
   }
   main <- function() {
+    "main"
+    .py_env <- environment()
     sys <- py_stdlib("sys")
     getopt <- get0("getopt", envir = .py_mod_env, inherits = FALSE, ifnotfound = py_stdlib("getopt"))
     .py_exc_43 <- py_catch({
@@ -228,7 +241,7 @@ py_module(converted_stdlib, "quopri", {
     }
     deco <- FALSE
     tabs <- FALSE
-    .py_it_44 <- py_iter(opts)
+    .py_it_44 <- py_iter(py_local("opts", .py_env))
     while (TRUE) {
       .py_step_45 <- py_iter_step(.py_it_44)
       if (.py_step_45$stopped) break
@@ -247,11 +260,11 @@ py_module(converted_stdlib, "quopri", {
       py_builtin("print")("-t and -d are mutually exclusive")
       py_method(sys, "exit")(2L)
     }
-    if (py_bool((!py_bool(`args`)))) {
+    if (py_bool((!py_bool(py_local("args", .py_env))))) {
       `args` <- py_list(list("-"))
     }
     sts <- 0L
-    .py_it_48 <- py_iter(`args`)
+    .py_it_48 <- py_iter(py_local("args", .py_env))
     while (TRUE) {
       .py_step_49 <- py_iter_step(.py_it_48)
       if (.py_step_49$stopped) break

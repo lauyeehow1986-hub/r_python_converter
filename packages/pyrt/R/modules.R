@@ -248,6 +248,13 @@ load_module <- function(modules, name, replace = TRUE) {
   # Modules that import each other see what the other has defined so far.
   if (record$state != "new") return(record)
 
+  # Python imports the package of a module first, which may import the module.
+  package <- sub("[.][^.]*$", "", name)
+  if (package != name && exists(package, envir = modules$registered, inherits = FALSE)) {
+    load_module(modules, package)
+    if (record$state != "new") return(record)
+  }
+
   record$state <- "loading"
   sys_modules()$set(name, record$module)
   on.exit(if (record$state == "loading") {

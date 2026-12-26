@@ -2,7 +2,7 @@
 # its mapping, and views of keys and items work as sets.
 
 # `read()` gives the current items as an R list, and `contains()` is optional.
-dict_view <- function(name, read, contains = NULL, shown = NULL) {
+dict_view <- function(name, read, contains = NULL, shown = NULL, of = NULL) {
   self <- new.env(parent = emptyenv())
   self$len <- function() length(read())
   self$as_r_list <- read
@@ -14,6 +14,7 @@ dict_view <- function(name, read, contains = NULL, shown = NULL) {
   }
   self$contains <- contains
   self$.shown <- shown
+  self$.of <- of
   if (!grepl("alues", name)) self$isdisjoint <- function(other) !any(vapply(py_collect(other), contains, logical(1)))
   class(self) <- c(paste0("pyrt_", name), "pyrt_dict_view", "pyrt_container")
   self
@@ -33,15 +34,15 @@ item_in <- function(contains, getitem) {
 
 add_dict_views <- function(self) {
   view_name <- function(kind) paste0(if (inherits(self, "pyrt_OrderedDict")) "odict_" else "dict_", kind)
-  self$keys <- function() dict_view(view_name("keys"), function() self$.keys, function(key) self$contains(key))
-  self$values <- function() dict_view(view_name("values"), function() self$.vals)
+  self$keys <- function() dict_view(view_name("keys"), function() self$.keys, function(key) self$contains(key), of = self)
+  self$values <- function() dict_view(view_name("values"), function() self$.vals, of = self)
   self$items <- function() {
     read <- function() {
       keys <- self$.keys
       values <- self$.vals
       lapply(seq_along(keys), function(i) py_tuple(list(keys[[i]], values[[i]])))
     }
-    dict_view(view_name("items"), read, item_in(function(key) self$contains(key), function(key) self$getitem(key)))
+    dict_view(view_name("items"), read, item_in(function(key) self$contains(key), function(key) self$getitem(key)), of = self)
   }
 }
 

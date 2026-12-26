@@ -35,6 +35,21 @@ test_that("modules run once, when they are first imported", {
   expect_error(py_import_module(ns$modules, "pkg.nope"), "No module named 'pkg.nope'", class = "ModuleNotFoundError")
 })
 
+test_that("a module loads after its package", {
+  ns <- local_modules()
+  py_module(ns$modules, "pkg", {
+    order <- "pkg"
+    Path <- pyrt::py_import_from(pyrt:::load_module(modules, "pkg.path")$module, "Path")
+  })
+  py_module(ns$modules, "pkg.path", {
+    order <- pyrt::py_getattr(pyrt:::load_module(modules, "pkg")$module, "order")
+    Path <- "path"
+  })
+  path <- load_module(ns$modules, "pkg.path")$module
+  expect_identical(path$order, "pkg")
+  expect_identical(py_import_module(ns$modules, "pkg")$Path, "path")
+})
+
 test_that("a module that fails to load can be imported again", {
   ns <- local_modules()
   ns$fail <- TRUE

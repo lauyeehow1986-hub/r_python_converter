@@ -15,11 +15,13 @@ py_module(converted_stdlib, "calendar", {
   IllegalMonthError <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__init__"]] <- function(self, month) {
+      "IllegalMonthError.__init__"
       py_check_args(self, month)
       py_setattr(self, "month", month)
       py_none()
     }
     .py_cdict_1[["__str__"]] <- function(self) {
+      "IllegalMonthError.__str__"
       py_check_args(self)
       return(py_mod("bad month number %r; must be 1-12", py_getattr(self, "month")))
     }
@@ -29,11 +31,13 @@ py_module(converted_stdlib, "calendar", {
   IllegalWeekdayError <- (function() {
     .py_cdict_3 <- list()
     .py_cdict_3[["__init__"]] <- function(self, weekday) {
+      "IllegalWeekdayError.__init__"
       py_check_args(self, weekday)
       py_setattr(self, "weekday", weekday)
       py_none()
     }
     .py_cdict_3[["__str__"]] <- function(self) {
+      "IllegalWeekdayError.__str__"
       py_check_args(self)
       return(py_mod("bad weekday number %r; must be 0 (Monday) to 6 (Sunday)", py_getattr(self, "weekday")))
     }
@@ -41,6 +45,7 @@ py_module(converted_stdlib, "calendar", {
     .py_cls_4
   })()
   `__getattr__` <- function(name) {
+    "__getattr__"
     py_check_args(name)
     if (py_bool(py_in(name, py_tuple(list("January", "February"))))) {
       `warnings` <- py_stdlib("warnings")
@@ -87,22 +92,21 @@ py_module(converted_stdlib, "calendar", {
     .py_cdict_9 <- list()
     .py_cdict_9["_months"] <- list((function() {
       .py_comp_11 <- list()
-      .py_it_12 <- py_iter(py_builtin("range")(12L))
-      while (TRUE) {
-        .py_step_13 <- py_iter_step(.py_it_12)
-        if (.py_step_13$stopped) break
-        i <- .py_step_13$value
+      for (.py_step_13 in py_range_seq(12L)) {
+        i <- .py_step_13
         .py_comp_11[length(.py_comp_11) + 1L] <- list(py_getattr(py_method(datetime, "date")(2001L, py_add(i, 1L), 1L), "strftime"))
       }
       py_list(.py_comp_11)
     })())
     py_method(.py_cdict_9[["_months"]], "insert")(0L, function(x) { py_check_args(x); "" })
     .py_cdict_9[["__init__"]] <- function(self, `format`) {
+      "_localized_month.__init__"
       py_check_args(self, `format`)
       py_setattr(self, "format", `format`)
       py_none()
     }
     .py_cdict_9[["__getitem__"]] <- function(self, i) {
+      "_localized_month.__getitem__"
       py_check_args(self, i)
       funcs <- py_getitem(py_getattr(self, "_months"), i)
       if (py_bool(py_builtin("isinstance")(i, py_builtin("slice")))) {
@@ -123,6 +127,7 @@ py_module(converted_stdlib, "calendar", {
       py_none()
     }
     .py_cdict_9[["__len__"]] <- function(self) {
+      "_localized_month.__len__"
       py_check_args(self)
       return(13L)
     }
@@ -133,21 +138,20 @@ py_module(converted_stdlib, "calendar", {
     .py_cdict_17 <- list()
     .py_cdict_17["_days"] <- list((function() {
       .py_comp_19 <- list()
-      .py_it_20 <- py_iter(py_builtin("range")(7L))
-      while (TRUE) {
-        .py_step_21 <- py_iter_step(.py_it_20)
-        if (.py_step_21$stopped) break
-        i <- .py_step_21$value
+      for (.py_step_21 in py_range_seq(7L)) {
+        i <- .py_step_21
         .py_comp_19[length(.py_comp_19) + 1L] <- list(py_getattr(py_method(datetime, "date")(2001L, 1L, py_add(i, 1L)), "strftime"))
       }
       py_list(.py_comp_19)
     })())
     .py_cdict_17[["__init__"]] <- function(self, `format`) {
+      "_localized_day.__init__"
       py_check_args(self, `format`)
       py_setattr(self, "format", `format`)
       py_none()
     }
     .py_cdict_17[["__getitem__"]] <- function(self, i) {
+      "_localized_day.__getitem__"
       py_check_args(self, i)
       funcs <- py_getitem(py_getattr(self, "_days"), i)
       if (py_bool(py_builtin("isinstance")(i, py_builtin("slice")))) {
@@ -168,6 +172,7 @@ py_module(converted_stdlib, "calendar", {
       py_none()
     }
     .py_cdict_17[["__len__"]] <- function(self) {
+      "_localized_day.__len__"
       py_check_args(self)
       return(7L)
     }
@@ -179,16 +184,19 @@ py_module(converted_stdlib, "calendar", {
   month_name <- `_localized_month`("%B")
   month_abbr <- `_localized_month`("%b")
   isleap <- function(year) {
+    "isleap"
     py_check_args(year)
     return(({ .py_bool_26 <- py_eq(py_mod(year, 4L), 0L); if (!py_bool(.py_bool_26)) .py_bool_26 else ({ .py_bool_25 <- py_ne(py_mod(year, 100L), 0L); if (py_bool(.py_bool_25)) .py_bool_25 else py_eq(py_mod(year, 400L), 0L) }) }))
   }
   leapdays <- function(y1, y2) {
+    "leapdays"
     py_check_args(y1, y2)
     y1 <- py_inplace("sub", y1, 1L)
     y2 <- py_inplace("sub", y2, 1L)
     return(py_add(py_sub(py_sub(py_floordiv(y2, 4L), py_floordiv(y1, 4L)), py_sub(py_floordiv(y2, 100L), py_floordiv(y1, 100L))), py_sub(py_floordiv(y2, 400L), py_floordiv(y1, 400L))))
   }
   weekday <- function(year, month, day) {
+    "weekday"
     py_check_args(year, month, day)
     if (py_bool((!py_bool(({ .py_cmp_27 <- py_getattr(datetime, "MINYEAR"); .py_cmp_28 <- year; if (py_le(.py_cmp_27, .py_cmp_28)) { .py_cmp_29 <- py_getattr(datetime, "MAXYEAR"); py_le(.py_cmp_28, .py_cmp_29) } else FALSE }))))) {
       year <- py_add(2000L, py_mod(year, 400L))
@@ -196,6 +204,7 @@ py_module(converted_stdlib, "calendar", {
     return(Day(py_method(py_method(datetime, "date")(year, month, day), "weekday")()))
   }
   `_validate_month` <- function(month) {
+    "_validate_month"
     py_check_args(month)
     if (py_bool((!py_bool(({ .py_cmp_30 <- 1L; .py_cmp_31 <- month; if (py_le(.py_cmp_30, .py_cmp_31)) { .py_cmp_32 <- 12L; py_le(.py_cmp_31, .py_cmp_32) } else FALSE }))))) {
       py_raise(IllegalMonthError(month), cause = NULL)
@@ -203,6 +212,7 @@ py_module(converted_stdlib, "calendar", {
     py_none()
   }
   monthrange <- function(year, month) {
+    "monthrange"
     py_check_args(year, month)
     `_validate_month`(month)
     day1 <- py_callable(weekday)(year, month, 1L)
@@ -210,10 +220,12 @@ py_module(converted_stdlib, "calendar", {
     return(py_tuple(list(day1, ndays)))
   }
   `_monthlen` <- function(year, month) {
+    "_monthlen"
     py_check_args(year, month)
     return(py_add(py_getitem(mdays, month), ({ .py_bool_34 <- py_eq(month, py_global("FEBRUARY", .py_mod_env)); if (!py_bool(.py_bool_34)) .py_bool_34 else isleap(year) })))
   }
   `_prevmonth` <- function(year, month) {
+    "_prevmonth"
     py_check_args(year, month)
     if (py_bool(py_eq(month, 1L))) {
       return(py_tuple(list(py_sub(year, 1L), 12L)))
@@ -223,6 +235,7 @@ py_module(converted_stdlib, "calendar", {
     py_none()
   }
   `_nextmonth` <- function(year, month) {
+    "_nextmonth"
     py_check_args(year, month)
     if (py_bool(py_eq(month, 12L))) {
       return(py_tuple(list(py_add(year, 1L), 1L)))
@@ -234,21 +247,25 @@ py_module(converted_stdlib, "calendar", {
   Calendar <- (function() {
     .py_cdict_35 <- list()
     .py_cdict_35[["__init__"]] <- function(self, firstweekday = 0L) {
+      "Calendar.__init__"
       py_check_args(self, firstweekday)
       py_setattr(self, "firstweekday", firstweekday)
       py_none()
     }
     .py_cdict_35[["getfirstweekday"]] <- function(self) {
+      "Calendar.getfirstweekday"
       py_check_args(self)
       return(py_mod(py_getattr(self, "_firstweekday"), 7L))
     }
     .py_cdict_35[["setfirstweekday"]] <- function(self, firstweekday) {
+      "Calendar.setfirstweekday"
       py_check_args(self, firstweekday)
       py_setattr(self, "_firstweekday", firstweekday)
       py_none()
     }
     .py_cdict_35["firstweekday"] <- list(py_builtin("property")(.py_cdict_35[["getfirstweekday"]], (if ("setfirstweekday" %in% base::names(.py_cdict_35)) .py_cdict_35[["setfirstweekday"]] else setfirstweekday)))
     .py_cdict_35[["iterweekdays"]] <- function(self) {
+      "Calendar.iterweekdays"
       py_check_args(self)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -263,6 +280,7 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["itermonthdates"]] <- function(self, year, month) {
+      "Calendar.itermonthdates"
       py_check_args(self, year, month)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -280,6 +298,7 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["itermonthdays"]] <- function(self, year, month) {
+      "Calendar.itermonthdays"
       py_check_args(self, year, month)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -307,6 +326,7 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["itermonthdays2"]] <- function(self, year, month) {
+      "Calendar.itermonthdays2"
       py_check_args(self, year, month)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -323,6 +343,7 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["itermonthdays3"]] <- function(self, year, month) {
+      "Calendar.itermonthdays3"
       py_check_args(self, year, month)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -387,6 +408,7 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["itermonthdays4"]] <- function(self, year, month) {
+      "Calendar.itermonthdays4"
       py_check_args(self, year, month)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -406,51 +428,46 @@ py_module(converted_stdlib, "calendar", {
       })
     }
     .py_cdict_35[["monthdatescalendar"]] <- function(self, year, month) {
+      "Calendar.monthdatescalendar"
       py_check_args(self, year, month)
       dates <- py_builtin("list")(py_method(self, "itermonthdates")(year, month))
       return((function() {
         .py_comp_79 <- list()
-        .py_it_80 <- py_iter(py_builtin("range")(0L, py_builtin("len")(dates), 7L))
-        while (TRUE) {
-          .py_step_81 <- py_iter_step(.py_it_80)
-          if (.py_step_81$stopped) break
-          i <- .py_step_81$value
+        for (.py_step_81 in py_range_seq(0L, py_builtin("len")(dates), 7L)) {
+          i <- .py_step_81
           .py_comp_79[length(.py_comp_79) + 1L] <- list(py_getitem(dates, py_slice(i, py_add(i, 7L), NULL)))
         }
         py_list(.py_comp_79)
       })())
     }
     .py_cdict_35[["monthdays2calendar"]] <- function(self, year, month) {
+      "Calendar.monthdays2calendar"
       py_check_args(self, year, month)
       days <- py_builtin("list")(py_method(self, "itermonthdays2")(year, month))
       return((function() {
         .py_comp_82 <- list()
-        .py_it_83 <- py_iter(py_builtin("range")(0L, py_builtin("len")(days), 7L))
-        while (TRUE) {
-          .py_step_84 <- py_iter_step(.py_it_83)
-          if (.py_step_84$stopped) break
-          i <- .py_step_84$value
+        for (.py_step_84 in py_range_seq(0L, py_builtin("len")(days), 7L)) {
+          i <- .py_step_84
           .py_comp_82[length(.py_comp_82) + 1L] <- list(py_getitem(days, py_slice(i, py_add(i, 7L), NULL)))
         }
         py_list(.py_comp_82)
       })())
     }
     .py_cdict_35[["monthdayscalendar"]] <- function(self, year, month) {
+      "Calendar.monthdayscalendar"
       py_check_args(self, year, month)
       days <- py_builtin("list")(py_method(self, "itermonthdays")(year, month))
       return((function() {
         .py_comp_85 <- list()
-        .py_it_86 <- py_iter(py_builtin("range")(0L, py_builtin("len")(days), 7L))
-        while (TRUE) {
-          .py_step_87 <- py_iter_step(.py_it_86)
-          if (.py_step_87$stopped) break
-          i <- .py_step_87$value
+        for (.py_step_87 in py_range_seq(0L, py_builtin("len")(days), 7L)) {
+          i <- .py_step_87
           .py_comp_85[length(.py_comp_85) + 1L] <- list(py_getitem(days, py_slice(i, py_add(i, 7L), NULL)))
         }
         py_list(.py_comp_85)
       })())
     }
     .py_cdict_35[["yeardatescalendar"]] <- function(self, year, width = 3L) {
+      "Calendar.yeardatescalendar"
       py_check_args(self, year, width)
       `months` <- (function() {
         .py_comp_88 <- list()
@@ -465,17 +482,15 @@ py_module(converted_stdlib, "calendar", {
       })()
       return((function() {
         .py_comp_91 <- list()
-        .py_it_92 <- py_iter(py_builtin("range")(0L, py_builtin("len")(`months`), width))
-        while (TRUE) {
-          .py_step_93 <- py_iter_step(.py_it_92)
-          if (.py_step_93$stopped) break
-          i <- .py_step_93$value
+        for (.py_step_93 in py_range_seq(0L, py_builtin("len")(`months`), width)) {
+          i <- .py_step_93
           .py_comp_91[length(.py_comp_91) + 1L] <- list(py_getitem(`months`, py_slice(i, py_add(i, width), NULL)))
         }
         py_list(.py_comp_91)
       })())
     }
     .py_cdict_35[["yeardays2calendar"]] <- function(self, year, width = 3L) {
+      "Calendar.yeardays2calendar"
       py_check_args(self, year, width)
       `months` <- (function() {
         .py_comp_94 <- list()
@@ -490,17 +505,15 @@ py_module(converted_stdlib, "calendar", {
       })()
       return((function() {
         .py_comp_97 <- list()
-        .py_it_98 <- py_iter(py_builtin("range")(0L, py_builtin("len")(`months`), width))
-        while (TRUE) {
-          .py_step_99 <- py_iter_step(.py_it_98)
-          if (.py_step_99$stopped) break
-          i <- .py_step_99$value
+        for (.py_step_99 in py_range_seq(0L, py_builtin("len")(`months`), width)) {
+          i <- .py_step_99
           .py_comp_97[length(.py_comp_97) + 1L] <- list(py_getitem(`months`, py_slice(i, py_add(i, width), NULL)))
         }
         py_list(.py_comp_97)
       })())
     }
     .py_cdict_35[["yeardayscalendar"]] <- function(self, year, width = 3L) {
+      "Calendar.yeardayscalendar"
       py_check_args(self, year, width)
       `months` <- (function() {
         .py_comp_100 <- list()
@@ -515,11 +528,8 @@ py_module(converted_stdlib, "calendar", {
       })()
       return((function() {
         .py_comp_103 <- list()
-        .py_it_104 <- py_iter(py_builtin("range")(0L, py_builtin("len")(`months`), width))
-        while (TRUE) {
-          .py_step_105 <- py_iter_step(.py_it_104)
-          if (.py_step_105$stopped) break
-          i <- .py_step_105$value
+        for (.py_step_105 in py_range_seq(0L, py_builtin("len")(`months`), width)) {
+          i <- .py_step_105
           .py_comp_103[length(.py_comp_103) + 1L] <- list(py_getitem(`months`, py_slice(i, py_add(i, width), NULL)))
         }
         py_list(.py_comp_103)
@@ -531,11 +541,13 @@ py_module(converted_stdlib, "calendar", {
   TextCalendar <- (function() {
     .py_cdict_106 <- list()
     .py_cdict_106[["prweek"]] <- function(self, theweek, width) {
+      "TextCalendar.prweek"
       py_check_args(self, theweek, width)
       py_builtin("print")(py_method(self, "formatweek")(theweek, width), end = "")
       py_none()
     }
     .py_cdict_106[["formatday"]] <- function(self, day, weekday, width) {
+      "TextCalendar.formatday"
       py_check_args(self, day, weekday, width)
       if (py_bool(py_eq(day, 0L))) {
         s <- ""
@@ -545,6 +557,7 @@ py_module(converted_stdlib, "calendar", {
       return(py_method(s, "center")(width))
     }
     .py_cdict_106[["formatweek"]] <- function(self, theweek, width) {
+      "TextCalendar.formatweek"
       py_check_args(self, theweek, width)
       return(py_method(" ", "join")((function(.py_source) {
         force(.py_source)
@@ -564,6 +577,7 @@ py_module(converted_stdlib, "calendar", {
       })(py_iter(theweek))))
     }
     .py_cdict_106[["formatweekday"]] <- function(self, day, width) {
+      "TextCalendar.formatweekday"
       py_check_args(self, day, width)
       if (py_bool(py_ge(width, 9L))) {
         `names` <- day_name
@@ -573,6 +587,7 @@ py_module(converted_stdlib, "calendar", {
       return(py_method(py_getitem(py_getitem(`names`, day), py_slice(NULL, width, NULL)), "center")(width))
     }
     .py_cdict_106[["formatweekheader"]] <- function(self, width) {
+      "TextCalendar.formatweekheader"
       py_check_args(self, width)
       return(py_method(" ", "join")((function(.py_source) {
         force(.py_source)
@@ -590,6 +605,7 @@ py_module(converted_stdlib, "calendar", {
       })(py_iter(py_method(self, "iterweekdays")()))))
     }
     .py_cdict_106[["formatmonthname"]] <- function(self, theyear, themonth, width, withyear = TRUE) {
+      "TextCalendar.formatmonthname"
       py_check_args(self, theyear, themonth, width, withyear)
       `_validate_month`(themonth)
       s <- py_getitem(month_name, themonth)
@@ -599,11 +615,13 @@ py_module(converted_stdlib, "calendar", {
       return(py_method(s, "center")(width))
     }
     .py_cdict_106[["prmonth"]] <- function(self, theyear, themonth, w = 0L, l = 0L) {
+      "TextCalendar.prmonth"
       py_check_args(self, theyear, themonth, w, l)
       py_builtin("print")(py_method(self, "formatmonth")(theyear, themonth, w, l), end = "")
       py_none()
     }
     .py_cdict_106[["formatmonth"]] <- function(self, theyear, themonth, w = 0L, l = 0L) {
+      "TextCalendar.formatmonth"
       py_check_args(self, theyear, themonth, w, l)
       w <- py_builtin("max")(2L, w)
       l <- py_builtin("max")(1L, l)
@@ -623,6 +641,7 @@ py_module(converted_stdlib, "calendar", {
       return(s)
     }
     .py_cdict_106[["formatyear"]] <- function(self, theyear, w = 2L, l = 1L, `c` = 6L, m = 3L) {
+      "TextCalendar.formatyear"
       py_check_args(self, theyear, w, l, `c`, m)
       w <- py_builtin("max")(2L, w)
       l <- py_builtin("max")(1L, l)
@@ -688,7 +707,8 @@ py_module(converted_stdlib, "calendar", {
             py_bounce(.py_forloop_127)
           })
         })(py_iter(`row`)))
-        for (j in py_range_seq(height)) {
+        for (.py_i_131 in py_range_seq(height)) {
+          j <- .py_i_131
           weeks <- py_list()
           .py_it_129 <- py_iter(`row`)
           while (TRUE) {
@@ -708,6 +728,7 @@ py_module(converted_stdlib, "calendar", {
       return(py_method("", "join")(v))
     }
     .py_cdict_106[["pryear"]] <- function(self, theyear, w = 0L, l = 0L, `c` = 6L, m = 3L) {
+      "TextCalendar.pryear"
       py_check_args(self, theyear, w, l, `c`, m)
       py_builtin("print")(py_method(self, "formatyear")(theyear, w, l, `c`, m), end = "")
       py_none()
@@ -716,15 +737,16 @@ py_module(converted_stdlib, "calendar", {
     .py_cls_107
   })()
   HTMLCalendar <- (function() {
-    .py_cdict_131 <- list()
-    .py_cdict_131["cssclasses"] <- list(py_list(list("mon", "tue", "wed", "thu", "fri", "sat", "sun")))
-    .py_cdict_131["cssclasses_weekday_head"] <- list(.py_cdict_131[["cssclasses"]])
-    .py_cdict_131["cssclass_noday"] <- list("noday")
-    .py_cdict_131["cssclass_month_head"] <- list("month")
-    .py_cdict_131["cssclass_month"] <- list("month")
-    .py_cdict_131["cssclass_year_head"] <- list("year")
-    .py_cdict_131["cssclass_year"] <- list("year")
-    .py_cdict_131[["formatday"]] <- function(self, day, weekday) {
+    .py_cdict_132 <- list()
+    .py_cdict_132["cssclasses"] <- list(py_list(list("mon", "tue", "wed", "thu", "fri", "sat", "sun")))
+    .py_cdict_132["cssclasses_weekday_head"] <- list(.py_cdict_132[["cssclasses"]])
+    .py_cdict_132["cssclass_noday"] <- list("noday")
+    .py_cdict_132["cssclass_month_head"] <- list("month")
+    .py_cdict_132["cssclass_month"] <- list("month")
+    .py_cdict_132["cssclass_year_head"] <- list("year")
+    .py_cdict_132["cssclass_year"] <- list("year")
+    .py_cdict_132[["formatday"]] <- function(self, day, weekday) {
+      "HTMLCalendar.formatday"
       py_check_args(self, day, weekday)
       if (py_bool(py_eq(day, 0L))) {
         return(py_mod("<td class=\"%s\">&nbsp;</td>", py_getattr(self, "cssclass_noday")))
@@ -733,49 +755,53 @@ py_module(converted_stdlib, "calendar", {
       }
       py_none()
     }
-    .py_cdict_131[["formatweek"]] <- function(self, theweek) {
+    .py_cdict_132[["formatweek"]] <- function(self, theweek) {
+      "HTMLCalendar.formatweek"
       py_check_args(self, theweek)
       s <- py_method("", "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_133", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_134 <- function(.py_sent = NULL) {
-            .py_forstep_135 <- py_iter_step(.py_forit_133)
-            if (.py_forstep_135$stopped) return(py_bounce(function() py_stop_iteration()))
-            .py_unp_136 <- py_unpack(.py_forstep_135$value, 2L)
-            assign("d", .py_unp_136[[1L]], envir = .py_gen_env)
-            assign("wd", .py_unp_136[[2L]], envir = .py_gen_env)
-            py_yield(py_method(self, "formatday")(d, wd), cont = .py_forloop_134)
+          assign(".py_forit_134", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_135 <- function(.py_sent = NULL) {
+            .py_forstep_136 <- py_iter_step(.py_forit_134)
+            if (.py_forstep_136$stopped) return(py_bounce(function() py_stop_iteration()))
+            .py_unp_137 <- py_unpack(.py_forstep_136$value, 2L)
+            assign("d", .py_unp_137[[1L]], envir = .py_gen_env)
+            assign("wd", .py_unp_137[[2L]], envir = .py_gen_env)
+            py_yield(py_method(self, "formatday")(d, wd), cont = .py_forloop_135)
           }
-          py_bounce(.py_forloop_134)
+          py_bounce(.py_forloop_135)
         })
       })(py_iter(theweek)))
       return(py_mod("<tr>%s</tr>", s))
     }
-    .py_cdict_131[["formatweekday"]] <- function(self, day) {
+    .py_cdict_132[["formatweekday"]] <- function(self, day) {
+      "HTMLCalendar.formatweekday"
       py_check_args(self, day)
       return(py_mod("<th class=\"%s\">%s</th>", py_tuple(list(py_getitem(py_getattr(self, "cssclasses_weekday_head"), day), py_getitem(day_abbr, day)))))
     }
-    .py_cdict_131[["formatweekheader"]] <- function(self) {
+    .py_cdict_132[["formatweekheader"]] <- function(self) {
+      "HTMLCalendar.formatweekheader"
       py_check_args(self)
       s <- py_method("", "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_137", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_138 <- function(.py_sent = NULL) {
-            .py_forstep_139 <- py_iter_step(.py_forit_137)
-            if (.py_forstep_139$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("i", .py_forstep_139$value, envir = .py_gen_env)
-            py_yield(py_method(self, "formatweekday")(i), cont = .py_forloop_138)
+          assign(".py_forit_138", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_139 <- function(.py_sent = NULL) {
+            .py_forstep_140 <- py_iter_step(.py_forit_138)
+            if (.py_forstep_140$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("i", .py_forstep_140$value, envir = .py_gen_env)
+            py_yield(py_method(self, "formatweekday")(i), cont = .py_forloop_139)
           }
-          py_bounce(.py_forloop_138)
+          py_bounce(.py_forloop_139)
         })
       })(py_iter(py_method(self, "iterweekdays")())))
       return(py_mod("<tr>%s</tr>", s))
     }
-    .py_cdict_131[["formatmonthname"]] <- function(self, theyear, themonth, withyear = TRUE) {
+    .py_cdict_132[["formatmonthname"]] <- function(self, theyear, themonth, withyear = TRUE) {
+      "HTMLCalendar.formatmonthname"
       py_check_args(self, theyear, themonth, withyear)
       `_validate_month`(themonth)
       if (py_bool(withyear)) {
@@ -785,7 +811,8 @@ py_module(converted_stdlib, "calendar", {
       }
       return(py_mod("<tr><th colspan=\"7\" class=\"%s\">%s</th></tr>", py_tuple(list(py_getattr(self, "cssclass_month_head"), s))))
     }
-    .py_cdict_131[["formatmonth"]] <- function(self, theyear, themonth, withyear = TRUE) {
+    .py_cdict_132[["formatmonth"]] <- function(self, theyear, themonth, withyear = TRUE) {
+      "HTMLCalendar.formatmonth"
       py_check_args(self, theyear, themonth, withyear)
       v <- py_list()
       a <- py_getattr(v, "append")
@@ -795,11 +822,11 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)("\n")
       py_callable(a)(py_method(self, "formatweekheader")())
       py_callable(a)("\n")
-      .py_it_140 <- py_iter(py_method(self, "monthdays2calendar")(theyear, themonth))
+      .py_it_141 <- py_iter(py_method(self, "monthdays2calendar")(theyear, themonth))
       while (TRUE) {
-        .py_step_141 <- py_iter_step(.py_it_140)
-        if (.py_step_141$stopped) break
-        week <- .py_step_141$value
+        .py_step_142 <- py_iter_step(.py_it_141)
+        if (.py_step_142$stopped) break
+        week <- .py_step_142$value
         py_callable(a)(py_method(self, "formatweek")(week))
         py_callable(a)("\n")
       }
@@ -807,7 +834,8 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)("\n")
       return(py_method("", "join")(v))
     }
-    .py_cdict_131[["formatyear"]] <- function(self, theyear, width = 3L) {
+    .py_cdict_132[["formatyear"]] <- function(self, theyear, width = 3L) {
+      "HTMLCalendar.formatyear"
       py_check_args(self, theyear, width)
       v <- py_list()
       a <- py_getattr(v, "append")
@@ -815,14 +843,15 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)(py_mod("<table border=\"0\" cellpadding=\"0\" cellspacing=\"0\" class=\"%s\">", py_getattr(self, "cssclass_year")))
       py_callable(a)("\n")
       py_callable(a)(py_mod("<tr><th colspan=\"%d\" class=\"%s\">%s</th></tr>", py_tuple(list(width, py_getattr(self, "cssclass_year_head"), theyear))))
-      for (i in py_range_seq(py_global("JANUARY", .py_mod_env), py_add(py_global("JANUARY", .py_mod_env), 12L), width)) {
+      for (.py_i_145 in py_range_seq(py_global("JANUARY", .py_mod_env), py_add(py_global("JANUARY", .py_mod_env), 12L), width)) {
+        i <- .py_i_145
         `months` <- py_builtin("range")(i, py_builtin("min")(py_add(i, width), 13L))
         py_callable(a)("<tr>")
-        .py_it_142 <- py_iter(`months`)
+        .py_it_143 <- py_iter(`months`)
         while (TRUE) {
-          .py_step_143 <- py_iter_step(.py_it_142)
-          if (.py_step_143$stopped) break
-          m <- .py_step_143$value
+          .py_step_144 <- py_iter_step(.py_it_143)
+          if (.py_step_144$stopped) break
+          m <- .py_step_144$value
           py_callable(a)("<td>")
           py_callable(a)(py_method(self, "formatmonth")(theyear, m, withyear = FALSE))
           py_callable(a)("</td>")
@@ -832,7 +861,8 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)("</table>")
       return(py_method("", "join")(v))
     }
-    .py_cdict_131[["formatyearpage"]] <- function(self, theyear, width = 3L, css = "calendar.css", encoding = py_none()) {
+    .py_cdict_132[["formatyearpage"]] <- function(self, theyear, width = 3L, css = "calendar.css", encoding = py_none()) {
+      "HTMLCalendar.formatyearpage"
       py_check_args(self, theyear, width, css, encoding)
       if (py_bool(py_is(encoding, py_none()))) {
         encoding <- py_method(sys, "getdefaultencoding")()
@@ -855,47 +885,52 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)("</html>\n")
       return(py_method(py_method("", "join")(v), "encode")(encoding, "xmlcharrefreplace"))
     }
-    .py_cls_132 <- py_class("HTMLCalendar", bases = list(Calendar), dict = .py_cdict_131)
-    .py_cls_132
+    .py_cls_133 <- py_class("HTMLCalendar", bases = list(Calendar), dict = .py_cdict_132)
+    .py_cls_133
   })()
   different_locale <- (function() {
-    .py_cdict_144 <- list()
-    .py_cdict_144[["__init__"]] <- function(self, locale) {
+    .py_cdict_146 <- list()
+    .py_cdict_146[["__init__"]] <- function(self, locale) {
+      "different_locale.__init__"
       py_check_args(self, locale)
       py_setattr(self, "locale", locale)
       py_setattr(self, "oldlocale", py_none())
       py_none()
     }
-    .py_cdict_144[["__enter__"]] <- function(self) {
+    .py_cdict_146[["__enter__"]] <- function(self) {
+      "different_locale.__enter__"
       py_check_args(self)
       py_setattr(self, "oldlocale", py_method(`_locale`, "setlocale")(py_getattr(`_locale`, "LC_TIME"), py_none()))
       py_method(`_locale`, "setlocale")(py_getattr(`_locale`, "LC_TIME"), py_getattr(self, "locale"))
       py_none()
     }
-    .py_cdict_144[["__exit__"]] <- function(self, ...) {
+    .py_cdict_146[["__exit__"]] <- function(self, ...) {
+      "different_locale.__exit__"
       py_check_args(self)
-      .py_va_146 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
-      `args` <- .py_va_146$args
+      .py_va_148 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
+      `args` <- .py_va_148$args
       py_method(`_locale`, "setlocale")(py_getattr(`_locale`, "LC_TIME"), py_getattr(self, "oldlocale"))
       py_none()
     }
-    .py_cls_145 <- py_class("different_locale", bases = list(), dict = .py_cdict_144)
-    .py_cls_145
+    .py_cls_147 <- py_class("different_locale", bases = list(), dict = .py_cdict_146)
+    .py_cls_147
   })()
   `_get_default_locale` <- function() {
+    "_get_default_locale"
     locale <- py_method(`_locale`, "setlocale")(py_getattr(`_locale`, "LC_TIME"), py_none())
     if (py_bool(py_eq(locale, "C"))) {
-      .py_mgr_147 <- different_locale("")
-      py_enter(.py_mgr_147)
-      py_with_block(.py_mgr_147, {
+      .py_mgr_149 <- different_locale("")
+      py_enter(.py_mgr_149)
+      py_with_block(.py_mgr_149, {
         locale <- py_method(`_locale`, "setlocale")(py_getattr(`_locale`, "LC_TIME"), py_none())
       })
     }
     return(locale)
   }
   LocaleTextCalendar <- (function() {
-    .py_cdict_148 <- list()
-    .py_cdict_148[["__init__"]] <- function(self, firstweekday = 0L, locale = py_none()) {
+    .py_cdict_150 <- list()
+    .py_cdict_150[["__init__"]] <- function(self, firstweekday = 0L, locale = py_none()) {
+      "LocaleTextCalendar.__init__"
       py_check_args(self, firstweekday, locale)
       py_method(TextCalendar, "__init__")(self, firstweekday)
       if (py_bool(py_is(locale, py_none()))) {
@@ -904,30 +939,33 @@ py_module(converted_stdlib, "calendar", {
       py_setattr(self, "locale", locale)
       py_none()
     }
-    .py_cdict_148[["formatweekday"]] <- function(self, day, width) {
+    .py_cdict_150[["formatweekday"]] <- function(self, day, width) {
+      "LocaleTextCalendar.formatweekday"
       py_check_args(self, day, width)
-      .py_mgr_150 <- different_locale(py_getattr(self, "locale"))
-      py_enter(.py_mgr_150)
-      py_with_block(.py_mgr_150, {
-        return(py_method(py_super(.py_cls_149, self), "formatweekday")(day, width))
+      .py_mgr_152 <- different_locale(py_getattr(self, "locale"))
+      py_enter(.py_mgr_152)
+      py_with_block(.py_mgr_152, {
+        return(py_method(py_super(.py_cls_151, self), "formatweekday")(day, width))
       })
       py_none()
     }
-    .py_cdict_148[["formatmonthname"]] <- function(self, theyear, themonth, width, withyear = TRUE) {
+    .py_cdict_150[["formatmonthname"]] <- function(self, theyear, themonth, width, withyear = TRUE) {
+      "LocaleTextCalendar.formatmonthname"
       py_check_args(self, theyear, themonth, width, withyear)
-      .py_mgr_151 <- different_locale(py_getattr(self, "locale"))
-      py_enter(.py_mgr_151)
-      py_with_block(.py_mgr_151, {
-        return(py_method(py_super(.py_cls_149, self), "formatmonthname")(theyear, themonth, width, withyear))
+      .py_mgr_153 <- different_locale(py_getattr(self, "locale"))
+      py_enter(.py_mgr_153)
+      py_with_block(.py_mgr_153, {
+        return(py_method(py_super(.py_cls_151, self), "formatmonthname")(theyear, themonth, width, withyear))
       })
       py_none()
     }
-    .py_cls_149 <- py_class("LocaleTextCalendar", bases = list(TextCalendar), dict = .py_cdict_148)
-    .py_cls_149
+    .py_cls_151 <- py_class("LocaleTextCalendar", bases = list(TextCalendar), dict = .py_cdict_150)
+    .py_cls_151
   })()
   LocaleHTMLCalendar <- (function() {
-    .py_cdict_152 <- list()
-    .py_cdict_152[["__init__"]] <- function(self, firstweekday = 0L, locale = py_none()) {
+    .py_cdict_154 <- list()
+    .py_cdict_154[["__init__"]] <- function(self, firstweekday = 0L, locale = py_none()) {
+      "LocaleHTMLCalendar.__init__"
       py_check_args(self, firstweekday, locale)
       py_method(HTMLCalendar, "__init__")(self, firstweekday)
       if (py_bool(py_is(locale, py_none()))) {
@@ -936,70 +974,76 @@ py_module(converted_stdlib, "calendar", {
       py_setattr(self, "locale", locale)
       py_none()
     }
-    .py_cdict_152[["formatweekday"]] <- function(self, day) {
+    .py_cdict_154[["formatweekday"]] <- function(self, day) {
+      "LocaleHTMLCalendar.formatweekday"
       py_check_args(self, day)
-      .py_mgr_154 <- different_locale(py_getattr(self, "locale"))
-      py_enter(.py_mgr_154)
-      py_with_block(.py_mgr_154, {
-        return(py_method(py_super(.py_cls_153, self), "formatweekday")(day))
+      .py_mgr_156 <- different_locale(py_getattr(self, "locale"))
+      py_enter(.py_mgr_156)
+      py_with_block(.py_mgr_156, {
+        return(py_method(py_super(.py_cls_155, self), "formatweekday")(day))
       })
       py_none()
     }
-    .py_cdict_152[["formatmonthname"]] <- function(self, theyear, themonth, withyear = TRUE) {
+    .py_cdict_154[["formatmonthname"]] <- function(self, theyear, themonth, withyear = TRUE) {
+      "LocaleHTMLCalendar.formatmonthname"
       py_check_args(self, theyear, themonth, withyear)
-      .py_mgr_155 <- different_locale(py_getattr(self, "locale"))
-      py_enter(.py_mgr_155)
-      py_with_block(.py_mgr_155, {
-        return(py_method(py_super(.py_cls_153, self), "formatmonthname")(theyear, themonth, withyear))
+      .py_mgr_157 <- different_locale(py_getattr(self, "locale"))
+      py_enter(.py_mgr_157)
+      py_with_block(.py_mgr_157, {
+        return(py_method(py_super(.py_cls_155, self), "formatmonthname")(theyear, themonth, withyear))
       })
       py_none()
     }
-    .py_cls_153 <- py_class("LocaleHTMLCalendar", bases = list(HTMLCalendar), dict = .py_cdict_152)
-    .py_cls_153
+    .py_cls_155 <- py_class("LocaleHTMLCalendar", bases = list(HTMLCalendar), dict = .py_cdict_154)
+    .py_cls_155
   })()
   `_CLIDemoCalendar` <- (function() {
-    .py_cdict_156 <- list()
-    .py_cdict_156[["__init__"]] <- function(self, highlight_day = py_none(), ...) {
+    .py_cdict_158 <- list()
+    .py_cdict_158[["__init__"]] <- function(self, highlight_day = py_none(), ...) {
+      "_CLIDemoCalendar.__init__"
       py_check_args(self, highlight_day)
-      .py_va_158 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_158$args
-      kwargs <- .py_va_158$kwargs
-      py_call(py_method(py_super(.py_cls_157, self), "__init__"), base::c(py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
+      .py_va_160 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_160$args
+      kwargs <- .py_va_160$kwargs
+      py_call(py_method(py_super(.py_cls_159, self), "__init__"), base::c(py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
       py_setattr(self, "highlight_day", highlight_day)
       py_none()
     }
-    .py_cdict_156[["formatweek"]] <- function(self, theweek, width, highlight_day = py_none()) {
+    .py_cdict_158[["formatweek"]] <- function(self, theweek, width, ..., highlight_day = py_none()) {
+      "_CLIDemoCalendar.formatweek"
       py_check_args(self, theweek, width, highlight_day)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(highlight_day)) {
         get_colors <- py_import_from(py_stdlib("_colorize"), "get_colors")
         ansi <- get_colors()
         highlight <- py_fstring(py_format(py_getattr(ansi, "BLACK"), "", -1L), py_format(py_getattr(ansi, "BACKGROUND_YELLOW"), "", -1L))
         reset <- py_getattr(ansi, "RESET")
       } else {
-        .py_rhs_159 <- ""
-        highlight <- .py_rhs_159
-        reset <- .py_rhs_159
+        .py_rhs_161 <- ""
+        highlight <- .py_rhs_161
+        reset <- .py_rhs_161
       }
       return(py_method(" ", "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_160", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_161 <- function(.py_sent = NULL) {
-            .py_forstep_162 <- py_iter_step(.py_forit_160)
-            if (.py_forstep_162$stopped) return(py_bounce(function() py_stop_iteration()))
-            .py_unp_163 <- py_unpack(.py_forstep_162$value, 2L)
-            assign("d", .py_unp_163[[1L]], envir = .py_gen_env)
-            assign("wd", .py_unp_163[[2L]], envir = .py_gen_env)
-            py_yield((if (py_bool(py_eq(d, highlight_day))) py_fstring(py_format(highlight, "", -1L), py_format(py_method(self, "formatday")(d, wd, width), "", -1L), py_format(reset, "", -1L)) else py_method(self, "formatday")(d, wd, width)), cont = .py_forloop_161)
+          assign(".py_forit_162", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_163 <- function(.py_sent = NULL) {
+            .py_forstep_164 <- py_iter_step(.py_forit_162)
+            if (.py_forstep_164$stopped) return(py_bounce(function() py_stop_iteration()))
+            .py_unp_165 <- py_unpack(.py_forstep_164$value, 2L)
+            assign("d", .py_unp_165[[1L]], envir = .py_gen_env)
+            assign("wd", .py_unp_165[[2L]], envir = .py_gen_env)
+            py_yield((if (py_bool(py_eq(d, highlight_day))) py_fstring(py_format(highlight, "", -1L), py_format(py_method(self, "formatday")(d, wd, width), "", -1L), py_format(reset, "", -1L)) else py_method(self, "formatday")(d, wd, width)), cont = .py_forloop_163)
           }
-          py_bounce(.py_forloop_161)
+          py_bounce(.py_forloop_163)
         })
       })(py_iter(theweek))))
     }
-    .py_cdict_156[["formatmonth"]] <- function(self, theyear, themonth, w = 0L, l = 0L) {
+    .py_cdict_158[["formatmonth"]] <- function(self, theyear, themonth, w = 0L, l = 0L) {
+      "_CLIDemoCalendar.formatmonth"
       py_check_args(self, theyear, themonth, w, l)
-      if (py_bool(({ .py_bool_165 <- py_getattr(self, "highlight_day"); if (!py_bool(.py_bool_165)) .py_bool_165 else { .py_bool_164 <- py_eq(py_getattr(py_getattr(self, "highlight_day"), "year"), theyear); if (!py_bool(.py_bool_164)) .py_bool_164 else py_eq(py_getattr(py_getattr(self, "highlight_day"), "month"), themonth) } }))) {
+      if (py_bool(({ .py_bool_167 <- py_getattr(self, "highlight_day"); if (!py_bool(.py_bool_167)) .py_bool_167 else { .py_bool_166 <- py_eq(py_getattr(py_getattr(self, "highlight_day"), "year"), theyear); if (!py_bool(.py_bool_166)) .py_bool_166 else py_eq(py_getattr(py_getattr(self, "highlight_day"), "month"), themonth) } }))) {
         highlight_day <- py_getattr(py_getattr(self, "highlight_day"), "day")
       } else {
         highlight_day <- py_none()
@@ -1011,17 +1055,18 @@ py_module(converted_stdlib, "calendar", {
       s <- py_inplace("add", s, py_mul("\n", l))
       s <- py_inplace("add", s, py_method(py_method(self, "formatweekheader")(w), "rstrip")())
       s <- py_inplace("add", s, py_mul("\n", l))
-      .py_it_166 <- py_iter(py_method(self, "monthdays2calendar")(theyear, themonth))
+      .py_it_168 <- py_iter(py_method(self, "monthdays2calendar")(theyear, themonth))
       while (TRUE) {
-        .py_step_167 <- py_iter_step(.py_it_166)
-        if (.py_step_167$stopped) break
-        week <- .py_step_167$value
+        .py_step_169 <- py_iter_step(.py_it_168)
+        if (.py_step_169$stopped) break
+        week <- .py_step_169$value
         s <- py_inplace("add", s, py_method(py_method(self, "formatweek")(week, w, highlight_day = highlight_day), "rstrip")())
         s <- py_inplace("add", s, py_mul("\n", l))
       }
       return(s)
     }
-    .py_cdict_156[["formatyear"]] <- function(self, theyear, w = 2L, l = 1L, `c` = 6L, m = 3L) {
+    .py_cdict_158[["formatyear"]] <- function(self, theyear, w = 2L, l = 1L, `c` = 6L, m = 3L) {
+      "_CLIDemoCalendar.formatyear"
       py_check_args(self, theyear, w, l, `c`, m)
       w <- py_builtin("max")(2L, w)
       l <- py_builtin("max")(1L, l)
@@ -1032,27 +1077,27 @@ py_module(converted_stdlib, "calendar", {
       py_callable(a)(py_method(py_method(py_builtin("repr")(theyear), "center")(py_add(py_mul(colwidth, m), py_mul(`c`, py_sub(m, 1L)))), "rstrip")())
       py_callable(a)(py_mul("\n", l))
       header <- py_method(self, "formatweekheader")(w)
-      .py_it_168 <- py_iter(py_builtin("enumerate")(py_method(self, "yeardays2calendar")(theyear, m)))
+      .py_it_170 <- py_iter(py_builtin("enumerate")(py_method(self, "yeardays2calendar")(theyear, m)))
       while (TRUE) {
-        .py_step_169 <- py_iter_step(.py_it_168)
-        if (.py_step_169$stopped) break
-        .py_unp_170 <- py_unpack(.py_step_169$value, 2L)
-        i <- .py_unp_170[[1L]]
-        `row` <- .py_unp_170[[2L]]
+        .py_step_171 <- py_iter_step(.py_it_170)
+        if (.py_step_171$stopped) break
+        .py_unp_172 <- py_unpack(.py_step_171$value, 2L)
+        i <- .py_unp_172[[1L]]
+        `row` <- .py_unp_172[[2L]]
         `months` <- py_builtin("range")(py_add(py_mul(m, i), 1L), py_builtin("min")(py_add(py_mul(m, py_add(i, 1L)), 1L), 13L))
         py_callable(a)(py_mul("\n", l))
         `names` <- (function(.py_source) {
           force(.py_source)
           .py_gen_env <- environment()
           py_generator(function(.py_sent = NULL) {
-            assign(".py_forit_171", py_iter(.py_source), envir = .py_gen_env)
-            .py_forloop_172 <- function(.py_sent = NULL) {
-              .py_forstep_173 <- py_iter_step(.py_forit_171)
-              if (.py_forstep_173$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("k", .py_forstep_173$value, envir = .py_gen_env)
-              py_yield(py_method(self, "formatmonthname")(theyear, k, colwidth, FALSE), cont = .py_forloop_172)
+            assign(".py_forit_173", py_iter(.py_source), envir = .py_gen_env)
+            .py_forloop_174 <- function(.py_sent = NULL) {
+              .py_forstep_175 <- py_iter_step(.py_forit_173)
+              if (.py_forstep_175$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("k", .py_forstep_175$value, envir = .py_gen_env)
+              py_yield(py_method(self, "formatmonthname")(theyear, k, colwidth, FALSE), cont = .py_forloop_174)
             }
-            py_bounce(.py_forloop_172)
+            py_bounce(.py_forloop_174)
           })
         })(py_iter(`months`))
         py_callable(a)(py_method(formatstring(`names`, colwidth, `c`), "rstrip")())
@@ -1061,19 +1106,19 @@ py_module(converted_stdlib, "calendar", {
           force(.py_source)
           .py_gen_env <- environment()
           py_generator(function(.py_sent = NULL) {
-            assign(".py_forit_174", py_iter(.py_source), envir = .py_gen_env)
-            .py_forloop_175 <- function(.py_sent = NULL) {
-              .py_forstep_176 <- py_iter_step(.py_forit_174)
-              if (.py_forstep_176$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("k", .py_forstep_176$value, envir = .py_gen_env)
-              py_yield(header, cont = .py_forloop_175)
+            assign(".py_forit_176", py_iter(.py_source), envir = .py_gen_env)
+            .py_forloop_177 <- function(.py_sent = NULL) {
+              .py_forstep_178 <- py_iter_step(.py_forit_176)
+              if (.py_forstep_178$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("k", .py_forstep_178$value, envir = .py_gen_env)
+              py_yield(header, cont = .py_forloop_177)
             }
-            py_bounce(.py_forloop_175)
+            py_bounce(.py_forloop_177)
           })
         })(py_iter(`months`))
         py_callable(a)(py_method(formatstring(headers, colwidth, `c`), "rstrip")())
         py_callable(a)(py_mul("\n", l))
-        if (py_bool(({ .py_bool_178 <- py_getattr(self, "highlight_day"); if (!py_bool(.py_bool_178)) .py_bool_178 else { .py_bool_177 <- py_eq(py_getattr(py_getattr(self, "highlight_day"), "year"), theyear); if (!py_bool(.py_bool_177)) .py_bool_177 else py_in(py_getattr(py_getattr(self, "highlight_day"), "month"), `months`) } }))) {
+        if (py_bool(({ .py_bool_180 <- py_getattr(self, "highlight_day"); if (!py_bool(.py_bool_180)) .py_bool_180 else { .py_bool_179 <- py_eq(py_getattr(py_getattr(self, "highlight_day"), "year"), theyear); if (!py_bool(.py_bool_179)) .py_bool_179 else py_in(py_getattr(py_getattr(self, "highlight_day"), "month"), `months`) } }))) {
           month_pos <- py_method(`months`, "index")(py_getattr(py_getattr(self, "highlight_day"), "month"))
         } else {
           month_pos <- py_none()
@@ -1082,25 +1127,26 @@ py_module(converted_stdlib, "calendar", {
           force(.py_source)
           .py_gen_env <- environment()
           py_generator(function(.py_sent = NULL) {
-            assign(".py_forit_179", py_iter(.py_source), envir = .py_gen_env)
-            .py_forloop_180 <- function(.py_sent = NULL) {
-              .py_forstep_181 <- py_iter_step(.py_forit_179)
-              if (.py_forstep_181$stopped) return(py_bounce(function() py_stop_iteration()))
-              assign("cal", .py_forstep_181$value, envir = .py_gen_env)
-              py_yield(py_builtin("len")(cal), cont = .py_forloop_180)
+            assign(".py_forit_181", py_iter(.py_source), envir = .py_gen_env)
+            .py_forloop_182 <- function(.py_sent = NULL) {
+              .py_forstep_183 <- py_iter_step(.py_forit_181)
+              if (.py_forstep_183$stopped) return(py_bounce(function() py_stop_iteration()))
+              assign("cal", .py_forstep_183$value, envir = .py_gen_env)
+              py_yield(py_builtin("len")(cal), cont = .py_forloop_182)
             }
-            py_bounce(.py_forloop_180)
+            py_bounce(.py_forloop_182)
           })
         })(py_iter(`row`)))
-        for (j in py_range_seq(height)) {
+        for (.py_i_187 in py_range_seq(height)) {
+          j <- .py_i_187
           weeks <- py_list()
-          .py_it_182 <- py_iter(py_builtin("enumerate")(`row`))
+          .py_it_184 <- py_iter(py_builtin("enumerate")(`row`))
           while (TRUE) {
-            .py_step_183 <- py_iter_step(.py_it_182)
-            if (.py_step_183$stopped) break
-            .py_unp_184 <- py_unpack(.py_step_183$value, 2L)
-            k <- .py_unp_184[[1L]]
-            cal <- .py_unp_184[[2L]]
+            .py_step_185 <- py_iter_step(.py_it_184)
+            if (.py_step_185$stopped) break
+            .py_unp_186 <- py_unpack(.py_step_185$value, 2L)
+            k <- .py_unp_186[[1L]]
+            cal <- .py_unp_186[[2L]]
             if (py_bool(py_ge(j, py_builtin("len")(cal)))) {
               py_method(weeks, "append")("")
             } else {
@@ -1114,28 +1160,30 @@ py_module(converted_stdlib, "calendar", {
       }
       return(py_method("", "join")(v))
     }
-    .py_cls_157 <- py_class("_CLIDemoCalendar", bases = list(TextCalendar), dict = .py_cdict_156)
-    .py_cls_157
+    .py_cls_159 <- py_class("_CLIDemoCalendar", bases = list(TextCalendar), dict = .py_cdict_158)
+    .py_cls_159
   })()
   `_CLIDemoLocaleCalendar` <- (function() {
-    .py_cdict_185 <- list()
-    .py_cdict_185[["__init__"]] <- function(self, highlight_day = py_none(), ...) {
+    .py_cdict_188 <- list()
+    .py_cdict_188[["__init__"]] <- function(self, highlight_day = py_none(), ...) {
+      "_CLIDemoLocaleCalendar.__init__"
       py_check_args(self, highlight_day)
-      .py_va_187 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_187$args
-      kwargs <- .py_va_187$kwargs
-      py_call(py_method(py_super(.py_cls_186, self), "__init__"), base::c(py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
+      .py_va_190 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_190$args
+      kwargs <- .py_va_190$kwargs
+      py_call(py_method(py_super(.py_cls_189, self), "__init__"), base::c(py_collect(`args`)), base::c(py_unpack_kwargs(kwargs)))
       py_setattr(self, "highlight_day", highlight_day)
       py_none()
     }
-    .py_cls_186 <- py_class("_CLIDemoLocaleCalendar", bases = list(LocaleTextCalendar, `_CLIDemoCalendar`), dict = .py_cdict_185)
-    .py_cls_186
+    .py_cls_189 <- py_class("_CLIDemoLocaleCalendar", bases = list(LocaleTextCalendar, `_CLIDemoCalendar`), dict = .py_cdict_188)
+    .py_cls_189
   })()
   `c` <- TextCalendar()
   firstweekday <- py_getattr(`c`, "getfirstweekday")
   setfirstweekday <- function(firstweekday) {
+    "setfirstweekday"
     py_check_args(firstweekday)
-    if (py_bool((!py_bool(({ .py_cmp_188 <- py_global("MONDAY", .py_mod_env); .py_cmp_189 <- firstweekday; if (py_le(.py_cmp_188, .py_cmp_189)) { .py_cmp_190 <- py_global("SUNDAY", .py_mod_env); py_le(.py_cmp_189, .py_cmp_190) } else FALSE }))))) {
+    if (py_bool((!py_bool(({ .py_cmp_191 <- py_global("MONDAY", .py_mod_env); .py_cmp_192 <- firstweekday; if (py_le(.py_cmp_191, .py_cmp_192)) { .py_cmp_193 <- py_global("SUNDAY", .py_mod_env); py_le(.py_cmp_192, .py_cmp_193) } else FALSE }))))) {
       py_raise(IllegalWeekdayError(firstweekday), cause = NULL)
     }
     py_setattr(`c`, "firstweekday", firstweekday)
@@ -1152,32 +1200,34 @@ py_module(converted_stdlib, "calendar", {
   `_colwidth` <- py_sub(py_mul(7L, 3L), 1L)
   `_spacing` <- 6L
   `format` <- (function() {
-    .py_def_191 <- `_colwidth`
-    .py_def_192 <- `_spacing`
-    function(cols, colwidth = .py_def_191, spacing = .py_def_192) {
+    .py_def_194 <- `_colwidth`
+    .py_def_195 <- `_spacing`
+    function(cols, colwidth = .py_def_194, spacing = .py_def_195) {
+      "format"
       py_check_args(cols, colwidth, spacing)
       py_builtin("print")(formatstring(cols, colwidth, spacing))
       py_none()
     }
   })()
   formatstring <- (function() {
-    .py_def_193 <- `_colwidth`
-    .py_def_194 <- `_spacing`
-    function(cols, colwidth = .py_def_193, spacing = .py_def_194) {
+    .py_def_196 <- `_colwidth`
+    .py_def_197 <- `_spacing`
+    function(cols, colwidth = .py_def_196, spacing = .py_def_197) {
+      "formatstring"
       py_check_args(cols, colwidth, spacing)
       spacing <- py_inplace("mul", spacing, " ")
       return(py_method(spacing, "join")((function(.py_source) {
         force(.py_source)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
-          assign(".py_forit_195", py_iter(.py_source), envir = .py_gen_env)
-          .py_forloop_196 <- function(.py_sent = NULL) {
-            .py_forstep_197 <- py_iter_step(.py_forit_195)
-            if (.py_forstep_197$stopped) return(py_bounce(function() py_stop_iteration()))
-            assign("c", .py_forstep_197$value, envir = .py_gen_env)
-            py_yield(py_method(`c`, "center")(colwidth), cont = .py_forloop_196)
+          assign(".py_forit_198", py_iter(.py_source), envir = .py_gen_env)
+          .py_forloop_199 <- function(.py_sent = NULL) {
+            .py_forstep_200 <- py_iter_step(.py_forit_198)
+            if (.py_forstep_200$stopped) return(py_bounce(function() py_stop_iteration()))
+            assign("c", .py_forstep_200$value, envir = .py_gen_env)
+            py_yield(py_method(`c`, "center")(colwidth), cont = .py_forloop_199)
           }
-          py_bounce(.py_forloop_196)
+          py_bounce(.py_forloop_199)
         })
       })(py_iter(cols))))
     }
@@ -1185,14 +1235,15 @@ py_module(converted_stdlib, "calendar", {
   EPOCH <- 1970L
   `_EPOCH_ORD` <- py_method(py_method(datetime, "date")(EPOCH, 1L, 1L), "toordinal")()
   timegm <- function(tuple) {
+    "timegm"
     py_check_args(tuple)
-    .py_unp_198 <- py_unpack(py_getitem(tuple, py_slice(NULL, 6L, NULL)), 6L)
-    year <- .py_unp_198[[1L]]
-    month <- .py_unp_198[[2L]]
-    day <- .py_unp_198[[3L]]
-    hour <- .py_unp_198[[4L]]
-    minute <- .py_unp_198[[5L]]
-    second <- .py_unp_198[[6L]]
+    .py_unp_201 <- py_unpack(py_getitem(tuple, py_slice(NULL, 6L, NULL)), 6L)
+    year <- .py_unp_201[[1L]]
+    month <- .py_unp_201[[2L]]
+    day <- .py_unp_201[[3L]]
+    hour <- .py_unp_201[[4L]]
+    minute <- .py_unp_201[[5L]]
+    second <- .py_unp_201[[6L]]
     days <- py_sub(py_add(py_sub(py_method(py_method(datetime, "date")(year, month, 1L), "toordinal")(), `_EPOCH_ORD`), day), 1L)
     hours <- py_add(py_mul(days, 24L), hour)
     minutes <- py_add(py_mul(hours, 60L), minute)
@@ -1200,6 +1251,7 @@ py_module(converted_stdlib, "calendar", {
     return(seconds)
   }
   main <- function(`args` = py_none()) {
+    "main"
     py_check_args(`args`)
     argparse <- py_stdlib("argparse")
     parser <- py_method(argparse, "ArgumentParser")(color = TRUE)
@@ -1217,7 +1269,7 @@ py_module(converted_stdlib, "calendar", {
     py_method(parser, "add_argument")("year", nargs = "?", type = py_builtin("int"), help = "year number")
     py_method(parser, "add_argument")("month", nargs = "?", type = py_builtin("int"), help = "month number (1-12, text only)")
     `options` <- py_method(parser, "parse_args")(`args`)
-    if (py_bool(({ .py_bool_199 <- py_getattr(`options`, "locale"); if (!py_bool(.py_bool_199)) .py_bool_199 else (!py_bool(py_getattr(`options`, "encoding"))) }))) {
+    if (py_bool(({ .py_bool_202 <- py_getattr(`options`, "locale"); if (!py_bool(.py_bool_202)) .py_bool_202 else (!py_bool(py_getattr(`options`, "encoding"))) }))) {
       py_method(parser, "error")("if --locale is specified --encoding is required")
       py_method(sys, "exit")(1L)
     }

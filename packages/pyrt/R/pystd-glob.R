@@ -15,12 +15,16 @@ py_module(converted_stdlib, "glob", {
   stat <- py_stdlib("stat")
   sys <- py_stdlib("sys")
   `__all__` <- py_list(list("glob", "iglob", "escape", "translate"))
-  glob <- function(pathname, root_dir = py_none(), dir_fd = py_none(), recursive = FALSE, include_hidden = FALSE) {
+  glob <- function(pathname, ..., root_dir = py_none(), dir_fd = py_none(), recursive = FALSE, include_hidden = FALSE) {
+    "glob"
     py_check_args(pathname, root_dir, dir_fd, recursive, include_hidden)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     return(py_builtin("list")(iglob(pathname, root_dir = root_dir, dir_fd = dir_fd, recursive = recursive, include_hidden = include_hidden)))
   }
-  iglob <- function(pathname, root_dir = py_none(), dir_fd = py_none(), recursive = FALSE, include_hidden = FALSE) {
+  iglob <- function(pathname, ..., root_dir = py_none(), dir_fd = py_none(), recursive = FALSE, include_hidden = FALSE) {
+    "iglob"
     py_check_args(pathname, root_dir, dir_fd, recursive, include_hidden)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     py_method(sys, "audit")("glob.glob", pathname, recursive)
     py_method(sys, "audit")("glob.glob/2", pathname, recursive, root_dir, dir_fd)
     if (py_bool((!py_is(root_dir, py_none())))) {
@@ -49,6 +53,7 @@ py_module(converted_stdlib, "glob", {
     return(it)
   }
   `_iglob` <- function(pathname, root_dir, dir_fd, recursive, dironly, include_hidden = FALSE) {
+    "_iglob"
     py_check_args(pathname, root_dir, dir_fd, recursive, dironly, include_hidden)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -136,6 +141,7 @@ py_module(converted_stdlib, "glob", {
     })
   }
   `_glob1` <- function(`dirname`, pattern, dir_fd, dironly, include_hidden = FALSE) {
+    "_glob1"
     py_check_args(`dirname`, pattern, dir_fd, dironly, include_hidden)
     `names` <- `_listdir`(`dirname`, dir_fd, dironly)
     if (py_bool((!py_bool(({ .py_bool_22 <- include_hidden; if (py_bool(.py_bool_22)) .py_bool_22 else `_ishidden`(pattern) }))))) {
@@ -161,6 +167,7 @@ py_module(converted_stdlib, "glob", {
     return(py_method(fnmatch, "filter")(`names`, pattern))
   }
   `_glob0` <- function(`dirname`, `basename`, dir_fd, dironly, include_hidden = FALSE) {
+    "_glob0"
     py_check_args(`dirname`, `basename`, dir_fd, dironly, include_hidden)
     if (py_bool(`basename`)) {
       if (py_bool(`_lexists`(`_join`(`dirname`, `basename`), dir_fd))) {
@@ -173,18 +180,21 @@ py_module(converted_stdlib, "glob", {
   }
   `_deprecated_function_message` <- "{name} is deprecated and will be removed in Python {remove}. Use glob.glob and pass a directory to its root_dir argument instead."
   glob0 <- function(`dirname`, pattern) {
+    "glob0"
     py_check_args(`dirname`, pattern)
     `warnings` <- py_stdlib("warnings")
     py_method(`warnings`, "_deprecated")("glob.glob0", `_deprecated_function_message`, remove = py_tuple(list(3L, 15L)))
     return(`_glob0`(`dirname`, pattern, py_none(), FALSE))
   }
   glob1 <- function(`dirname`, pattern) {
+    "glob1"
     py_check_args(`dirname`, pattern)
     `warnings` <- py_stdlib("warnings")
     py_method(`warnings`, "_deprecated")("glob.glob1", `_deprecated_function_message`, remove = py_tuple(list(3L, 15L)))
     return(`_glob1`(`dirname`, pattern, py_none(), FALSE))
   }
   `_glob2` <- function(`dirname`, pattern, dir_fd, dironly, include_hidden = FALSE) {
+    "_glob2"
     py_check_args(`dirname`, pattern, dir_fd, dironly, include_hidden)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -203,6 +213,7 @@ py_module(converted_stdlib, "glob", {
     })
   }
   `_iterdir` <- function(`dirname`, dir_fd, dironly) {
+    "_iterdir"
     py_check_args(`dirname`, dir_fd, dironly)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -308,6 +319,7 @@ py_module(converted_stdlib, "glob", {
     })
   }
   `_listdir` <- function(`dirname`, dir_fd, dironly) {
+    "_listdir"
     py_check_args(`dirname`, dir_fd, dironly)
     .py_mgr_41 <- py_method(contextlib, "closing")(`_iterdir`(`dirname`, dir_fd, dironly))
     it <- py_enter(.py_mgr_41)
@@ -317,6 +329,7 @@ py_module(converted_stdlib, "glob", {
     py_none()
   }
   `_rlistdir` <- function(`dirname`, dir_fd, dironly, include_hidden = FALSE) {
+    "_rlistdir"
     py_check_args(`dirname`, dir_fd, dironly, include_hidden)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -353,6 +366,7 @@ py_module(converted_stdlib, "glob", {
     })
   }
   `_lexists` <- function(pathname, dir_fd) {
+    "_lexists"
     py_check_args(pathname, dir_fd)
     if (py_bool(py_is(dir_fd, py_none()))) {
       return(py_method(py_getattr(os, "path"), "lexists")(pathname))
@@ -374,6 +388,7 @@ py_module(converted_stdlib, "glob", {
     py_none()
   }
   `_isdir` <- function(pathname, dir_fd) {
+    "_isdir"
     py_check_args(pathname, dir_fd)
     if (py_bool(py_is(dir_fd, py_none()))) {
       return(py_method(py_getattr(os, "path"), "isdir")(pathname))
@@ -395,6 +410,7 @@ py_module(converted_stdlib, "glob", {
     py_none()
   }
   `_join` <- function(`dirname`, `basename`) {
+    "_join"
     py_check_args(`dirname`, `basename`)
     if (py_bool(({ .py_bool_54 <- (!py_bool(`dirname`)); if (py_bool(.py_bool_54)) .py_bool_54 else (!py_bool(`basename`)) }))) {
       return(({ .py_bool_55 <- `dirname`; if (py_bool(.py_bool_55)) .py_bool_55 else `basename` }))
@@ -404,6 +420,7 @@ py_module(converted_stdlib, "glob", {
   magic_check <- py_method(re, "compile")("([*?[])")
   magic_check_bytes <- py_method(re, "compile")(as.raw(c(0x28L, 0x5bL, 0x2aL, 0x3fL, 0x5bL, 0x5dL, 0x29L)))
   has_magic <- function(s) {
+    "has_magic"
     py_check_args(s)
     if (py_bool(py_builtin("isinstance")(s, py_builtin("bytes")))) {
       `match` <- py_method(magic_check_bytes, "search")(s)
@@ -413,10 +430,12 @@ py_module(converted_stdlib, "glob", {
     return((!py_is(`match`, py_none())))
   }
   `_ishidden` <- function(path) {
+    "_ishidden"
     py_check_args(path)
     return(py_in(py_getitem(path, 0L), py_tuple(list(".", py_getitem(as.raw(c(0x2eL)), 0L)))))
   }
   `_isrecursive` <- function(pattern) {
+    "_isrecursive"
     py_check_args(pattern)
     if (py_bool(py_builtin("isinstance")(pattern, py_builtin("bytes")))) {
       return(py_eq(pattern, as.raw(c(0x2aL, 0x2aL))))
@@ -426,6 +445,7 @@ py_module(converted_stdlib, "glob", {
     py_none()
   }
   escape <- function(pathname) {
+    "escape"
     py_check_args(pathname)
     .py_unp_56 <- py_unpack(py_method(py_getattr(os, "path"), "splitdrive")(pathname), 2L)
     drive <- .py_unp_56[[1L]]
@@ -440,8 +460,10 @@ py_module(converted_stdlib, "glob", {
   `_special_parts` <- py_tuple(list("", ".", ".."))
   `_dir_open_flags` <- py_bitor(py_getattr(os, "O_RDONLY"), py_builtin("getattr")(os, "O_DIRECTORY", 0L))
   `_no_recurse_symlinks` <- py_builtin("object")()
-  translate <- function(pat, recursive = FALSE, include_hidden = FALSE, seps = py_none()) {
+  translate <- function(pat, ..., recursive = FALSE, include_hidden = FALSE, seps = py_none()) {
+    "translate"
     py_check_args(pat, recursive, include_hidden, seps)
+    if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
     if (py_bool((!py_bool(seps)))) {
       if (py_bool(py_getattr(py_getattr(os, "path"), "altsep"))) {
         seps <- py_tuple(list(py_getattr(py_getattr(os, "path"), "sep"), py_getattr(py_getattr(os, "path"), "altsep")))
@@ -499,6 +521,7 @@ py_module(converted_stdlib, "glob", {
     return(py_fstring("(?s:", py_format(res, "", -1L), ")\\z"))
   }
   `_compile_pattern` <- py_callable(py_method(functools, "lru_cache")(maxsize = 512L))(function(pat, seps, case_sensitive, recursive = TRUE) {
+    "_compile_pattern"
     py_check_args(pat, seps, case_sensitive, recursive)
     flags <- (if (py_bool(case_sensitive)) py_getattr(re, "NOFLAG") else py_getattr(re, "IGNORECASE"))
     regex <- translate(pat, recursive = recursive, include_hidden = TRUE, seps = seps)
@@ -507,6 +530,7 @@ py_module(converted_stdlib, "glob", {
   `_GlobberBase` <- (function() {
     .py_cdict_62 <- list()
     .py_cdict_62[["__init__"]] <- function(self, sep, case_sensitive, case_pedantic = FALSE, recursive = FALSE) {
+      "_GlobberBase.__init__"
       py_check_args(self, sep, case_sensitive, case_pedantic, recursive)
       py_setattr(self, "sep", sep)
       py_setattr(self, "case_sensitive", case_sensitive)
@@ -515,23 +539,28 @@ py_module(converted_stdlib, "glob", {
       py_none()
     }
     .py_cdict_62[["lexists"]] <- py_staticmethod(function(path) {
+      "_GlobberBase.lexists"
       py_check_args(path)
       py_raise("NotImplementedError", cause = NULL)
     })
     .py_cdict_62[["scandir"]] <- py_staticmethod(function(path) {
+      "_GlobberBase.scandir"
       py_check_args(path)
       py_raise("NotImplementedError", cause = NULL)
     })
     .py_cdict_62[["concat_path"]] <- py_staticmethod(function(path, text) {
+      "_GlobberBase.concat_path"
       py_check_args(path, text)
       py_raise("NotImplementedError", cause = NULL)
     })
     .py_cdict_62[["compile"]] <- function(self, pat, altsep = py_none()) {
+      "_GlobberBase.compile"
       py_check_args(self, pat, altsep)
       seps <- (if (py_bool(altsep)) py_tuple(list(py_getattr(self, "sep"), altsep)) else py_getattr(self, "sep"))
       return(py_callable(`_compile_pattern`)(pat, seps, py_getattr(self, "case_sensitive"), py_getattr(self, "recursive")))
     }
     .py_cdict_62[["selector"]] <- function(self, parts) {
+      "_GlobberBase.selector"
       py_check_args(self, parts)
       if (py_bool((!py_bool(parts)))) {
         return(py_getattr(self, "select_exists"))
@@ -549,12 +578,14 @@ py_module(converted_stdlib, "glob", {
       return(py_callable(selector)(part, parts))
     }
     .py_cdict_62[["special_selector"]] <- function(self, part, parts) {
+      "_GlobberBase.special_selector"
       py_check_args(self, part, parts)
       if (py_bool(parts)) {
         part <- py_inplace("add", part, py_getattr(self, "sep"))
       }
       select_next <- py_method(self, "selector")(parts)
       select_special <- function(path, `exists` = FALSE) {
+        "_GlobberBase.special_selector.<locals>.select_special"
         py_check_args(path, `exists`)
         path <- py_method(self, "concat_path")(path, part)
         return(py_callable(select_next)(path, `exists`))
@@ -562,6 +593,7 @@ py_module(converted_stdlib, "glob", {
       return(select_special)
     }
     .py_cdict_62[["literal_selector"]] <- function(self, part, parts) {
+      "_GlobberBase.literal_selector"
       py_check_args(self, part, parts)
       while (py_bool(({ .py_bool_66 <- parts; if (!py_bool(.py_bool_66)) .py_bool_66 else py_is(py_method(magic_check, "search")(py_getitem(parts, py_neg(1L))), py_none()) }))) {
         part <- py_inplace("add", part, py_add(py_getattr(self, "sep"), py_method(parts, "pop")()))
@@ -571,6 +603,7 @@ py_module(converted_stdlib, "glob", {
       }
       select_next <- py_method(self, "selector")(parts)
       select_literal <- function(path, `exists` = FALSE) {
+        "_GlobberBase.literal_selector.<locals>.select_literal"
         py_check_args(path, `exists`)
         path <- py_method(self, "concat_path")(path, part)
         return(py_callable(select_next)(path, `exists` = FALSE))
@@ -578,6 +611,7 @@ py_module(converted_stdlib, "glob", {
       return(select_literal)
     }
     .py_cdict_62[["wildcard_selector"]] <- function(self, part, parts) {
+      "_GlobberBase.wildcard_selector"
       py_check_args(self, part, parts)
       `match` <- (if (py_bool(py_eq(part, "*"))) py_none() else py_method(self, "compile")(part))
       dir_only <- py_builtin("bool")(parts)
@@ -585,6 +619,7 @@ py_module(converted_stdlib, "glob", {
         select_next <- py_method(self, "selector")(parts)
       }
       select_wildcard <- function(path, `exists` = FALSE) {
+        "_GlobberBase.wildcard_selector.<locals>.select_wildcard"
         py_check_args(path, `exists`)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
@@ -650,6 +685,7 @@ py_module(converted_stdlib, "glob", {
       return(select_wildcard)
     }
     .py_cdict_62[["recursive_selector"]] <- function(self, part, parts) {
+      "_GlobberBase.recursive_selector"
       py_check_args(self, part, parts)
       while (py_bool(({ .py_bool_77 <- parts; if (!py_bool(.py_bool_77)) .py_bool_77 else py_eq(py_getitem(parts, py_neg(1L)), "**") }))) {
         py_method(parts, "pop")()
@@ -664,6 +700,7 @@ py_module(converted_stdlib, "glob", {
       dir_only <- py_builtin("bool")(parts)
       select_next <- py_method(self, "selector")(parts)
       select_recursive <- function(path, `exists` = FALSE) {
+        "_GlobberBase.recursive_selector.<locals>.select_recursive"
         py_check_args(path, `exists`)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
@@ -693,6 +730,7 @@ py_module(converted_stdlib, "glob", {
         })
       }
       select_recursive_step <- function(stack, match_pos) {
+        "_GlobberBase.recursive_selector.<locals>.select_recursive_step"
         py_check_args(stack, match_pos)
         .py_gen_env <- environment()
         py_generator(function(.py_sent = NULL) {
@@ -781,6 +819,7 @@ py_module(converted_stdlib, "glob", {
       return(select_recursive)
     }
     .py_cdict_62[["select_exists"]] <- function(self, path, `exists` = FALSE) {
+      "_GlobberBase.select_exists"
       py_check_args(self, path, `exists`)
       .py_gen_env <- environment()
       py_generator(function(.py_sent = NULL) {
@@ -803,7 +842,9 @@ py_module(converted_stdlib, "glob", {
     .py_cdict_99["lexists"] <- list(py_builtin("staticmethod")(py_getattr(py_getattr(os, "path"), "lexists")))
     .py_cdict_99["concat_path"] <- list(py_getattr(operator, "add"))
     .py_cdict_99[["scandir"]] <- py_staticmethod(function(path) {
+      "_StringGlobber.scandir"
       py_check_args(path)
+      .py_env <- environment()
       .py_mgr_101 <- py_method(os, "scandir")(path)
       scandir_it <- py_enter(.py_mgr_101)
       py_with_block(.py_mgr_101, {
@@ -822,7 +863,7 @@ py_module(converted_stdlib, "glob", {
           }
           py_bounce(.py_forloop_103)
         })
-      })(py_iter(entries)))
+      })(py_iter(py_local("entries", .py_env))))
     })
     .py_cls_100 <- py_class("_StringGlobber", bases = list(`_GlobberBase`), dict = .py_cdict_99)
     .py_cls_100
@@ -830,10 +871,12 @@ py_module(converted_stdlib, "glob", {
   `_PathGlobber` <- (function() {
     .py_cdict_105 <- list()
     .py_cdict_105[["lexists"]] <- py_staticmethod(function(path) {
+      "_PathGlobber.lexists"
       py_check_args(path)
       return(py_method(py_getattr(path, "info"), "exists")(follow_symlinks = FALSE))
     })
     .py_cdict_105[["scandir"]] <- py_staticmethod(function(path) {
+      "_PathGlobber.scandir"
       py_check_args(path)
       return((function(.py_source) {
         force(.py_source)
@@ -851,6 +894,7 @@ py_module(converted_stdlib, "glob", {
       })(py_iter(py_method(path, "iterdir")())))
     })
     .py_cdict_105[["concat_path"]] <- py_staticmethod(function(path, text) {
+      "_PathGlobber.concat_path"
       py_check_args(path, text)
       return(py_method(path, "with_segments")(py_add(py_builtin("str")(path), text)))
     })

@@ -101,11 +101,13 @@ py_module(converted_stdlib, "tokenize", {
   TokenInfo <- (function() {
     .py_cdict_1 <- list()
     .py_cdict_1[["__repr__"]] <- function(self) {
+      "TokenInfo.__repr__"
       py_check_args(self)
       annotated_type <- py_mod("%d (%s)", py_tuple(list(py_getattr(self, "type"), py_getitem(py_global("tok_name", .py_mod_env), py_getattr(self, "type")))))
       return(py_mod("TokenInfo(type=%s, string=%r, start=%r, end=%r, line=%r)", py_method(self, "_replace")(type = annotated_type)))
     }
     .py_cdict_1[["exact_type"]] <- py_property(function(self) {
+      "TokenInfo.exact_type"
       py_check_args(self)
       if (py_bool(({ .py_bool_3 <- py_eq(py_getattr(self, "type"), py_global("OP", .py_mod_env)); if (!py_bool(.py_bool_3)) .py_bool_3 else py_in(py_getattr(self, "string"), EXACT_TOKEN_TYPES) }))) {
         return(py_getitem(EXACT_TOKEN_TYPES, py_getattr(self, "string")))
@@ -118,16 +120,19 @@ py_module(converted_stdlib, "tokenize", {
     .py_cls_2
   })()
   group <- function(...) {
+    "group"
     .py_va_4 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     choices <- .py_va_4$args
     return(py_add(py_add("(", py_method("|", "join")(choices)), ")"))
   }
   `any` <- function(...) {
+    "any"
     .py_va_5 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     choices <- .py_va_5$args
     return(py_add(py_call(group, c(py_collect(choices)), list()), "*"))
   }
   maybe <- function(...) {
+    "maybe"
     .py_va_6 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
     choices <- .py_va_6$args
     return(py_add(py_call(group, c(py_collect(choices)), list()), "?"))
@@ -148,6 +153,7 @@ py_module(converted_stdlib, "tokenize", {
   Imagnumber <- group("[0-9](?:_?[0-9])*[jJ]", py_add(Floatnumber, "[jJ]"))
   Number <- group(Imagnumber, Floatnumber, Intnumber)
   `_all_string_prefixes` <- function() {
+    "_all_string_prefixes"
     `_valid_string_prefixes` <- py_list(list("b", "r", "u", "f", "t", "br", "fr", "tr"))
     result <- py_set(list(""))
     .py_it_7 <- py_iter(`_valid_string_prefixes`)
@@ -182,6 +188,7 @@ py_module(converted_stdlib, "tokenize", {
     return(result)
   }
   `_compile` <- py_method(functools, "lru_cache")(function(expr) {
+    "_compile"
     py_check_args(expr)
     return(py_method(re, "compile")(expr, py_getattr(re, "UNICODE")))
   })
@@ -244,6 +251,7 @@ py_module(converted_stdlib, "tokenize", {
   Untokenizer <- (function() {
     .py_cdict_26 <- list()
     .py_cdict_26[["__init__"]] <- function(self) {
+      "Untokenizer.__init__"
       py_check_args(self)
       py_setattr(self, "tokens", py_list())
       py_setattr(self, "prev_row", 1L)
@@ -254,6 +262,7 @@ py_module(converted_stdlib, "tokenize", {
       py_none()
     }
     .py_cdict_26[["add_whitespace"]] <- function(self, start) {
+      "Untokenizer.add_whitespace"
       py_check_args(self, start)
       .py_unp_28 <- py_unpack(start, 2L)
       `row` <- .py_unp_28[[1L]]
@@ -269,6 +278,7 @@ py_module(converted_stdlib, "tokenize", {
       py_none()
     }
     .py_cdict_26[["add_backslash_continuation"]] <- function(self, start) {
+      "Untokenizer.add_backslash_continuation"
       py_check_args(self, start)
       `row` <- py_getitem(start, 0L)
       row_offset <- py_sub(`row`, py_getattr(self, "prev_row"))
@@ -283,6 +293,7 @@ py_module(converted_stdlib, "tokenize", {
       py_none()
     }
     .py_cdict_26[["escape_brackets"]] <- function(self, token) {
+      "Untokenizer.escape_brackets"
       py_check_args(self, token)
       characters <- py_list()
       consume_until_next_bracket <- FALSE
@@ -324,6 +335,7 @@ py_module(converted_stdlib, "tokenize", {
       return(py_method("", "join")(characters))
     }
     .py_cdict_26[["untokenize"]] <- function(self, iterable) {
+      "Untokenizer.untokenize"
       py_check_args(self, iterable)
       it <- py_builtin("iter")(iterable)
       indents <- py_list()
@@ -394,6 +406,7 @@ py_module(converted_stdlib, "tokenize", {
       return(py_method("", "join")(py_getattr(self, "tokens")))
     }
     .py_cdict_26[["compat"]] <- function(self, token, iterable) {
+      "Untokenizer.compat"
       py_check_args(self, token, iterable)
       indents <- py_list()
       toks_append <- py_getattr(py_getattr(self, "tokens"), "append")
@@ -457,6 +470,7 @@ py_module(converted_stdlib, "tokenize", {
     .py_cls_27
   })()
   untokenize <- function(iterable) {
+    "untokenize"
     py_check_args(iterable)
     ut <- Untokenizer()
     out <- py_method(ut, "untokenize")(iterable)
@@ -466,6 +480,7 @@ py_module(converted_stdlib, "tokenize", {
     return(out)
   }
   `_get_normal_name` <- function(orig_enc) {
+    "_get_normal_name"
     py_check_args(orig_enc)
     enc <- py_method(py_method(py_getitem(orig_enc, py_slice(NULL, 12L, NULL)), "lower")(), "replace")("_", "-")
     if (py_bool(({ .py_bool_53 <- py_eq(enc, "utf-8"); if (py_bool(.py_bool_53)) .py_bool_53 else py_method(enc, "startswith")("utf-8-") }))) {
@@ -477,6 +492,7 @@ py_module(converted_stdlib, "tokenize", {
     return(orig_enc)
   }
   detect_encoding <- function(`readline`) {
+    "detect_encoding"
     py_check_args(`readline`)
     .py_exc_55 <- py_catch({
       filename <- py_getattr(py_getattr(`readline`, "__self__"), "name")
@@ -494,6 +510,7 @@ py_module(converted_stdlib, "tokenize", {
     encoding <- py_none()
     default <- "utf-8"
     read_or_stop <- function() {
+      "detect_encoding.<locals>.read_or_stop"
       .py_exc_56 <- py_catch({
         return(py_callable(`readline`)())
       })
@@ -509,6 +526,7 @@ py_module(converted_stdlib, "tokenize", {
       py_none()
     }
     check <- function(line, encoding) {
+      "detect_encoding.<locals>.check"
       py_check_args(line, encoding)
       if (py_bool(py_in(0L, line))) {
         py_raise("SyntaxError", "source code cannot contain null bytes", cause = NULL)
@@ -532,6 +550,7 @@ py_module(converted_stdlib, "tokenize", {
       py_none()
     }
     find_cookie <- function(line) {
+      "detect_encoding.<locals>.find_cookie"
       py_check_args(line)
       `match` <- py_method(cookie_re, "match")(line)
       if (py_bool((!py_bool(`match`)))) {
@@ -600,6 +619,7 @@ py_module(converted_stdlib, "tokenize", {
     return(py_tuple(list(default, py_list(list(first, second)))))
   }
   `open` <- function(filename) {
+    "open"
     py_check_args(filename)
     buffer <- `_builtin_open`(filename, "rb")
     .py_exc_60 <- py_catch({
@@ -620,6 +640,7 @@ py_module(converted_stdlib, "tokenize", {
     py_none()
   }
   tokenize <- function(`readline`) {
+    "tokenize"
     py_check_args(`readline`)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {
@@ -650,19 +671,24 @@ py_module(converted_stdlib, "tokenize", {
     })
   }
   generate_tokens <- function(`readline`) {
+    "generate_tokens"
     py_check_args(`readline`)
     return(`_generate_tokens_from_c_tokenizer`(`readline`, extra_tokens = TRUE))
   }
   `_main` <- function(`args` = py_none()) {
+    "_main"
     py_check_args(`args`)
+    .py_env <- environment()
     argparse <- py_stdlib("argparse")
     perror <- function(`message`) {
+      "_main.<locals>.perror"
       py_check_args(`message`)
       py_method(py_getattr(sys, "stderr"), "write")(`message`)
       py_method(py_getattr(sys, "stderr"), "write")("\n")
       py_none()
     }
     error <- function(`message`, filename = py_none(), location = py_none()) {
+      "_main.<locals>.error"
       py_check_args(`message`, filename, location)
       if (py_bool(location)) {
         `args` <- py_add(py_add(py_tuple(list(filename)), location), py_tuple(list(`message`)))
@@ -691,7 +717,7 @@ py_module(converted_stdlib, "tokenize", {
         filename <- "<stdin>"
         tokens <- `_generate_tokens_from_c_tokenizer`(py_getattr(py_getattr(sys, "stdin"), "readline"), extra_tokens = TRUE)
       }
-      .py_it_67 <- py_iter(tokens)
+      .py_it_67 <- py_iter(py_local("tokens", .py_env))
       while (TRUE) {
         .py_step_68 <- py_iter_step(.py_it_67)
         if (.py_step_68$stopped) break
@@ -711,7 +737,7 @@ py_module(converted_stdlib, "tokenize", {
           .py_unp_71 <- py_unpack(py_getitem(py_getitem(py_getattr(err, "args"), 1L), py_slice(1L, 3L, NULL)), 2L)
           line <- .py_unp_71[[1L]]
           column <- .py_unp_71[[2L]]
-          error(py_getitem(py_getattr(err, "args"), 0L), filename, py_tuple(list(line, column)))
+          error(py_getitem(py_getattr(err, "args"), 0L), py_local("filename", .py_env), py_tuple(list(line, column)))
         })
       } else {
         if (py_exc_matches(.py_exc_69, TokenError)) {
@@ -720,13 +746,13 @@ py_module(converted_stdlib, "tokenize", {
             .py_unp_70 <- py_unpack(py_getitem(py_getattr(err, "args"), 1L), 2L)
             line <- .py_unp_70[[1L]]
             column <- .py_unp_70[[2L]]
-            error(py_getitem(py_getattr(err, "args"), 0L), filename, py_tuple(list(line, column)))
+            error(py_getitem(py_getattr(err, "args"), 0L), py_local("filename", .py_env), py_tuple(list(line, column)))
           })
         } else {
           if (py_exc_matches(.py_exc_69, py_builtin("SyntaxError"))) {
             err <- py_exc_value(.py_exc_69)
             py_handle(.py_exc_69, {
-              error(err, filename)
+              error(err, py_local("filename", .py_env))
             })
           } else {
             if (py_exc_matches(.py_exc_69, py_builtin("OSError"))) {
@@ -758,6 +784,7 @@ py_module(converted_stdlib, "tokenize", {
     py_none()
   }
   `_transform_msg` <- function(msg) {
+    "_transform_msg"
     py_check_args(msg)
     if (py_bool(py_in("unterminated triple-quoted string literal", msg))) {
       return("EOF in multi-line string")
@@ -765,6 +792,7 @@ py_module(converted_stdlib, "tokenize", {
     return(msg)
   }
   `_generate_tokens_from_c_tokenizer` <- function(`source`, encoding = py_none(), extra_tokens = FALSE) {
+    "_generate_tokens_from_c_tokenizer"
     py_check_args(`source`, encoding, extra_tokens)
     .py_gen_env <- environment()
     py_generator(function(.py_sent = NULL) {

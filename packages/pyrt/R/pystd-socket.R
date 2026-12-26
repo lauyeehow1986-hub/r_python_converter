@@ -35,6 +35,7 @@ py_module(converted_stdlib, "socket", {
   `_LOCALHOST` <- "127.0.0.1"
   `_LOCALHOST_V6` <- "::1"
   `_intenum_converter` <- py_function(function(value, enum_klass) {
+    "_intenum_converter"
     py_check_args(value, enum_klass)
     .py_exc_6 <- py_catch({
       return(py_callable(enum_klass)(value))
@@ -61,8 +62,10 @@ py_module(converted_stdlib, "socket", {
   })()
   socket <- (function() {
     .py_cdict_9 <- list()
+    .py_cdict_9[["__doc__"]] <- "A subclass of _socket.socket adding the makefile() method."
     .py_cdict_9["__slots__"] <- list(py_list(list("__weakref__", "_io_refs", "_closed")))
     .py_cdict_9[["__init__"]] <- py_function(function(self, family = py_neg(1L), type = py_neg(1L), proto = py_neg(1L), fileno = py_none()) {
+      "socket.__init__"
       py_check_args(self, family, type, proto, fileno)
       if (py_bool(py_is(fileno, py_none()))) {
         if (py_bool(py_eq(family, py_neg(1L)))) {
@@ -81,10 +84,12 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "__init__", "socket.__init__")
     .py_cdict_9[["__enter__"]] <- py_function(function(self) {
+      "socket.__enter__"
       py_check_args(self)
       return(self)
     }, "__enter__", "socket.__enter__")
     .py_cdict_9[["__exit__"]] <- py_function(function(self, ...) {
+      "socket.__exit__"
       py_check_args(self)
       .py_va_11 <- py_split_varargs(list(...), vararg = TRUE, kwarg = FALSE)
       `args` <- .py_va_11$args
@@ -94,6 +99,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "__exit__", "socket.__exit__")
     .py_cdict_9[["__repr__"]] <- py_function(function(self) {
+      "socket.__repr__"
       py_check_args(self)
       closed <- py_builtin("getattr")(self, "_closed", FALSE)
       s <- py_mod("<%s.%s%s fd=%i, family=%s, type=%s, proto=%i", py_tuple(list(py_getattr(py_getattr(self, "__class__"), "__module__"), py_getattr(py_getattr(self, "__class__"), "__qualname__"), (if (py_bool(closed)) " [closed]" else ""), py_method(self, "fileno")(), py_getattr(self, "family"), py_getattr(self, "type"), py_getattr(self, "proto"))))
@@ -133,10 +139,12 @@ py_module(converted_stdlib, "socket", {
       return(s)
     }, "__repr__", "socket.__repr__", doc = "Wrap __repr__() to reveal the real class name and socket\naddress(es).\n")
     .py_cdict_9[["__getstate__"]] <- py_function(function(self) {
+      "socket.__getstate__"
       py_check_args(self)
       py_raise("TypeError", py_fstring("cannot pickle ", py_format(py_getattr(py_getattr(self, "__class__"), "__name__"), "", 114L), " object"), cause = NULL)
     }, "__getstate__", "socket.__getstate__")
     .py_cdict_9[["dup"]] <- py_function(function(self) {
+      "socket.dup"
       py_check_args(self)
       fd <- py_global("dup", .py_mod_env)(py_method(self, "fileno")())
       sock <- py_method(self, "__class__")(py_getattr(self, "family"), py_getattr(self, "type"), py_getattr(self, "proto"), fileno = fd)
@@ -144,6 +152,7 @@ py_module(converted_stdlib, "socket", {
       return(sock)
     }, "dup", "socket.dup", doc = "dup() -> socket object\n\nDuplicate the socket. Return a new socket object connected to the same\nsystem resource. The new socket is non-inheritable.\n")
     .py_cdict_9[["accept"]] <- py_function(function(self) {
+      "socket.accept"
       py_check_args(self)
       .py_unp_14 <- py_unpack(py_method(self, "_accept")(), 2L)
       fd <- .py_unp_14[[1L]]
@@ -154,8 +163,10 @@ py_module(converted_stdlib, "socket", {
       }
       return(py_tuple(list(sock, addr)))
     }, "accept", "socket.accept", doc = "accept() -> (socket object, address info)\n\nWait for an incoming connection.  Return a new socket\nrepresenting the connection, and the address of the client.\nFor IP sockets, the address info is a pair (hostaddr, port).\n")
-    .py_cdict_9[["makefile"]] <- py_function(function(self, `mode` = "r", buffering = py_none(), encoding = py_none(), errors = py_none(), newline = py_none()) {
+    .py_cdict_9[["makefile"]] <- py_function(function(self, `mode` = "r", buffering = py_none(), ..., encoding = py_none(), errors = py_none(), newline = py_none()) {
+      "socket.makefile"
       py_check_args(self, `mode`, buffering, encoding, errors, newline)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool((!py_bool(py_le(py_builtin("set")(`mode`), py_set(list("r", "w", "b"))))))) {
         py_raise("ValueError", py_mod("invalid mode %r (only r, w, b allowed)", py_tuple(list(`mode`))), cause = NULL)
       }
@@ -202,6 +213,7 @@ py_module(converted_stdlib, "socket", {
     }, "makefile", "socket.makefile", doc = "makefile(...) -> an I/O stream connected to the socket\n\nThe arguments are as for io.open() after the filename, except the only\nsupported mode values are 'r' (default), 'w', 'b', or a combination of\nthose.\n")
     if (py_bool(py_builtin("hasattr")(os, "sendfile"))) {
       .py_cdict_9[["_sendfile_use_sendfile"]] <- py_function(function(self, `file`, offset = 0L, count = py_none()) {
+        "socket._sendfile_use_sendfile"
         py_check_args(self, `file`, offset, count)
         selectors <- py_stdlib("selectors")
         py_method(self, "_check_sendfile_params")(`file`, offset, count)
@@ -302,11 +314,13 @@ py_module(converted_stdlib, "socket", {
       }, "_sendfile_use_sendfile", "socket._sendfile_use_sendfile")
     } else {
       .py_cdict_9[["_sendfile_use_sendfile"]] <- py_function(function(self, `file`, offset = 0L, count = py_none()) {
+        "socket._sendfile_use_sendfile"
         py_check_args(self, `file`, offset, count)
         py_raise(`_GiveupOnSendfile`("os.sendfile() not available on this platform"), cause = NULL)
       }, "_sendfile_use_sendfile", "socket._sendfile_use_sendfile")
     }
     .py_cdict_9[["_sendfile_use_send"]] <- py_function(function(self, `file`, offset = 0L, count = py_none()) {
+      "socket._sendfile_use_send"
       py_check_args(self, `file`, offset, count)
       py_method(self, "_check_sendfile_params")(`file`, offset, count)
       if (py_bool(py_eq(py_method(self, "gettimeout")(), 0L))) {
@@ -362,6 +376,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "_sendfile_use_send", "socket._sendfile_use_send")
     .py_cdict_9[["_check_sendfile_params"]] <- py_function(function(self, `file`, offset, count) {
+      "socket._check_sendfile_params"
       py_check_args(self, `file`, offset, count)
       if (py_bool((!py_in("b", py_builtin("getattr")(`file`, "mode", "b"))))) {
         py_raise("ValueError", "file should be opened in binary mode", cause = NULL)
@@ -380,6 +395,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "_check_sendfile_params", "socket._check_sendfile_params")
     .py_cdict_9[["sendfile"]] <- py_function(function(self, `file`, offset = 0L, count = py_none()) {
+      "socket.sendfile"
       py_check_args(self, `file`, offset, count)
       .py_exc_27 <- py_catch({
         return(py_method(self, "_sendfile_use_sendfile")(`file`, offset, count))
@@ -396,6 +412,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "sendfile", "socket.sendfile", doc = "sendfile(file[, offset[, count]]) -> sent\n\nSend a file until EOF is reached by using high-performance\nos.sendfile() and return the total number of bytes which\nwere sent.\n*file* must be a regular file object opened in binary mode.\nIf os.sendfile() is not available (e.g. Windows) or file is\nnot a regular file socket.send() will be used instead.\n*offset* tells from where to start reading the file.\nIf specified, *count* is the total number of bytes to transmit\nas opposed to sending the file until EOF is reached.\nFile position is updated on return or also in case of error in\nwhich case file.tell() can be used to figure out the number of\nbytes which were sent.\nThe socket must be of SOCK_STREAM type.\nNon-blocking sockets are not supported.\n")
     .py_cdict_9[["_decref_socketios"]] <- py_function(function(self) {
+      "socket._decref_socketios"
       py_check_args(self)
       if (py_bool(py_gt(py_getattr(self, "_io_refs"), 0L))) {
         py_setattr(self, "_io_refs", py_inplace("sub", py_getattr(self, "_io_refs"), 1L))
@@ -408,12 +425,14 @@ py_module(converted_stdlib, "socket", {
     .py_cdict_9[["_real_close"]] <- py_function((function() {
       .py_def_28 <- py_getattr(`_socket`, "socket")
       function(self, `_ss` = .py_def_28) {
+        "socket._real_close"
         py_check_args(self, `_ss`)
         py_method(`_ss`, "close")(self)
         py_none()
       }
     })(), "_real_close", "socket._real_close")
     .py_cdict_9[["close"]] <- py_function(function(self) {
+      "socket.close"
       py_check_args(self)
       py_setattr(self, "_closed", TRUE)
       if (py_bool(py_le(py_getattr(self, "_io_refs"), 0L))) {
@@ -422,34 +441,41 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "close", "socket.close")
     .py_cdict_9[["detach"]] <- py_function(function(self) {
+      "socket.detach"
       py_check_args(self)
       py_setattr(self, "_closed", TRUE)
       return(py_method(py_super(.py_cls_10, self), "detach")())
     }, "detach", "socket.detach", doc = "detach() -> file descriptor\n\nClose the socket object without closing the underlying file descriptor.\nThe object cannot be used after this call, but the file descriptor\ncan be reused for other purposes.  The file descriptor is returned.\n")
     .py_cdict_9[["family"]] <- py_property(py_function(function(self) {
+      "socket.family"
       py_check_args(self)
       return(`_intenum_converter`(py_getattr(py_super(.py_cls_10, self), "family"), py_global("AddressFamily", .py_mod_env)))
     }, "family", "socket.family", doc = "Read-only access to the address family for this socket.\n        "))
     .py_cdict_9[["type"]] <- py_property(py_function(function(self) {
+      "socket.type"
       py_check_args(self)
       return(`_intenum_converter`(py_getattr(py_super(.py_cls_10, self), "type"), py_global("SocketKind", .py_mod_env)))
     }, "type", "socket.type", doc = "Read-only access to the socket type.\n        "))
     if (py_bool(py_eq(py_getattr(os, "name"), "nt"))) {
       .py_cdict_9[["get_inheritable"]] <- py_function(function(self) {
+        "socket.get_inheritable"
         py_check_args(self)
         return(py_method(os, "get_handle_inheritable")(py_method(self, "fileno")()))
       }, "get_inheritable", "socket.get_inheritable")
       .py_cdict_9[["set_inheritable"]] <- py_function(function(self, inheritable) {
+        "socket.set_inheritable"
         py_check_args(self, inheritable)
         py_method(os, "set_handle_inheritable")(py_method(self, "fileno")(), inheritable)
         py_none()
       }, "set_inheritable", "socket.set_inheritable")
     } else {
       .py_cdict_9[["get_inheritable"]] <- py_function(function(self) {
+        "socket.get_inheritable"
         py_check_args(self)
         return(py_method(os, "get_inheritable")(py_method(self, "fileno")()))
       }, "get_inheritable", "socket.get_inheritable")
       .py_cdict_9[["set_inheritable"]] <- py_function(function(self, inheritable) {
+        "socket.set_inheritable"
         py_check_args(self, inheritable)
         py_method(os, "set_inheritable")(py_method(self, "fileno")(), inheritable)
         py_none()
@@ -461,12 +487,14 @@ py_module(converted_stdlib, "socket", {
     .py_cls_10
   })()
   fromfd <- py_function(function(fd, family, type, proto = 0L) {
+    "fromfd"
     py_check_args(fd, family, type, proto)
     nfd <- py_global("dup", .py_mod_env)(fd)
     return(socket(family, type, proto, nfd))
   }, "fromfd", doc = "fromfd(fd, family, type[, proto]) -> socket object\n\nCreate a socket object from a duplicate of the given file\ndescriptor.  The remaining arguments are the same as for socket().\n")
   if (py_bool(py_builtin("hasattr")(py_getattr(`_socket`, "socket"), "sendmsg"))) {
     send_fds <- py_function(function(sock, buffers, fds, flags = 0L, address = py_none()) {
+      "send_fds"
       py_check_args(sock, buffers, fds, flags, address)
       `array` <- py_stdlib("array")
       return(py_method(sock, "sendmsg")(buffers, py_list(list(py_tuple(list(py_getattr(`_socket`, "SOL_SOCKET"), py_getattr(`_socket`, "SCM_RIGHTS"), py_method(`array`, "array")("i", fds)))))))
@@ -475,6 +503,7 @@ py_module(converted_stdlib, "socket", {
   }
   if (py_bool(py_builtin("hasattr")(py_getattr(`_socket`, "socket"), "recvmsg"))) {
     recv_fds <- py_function(function(sock, bufsize, maxfds, flags = 0L) {
+      "recv_fds"
       py_check_args(sock, bufsize, maxfds, flags)
       `array` <- py_stdlib("array")
       fds <- py_method(`array`, "array")("i")
@@ -501,6 +530,7 @@ py_module(converted_stdlib, "socket", {
   }
   if (py_bool(py_builtin("hasattr")(py_getattr(`_socket`, "socket"), "share"))) {
     fromshare <- py_function(function(info) {
+      "fromshare"
       py_check_args(info)
       return(socket(0L, 0L, 0L, info))
     }, "fromshare", doc = "fromshare(info) -> socket object\n\nCreate a socket object from the bytes object returned by\nsocket.share(pid).\n")
@@ -510,6 +540,7 @@ py_module(converted_stdlib, "socket", {
     .py_def_34 <- py_global("AF_INET", .py_mod_env)
     .py_def_35 <- py_global("SOCK_STREAM", .py_mod_env)
     function(family = .py_def_34, type = .py_def_35, proto = 0L) {
+      "_fallback_socketpair"
       py_check_args(family, type, proto)
       if (py_bool(py_eq(family, py_global("AF_INET", .py_mod_env)))) {
         host <- `_LOCALHOST`
@@ -581,6 +612,7 @@ py_module(converted_stdlib, "socket", {
     socketpair <- py_function((function() {
       .py_def_42 <- py_global("SOCK_STREAM", .py_mod_env)
       function(family = py_none(), type = .py_def_42, proto = 0L) {
+        "socketpair"
         py_check_args(family, type, proto)
         if (py_bool(py_is(family, py_none()))) {
           .py_exc_43 <- py_catch({
@@ -612,7 +644,9 @@ py_module(converted_stdlib, "socket", {
   `_blocking_errnos` <- py_set(list(EAGAIN, EWOULDBLOCK))
   SocketIO <- (function() {
     .py_cdict_45 <- list()
+    .py_cdict_45[["__doc__"]] <- "Raw I/O implementation for stream sockets.\n\nThis class supports the makefile() method on sockets.  It provides\nthe raw I/O interface on top of a socket object.\n"
     .py_cdict_45[["__init__"]] <- py_function(function(self, sock, `mode`) {
+      "SocketIO.__init__"
       py_check_args(self, sock, `mode`)
       if (py_bool((!py_in(`mode`, py_tuple(list("r", "w", "rw", "rb", "wb", "rwb")))))) {
         py_raise("ValueError", py_mod("invalid mode: %r", `mode`), cause = NULL)
@@ -629,6 +663,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "__init__", "SocketIO.__init__")
     .py_cdict_45[["readinto"]] <- py_function(function(self, b) {
+      "SocketIO.readinto"
       py_check_args(self, b)
       py_method(self, "_checkClosed")()
       py_method(self, "_checkReadable")()
@@ -661,6 +696,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "readinto", "SocketIO.readinto", doc = "Read up to len(b) bytes into the writable buffer *b* and return\nthe number of bytes read.  If the socket is non-blocking and no bytes\nare available, None is returned.\n\nIf *b* is non-empty, a 0 return value indicates that the connection\nwas shutdown at the other end.\n")
     .py_cdict_45[["write"]] <- py_function(function(self, b) {
+      "SocketIO.write"
       py_check_args(self, b)
       py_method(self, "_checkClosed")()
       py_method(self, "_checkWritable")()
@@ -683,6 +719,7 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "write", "SocketIO.write", doc = "Write the given bytes or bytearray object *b* to the socket\nand return the number of bytes written.  This can be less than\nlen(b) if not all data could be written.  If the socket is\nnon-blocking and no bytes could be written None is returned.\n")
     .py_cdict_45[["readable"]] <- py_function(function(self) {
+      "SocketIO.readable"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed socket.", cause = NULL)
@@ -690,6 +727,7 @@ py_module(converted_stdlib, "socket", {
       return(py_getattr(self, "_reading"))
     }, "readable", "SocketIO.readable", doc = "True if the SocketIO is open for reading.\n        ")
     .py_cdict_45[["writable"]] <- py_function(function(self) {
+      "SocketIO.writable"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed socket.", cause = NULL)
@@ -697,6 +735,7 @@ py_module(converted_stdlib, "socket", {
       return(py_getattr(self, "_writing"))
     }, "writable", "SocketIO.writable", doc = "True if the SocketIO is open for writing.\n        ")
     .py_cdict_45[["seekable"]] <- py_function(function(self) {
+      "SocketIO.seekable"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         py_raise("ValueError", "I/O operation on closed socket.", cause = NULL)
@@ -704,11 +743,13 @@ py_module(converted_stdlib, "socket", {
       return(py_method(py_super(.py_cls_46, self), "seekable")())
     }, "seekable", "SocketIO.seekable", doc = "True if the SocketIO is open for seeking.\n        ")
     .py_cdict_45[["fileno"]] <- py_function(function(self) {
+      "SocketIO.fileno"
       py_check_args(self)
       py_method(self, "_checkClosed")()
       return(py_method(py_getattr(self, "_sock"), "fileno")())
     }, "fileno", "SocketIO.fileno", doc = "Return the file descriptor of the underlying socket.\n        ")
     .py_cdict_45[["name"]] <- py_property(py_function(function(self) {
+      "SocketIO.name"
       py_check_args(self)
       if (py_bool((!py_bool(py_getattr(self, "closed"))))) {
         return(py_method(self, "fileno")())
@@ -718,10 +759,12 @@ py_module(converted_stdlib, "socket", {
       py_none()
     }, "name", "SocketIO.name"))
     .py_cdict_45[["mode"]] <- py_property(py_function(function(self) {
+      "SocketIO.mode"
       py_check_args(self)
       return(py_getattr(self, "_mode"))
     }, "mode", "SocketIO.mode"))
     .py_cdict_45[["close"]] <- py_function(function(self) {
+      "SocketIO.close"
       py_check_args(self)
       if (py_bool(py_getattr(self, "closed"))) {
         return(py_none())
@@ -735,6 +778,7 @@ py_module(converted_stdlib, "socket", {
     .py_cls_46
   })()
   getfqdn <- py_function(function(name = "") {
+    "getfqdn"
     py_check_args(name)
     name <- py_method(name, "strip")()
     if (py_bool(({ .py_bool_49 <- (!py_bool(name)); if (py_bool(.py_bool_49)) .py_bool_49 else py_in(name, py_tuple(list("0.0.0.0", "::"))) }))) {
@@ -775,8 +819,10 @@ py_module(converted_stdlib, "socket", {
   `_GLOBAL_DEFAULT_TIMEOUT` <- py_builtin("object")()
   create_connection <- py_function((function() {
     .py_def_55 <- `_GLOBAL_DEFAULT_TIMEOUT`
-    function(address, timeout = .py_def_55, source_address = py_none(), all_errors = FALSE) {
+    function(address, timeout = .py_def_55, source_address = py_none(), ..., all_errors = FALSE) {
+      "create_connection"
       py_check_args(address, timeout, source_address, all_errors)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       .py_unp_56 <- py_unpack(address, 2L)
       host <- .py_unp_56[[1L]]
       port <- .py_unp_56[[2L]]
@@ -838,6 +884,7 @@ py_module(converted_stdlib, "socket", {
     }
   })(), "create_connection", doc = "Connect to *address* and return the socket object.\n\nConvenience function.  Connect to *address* (a 2-tuple ``(host,\nport)``) and return the socket object.  Passing the optional\n*timeout* parameter will set the timeout on the socket instance\nbefore attempting to connect.  If no *timeout* is supplied, the\nglobal default timeout setting returned by :func:`getdefaulttimeout`\nis used.  If *source_address* is set it must be a tuple of (host, port)\nfor the socket to bind as a source address before making the connection.\nA host of '' or port 0 tells the OS to use the default. When a connection\ncannot be created, raises the last error if *all_errors* is False,\nand an ExceptionGroup of all errors if *all_errors* is True.\n")
   has_dualstack_ipv6 <- py_function(function() {
+    "has_dualstack_ipv6"
     if (py_bool(({ .py_bool_62 <- (!py_bool(py_global("has_ipv6", .py_mod_env))); if (py_bool(.py_bool_62)) .py_bool_62 else { .py_bool_61 <- (!py_bool(py_builtin("hasattr")(`_socket`, "IPPROTO_IPV6"))); if (py_bool(.py_bool_61)) .py_bool_61 else (!py_bool(py_builtin("hasattr")(`_socket`, "IPV6_V6ONLY"))) } }))) {
       return(FALSE)
     }
@@ -862,8 +909,10 @@ py_module(converted_stdlib, "socket", {
   }, "has_dualstack_ipv6", doc = "Return True if the platform supports creating a SOCK_STREAM socket\nwhich can handle both AF_INET and AF_INET6 (IPv4 / IPv6) connections.\n")
   create_server <- py_function((function() {
     .py_def_65 <- py_global("AF_INET", .py_mod_env)
-    function(address, family = .py_def_65, backlog = py_none(), reuse_port = FALSE, dualstack_ipv6 = FALSE) {
+    function(address, ..., family = .py_def_65, backlog = py_none(), reuse_port = FALSE, dualstack_ipv6 = FALSE) {
+      "create_server"
       py_check_args(address, family, backlog, reuse_port, dualstack_ipv6)
+      if (...length() > 0L) py_split_varargs(list(...), vararg = FALSE, kwarg = FALSE)
       if (py_bool(({ .py_bool_66 <- reuse_port; if (!py_bool(.py_bool_66)) .py_bool_66 else (!py_bool(py_builtin("hasattr")(`_socket`, "SO_REUSEPORT"))) }))) {
         py_raise("ValueError", "SO_REUSEPORT not supported on this platform", cause = NULL)
       }
@@ -936,6 +985,7 @@ py_module(converted_stdlib, "socket", {
     }
   })(), "create_server", doc = "Convenience function which creates a SOCK_STREAM type socket\nbound to *address* (a 2-tuple (host, port)) and return the socket\nobject.\n\n*family* should be either AF_INET or AF_INET6.\n*backlog* is the queue size passed to socket.listen().\n*reuse_port* dictates whether to use the SO_REUSEPORT socket option.\n*dualstack_ipv6*: if true and the platform supports it, it will\ncreate an AF_INET6 socket able to accept both IPv4 or IPv6\nconnections. When false it will explicitly disable this option on\nplatforms that enable it by default (e.g. Linux).\n\n>>> with create_server(('', 8000)) as server:\n...     while True:\n...         conn, addr = server.accept()\n...         # handle new connection\n")
   getaddrinfo <- py_function(function(host, port, family = 0L, type = 0L, proto = 0L, flags = 0L) {
+    "getaddrinfo"
     py_check_args(host, port, family, type, proto, flags)
     addrlist <- py_list()
     .py_it_74 <- py_iter(py_method(`_socket`, "getaddrinfo")(host, port, family, type, proto, flags))

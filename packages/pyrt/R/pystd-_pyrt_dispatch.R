@@ -9,7 +9,9 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
   MappingProxyType <- py_import_from(py_stdlib("types"), "MappingProxyType")
   UnionType <- py_import_from(py_stdlib("types"), "UnionType")
   `_c3_merge` <- py_function(function(sequences) {
+    "_c3_merge"
     py_check_args(sequences)
+    .py_env <- environment()
     result <- py_list()
     while (py_bool(TRUE)) {
       sequences <- (function() {
@@ -49,16 +51,16 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
           break
         }
       }
-      if (py_bool(py_is(candidate, py_none()))) {
+      if (py_bool(py_is(py_local("candidate", .py_env), py_none()))) {
         py_raise("RuntimeError", "Inconsistent hierarchy", cause = NULL)
       }
-      py_method(result, "append")(candidate)
+      py_method(result, "append")(py_local("candidate", .py_env))
       .py_it_9 <- py_iter(sequences)
       while (TRUE) {
         .py_step_10 <- py_iter_step(.py_it_9)
         if (.py_step_10$stopped) break
         `seq` <- .py_step_10$value
-        if (py_bool(py_eq(py_getitem(`seq`, 0L), candidate))) {
+        if (py_bool(py_eq(py_getitem(`seq`, 0L), py_local("candidate", .py_env)))) {
           py_delitem(`seq`, 0L)
         }
       }
@@ -66,6 +68,7 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
     py_none()
   }, "_c3_merge", doc = "Merges MROs in *sequences* to a single MRO using the C3 algorithm.\n\nAdapted from https://docs.python.org/3/howto/mro.html.\n\n")
   `_c3_mro` <- py_function(function(cls, abcs = py_none()) {
+    "_c3_mro"
     py_check_args(cls, abcs)
     .py_broke_11 <- FALSE
     .py_it_12 <- py_iter(py_builtin("enumerate")(py_builtin("reversed")(py_getattr(cls, "__bases__"))))
@@ -152,9 +155,11 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
     return(`_c3_merge`(py_add(py_add(py_add(py_add(py_add(py_add(py_list(list(py_list(list(cls)))), explicit_c3_mros), abstract_c3_mros), other_c3_mros), py_list(list(explicit_bases))), py_list(list(abstract_bases))), py_list(list(other_bases)))))
   }, "_c3_mro", doc = "Computes the method resolution order using extended C3 linearization.\n\nIf no *abcs* are given, the algorithm works exactly like the built-in C3\nlinearization used for method resolution.\n\nIf given, *abcs* is a list of abstract base classes that should be inserted\ninto the resulting MRO. Unrelated ABCs are ignored and don't end up in the\nresult. The algorithm inserts ABCs where their functionality is introduced,\ni.e. issubclass(cls, abc) returns True for the class itself but returns\nFalse for all its direct base classes. Implicit ABCs for a given class\n(either registered or inferred from the presence of a special method like\n__len__) are inserted directly after the last ABC explicitly listed in the\nMRO of said class. If two implicit ABCs end up next to each other in the\nresulting MRO, their ordering depends on the order of types in *abcs*.\n\n")
   `_compose_mro` <- py_function(function(cls, types) {
+    "_compose_mro"
     py_check_args(cls, types)
     bases <- py_builtin("set")(py_getattr(cls, "__mro__"))
     is_related <- py_function(function(typ) {
+      "_compose_mro.<locals>.is_related"
       py_check_args(typ)
       return(({ .py_bool_34 <- (!py_in(typ, bases)); if (!py_bool(.py_bool_34)) .py_bool_34 else { .py_bool_33 <- py_builtin("hasattr")(typ, "__mro__"); if (!py_bool(.py_bool_33)) .py_bool_33 else { .py_bool_32 <- (!py_bool(py_builtin("isinstance")(typ, GenericAlias))); if (!py_bool(.py_bool_32)) .py_bool_32 else py_builtin("issubclass")(cls, typ) } } }))
     }, "is_related", "_compose_mro.<locals>.is_related")
@@ -172,6 +177,7 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
       py_list(.py_comp_35)
     })()
     is_strict_base <- py_function(function(typ) {
+      "_compose_mro.<locals>.is_strict_base"
       py_check_args(typ)
       .py_it_38 <- py_iter(types)
       while (TRUE) {
@@ -250,6 +256,7 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
     return(`_c3_mro`(cls, abcs = mro))
   }, "_compose_mro", doc = "Calculates the method resolution order for a given class *cls*.\n\nIncludes relevant abstract base classes (with their respective bases) from\nthe *types* iterable. Uses a modified C3 linearization algorithm.\n\n")
   `_find_impl` <- py_function(function(cls, registry) {
+    "_find_impl"
     py_check_args(cls, registry)
     mro <- `_compose_mro`(cls, py_method(registry, "keys")())
     `match` <- py_none()
@@ -271,12 +278,14 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
     return(py_method(registry, "get")(`match`))
   }, "_find_impl", doc = "Returns the best matching implementation from *registry* for type *cls*.\n\nWhere there is no registered implementation for a specific type, its method\nresolution order is used to find a more generic implementation.\n\nNote: if *registry* does not contain an implementation for the base\n*object* type, this function may return None.\n\n")
   singledispatch <- py_function(function(func) {
+    "singledispatch"
     py_check_args(func)
     weakref <- py_stdlib("weakref")
     registry <- py_dict()
     dispatch_cache <- py_method(weakref, "WeakKeyDictionary")()
     cache_token <- py_none()
     dispatch <- py_function(function(cls) {
+      "singledispatch.<locals>.dispatch"
       py_check_args(cls)
       if (py_bool((!py_is(cache_token, py_none())))) {
         current_token <- get_cache_token()
@@ -312,6 +321,7 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
       return(impl)
     }, "dispatch", "singledispatch.<locals>.dispatch", doc = "generic_func.dispatch(cls) -> <function implementation>\n\nRuns the dispatch algorithm to return the best available implementation\nfor the given *cls* registered on *generic_func*.\n\n")
     `_is_valid_dispatch_type` <- py_function(function(cls) {
+      "singledispatch.<locals>._is_valid_dispatch_type"
       py_check_args(cls)
       if (py_bool(py_builtin("isinstance")(cls, py_builtin("type")))) {
         return(TRUE)
@@ -332,6 +342,7 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
       })(py_iter(py_getattr(cls, "__args__")))) }))
     }, "_is_valid_dispatch_type", "singledispatch.<locals>._is_valid_dispatch_type")
     register <- py_function(function(cls, func = py_none()) {
+      "singledispatch.<locals>.register"
       py_check_args(cls, func)
       if (py_bool(`_is_valid_dispatch_type`(cls))) {
         if (py_bool(py_is(func, py_none()))) {
@@ -341,32 +352,45 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
         if (py_bool((!py_is(func, py_none())))) {
           py_raise("TypeError", py_fstring("Invalid first argument to `register()`. ", py_format(cls, "", 114L), " is not a class or union type."), cause = NULL)
         }
-        if (py_bool(py_builtin("callable")(cls))) {
-          py_raise("NotImplementedError", "pyrt does not support register() with the class in an annotation", cause = NULL)
+        ann <- py_builtin("getattr")(cls, "__annotations__", py_none())
+        if (py_bool((!py_bool(ann)))) {
+          py_raise("TypeError", py_fstring("Invalid first argument to `register()`: ", py_format(cls, "", 114L), ". Use either `@register(some_class)` or plain `@register` on an annotated function."), cause = NULL)
         }
-        py_raise("TypeError", py_fstring("Invalid first argument to `register()`: ", py_format(cls, "", 114L), ". Use either `@register(some_class)` or plain `@register` on an annotated function."), cause = NULL)
+        func <- cls
+        get_type_hints <- py_import_from(py_stdlib("typing"), "get_type_hints")
+        .py_unp_67 <- py_unpack(py_builtin("next")(py_builtin("iter")(py_method(get_type_hints(func), "items")())), 2L)
+        argname <- .py_unp_67[[1L]]
+        cls <- .py_unp_67[[2L]]
+        if (py_bool((!py_bool(`_is_valid_dispatch_type`(cls))))) {
+          if (py_bool(py_builtin("isinstance")(cls, UnionType))) {
+            py_raise("TypeError", py_fstring("Invalid annotation for ", py_format(argname, "", 114L), ". ", py_format(cls, "", 114L), " not all arguments are classes."), cause = NULL)
+          } else {
+            py_raise("TypeError", py_fstring("Invalid annotation for ", py_format(argname, "", 114L), ". ", py_format(cls, "", 114L), " is not a class."), cause = NULL)
+          }
+        }
       }
       if (py_bool(py_builtin("isinstance")(cls, UnionType))) {
-        .py_it_67 <- py_iter(py_getattr(cls, "__args__"))
+        .py_it_68 <- py_iter(py_getattr(cls, "__args__"))
         while (TRUE) {
-          .py_step_68 <- py_iter_step(.py_it_67)
-          if (.py_step_68$stopped) break
-          arg <- .py_step_68$value
+          .py_step_69 <- py_iter_step(.py_it_68)
+          if (.py_step_69$stopped) break
+          arg <- .py_step_69$value
           py_setitem(registry, arg, func)
         }
       } else {
         py_setitem(registry, cls, func)
       }
-      if (py_bool(({ .py_bool_69 <- py_is(cache_token, py_none()); if (!py_bool(.py_bool_69)) .py_bool_69 else py_builtin("hasattr")(cls, "__abstractmethods__") }))) {
+      if (py_bool(({ .py_bool_70 <- py_is(cache_token, py_none()); if (!py_bool(.py_bool_70)) .py_bool_70 else py_builtin("hasattr")(cls, "__abstractmethods__") }))) {
         cache_token <<- get_cache_token()
       }
       py_method(dispatch_cache, "clear")()
       return(func)
     }, "register", "singledispatch.<locals>.register", doc = "generic_func.register(cls, func) -> func\n\nRegisters a new implementation for the given *cls* on a *generic_func*.\n\n")
     wrapper <- py_function(function(...) {
-      .py_va_70 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_70$args
-      kw <- .py_va_70$kwargs
+      "singledispatch.<locals>.wrapper"
+      .py_va_71 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_71$args
+      kw <- .py_va_71$kwargs
       if (py_bool((!py_bool(`args`)))) {
         py_raise("TypeError", py_fstring(py_format(funcname, "", -1L), " requires at least 1 positional argument"), cause = NULL)
       }
@@ -382,81 +406,76 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
     return(wrapper)
   }, "singledispatch", doc = "Single-dispatch generic function decorator.\n\nTransforms a function into a generic function, which can have different\nbehaviours depending upon the type of its first argument. The decorated\nfunction acts as the default implementation, and additional\nimplementations can be registered using the register() attribute of the\ngeneric function.\n")
   singledispatchmethod <- (function() {
-    .py_cdict_71 <- list()
-    .py_cdict_71[["__init__"]] <- py_function(function(self, func) {
+    .py_cdict_72 <- list()
+    .py_cdict_72[["__doc__"]] <- "Single-dispatch generic method descriptor.\n\nSupports wrapping existing descriptors.\n"
+    .py_cdict_72[["__init__"]] <- py_function(function(self, func) {
+      "singledispatchmethod.__init__"
       py_check_args(self, func)
-      if (py_bool(({ .py_bool_73 <- (!py_bool(py_builtin("callable")(func))); if (!py_bool(.py_bool_73)) .py_bool_73 else (!py_bool(py_builtin("hasattr")(func, "__get__"))) }))) {
+      if (py_bool(({ .py_bool_74 <- (!py_bool(py_builtin("callable")(func))); if (!py_bool(.py_bool_74)) .py_bool_74 else (!py_bool(py_builtin("hasattr")(func, "__get__"))) }))) {
         py_raise("TypeError", py_fstring(py_format(func, "", 114L), " is not callable or a descriptor"), cause = NULL)
       }
       py_setattr(self, "dispatcher", singledispatch(func))
       py_setattr(self, "func", func)
       py_none()
     }, "__init__", "singledispatchmethod.__init__")
-    .py_cdict_71[["register"]] <- py_function(function(self, cls, method = py_none()) {
+    .py_cdict_72[["register"]] <- py_function(function(self, cls, method = py_none()) {
+      "singledispatchmethod.register"
       py_check_args(self, cls, method)
       return(py_method(py_getattr(self, "dispatcher"), "register")(cls, func = method))
     }, "register", "singledispatchmethod.register", doc = "generic_method.register(cls, func) -> func\n\nRegisters a new implementation for the given *cls* on a *generic_method*.\n")
-    .py_cdict_71[["__get__"]] <- py_function(function(self, obj, cls = py_none()) {
+    .py_cdict_72[["__get__"]] <- py_function(function(self, obj, cls = py_none()) {
+      "singledispatchmethod.__get__"
       py_check_args(self, obj, cls)
       return(`_singledispatchmethod_get`(self, obj, cls))
     }, "__get__", "singledispatchmethod.__get__")
-    .py_cdict_71[["__isabstractmethod__"]] <- py_property(py_function(function(self) {
+    .py_cdict_72[["__isabstractmethod__"]] <- py_property(py_function(function(self) {
+      "singledispatchmethod.__isabstractmethod__"
       py_check_args(self)
       return(py_builtin("getattr")(py_getattr(self, "func"), "__isabstractmethod__", FALSE))
     }, "__isabstractmethod__", "singledispatchmethod.__isabstractmethod__"))
-    .py_cdict_71[["__repr__"]] <- py_function(function(self) {
+    .py_cdict_72[["__repr__"]] <- py_function(function(self) {
+      "singledispatchmethod.__repr__"
       py_check_args(self)
-      .py_exc_74 <- py_catch({
+      .py_exc_75 <- py_catch({
         name <- py_getattr(py_getattr(self, "func"), "__qualname__")
       })
-      if (!is.null(.py_exc_74)) {
-        if (py_exc_matches(.py_exc_74, py_builtin("AttributeError"))) {
-          py_handle(.py_exc_74, {
-            .py_exc_75 <- py_catch({
+      if (!is.null(.py_exc_75)) {
+        if (py_exc_matches(.py_exc_75, py_builtin("AttributeError"))) {
+          py_handle(.py_exc_75, {
+            .py_exc_76 <- py_catch({
               name <- py_getattr(py_getattr(self, "func"), "__name__")
             })
-            if (!is.null(.py_exc_75)) {
-              if (py_exc_matches(.py_exc_75, py_builtin("AttributeError"))) {
-                py_handle(.py_exc_75, {
+            if (!is.null(.py_exc_76)) {
+              if (py_exc_matches(.py_exc_76, py_builtin("AttributeError"))) {
+                py_handle(.py_exc_76, {
                   name <- "?"
                 })
               } else {
-                py_reraise(.py_exc_75)
+                py_reraise(.py_exc_76)
               }
             }
           })
         } else {
-          py_reraise(.py_exc_74)
+          py_reraise(.py_exc_75)
         }
       }
       return(py_fstring("<single dispatch method descriptor ", py_format(name, "", -1L), ">"))
     }, "__repr__", "singledispatchmethod.__repr__")
-    .py_cls_72 <- py_class("singledispatchmethod", bases = list(), dict = .py_cdict_71)
-    .py_cls_72
+    .py_cls_73 <- py_class("singledispatchmethod", bases = list(), dict = .py_cdict_72)
+    .py_cls_73
   })()
   `_singledispatchmethod_get` <- (function() {
-    .py_cdict_76 <- list()
-    .py_cdict_76[["__init__"]] <- py_function(function(self, unbound, obj, cls) {
+    .py_cdict_77 <- list()
+    .py_cdict_77[["__init__"]] <- py_function(function(self, unbound, obj, cls) {
+      "_singledispatchmethod_get.__init__"
       py_check_args(self, unbound, obj, cls)
       py_setattr(self, "_unbound", unbound)
       py_setattr(self, "_dispatch", py_getattr(py_getattr(unbound, "dispatcher"), "dispatch"))
       py_setattr(self, "_obj", obj)
       py_setattr(self, "_cls", cls)
       func <- py_getattr(unbound, "func")
-      .py_exc_78 <- py_catch({
-        py_setattr(self, "__module__", py_getattr(func, "__module__"))
-      })
-      if (!is.null(.py_exc_78)) {
-        if (py_exc_matches(.py_exc_78, py_builtin("AttributeError"))) {
-          py_handle(.py_exc_78, {
-            invisible(NULL)
-          })
-        } else {
-          py_reraise(.py_exc_78)
-        }
-      }
       .py_exc_79 <- py_catch({
-        py_setattr(self, "__doc__", py_getattr(func, "__doc__"))
+        py_setattr(self, "__module__", py_getattr(func, "__module__"))
       })
       if (!is.null(.py_exc_79)) {
         if (py_exc_matches(.py_exc_79, py_builtin("AttributeError"))) {
@@ -467,31 +486,44 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
           py_reraise(.py_exc_79)
         }
       }
-      py_none()
-    }, "__init__", "_singledispatchmethod_get.__init__")
-    .py_cdict_76[["__repr__"]] <- py_function(function(self) {
-      py_check_args(self)
       .py_exc_80 <- py_catch({
-        name <- py_getattr(self, "__qualname__")
+        py_setattr(self, "__doc__", py_getattr(func, "__doc__"))
       })
       if (!is.null(.py_exc_80)) {
         if (py_exc_matches(.py_exc_80, py_builtin("AttributeError"))) {
           py_handle(.py_exc_80, {
-            .py_exc_81 <- py_catch({
+            invisible(NULL)
+          })
+        } else {
+          py_reraise(.py_exc_80)
+        }
+      }
+      py_none()
+    }, "__init__", "_singledispatchmethod_get.__init__")
+    .py_cdict_77[["__repr__"]] <- py_function(function(self) {
+      "_singledispatchmethod_get.__repr__"
+      py_check_args(self)
+      .py_exc_81 <- py_catch({
+        name <- py_getattr(self, "__qualname__")
+      })
+      if (!is.null(.py_exc_81)) {
+        if (py_exc_matches(.py_exc_81, py_builtin("AttributeError"))) {
+          py_handle(.py_exc_81, {
+            .py_exc_82 <- py_catch({
               name <- py_getattr(self, "__name__")
             })
-            if (!is.null(.py_exc_81)) {
-              if (py_exc_matches(.py_exc_81, py_builtin("AttributeError"))) {
-                py_handle(.py_exc_81, {
+            if (!is.null(.py_exc_82)) {
+              if (py_exc_matches(.py_exc_82, py_builtin("AttributeError"))) {
+                py_handle(.py_exc_82, {
                   name <- "?"
                 })
               } else {
-                py_reraise(.py_exc_81)
+                py_reraise(.py_exc_82)
               }
             }
           })
         } else {
-          py_reraise(.py_exc_80)
+          py_reraise(.py_exc_81)
         }
       }
       if (py_bool((!py_is(py_getattr(self, "_obj"), py_none())))) {
@@ -501,33 +533,38 @@ py_module(converted_stdlib, "_pyrt_dispatch", {
       }
       py_none()
     }, "__repr__", "_singledispatchmethod_get.__repr__")
-    .py_cdict_76[["__call__"]] <- py_function(function(self, ...) {
-      py_check_args(self)
-      .py_va_82 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
-      `args` <- .py_va_82$args
-      kwargs <- .py_va_82$kwargs
+    .py_cdict_77[["__call__"]] <- py_function(function(.pos_self, ...) {
+      "_singledispatchmethod_get.__call__"
+      py_check_args(.pos_self)
+      self <- .pos_self
+      .py_va_83 <- py_split_varargs(list(...), vararg = TRUE, kwarg = TRUE)
+      `args` <- .py_va_83$args
+      kwargs <- .py_va_83$kwargs
       if (py_bool((!py_bool(`args`)))) {
         funcname <- py_builtin("getattr")(py_getattr(py_getattr(self, "_unbound"), "func"), "__name__", "singledispatchmethod method")
         py_raise("TypeError", py_fstring(py_format(funcname, "", -1L), " requires at least 1 positional argument"), cause = NULL)
       }
       return(py_call(py_callable(py_method(py_method(self, "_dispatch")(py_getattr(py_getitem(`args`, 0L), "__class__")), "__get__")(py_getattr(self, "_obj"), py_getattr(self, "_cls"))), c(py_collect(`args`)), c(py_unpack_kwargs(kwargs))))
     }, "__call__", "_singledispatchmethod_get.__call__")
-    .py_cdict_76[["__getattr__"]] <- py_function(function(self, name) {
+    .py_cdict_77[["__getattr__"]] <- py_function(function(self, name) {
+      "_singledispatchmethod_get.__getattr__"
       py_check_args(self, name)
       if (py_bool((!py_in(name, py_set(list("__name__", "__qualname__", "__isabstractmethod__", "__annotations__", "__type_params__")))))) {
         py_raise("AttributeError", cause = NULL)
       }
       return(py_builtin("getattr")(py_getattr(py_getattr(self, "_unbound"), "func"), name))
     }, "__getattr__", "_singledispatchmethod_get.__getattr__")
-    .py_cdict_76[["__wrapped__"]] <- py_property(py_function(function(self) {
+    .py_cdict_77[["__wrapped__"]] <- py_property(py_function(function(self) {
+      "_singledispatchmethod_get.__wrapped__"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_unbound"), "func"))
     }, "__wrapped__", "_singledispatchmethod_get.__wrapped__"))
-    .py_cdict_76[["register"]] <- py_property(py_function(function(self) {
+    .py_cdict_77[["register"]] <- py_property(py_function(function(self) {
+      "_singledispatchmethod_get.register"
       py_check_args(self)
       return(py_getattr(py_getattr(self, "_unbound"), "register"))
     }, "register", "_singledispatchmethod_get.register"))
-    .py_cls_77 <- py_class("_singledispatchmethod_get", bases = list(), dict = .py_cdict_76)
-    .py_cls_77
+    .py_cls_78 <- py_class("_singledispatchmethod_get", bases = list(), dict = .py_cdict_77)
+    .py_cls_78
   })()
 })
