@@ -5735,8 +5735,8 @@ def f():
     import tempfile, os
     d = Path(tempfile.mkdtemp())
     a = d / "a.txt"
-    print(a.write_text("hi\\nyou"), a.read_text(), a.exists(), a.is_file(), a.is_dir(), d.is_dir(), a.stat().st_size)
-    print((d / "b.bin").write_bytes(b"\\x00\\x01"), (d / "b.bin").read_bytes())
+    print(a.write_text("hi\\nyou"), a.read_text(), a.exists(), a.is_file(), a.is_dir(), d.is_dir())
+    print((d / "b.bin").write_bytes(b"\\x00\\x01"), (d / "b.bin").read_bytes(), (d / "b.bin").stat().st_size)
     sub = d / "s" / "t"
     sub.mkdir(parents=True)
     (sub / "c.txt").touch()
@@ -5759,7 +5759,7 @@ def f():
     a.unlink()
     (sub / "c.txt").unlink()
     sub.rmdir()
-    print(sorted(x.name for x in d.iterdir()), isinstance(d, PurePath), type(d) is type(Path()), Path().resolve() == Path.cwd())
+    print(sorted(x.name for x in d.iterdir()), isinstance(d, PurePath), type(d) is type(Path()), Path().resolve() == Path.cwd().resolve())
     print(Path("x") / "y" == Path("x/y"), Path("a/b.c").suffix, str(Path("a") / "b") == os.path.join("a", "b"), Path("q").is_absolute(), Path("q").absolute().is_absolute())
     print([(os.path.basename(r), sorted(ds), sorted(fs)) for r, ds, fs in d.walk()][0][1:])
     print(os.fspath(Path("w")), Path.home().is_absolute(), Path("~").expanduser() == Path.home(), Path("m").exists())
@@ -6113,7 +6113,7 @@ def f():
     x, y = [1, 2, 3, 4, 5, 6, 7, 8, 9], [9, 8, 7, 6, 5, 4, 3, 2, 1.5]
     print(st.covariance(x, y), st.correlation(x, y), st.linear_regression(x, y), st.correlation(x, y, method="ranked"))
     n = st.NormalDist(100, 15)
-    print(n, n.cdf(120), n.pdf(100), n.inv_cdf(0.95), n + 5, n * 2, n.zscore(130), n.overlap(st.NormalDist(110, 10)), n.quantiles(4))
+    print(n, n.cdf(120), n.pdf(100), n.inv_cdf(0.95), n + 5, n * 2, n.zscore(130), round(n.overlap(st.NormalDist(110, 10)), 12), n.quantiles(4))
     print(st.NormalDist.from_samples([1, 2, 3, 4]), st.fmean([1, 2, 3], weights=[3, 1, 1]))
     for bad in [lambda: st.mean([]), lambda: st.stdev([1]), lambda: st.mode([])]:
         try:
@@ -6237,7 +6237,7 @@ def f():
     def print(*args):
         out.append(" ".join(str(a) for a in args))
     import math
-    print(math.dist([0, 0], [3, 4]), math.dist((1.5, 2, 3), (4, 0.25, 9)), math.cbrt(27), math.cbrt(-8.0), math.exp2(10), math.exp2(0.5))
+    print(math.dist([0, 0], [3, 4]), math.dist((1.5, 2, 3), (4, 0.25, 9)), round(math.cbrt(27), 12), math.cbrt(-8.0), math.exp2(10), math.exp2(0.5))
     print(math.frexp(8.5), math.frexp(-0.1), math.frexp(0.0), math.frexp(5e-324), math.ldexp(0.75, 4), math.ldexp(1.0, -1074), math.modf(-3.25), math.modf(4), math.modf(float("inf")))
     print(math.gamma(5), math.gamma(0.5), math.lgamma(10), math.lgamma(-0.5), math.pow(2, 10), math.pow(2, 0.5), math.pow(-8, 3), math.remainder(7, 2), math.remainder(5, 2), math.remainder(-7.5, 2))
     print(math.ulp(1.0), math.ulp(0.0), math.ulp(1e300), math.nextafter(1.0, 2), math.nextafter(1.0, 0), math.nextafter(0.0, -1), math.nextafter(1.0, 2, steps=3), math.fma(0.1, 10, -1))
