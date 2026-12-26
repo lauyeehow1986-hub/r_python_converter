@@ -87,8 +87,8 @@ py_int <- function(x = 0L, base = NULL) {
   }
   if (is.list(x) && length(x) == 1L) return(py_int(x[[1L]]))
   if (inherits(x, "pyrt_instance")) {
-    m <- py_getattr_default(x, "__int__", NULL)
-    if (is.null(m)) m <- py_getattr_default(x, "__index__", NULL)
+    m <- special_method(x, "__int__")
+    if (is.null(m)) m <- special_method(x, "__index__")
     if (!is.null(m)) return(data_of(m()))
     x <- data_of(x)
   }
@@ -105,12 +105,14 @@ py_int <- function(x = 0L, base = NULL) {
   if (is.character(x) && length(x) == 1L) {
     return(parse_str_int(x, 10L))
   }
-  py_raise("TypeError", paste0("int() argument must be a string or a real number"))
+  py_raise("TypeError", sprintf(
+    "int() argument must be a string, a bytes-like object or a real number, not '%s'", type_label(x)
+  ))
 }
 
 parse_str_int <- function(s, base) {
   raw <- str_trim(s)
-  if (!nzchar(raw)) py_raise("ValueError", sprintf("invalid literal for int() with base %d: '%s'", base, s))
+  if (!nzchar(raw)) py_raise("ValueError", sprintf("invalid literal for int() with base %d: %s", base, py_repr(s)))
   sign <- 1L
   if ( startsWith(raw, "-") ) {
     sign <- -1L
@@ -126,19 +128,19 @@ parse_str_int <- function(s, base) {
   if (base == 16L && pfx == "0x") raw <- substring(raw, 3L)
   if (base == 8L && pfx == "0o") raw <- substring(raw, 3L)
   if (base == 2L && pfx == "0b") raw <- substring(raw, 3L)
-  if (!nzchar(raw)) py_raise("ValueError", sprintf("invalid literal for int() with base %d: '%s'", base, s))
+  if (!nzchar(raw)) py_raise("ValueError", sprintf("invalid literal for int() with base %d: %s", base, py_repr(s)))
 
   val <- if (base == 10L) {
-    if (!grepl("^[0-9]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 10: '%s'", s))
+    if (!grepl("^[0-9]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 10: %s", py_repr(s)))
     gmp::as.bigz(sub("^0+([0-9])", "\\1", raw))
   } else if (base == 16L) {
-    if (!grepl("^[0-9a-fA-F]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 16: '%s'", s))
+    if (!grepl("^[0-9a-fA-F]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 16: %s", py_repr(s)))
     gmp::as.bigz(paste0("0x", raw))
   } else if (base == 8L) {
-    if (!grepl("^[0-7]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 8: '%s'", s))
+    if (!grepl("^[0-7]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 8: %s", py_repr(s)))
     gmp::as.bigz(paste0("0", raw))
   } else if (base == 2L) {
-    if (!grepl("^[01]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 2: '%s'", s))
+    if (!grepl("^[01]+$", raw)) py_raise("ValueError", sprintf("invalid literal for int() with base 2: %s", py_repr(s)))
     gmp::as.bigz(paste0("0b", raw))
   } else if (base >= 2L && base <= 36L) {
     digits <- utf8ToInt(tolower(raw))
@@ -146,7 +148,7 @@ parse_str_int <- function(s, base) {
     b_big <- gmp::as.bigz(base)
     for (ch in digits) {
       d <- if (ch >= 48L && ch <= 57L) ch - 48L else if (ch >= 97L && ch <= 122L) ch - 87L else base
-      if (d >= base) py_raise("ValueError", sprintf("invalid literal for int() with base %d: '%s'", base, s))
+      if (d >= base) py_raise("ValueError", sprintf("invalid literal for int() with base %d: %s", base, py_repr(s)))
       acc <- acc * b_big + d
     }
     acc
@@ -283,12 +285,10 @@ py_inplace <- function(op, x, y) {
     x$update(y)
     return(x)
   } else if (inherits(x, "pyrt_set") && !inherits(x, "pyrt_frozenset") && inherits(y, "pyrt_set")) {
-    result <- switch(op, or = x$union(y), and = x$intersection(y), sub = x$difference(y),
-                     xor = x$symmetric_difference(y))
-    if (!is.null(result)) {
-      x$.index <- NULL
-      x$.hashes <- result$.hashes
-      x$.items <- result$.items
+    change <- switch(op, or = x$update, and = x$intersection_update, sub = x$difference_update,
+                     xor = x$symmetric_difference_update)
+    if (!is.null(change)) {
+      change(y)
       return(x)
     }
   }
@@ -369,7 +369,7 @@ py_sub <- function(x, y) {
   if (!is.null(value <- .Call(ffi_scalar_op, "-", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__sub__", "__rsub__")
   if (d$handled) return(d$value)
-  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$difference(sets[[2L]]))
+  if (!is.null(value <- view_operation("-", x, y))) return(value)
   if (inherits(x, "pyrt_Counter") && inherits(y, "pyrt_Counter")) return(combine_counters(x, y, py_sub))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) {
     return(x$difference(y))
@@ -564,6 +564,10 @@ py_mod <- function(x, y) {
   if (is.character(x) && length(x) == 1L) {
     return(py_percent_format(x, y))
   }
+  if (is_bytes(x) || is_bytearray(x)) {
+    out <- bytes_percent_format(bytes_of(x), y)
+    return(if (is_bytearray(x)) new_bytearray(out) else out)
+  }
   if ((is_int_like(x) || is.logical(x)) && (is_int_like(y) || is.logical(y))) {
     zb <- as_bigz_exact(y)
     if (all(zb == 0L)) py_raise("ZeroDivisionError", "division by zero")
@@ -674,7 +678,7 @@ py_bitand <- function(x, y) {
   d <- try_dunder_binop(x, y, "__and__", "__rand__")
   if (d$handled) return(d$value)
   if (is_counter(x) && is_counter(y)) return(combine_counters(x, y, smaller_count))
-  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$intersection(sets[[2L]]))
+  if (!is.null(value <- view_operation("&", x, y))) return(value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$intersection(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(x && y)
   check_int_operands(x, y, "&")
@@ -688,7 +692,7 @@ py_bitor <- function(x, y) {
   d <- try_dunder_binop(x, y, "__or__", "__ror__")
   if (d$handled) return(d$value)
   if (is_counter(x) && is_counter(y)) return(combine_counters(x, y, larger_count))
-  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$union(sets[[2L]]))
+  if (!is.null(value <- view_operation("|", x, y))) return(value)
   if ((!is.null(x) || !is.null(y)) && is_type_like(x) && is_type_like(y)) return(make_union(x, y))
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$union(y))
   if (inherits(x, "pyrt_dict") && inherits(y, "pyrt_dict")) {
@@ -707,7 +711,7 @@ py_bitxor <- function(x, y) {
   if (!is.null(value <- .Call(ffi_scalar_op, "^", x, y))) return(value)
   d <- try_dunder_binop(x, y, "__xor__", "__rxor__")
   if (d$handled) return(d$value)
-  if (!is.null(sets <- view_operands(x, y))) return(sets[[1L]]$symmetric_difference(sets[[2L]]))
+  if (!is.null(value <- view_operation("^", x, y))) return(value)
   if (inherits(x, "pyrt_set") && inherits(y, "pyrt_set")) return(x$symmetric_difference(y))
   if (is.logical(x) && is.logical(y) && length(x) == 1L && length(y) == 1L) return(xor(x, y))
   check_int_operands(x, y, "^")
@@ -731,7 +735,7 @@ py_invert <- function(x) {
     return(py_ndarray_raw(res, x$.shape, x$.dtype))
   }
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__invert__", NULL)
+    fn <- special_method(x, "__invert__")
     if (!is.null(fn)) return(fn())
   }
   value <- data_of(x)
@@ -772,7 +776,7 @@ py_rshift <- function(x, y) {
 py_neg <- function(x) {
   if (!is.null(value <- .Call(ffi_scalar_neg, x))) return(value)
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray")) {
-    fn <- py_getattr_default(x, "__neg__", NULL)
+    fn <- special_method(x, "__neg__")
     if (!is.null(fn)) return(fn())
   }
   if (inherits(x, "pyrt_Counter")) return(combine_counters(py_dict(), x, py_sub))
@@ -789,7 +793,7 @@ py_neg <- function(x) {
 #' @export
 py_pos <- function(x) {
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray")) {
-    fn <- py_getattr_default(x, "__pos__", NULL)
+    fn <- special_method(x, "__pos__")
     if (!is.null(fn)) return(fn())
   }
   if (inherits(x, "pyrt_Counter")) return(combine_counters(x, py_dict(), py_add))
@@ -804,7 +808,7 @@ py_pos <- function(x) {
 #' @export
 py_abs <- function(x) {
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray")) {
-    fn <- py_getattr_default(x, "__abs__", NULL)
+    fn <- special_method(x, "__abs__")
     if (!is.null(fn)) return(fn())
   }
   if (gmp::is.bigz(x)) return(normalize_py_int(abs(x)))
@@ -850,7 +854,6 @@ py_eq <- function(x, y) {
     return(same_class(unwrap_cls(x), unwrap_cls(y)))
   }
   if (is_unsupported(x) || is_unsupported(y)) {
-    if (is_nul_character(x) || is_nul_character(y)) return(is_nul_character(x) && is_nul_character(y))
     refuse_unsupported(if (is_unsupported(x)) x else y)
   }
   # A generated package stores its own copy of each built-in type it uses.
@@ -891,6 +894,9 @@ py_eq <- function(x, y) {
     for (i in seq_along(lx)) if (!py_eq(lx[[i]], ly[[i]])) return(FALSE)
     return(TRUE)
   }
+  if (inherits(x, "pyrt_range")) {
+    return(inherits(y, "pyrt_range") && identical(range_parts(x), range_parts(y)))
+  }
   if (inherits(x, "pyrt_dict") && inherits(y, "pyrt_dict")) {
     if (is_counter(x) && is_counter(y)) return(counters_all(x, y, py_eq))
     return(x$equals(y))
@@ -900,6 +906,9 @@ py_eq <- function(x, y) {
   }
   if (is_set_like(x) && is_set_like(y)) {
     return(length(py_collect(x)) == length(py_collect(y)) && all(vapply(py_collect(x), py_in, logical(1), y = y)))
+  }
+  if (inherits(x, "pyrt_re_Pattern") && inherits(y, "pyrt_re_Pattern")) {
+    return(identical(x$flags, y$flags) && identical(x$pattern, y$pattern))
   }
   if (is.environment(x) && is.environment(y)) {
     return(identical(x, y))
@@ -952,7 +961,7 @@ ordered_lt <- function(x, y, op) {
   }
   if (is.character(x) && is.character(y) && length(x) == 1L && length(y) == 1L) {
     # Radix ordering compares code points; `<` would use the locale's collation.
-    return(x != y && order(c(enc2utf8(x), enc2utf8(y)), method = "radix")[[1L]] == 1L)
+    return(x != y && order(sort_key(c(x, y)), method = "radix")[[1L]] == 1L)
   }
   is_sortable_bytes <- function(z) is_bytes(z) || is_bytearray(z)
   if (is_sortable_bytes(x) && is_sortable_bytes(y)) {
@@ -1041,7 +1050,7 @@ py_in <- function(x, y) {
   force(y)
   if (!is.null(method <- metaclass_method(y, "__contains__"))) return(py_bool(method(x)))
   if (inherits(y, "pyrt_instance")) {
-    fn <- py_getattr_default(y, "__contains__", NULL)
+    fn <- special_method(y, "__contains__")
     if (!is.null(fn)) return(py_bool(fn(x)))
   }
   if (inherits(y, c("pyrt_dict", "pyrt_set", "pyrt_dict_view"))) {
@@ -1056,13 +1065,13 @@ py_in <- function(x, y) {
     return(FALSE)
   }
   if (is.character(y) && length(y) == 1L) {
-    if (is_nul_character(x)) return(FALSE)
     x <- data_of(x)
     if (!is.character(x) || length(x) != 1L) {
       py_raise("TypeError", "'in <string>' requires string as left operand")
     }
     return(!nzchar(x) || grepl(x, y, fixed = TRUE))
   }
+  if (inherits(y, "pyrt_range")) return(range_contains(y, x))
   if (is_bytes(y) || is_bytearray(y)) return(bytes_contain(y, x))
   if (is.null(y) || is_num_scalar(y)) {
     py_raise("TypeError", sprintf("argument of type '%s' is not iterable", type_label(y)))

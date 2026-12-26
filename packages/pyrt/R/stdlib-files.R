@@ -190,6 +190,7 @@ raw_stream <- function(raw) {
 
 # One read of at most `count` bytes. `NULL`: there is no data yet.
 raw_read_once <- function(st, count) {
+  if (!is.null(st$pipe)) return(pipe_read_once(st$pipe, count))
   target <- new_bytearray(raw(count))
   got <- py_getattr(st$raw, "readinto")(target)
   if (!is.null(got)) bytes_of(target)[seq_len(as.integer(got))]
@@ -210,6 +211,7 @@ raw_fill <- function(st, count) {
 }
 
 raw_write <- function(st, bytes) {
+  if (!is.null(st$pipe)) return(pipe_write_all(st$pipe, bytes))
   sent <- 0
   while (sent < length(bytes)) {
     count <- py_getattr(st$raw, "write")(if (sent == 0) bytes else bytes_mid(bytes, sent, length(bytes) - sent))
@@ -362,7 +364,8 @@ close_state <- function(st) {
 text_state <- function(buffer, encoding, errors, newline) {
   st <- new.env(parent = emptyenv())
   st$buffer <- buffer
-  st$inner <- io_state(buffer)
+  # Text goes straight to the data of the buffer, unless its class has methods of its own.
+  if (!has_own_io_methods(buffer)) st$inner <- io_state(buffer)
   st$encoding <- if (is.null(encoding) || identical(encoding, "locale")) "utf-8" else encoding
   st$codec <- norm_codec(st$encoding)
   st$active <- codec_without_bom(raw(), st$codec)$codec
@@ -372,6 +375,23 @@ text_state <- function(buffer, encoding, errors, newline) {
   st$telling <- TRUE
   clear_text(st)
   st
+}
+
+has_own_io_methods <- function(buffer) {
+  if (!inherits(buffer, "pyrt_instance")) return(FALSE)
+  known <- lapply(stdlib_cache$.io, unwrap_cls)
+  is_known <- function(cls) any(vapply(known, identical, logical(1), cls))
+  mro <- cls_field(buffer$`__class__`, "mro")
+  if (is_known(mro[[1L]])) return(FALSE)
+  methods <- c(
+    "read", "read1", "readinto", "write", "flush", "seek", "tell", "truncate", "close", "readable", "writable",
+    "seekable"
+  )
+  for (name in methods) {
+    hit <- find_in_mro(mro, name)
+    if (hit$found && !is_known(hit$owner)) return(TRUE)
+  }
+  FALSE
 }
 
 clear_text <- function(st) {
@@ -507,7 +527,8 @@ text_write <- function(st, text) {
   line_end <- if (is.null(st$newline)) if (on_windows()) "\r\n" else "\n" else st$newline
   out <- if (line_end %in% c("", "\n")) text else gsub("\n", line_end, text, fixed = TRUE)
   if (nzchar(out)) {
-    at_start <- is.null(st$inner) || st$inner$pos == 0
+    at_start <- if (is.null(st$inner)) !isTRUE(st$has_written) else st$inner$pos == 0
+    st$has_written <- TRUE
     inner_write(st, str_encode(out, if (at_start) st$codec else st$active, st$errors))
   }
   nchar(text)
@@ -587,8 +608,7 @@ string_write <- function(st, s) {
     st$parts[[length(st$parts) + 1L]] <- out
     st$size <- st$size + added
   } else {
-    if (st$pos > st$size) refuse_unsupported("a NUL character in a str")
-    text <- string_value(st)
+    text <- paste0(string_value(st), strrep(held_nul, max(0L, st$pos - st$size)))
     st$text <- paste0(substr(text, 1L, st$pos), out, substring(text, st$pos + added + 1L))
     st$size <- max(st$size, st$pos + added)
   }
@@ -607,7 +627,7 @@ string_read <- function(st, size = NULL) {
 string_readline <- function(st, limit = NULL) {
   if (st$pos >= st$size) return("")
   pattern <- if (is.null(st$newline) || st$newline == "\n") "\n" else if (st$newline == "") "\r\n?|\n" else st$newline
-  hit <- regexpr(pattern, substring(string_value(st), st$pos + 1L))
+  hit <- regexpr(pattern, substring(string_value(st), st$pos + 1L), perl = TRUE)
   size <- if (hit > 0L) hit[[1L]] + attr(hit, "match.length") - 1L
   string_read(st, if (is.null(limit)) size else min(limit, size))
 }
@@ -860,7 +880,7 @@ binary_methods <- function(reads, writes) {
     name = py_property(function(self) {
       st <- need_state(self)
       if (st$kind == "memory") io_no_attribute(self, "name")
-      if (st$kind == "raw") py_getattr(st$raw, "name") else st$name
+      if (st$kind == "raw" && is.null(st$pipe)) py_getattr(st$raw, "name") else st$name
     }, function(self, value) {
       st <- need_state(self)
       if (st$kind != "file") io_no_attribute(self, "name")
@@ -870,12 +890,12 @@ binary_methods <- function(reads, writes) {
     mode = py_property(function(self) {
       st <- need_state(self)
       if (st$kind == "memory") io_no_attribute(self, "mode")
-      if (st$kind == "raw") py_getattr(st$raw, "mode") else st$mode
+      if (st$kind == "raw" && is.null(st$pipe)) py_getattr(st$raw, "mode") else st$mode
     }),
     `__repr__` = function(self) {
       st <- need_state(self)
       name <- cls_field(self$`__class__`, "name")
-      if (st$kind == "raw") return(sprintf("<_io.%s>", name))
+      if (st$kind == "raw" && is.null(st$pipe)) return(sprintf("<_io.%s>", name))
       if (st$kind == "memory") return(sprintf("<_io.%s object>", name))
       sprintf("<_io.%s name=%s>", name, py_repr(st$name))
     }
@@ -951,7 +971,11 @@ text_methods <- function() {
       st <- text_of(self)
       if (name == "readable" && is_closed(st)) py_raise("ValueError", "I/O operation on closed file")
       if (is.null(st$inner)) return(py_getattr(st$buffer, name)())
-      switch(name, readable = can_read(st$inner), writable = !is_closed(st) && can_write(st$inner), TRUE)
+      switch(
+        name,
+        readable = can_read(st$inner), writable = !is_closed(st) && can_write(st$inner),
+        seekable = is.null(st$inner$pipe)
+      )
     }
   }
   list(
@@ -982,6 +1006,7 @@ text_methods <- function() {
       if (is.null(pos)) pos <- io_position(text_tell(st))
       binary_truncate(st$inner, pos)
     }),
+    fileno = method(function(st) py_getattr(st$buffer, "fileno")()),
     flush = method(function(st) {
       if (is.null(st$inner)) py_getattr(st$buffer, "flush")()
       py_none()
@@ -1126,7 +1151,7 @@ io_classes <- function() {
       },
       raw = py_property(function(self) {
         st <- need_state(self)
-        if (is.null(st$raw)) new_io_object("FileIO", st) else st$raw
+        if (is.null(st$raw) || !is.null(st$pipe)) new_io_object("FileIO", st) else st$raw
       }),
       detach = function(self) {
         st <- need_state(self)
@@ -1303,6 +1328,7 @@ stdin_stream <- function() {
     },
     readable = function(self) TRUE,
     isatty = function(self) interactive(),
+    fileno = function(self) 0L,
     encoding = "utf-8",
     errors = "strict",
     name = "<stdin>",

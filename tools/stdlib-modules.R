@@ -1,19 +1,40 @@
 # Converts modules of CPython's standard library that are written in Python with
-# pyport itself, to packages/pyrt/R/pystd-*.R.
+# pyport itself, to packages/pyrt/inst/pystd. Also writes the list of these modules,
+# packages/pyrt/R/pystd-names.R.
 # Dev-only: needs the CPython version that the comparison tests use, and an
 # installed pyport. The output does not depend on the platform.
 # Usage, from the repository root: Rscript tools/stdlib-modules.R <Lib folder> [module...]
 
 modules <- c(
-  "argparse", "base64", "calendar", "colorsys", "compression", "compression._common", "compression._common._streams",
-  "configparser", "copyreg", "csv", "difflib", "email._parseaddr", "email.base64mime",
-  "email.charset", "email.encoders", "email.quoprimime", "email.utils", "fnmatch", "glob", "graphlib", "gzip", "hmac", "html", "html.entities",
-  "html.parser", "http", "http.client", "http.cookiejar", "http.cookies", "inspect", "ipaddress", "mimetypes", "netrc",
-  "pkgutil", "pprint", "queue", "quopri", "reprlib", "secrets", "selectors", "shutil", "socket", "ssl", "stat", "tarfile", "tempfile", "token", "tokenize", "tomllib", "tomllib._parser", "tomllib._re", "tomllib._types",
-  "statistics", "urllib.error", "urllib.request", "urllib.response", "uuid", "weakref", "_weakrefset", "_markupbase",
-  "xmlrpc", "xmlrpc.client", "zipfile", "zipfile._path", "zipfile._path.glob",
-  "_pyrt_ctypes", "_pyrt_dispatch", "_pyrt_exit_stack", "_pyrt_heapq", "_pyrt_json", "_pyrt_pathlib", "_pyrt_random", "_pyrt_resources",
-  "_pyrt_string", "_pyrt_urlsplit"
+  "_ast", "_ast_unparse", "_pyrt_ast", "re._constants", "re._parser", "argparse", "asyncio", "asyncio.base_events", "asyncio.base_futures", "asyncio.base_tasks", "asyncio.constants",
+  "asyncio.coroutines", "asyncio.events", "asyncio.exceptions", "asyncio.format_helpers", "asyncio.futures",
+  "asyncio.graph", "asyncio.locks", "asyncio.log", "asyncio.mixins", "asyncio.protocols", "asyncio.queues",
+  "asyncio.runners", "asyncio.selector_events", "asyncio.staggered", "asyncio.streams", "asyncio.subprocess",
+  "asyncio.taskgroups", "asyncio.tasks", "asyncio.threads", "asyncio.timeouts", "asyncio.transports", "base64",
+  "calendar", "cmd", "colorsys", "compression", "compression._common", "compression._common._streams", "concurrent",
+  "concurrent.futures", "concurrent.futures._base", "concurrent.futures.thread", "configparser", "contextvars",
+  "copyreg", "csv", "dbm", "dbm.dumb", "difflib", "email", "email._encoded_words", "email._header_value_parser",
+  "email._parseaddr", "email._policybase", "email.base64mime", "email.charset", "email.contentmanager",
+  "email.encoders", "email.errors", "email.feedparser", "email.generator", "email.header", "email.headerregistry",
+  "email.iterators", "email.message", "email.mime", "email.mime.application", "email.mime.audio", "email.mime.base",
+  "email.mime.image", "email.mime.message", "email.mime.multipart", "email.mime.nonmultipart", "email.mime.text",
+  "email.parser", "email.policy", "email.quoprimime", "email.utils", "filecmp", "fileinput", "fnmatch", "getopt",
+  "getpass", "glob", "graphlib", "gzip", "hmac", "html", "html.entities", "html.parser", "http", "http.client",
+  "http.cookiejar", "http.cookies", "http.server", "inspect", "ipaddress", "linecache", "mimetypes", "netrc",
+  "optparse", "pickle", "pkgutil", "plistlib", "pprint", "queue", "quopri", "reprlib", "sched", "secrets",
+  "selectors", "shelve", "shutil", "signal", "smtplib", "socket", "socketserver", "ssl", "stat", "statistics",
+  "subprocess", "tarfile", "tempfile", "threading", "timeit", "token", "tokenize", "tomllib", "tomllib._parser",
+  "tomllib._re", "tomllib._types", "unittest", "unittest._log", "unittest.async_case", "unittest.case",
+  "unittest.loader", "unittest.main", "unittest.result", "unittest.runner", "unittest.signals", "unittest.suite",
+  "unittest.util", "urllib.error", "urllib.request", "urllib.response", "uuid", "wave", "weakref", "xml", "xml.dom",
+  "xml.dom.NodeFilter", "xml.dom.domreg", "xml.dom.expatbuilder", "xml.dom.minicompat", "xml.dom.minidom",
+  "xml.dom.pulldom", "xml.dom.xmlbuilder", "xml.etree", "xml.etree.ElementInclude", "xml.etree.ElementPath",
+  "xml.etree.ElementTree", "xml.parsers", "xml.parsers.expat", "xml.sax", "xml.sax._exceptions",
+  "xml.sax.expatreader", "xml.sax.handler", "xml.sax.saxutils", "xml.sax.xmlreader", "xmlrpc", "xmlrpc.client",
+  "zipfile", "zipfile._path", "zipfile._path.glob", "zoneinfo", "zoneinfo._common", "zoneinfo._tzpath",
+  "zoneinfo._zoneinfo", "_colorize", "_compat_pickle", "_contextvars", "_markupbase", "_pyrt_ctypes", "_pyrt_pdb",
+  "_pyrt_dispatch", "_pyrt_exit_stack", "_pyrt_heapq", "_pyrt_json", "_pyrt_pathlib", "_pyrt_random",
+  "_pyrt_resources", "_pyrt_string", "_pyrt_traceback", "_pyrt_urlsplit", "_weakrefset"
 )
 
 args <- commandArgs(trailingOnly = TRUE)
@@ -63,14 +84,17 @@ convert_module <- function(name) {
   code <- pyport:::transpile_module(tree, module_name = paste0("Lib/", gsub(".", "/", name, fixed = TRUE), ".py"))
   for (d in attr(code, "diagnostics")) message(name, ": ", d$message)
   code <- pyport:::wrap_module(as.character(code), name)
-  code <- gsub("pyrt::py_module(.py_modules,", "pyrt::py_module(converted_stdlib,", code, fixed = TRUE)
+  first <- which(startsWith(code, "pyrt::py_module("))
+  stopifnot(length(first) == 1L, code[[length(code)]] == "})")
+  code[[first]] <- "{"
+  code[[length(code)]] <- "}"
   code <- gsub("pyrt::", "", code, fixed = TRUE)
   code <- c(
     "# Generated by tools/stdlib-modules.R from the source of CPython. Do not edit.",
     "# Copyright (c) 2001 Python Software Foundation; All Rights Reserved.",
     "# See inst/COPYRIGHTS.", code
   )
-  con <- file(file.path("packages/pyrt/R", paste0("pystd-", gsub(".", "-", name, fixed = TRUE), ".R")), "wb")
+  con <- file(file.path("packages/pyrt/inst/pystd", paste0(name, ".R")), "wb")
   on.exit(close(con))
   writeLines(code, con, useBytes = TRUE)
 }
@@ -78,3 +102,13 @@ convert_module <- function(name) {
 for (name in modules) {
   tryCatch(convert_module(name), error = function(e) message("FAILED ", name, ": ", conditionMessage(e)))
 }
+
+names <- sub("[.]R$", "", list.files("packages/pyrt/inst/pystd", "[.]R$", all.files = TRUE))
+names <- encodeString(sort(names, method = "radix"), quote = "\"")
+con <- file("packages/pyrt/R/pystd-names.R", "wb")
+writeLines(c(
+  "# Generated by tools/stdlib-modules.R. Do not edit.",
+  "# The modules in `inst/pystd`.",
+  "for (name in c(", paste0("  ", names, c(rep(",", length(names) - 1L), "")), ")) py_module(converted_stdlib, name)", "rm(name)"
+), con)
+close(con)

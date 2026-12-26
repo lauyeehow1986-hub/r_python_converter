@@ -1,6 +1,6 @@
 Package: pyrt
 Title: Runtime Support for Converted 'Python' Packages
-Version: 0.3.0
+Version: 0.4.0
 Authors@R: c(
     person("Yee How", "Lau", role = c("aut", "cre", "cph"),
            email = "lauyeehow1986@gmail.com"),
@@ -24,6 +24,7 @@ BugReports: https://github.com/lauyeehow1986-hub/r_python_converter/issues
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports:
+    compiler,
     gmp (>= 0.7-1),
     R6 (>= 2.5.1),
     stats,

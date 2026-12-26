@@ -466,6 +466,7 @@ tls_fill <- function(st, sock, left) {
     }
   } else {
     seconds <- left()
+    wait_to_read(sock, seconds)
     bytes <- .Call(ffi_sock_recv, sock$fd, as.double(want), FALSE, seconds)
     if (seconds == 0 && would_block(bytes)) raise_want("read")
     sock_check(bytes, seconds)

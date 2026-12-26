@@ -43,17 +43,19 @@
         <tbody>
           <tr><td>78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7</td><td>36 gave the same result, 21 gave a <strong>different result without an error</strong>, 21 raised an error</td></tr>
           <tr><td>117 short snippets on 0.2.0: the 78 above and 39 added while fixing them</td><td>115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message</td></tr>
-          <tr><td>112 more snippets, written after 0.2.0 and first run on it</td><td>On 0.2.0, 74 gave the same result, 14 gave a <strong>different result without an error</strong>, 24 raised an error. On 0.3.0, after fixing what they showed: 109, 1 and 2. The remaining three are the order of a printed <code>set</code>, <code>asyncio</code> and <code>exec()</code></td></tr>
-          <tr><td>Speed of nine small benchmarks on 0.3.0</td><td>1.2 to 35 times as fast as 0.2.0, but CPython is still about 60 to 1,100 times faster</td></tr>
-          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.3.0 and 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. All 37 pass <code>R CMD check --as-cran</code> with no notes</td></tr>
+          <tr><td>112 more snippets, written after 0.2.0 and first run on it</td><td>On 0.2.0, 74 gave the same result, 14 gave a <strong>different result without an error</strong>, 24 raised an error. On 0.4.0: 111, 0 and 1 (<code>exec()</code>)</td></tr>
+          <tr><td>81 more snippets, written after 0.3.0 and first run on it</td><td>On 0.3.0, 39 gave the same result, 9 gave a <strong>different result without an error</strong>, 33 raised an error. On 0.4.0, after fixing what they showed: 79, 0 and 2 (<code>exec()</code> and <code>sqlite3</code>)</td></tr>
+          <tr><td>Speed of nine small benchmarks on 0.4.0</td><td>CPython is about 50 to 850 times faster</td></tr>
+          <tr><td>37 real sources passed to <code>convert()</code>: 22 standard library modules and 15 packages that <code>pip</code> includes</td><td>All 37 converted on 0.4.0, 0.3.0 and 0.2.0, 4 on 0.1.0. <code>requests</code> needs its dependencies converted first. On 0.3.0, all 37 passed <code>R CMD check --as-cran</code> with no notes</td></tr>
           <tr><td>Calls to the 22 converted modules, compared with CPython</td><td>21 modules gave the same result for all 94 calls; <code>statistics</code> for 10 of 11 (1 differed in the last digit)</td></tr>
-          <tr><td>Calls to 11 of the 15 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code>, <code>distro</code>, <code>idna</code> and <code>packaging</code> gave the same results. <code>requests</code> and <code>urllib3</code> did so with a local HTTPS server, except for the wording of one TLS error and no <code>zstd</code> compression. <code>distlib</code> differed only where it uses <code>importlib.util.cache_from_source()</code>, which is not supported</td></tr>
+          <tr><td>Calls to 11 of the 15 converted packages, compared with CPython</td><td><code>tomli</code>, <code>tomli_w</code>, <code>resolvelib</code>, <code>platformdirs</code>, <code>msgpack</code>, <code>distro</code>, <code>idna</code> and <code>packaging</code> gave the same results. <code>requests</code> and <code>urllib3</code> did so with a local HTTPS server, except for no <code>zstd</code> compression. <code>distlib</code> differed only where it uses <code>importlib.util.cache_from_source()</code>, which is not supported</td></tr>
+          <tr><td>39 more packages from PyPI, each with a short program, compared with CPython on 0.4.0</td><td>34 gave the same result, including <code>click</code>, <code>lark</code>, <code>h11</code>, <code>jsonpatch</code>, <code>markdown-it-py</code>, <code>sortedcontainers</code> and <code>tenacity</code>. Five failed with an error: <code>attrs</code>, <code>outcome</code>, <code>pycparser</code>, <code>pyparsing</code> and <code>typing_extensions</code>. See <a href="tested-packages.html">Test Suites</a></td></tr>
         </tbody>
       </table>
-      <p>0.3.0 was developed against these snippets and sources, so expect other code to do worse. The 112 newer snippets show how much: before any fix for them, one in eight silently gave a wrong result. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>subprocess</code>, starting threads or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
+      <p>0.4.0 was developed against these snippets and sources, so expect other code to do worse. The newer snippets show how much: before any fix for them, one in eight or nine silently gave a wrong result. "Converted" means that the package installs and loads, not that all of it works: functions that need something <code>pyrt</code> does not support, such as <code>sqlite3</code>, <code>exec()</code> of generated code or calling system libraries through <code>ctypes</code>, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.</p>
       <h3>Before you convert</h3>
       <ul>
-        <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, with your permissions.</li>
+        <li><strong>Only convert code you trust.</strong> <code>convert()</code> runs the package's top-level code in your R session, and compiles and loads its C code, with your permissions.</li>
         <li><strong>A license is required.</strong> <code>convert()</code> stops if the upstream license is missing, not recognized, or forbids derivative works. If you own the code or have confirmed its license, pass it explicitly, e.g. <code>license = "MIT"</code>.</li>
         <li><strong>The output directory</strong> must be new, empty, or a package that <code>convert()</code> generated earlier.</li>
       </ul>
@@ -106,7 +108,7 @@ pkgload::load_all(res$path)</code></pre>
           </tr>
           <tr>
             <td><strong>Python Standard Library</strong></td>
-            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code>, <code>heapq</code>, <code>bisect</code>, <code>statistics</code>, <code>inspect</code>, <code>pathlib</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>os.path</code>, <code>sys</code> and others</td>
+            <td><code>math</code>, <code>random</code> (MT19937 + SHA-512), <code>itertools</code>, <code>functools</code>, <code>operator</code>, <code>collections</code>, <code>re</code>, <code>json</code>, <code>datetime</code> (with time zones), <code>heapq</code>, <code>bisect</code>, <code>statistics</code>, <code>inspect</code>, <code>pathlib</code>, <code>string</code>, <code>struct</code>, <code>io</code> and <code>open()</code>, <code>decimal</code>, <code>fractions</code>, <code>shlex</code>, <code>codecs</code>, <code>csv</code>, <code>argparse</code>, <code>configparser</code>, <code>zipfile</code>, <code>tarfile</code>, <code>hashlib</code>, <code>socket</code>, <code>ssl</code>, <code>http.client</code>, <code>urllib</code>, <code>asyncio</code>, <code>threading</code>, <code>subprocess</code>, <code>email</code>, <code>xml</code>, <code>pickle</code>, <code>unittest</code>, <code>os.path</code>, <code>sys</code> and others</td>
             <td>Built natively into <code>pyrt::py_stdlib()</code>, running entirely inside R.</td>
           </tr>
           <tr>
@@ -139,13 +141,13 @@ pkgload::load_all(res$path)</code></pre>
         <ul>
           <li>Convert the pure-Python / algorithmic layer of the package.</li>
           <li>Link to existing R native equivalents (such as R's internal BLAS/LAPACK or <code>Rcpp</code>).</li>
-          <li>Use <code>pyport</code>'s C extension bridge (<code>cpython_shim_header()</code> and <code>transpile_c_extension()</code>) for lightweight C extensions.</li>
+          <li>C extension modules that only define functions are converted by <code>convert()</code>. Modules that define their own types, and Cython modules, are refused with the diagnostic <code>PYPORT_NATIVE_UNSUPPORTED</code>.</li>
         </ul>
       </div>
 
       <div class="card" style="margin-bottom:1.5rem;">
         <h3>B. Dynamic Runtime Metaprogramming</h3>
-        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved.</p>
+        <p><strong>Limitation:</strong> Static AST transpilation requires code to be syntactically visible ahead of time. Packages that dynamically generate code at runtime via <code>eval()</code>, <code>exec()</code>, or inspect live stack frames via <code>inspect.getsource()</code> or <code>sys._getframe()</code> cannot be statically resolved. The exception is <code>exec()</code> of constant text at the top level of a module, which is translated with the module.</p>
         <p><strong>Recommended Solution:</strong> Replace dynamic class generation with explicit class hierarchies or declarative registries before running <code>pyport::convert()</code>.</p>
       </div>
 
@@ -166,8 +168,9 @@ pkgload::load_all(res$path)</code></pre>
         <ul>
           <li><strong>TLS</strong>: the <code>ssl</code> module needs OpenSSL 1.1.1 or later when <code>pyrt</code> is built from source. Without it, <code>pyrt</code> installs, but <code>import ssl</code> raises <code>ModuleNotFoundError</code>. TLS features that are not implemented, such as session reuse, pre-shared keys and SNI callbacks, raise an error.</li>
           <li><strong>Sockets</strong>: only TCP over IPv4 and IPv6. <code>truststore</code> converts, but on Windows and macOS it cannot verify certificates, because it calls system libraries.</li>
-          <li><strong>Programs and threads</strong>: <code>subprocess</code> cannot run programs and threads cannot be started. Callbacks of weak references run only when R collects garbage.</li>
-          <li><strong>Text</strong>: R strings cannot hold the NUL character. <code>convert()</code> reports such literals as <code>PYPORT_NUL_IN_STR</code>, and they raise an error when used.</li>
+          <li><strong>Threads</strong> run one at a time. A thread runs until it ends or waits, on top of the code that waits for it. Two threads that answer each other again and again, such as a server with <code>serve_forever()</code> and its client in one process, stop with a <code>RuntimeError</code> after 30 seconds. Callbacks of weak references run only when R collects garbage.</li>
+          <li><strong>Text</strong>: <code>pyrt</code> stores the NUL character and lone surrogates as the private characters U+10D7FF to U+10DFFF, so text with those characters is refused. Text with NUL cannot be printed to the console.</li>
+          <li><strong>Tracebacks</strong> have no line numbers or code. Packages that compare them, such as <code>pyparsing</code>, do not work.</li>
           <li><strong>Function attributes</strong>: set attributes such as <code>f.cache = {}</code> before giving the function a second name. An alias made earlier does not see them.</li>
         </ul>
       </div>

@@ -16,7 +16,7 @@ py_ellipsis()
 
 is_py_ellipsis(x)
 
-py_bool(x)
+py_bool(x = FALSE)
 }
 \arguments{
 \item{x}{Any R object.}

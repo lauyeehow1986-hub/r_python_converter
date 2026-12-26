@@ -8,11 +8,22 @@ constructible_type <- function(name, make) {
 }
 
 module_class <- function() {
-  constructible_type("module", function(name, doc = NULL) {
+  env <- constructible_type("module", function(name, doc = NULL) {
     mod <- make_mod_env(`__name__` = name)
+    for (field in c("__loader__", "__package__", "__spec__")) assign(field, NULL, envir = mod)
     assign("__doc__", doc, envir = mod)
     mod
   })
+  # Instances of subclasses keep the variables of the module in `__dict__`.
+  env$dict$`__init__` <- function(self, name, doc = NULL) {
+    set_instance_attr(self, "__name__", name)
+    set_instance_attr(self, "__doc__", doc)
+    for (field in c("__package__", "__loader__", "__spec__")) set_instance_attr(self, field, NULL)
+    py_none()
+  }
+  env$dict$`__repr__` <- function(self) sprintf("<module %s>", py_repr(py_getattr(self, "__name__", "?")))
+  env$dict$`__dir__` <- function(self) py_list(as.list(names(.subset2(self, "__dict__"))))
+  env
 }
 
 method_class <- function() {
@@ -26,7 +37,8 @@ method_class <- function() {
 # ---- `int | str` -------------------------------------------------------------
 
 is_type_like <- function(x) {
-  is.null(x) || inherits(x, c("pyrt_class", "pyrt_union", "pyrt_typing_form")) || is_generic_alias(x) || is_namedtuple_type(x) || !is.null(builtin_type_name(x))
+  is.null(x) || inherits(x, c("pyrt_class", "pyrt_union", "pyrt_typing_form")) || is_generic_alias(x) ||
+    inherits(x, "pyrt_inst_TypeAliasType") || is_namedtuple_type(x) || !is.null(builtin_type_name(x))
 }
 
 make_union <- function(x, y) {
@@ -235,7 +247,14 @@ build_types_module <- function() {
     prepare_class = prepare_class,
     get_original_bases = get_original_bases,
     DynamicClassAttribute = dynamic_class_attribute(),
-    coroutine = unsupported_name("'types.coroutine'")
+    coroutine = function(func) {
+      update_wrapper(function(...) {
+        res <- func(...)
+        # Such a generator can be awaited.
+        if (inherits(res, "pyrt_generator")) res$.awaitable <- TRUE
+        res
+      }, func)
+    }
   )))
 }
 
@@ -318,4 +337,62 @@ py_globals <- function(env) {
     names <- ls(env, all.names = TRUE)
     names[!startsWith(names, ".")]
   })
+}
+
+#' The local variables of a Python function or class
+#'
+#' Generated code calls `py_locals()` for `locals()`.
+#'
+#' @param env Frame of the function, or the frame that builds the class.
+#' @param names For a function, the names of its variables. For a class, the
+#'   name of the R list that holds its attributes.
+#' @param free Names of the variables that the function uses from the functions
+#'   around it.
+#' @param class_body Whether `names` is the name of such a list.
+#' @returns A `dict`. In a function it is a copy of the variables that have a
+#'   value. In the body of a class it reads and changes the attributes.
+#' @examples
+#' f <- function(x) {
+#'   y <- 2L
+#'   py_locals(environment(), c("x", "y", "z"))
+#' }
+#' f(1L)
+#' @export
+py_locals <- function(env, names, free = character(), class_body = FALSE) {
+  if (!class_body) {
+    values <- list()
+    for (name in names) {
+      # Parameters that have the name of a keyword of R, such as `function`, get another one.
+      variable <- if (exists(name, envir = env, inherits = FALSE)) name else paste0(".py_var_", name)
+      if (exists(variable, envir = env, inherits = FALSE)) values[name] <- list(get(variable, envir = env))
+    }
+    for (name in free) {
+      frame <- parent.env(env)
+      # The variables of the module are not among them.
+      while (!identical(frame, emptyenv()) && !exists(".py_mod_env", envir = frame, inherits = FALSE) &&
+             !exists(name, envir = frame, inherits = FALSE)) {
+        frame <- parent.env(frame)
+      }
+      if (exists(name, envir = frame, inherits = FALSE)) values[name] <- list(get(name, envir = frame))
+    }
+    return(named_list_dict(values))
+  }
+  read <- function() {
+    attrs <- get(names, envir = env, inherits = FALSE)
+    attrs[!startsWith(names2(attrs), ".")]
+  }
+  change <- function(attrs) assign(names, attrs, envir = env)
+  live_dict(
+    keys = function() names2(read()),
+    get_all = function() unname(read()),
+    set = function(key, value) {
+      attrs <- get(names, envir = env, inherits = FALSE)
+      attrs[key] <- list(value)
+      change(attrs)
+    },
+    remove = function(key) {
+      attrs <- get(names, envir = env, inherits = FALSE)
+      change(attrs[!(names2(attrs) %in% key)])
+    }
+  )
 }

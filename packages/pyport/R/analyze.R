@@ -7,7 +7,7 @@
 #' scope information (parameters, local assignments, `global` and `nonlocal`
 #' declarations, generator status for functions containing `yield` /
 #' `yield from`, imported modules) together with structured diagnostics for
-#' dynamic Python constructs (`eval()`, `exec()`, `async`).
+#' dynamic Python constructs (`eval()`, `exec()`).
 #'
 #' @param tree A `py_ast_node` (typically a `"Module"` node from [parse_python()]).
 #' @returns An S3 list of class `"pyport_analysis"` with elements:
@@ -56,6 +56,7 @@ analyze_python <- function(tree) {
     nonlocals <- character()
     assigned <- character()
     is_gen <- FALSE
+    used <- character()
     children <- list()
 
     record_target_names <- function(tgt) {
@@ -106,10 +107,6 @@ analyze_python <- function(tree) {
 
       nk <- n$kind
       if (nk %in% c("FunctionDef", "AsyncFunctionDef")) {
-        if (nk == "AsyncFunctionDef") {
-          add_diag("PYPORT_ASYNC_LOWERED", "note",
-                   sprintf("Async function '%s' is lowered synchronously.", n$name), n)
-        }
         assigned <<- c(assigned, n$name)
         # Walk default expressions and decorators in the enclosing scope.
         if (!is.null(n$args)) {
@@ -138,12 +135,9 @@ analyze_python <- function(tree) {
         children[[length(children) + 1L]] <<- analyze_scope(n, "class", n$name)
         return()
       }
+      if (nk == "Name") used <<- c(used, n$id)
       if (nk %in% c("Yield", "YieldFrom")) {
         if (kind == "function") is_gen <<- TRUE
-      }
-      if (nk %in% c("Await", "AsyncFor", "AsyncWith")) {
-        add_diag("PYPORT_ASYNC_LOWERED", "note",
-                 sprintf("'%s' construct is lowered synchronously.", nk), n)
       }
       if (nk == "Global") {
         globals <<- c(globals, unlist(n$names))
@@ -153,6 +147,7 @@ analyze_python <- function(tree) {
         nonlocals <<- c(nonlocals, unlist(n$names))
         return()
       }
+      if (nk == "TypeAlias") record_target_names(n$name)
       if (nk == "Assign") {
         for (t in n$targets) record_target_names(t)
       } else if (nk == "AnnAssign") {
@@ -210,6 +205,8 @@ analyze_python <- function(tree) {
     }
 
     globals <- unique(globals)
+    # Names that nested functions take from this scope or from one around it.
+    inner <- unique(unlist(lapply(children, function(child) child$free)))
     nonlocals <- unique(nonlocals)
     params <- unique(params)
     locals <- setdiff(unique(c(params, assigned)), c(globals, nonlocals))
@@ -222,6 +219,8 @@ analyze_python <- function(tree) {
       globals = globals,
       nonlocals = nonlocals,
       is_generator = is_gen,
+      free = setdiff(unique(c(used, inner)), c(globals, if (kind == "function") locals)),
+      cells = intersect(locals, inner),
       children = children
     )
   }

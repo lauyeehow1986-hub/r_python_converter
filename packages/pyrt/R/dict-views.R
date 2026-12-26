@@ -72,10 +72,65 @@ view_abc <- function(name, builtins, bases) {
 }
 
 # The operators of sets. `NULL` when neither value is a view.
-view_operands <- function(x, y) {
-  if (!is_set_view(x) && !is_set_view(y)) return(NULL)
-  if (!all(vapply(list(x, y), function(z) is_set_like(z) || is_iterable(z), logical(1)))) return(NULL)
-  list(py_set(py_collect(x)), py_set(py_collect(y)))
+view_operands <- function(x, y) if (takes_view_operator(x, y)) list(view_to_set(x), view_to_set(y))
+
+takes_view_operator <- function(x, y) {
+  (is_set_view(x) || is_set_view(y)) &&
+    all(vapply(list(x, y), function(z) is_set_like(z) || is_iterable(z), logical(1)))
+}
+
+is_items_view <- function(x) inherits(x, c("pyrt_dict_items", "pyrt_odict_items"))
+
+view_to_set <- function(x) {
+  if (inherits(x, "pyrt_set")) return(py_set(x))
+  out <- py_set()
+  # CPython makes room for the keys of a dict in advance.
+  if (inherits(x, "pyrt_dict_keys")) reserve_elements(out, x$len())
+  update_set(out, py_list(py_collect(x)))
+  out
+}
+
+# `x <op> y` as a set, or `NULL` when neither value is a view. The steps are
+# those of CPython, as the order of the result depends on them.
+view_operation <- function(op, x, y) {
+  if (!takes_view_operator(x, y)) return(NULL)
+  as_operand <- function(z) if (inherits(z, "pyrt_set")) z else py_list(py_collect(z))
+  if (op == "&") return(intersect_views(x, y))
+  if (op == "^" && is_items_view(x) && is_items_view(y)) return(differing_items(x, y))
+  out <- view_to_set(x)
+  switch(op,
+    `|` = update_set(out, as_operand(y)),
+    `-` = subtract_from_set(out, as_operand(y)),
+    `^` = toggle_elements(out, as_operand(y))
+  )
+  out
+}
+
+intersect_views <- function(x, y) {
+  if (!is_set_view(x)) {
+    view <- y
+    y <- x
+  } else {
+    view <- x
+  }
+  if (inherits(y, "pyrt_set") && view$len() <= length(y$.items)) {
+    return(py_set(intersect_set(y, py_list(view$as_r_list()))))
+  }
+  if (is_set_view(y) && y$len() > view$len()) {
+    larger <- y
+    y <- view
+    view <- larger
+  }
+  out <- py_set()
+  for (el in py_collect(y)) if (view$contains(el)) out$add(el)
+  out
+}
+
+differing_items <- function(x, y) {
+  out <- py_set()
+  for (item in y$as_r_list()) if (!x$contains(item)) out$add(item)
+  for (item in x$as_r_list()) if (!y$contains(item)) out$add(item)
+  out
 }
 
 #' @export

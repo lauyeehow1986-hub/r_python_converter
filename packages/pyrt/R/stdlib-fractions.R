@@ -297,6 +297,10 @@ fraction_class <- function() {
     real = py_property(function(self) self),
     imag = 0L,
     conjugate = function(self) self,
+    `__reduce__` = function(self) {
+      ratio <- of(self)
+      py_tuple(list(py_type(self), py_tuple(list(int(ratio$n), int(ratio$d)))))
+    },
     from_float = py_classmethod(function(cls, f) {
       value <- data_of(f)
       if (!is.double(value) && !is_int_like(value) && !is.logical(value)) {

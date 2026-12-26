@@ -54,7 +54,8 @@ complete R package to \code{dest}.
 \code{convert()} evaluates the transpiled code of every module in your R session,
 with your permissions, to find the exported objects. Top-level statements in
 the Python source therefore run during conversion, as they would on
-\code{import}. Only convert code you trust, or convert it in a disposable
+\code{import}. The C code of extension modules is compiled and loaded to check that
+it works. Only convert code you trust, or convert it in a disposable
 environment such as a container. A message says so once per session.
 }
 

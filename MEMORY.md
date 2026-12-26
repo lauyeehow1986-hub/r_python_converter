@@ -7,7 +7,7 @@ within each section.
 - **2026-12-25** — **0.3.0 developed on `claude/pyrt-0.3.0` (not submitted to CRAN): speed, silent differences, missing features.**
   - `pyport` 0.3.0 output needs `pyrt` >= 0.3.0. `main` stays releasable as 0.2.0; submit `pyrt` first for each version. CRAN takes no submissions from 2026-12-22 to 2027-01-07.
   - 112 new snippets, compared with CPython 3.14.7: 74 same, 14 silently different, 24 errors on 0.2.0; 109, 1 and 2 on 0.3.0. Left: order of a printed `set`, `asyncio`, `exec()`. Write new snippets for the next version, because these guided the fixes.
-  - Nine benchmarks run 1.2 to 35 times as fast as on 0.2.0. CPython is still about 60 to 1,100 times faster.
+  - Nine benchmarks run 1.2 to 35 times as fast as on 0.2.0. CPython is still about 60 to 1,100 times faster (0.4.0: 50 to 850).
   - Operators on plain numbers and strings are C code in `pyrt/src/scalars.c`. It returns `NULL` for anything else (classes, vectors, `NA`, integers over 32 bits, errors), and the R code takes over.
   - `pyport/R/assigned.R` marks local variables that may be read before they have a value. Only those are checked at run time.
   - `load_module()` loads the parent package of a module first, as Python does. Importing `zipfile._path` first used to leave `zipfile.Path` a placeholder.
@@ -25,7 +25,7 @@ within each section.
   - Names that `pyrt` lacks are placeholders (`pyrt/R/unsupported.R`) that raise an error on use. `isinstance(x, placeholder)` is `FALSE` only for the classes listed in `never_instantiated`.
   - `os.path` is `ntpath` or `posixpath`, by platform. Both can be imported anywhere, so test both.
   - All 37 real sources convert (22 stdlib modules and 15 packages from pip's `_vendor`; 4 did on 0.1.0) and pass `R CMD check` with no notes. `requests` needs its dependencies converted first (`dependencies =`). Compared with CPython: 21 modules equal, `statistics` 10 of 11; 11 packages, with known differences for `distlib` (`cache_from_source`), `requests`/`urllib3` (wording of one TLS error, no `zstd`).
-  - `R/pystd-*.R` is generated: `tools/stdlib-modules.R <CPython Lib> [module...]` converts CPython modules with an installed `pyport`. Never edit these files; change `tools/stdlib-patches/` (edits to CPython code) or `tools/stdlib-parts/` (own Python code, `_pyrt_*`, hidden from `py_stdlib_names()`). Run it again after changing the transpiler.
+  - `inst/pystd/*.R` (`R/pystd-*.R` before 0.4.0) is generated: `tools/stdlib-modules.R <CPython Lib> [module...]` converts CPython modules with an installed `pyport`. Never edit these files; change `tools/stdlib-patches/` (edits to CPython code) or `tools/stdlib-parts/` (own Python code, `_pyrt_*`, hidden from `py_stdlib_names()`). Run it again after changing the transpiler.
   - `socket`, `ssl`, `zlib` and file functions are C code in `pyrt/src` (`net.c`, `tls.c`, `deflate.c`, `files.c`). `configure` looks for OpenSSL, which is optional (`-DPYRT_OPENSSL`); Windows uses the Rtools library. `configure` and `cleanup` need the executable bit in git. `configure` has not run on real Linux or macOS yet.
   - TLS must fail closed: anything not implemented raises an error. `wrap_bio()` without a host name fails at the handshake instead of at once.
   - `pyrt` has no `Collate` field: code that runs when the package is built can only use files whose names sort earlier.
@@ -149,15 +149,28 @@ within each section.
 - Which subset of `scikit-learn`/`statsmodels` to target first. Decide at Phase 5 based on
   numpy-shim coverage.
 
-## Roadmap (draft)
-| Phase | Deliverable |
-|---|---|
-| 0 | Monorepo scaffold, CI matrix, vendored tree-sitter-python, `pyport::parse_python()` returning AST |
-| 1 | `pyrt` core: containers, classes/MRO, exceptions, iteration, slicing, str/format |
-| 2 | Transpiler for pure-Python subset (functions, classes, control flow, comprehensions, generators) |
-| 3 | Package emitter (DESCRIPTION/NAMESPACE/man/tests), pytest → testthat, `R CMD check` clean |
-| 4 | Curated stdlib mappings + first pure-Python acceptance packages |
-| 5 | `pyrt.numpy` shim + numpy mapping rules; then pandas/scipy subsets |
-| 6 | Native tier: C/C++ glue regeneration (cpp11), Cython `.pyx` → C++ |
-| 7 | Rust tier: PyO3 → extendr glue, vendored crates |
-| 8 | Optimizations (escape analysis, vectorization), docs, CRAN submissions |
+## Roadmap
+See `docs/roadmap.md` (what each version covers, what comes next, what is not planned).
+
+## 0.4.0 (finished 2026-12-26, branch `claude/pyrt-0.3.0`)
+0.3.0 and 0.4.0 go into one commit and PR. CRAN has 0.1.0 of both packages and is closed until 2027-01-07.
+Submit `pyrt` first, then `pyport`. The 0.2.0 release commit on `claude/cran-0.2.0-release` was never submitted.
+- `src/process.c` and `src/net.c` were only compiled on Windows; Linux and macOS need CI.
+- **Held characters:** R strings cannot hold NUL or lone surrogates, so `pyrt` stores them as U+10D7FF and
+  U+10D800 to U+10DFFF, and refuses text that really has those characters.
+- **R on Windows** miscounts characters after an emoji in TRE regular expressions: use `perl = TRUE` or
+  `literal_matches()`.
+- **`tools/stdlib-modules.R`** generates `pyrt/inst/pystd/*.R` with the *installed* `pyport` and `pyrt`. Never edit
+  these files by hand; change `tools/stdlib-parts/` or `tools/stdlib-patches/`.
+- **Converted stdlib modules live in `pyrt/inst/pystd/`**, not in `R/`, and are parsed on first import. In `R/` they
+  made the code checks of `R CMD check` take over 4 minutes. `load_module()` turns the JIT compiler off while a module loads:
+  compiling class bodies that run once took most of the load time. Do not compile them at install time (over 3 minutes).
+- **CRAN time limit:** the whole check should take under 10 minutes. `test-semantics.R` runs every 12th program on CRAN,
+  and all of them with `NOT_CRAN=true` (as in CI).
+- **Native code:** `inst/native/pyport_python.h` gives C extensions the Python C API on top of `pyrt`. The fixture in
+  `tests/testthat/fixtures/native` is made by `tools/native_semantics.py`, and its test runs only with `NOT_CRAN=true`.
+- **`exec()` of constant text** at the top level of a module is translated in `pyport/R/constant-exec.R`.
+- `py_getattr_default()` does not find methods of built-in types. Operators and built-in functions must use
+  `special_method()`, which looks at the class only.
+- Functions in the switch of `py_builtin()` must be named top-level functions, or `getattr is getattr` is false.
+- Generators use a flat continuation style, so long bodies do not nest R calls.

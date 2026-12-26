@@ -50,6 +50,7 @@ hash_key <- function(k, use = NULL, outer = k) {
   }
   if (is_bytes(k)) return(paste0("bytes:", paste(k, collapse = "")))
   if (is.null(k)) return("none:")
+  if (inherits(k, "pyrt_range")) return(paste(c("range:", unlist(range_parts(k))), collapse = " "))
   if (is_unsupported(k)) return(paste0("unsupported:", unsupported_label(k)))
   if (is_num_scalar(k)) {
     if (is.double(k) && is.nan(k)) return("nan:")
@@ -127,19 +128,18 @@ py_len <- function(x) {
   if (inherits(x, "pyrt_list")) return(length(.subset2(x, ".items")))
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") ||
       inherits(x, "pyrt_Series") || inherits(x, "pyrt_DataFrame")) {
-    fn <- py_getattr_default(x, "__len__", NULL)
+    fn <- special_method(x, "__len__")
     if (!is.null(fn)) return(as.integer(fn()))
   }
   if (inherits(x, c("pyrt_list", "pyrt_dict", "pyrt_set", "pyrt_dict_view"))) {
     return(x$len())
   }
-  if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
-    return(length(x$items))
-  }
+  if (inherits(x, "pyrt_tuple")) return(length(x$items))
+  if (inherits(x, "pyrt_range")) return(range_length(x))
   if (inherits(x, "pyrt_buffer")) return(buffer_length(x))
   if (!is.null(method <- metaclass_method(x, "__len__"))) return(as.integer(method()))
   if (!is.null(members <- enum_members(x))) return(length(canonical_members(members)))
-  if (is.null(x) || is_num_scalar(x) || is.function(x)) {
+  if (is.null(x) || is_num_scalar(x) || is.function(x) || is.environment(x)) {
     py_raise("TypeError", sprintf("object of type '%s' has no len()", type_label(x)))
   }
   if (is.character(x) && length(x) == 1L) {
@@ -164,7 +164,7 @@ coerce_items <- function(x) {
     return(py_collect(x))
   }
   if (is.character(x) && length(x) == 1L) return(as.list(str_chars(x)))
-  if (inherits(x, "pyrt_range")) return(x$items)
+  if (inherits(x, "pyrt_range")) return(as.list(range_values(x)))
   if (is_bytes(x) || inherits(x, "pyrt_buffer")) return(as.list(as.integer(bytes_of(x))))
   as.list(x)
 }
@@ -178,7 +178,8 @@ stable_order <- function(keys, reverse = FALSE) {
     return(order(if (reverse) -as.double(vals) else vals, method = "radix"))
   }
   if (is_plain(function(k) is.character(k) && length(k) == 1L)) {
-    ranks <- match(unlist(keys), sort(unique(enc2utf8(unlist(keys))), method = "radix"))
+    texts <- sort_key(unlist(keys))
+    ranks <- match(texts, sort(unique(texts), method = "radix"))
     return(order(if (reverse) -ranks else ranks, method = "radix"))
   }
   before <- if (reverse) function(a, b) py_lt(keys[[b]], keys[[a]]) else function(a, b) py_lt(keys[[a]], keys[[b]])
@@ -548,158 +549,6 @@ format.pyrt_dict <- function(x, ...) {
 
 #' @export
 print.pyrt_dict <- function(x, ...) {
-  cat(format(x, ...), "\n", sep = "")
-  invisible(x)
-}
-
-# ---- py_set (mutable reference semantics) -----------------------------------
-
-#' @rdname py_len
-#' @export
-py_set <- function(x = NULL) {
-  self <- new.env(parent = emptyenv())
-  self$.hashes <- character()
-  self$.items <- list()
-
-  find_pos <- function(v) hash_position(self, self$.items, v)
-
-  self$len <- function() length(self$.items)
-  self$as_r_list <- function() self$.items
-  self$contains <- function(v) find_pos(v)$idx > 0L
-
-  self$add <- function(v) {
-    force(v)
-    loc <- find_pos(v)
-    if (loc$idx == 0L) {
-      items <- .subset2(self, ".items")
-      hashes <- .subset2(self, ".hashes")
-      on.exit({
-        self$.items <- items
-        self$.hashes <- hashes
-      })
-      self$.items <- NULL
-      self$.hashes <- NULL
-      n <- length(items) + 1L
-      hashes[[n]] <- loc$hk
-      items[n] <- list(v)
-    }
-    invisible(NULL)
-  }
-  self$discard <- function(v) {
-    loc <- find_pos(v)
-    if (loc$idx > 0L) {
-      i <- loc$idx
-      self$.index <- NULL
-      self$.hashes <- self$.hashes[-i]
-      self$.items <- self$.items[-i]
-    }
-    invisible(NULL)
-  }
-  self$remove <- function(v) {
-    loc <- find_pos(v)
-    if (loc$idx == 0L) py_raise("KeyError", v)
-    i <- loc$idx
-    self$.index <- NULL
-    self$.hashes <- self$.hashes[-i]
-    self$.items <- self$.items[-i]
-    invisible(NULL)
-  }
-  self$pop <- function() {
-    if (length(self$.items) == 0L) py_raise("KeyError", "pop from an empty set")
-    v <- self$.items[[1L]]
-    self$.index <- NULL
-    self$.hashes <- self$.hashes[-1L]
-    self$.items <- self$.items[-1L]
-    v
-  }
-  self$clear <- function() {
-    self$.index <- NULL
-    self$.hashes <- character()
-    self$.items <- list()
-    invisible(NULL)
-  }
-  self$copy <- function() {
-    out <- py_set()
-    out$.hashes <- self$.hashes
-    out$.items <- self$.items
-    out
-  }
-  self$update <- function(...) {
-    for (it in list(...)) {
-      for (el in coerce_items(it)) self$add(el)
-    }
-    invisible(NULL)
-  }
-  self$union <- function(...) {
-    out <- self$copy()
-    out$update(...)
-    out
-  }
-  self$intersection <- function(other) {
-    other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
-    out <- py_set()
-    for (el in self$.items) if (other_s$contains(el)) out$add(el)
-    out
-  }
-  self$difference <- function(other) {
-    other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
-    out <- py_set()
-    for (el in self$.items) if (!other_s$contains(el)) out$add(el)
-    out
-  }
-  self$symmetric_difference <- function(other) {
-    other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
-    out <- self$difference(other_s)
-    for (el in other_s$.items) if (!self$contains(el)) out$add(el)
-    out
-  }
-  self$issubset <- function(other) {
-    other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
-    for (el in self$.items) if (!other_s$contains(el)) return(FALSE)
-    TRUE
-  }
-  self$issuperset <- function(other) {
-    other_s <- if (inherits(other, "pyrt_set")) other else py_set(other)
-    other_s$issubset(self)
-  }
-  self$isdisjoint <- function(other) length(self$intersection(other)$.items) == 0L
-  self$equals <- function(other) {
-    if (!inherits(other, "pyrt_set")) return(FALSE)
-    length(self$.items) == length(other$.items) && self$issubset(other)
-  }
-
-  if (!is.null(x)) {
-    for (el in coerce_items(x)) self$add(el)
-  }
-  class(self) <- c("pyrt_set", "pyrt_container")
-  self
-}
-
-#' @export
-format.pyrt_set <- function(x, ...) {
-  frozen <- inherits(x, "pyrt_frozenset")
-  if (length(x$.items) == 0L) return(if (frozen) "frozenset()" else "set()")
-  strs <- vapply(x$.items, py_repr, character(1))
-  body <- paste0("{", paste(strs, collapse = ", "), "}")
-  if (frozen) paste0("frozenset(", body, ")") else body
-}
-
-py_frozenset <- function(x = NULL) {
-  self <- py_set(x)
-  rm(list = c("add", "discard", "remove", "pop", "clear", "update"), envir = self)
-  for (op in c("union", "intersection", "difference", "symmetric_difference")) {
-    self[[op]] <- local({
-      mutable_op <- op
-      function(...) py_frozenset(py_set(x$.items)[[mutable_op]](...))
-    }, envir = list2env(list(op = op, x = self), parent = environment(py_frozenset)))
-  }
-  self$copy <- function() self
-  class(self) <- c("pyrt_frozenset", class(self))
-  self
-}
-
-#' @export
-print.pyrt_set <- function(x, ...) {
   cat(format(x, ...), "\n", sep = "")
   invisible(x)
 }

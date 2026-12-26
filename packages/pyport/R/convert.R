@@ -147,7 +147,7 @@ read_python_metadata <- function(src_dir, default_name = "pypkg") {
   for (f in c(pyproject, setup_cfg, setup_py, pkg_infos)) {
     if (!file.exists(f)) next
     txt <- read_text_file(f)
-    hits <- regmatches(txt, gregexpr("License :: [^\"'\r\n]+", txt))[[1L]]
+    hits <- regmatches(txt, gregexpr("License :: [^\"'\r\n]+", txt, perl = TRUE))[[1L]]
     meta$license_classifiers <- c(meta$license_classifiers, trimws(sub("^.*:: ", "", hits)))
   }
   meta$license_classifiers <- setdiff(meta$license_classifiers, "OSI Approved")
@@ -395,9 +395,11 @@ map_import_from <- function(node, fn) {
 is_relative_import <- function(node) !is.null(node$level) && node$level >= 1L
 
 # Replace relative imports by absolute ones: `from .b import x` in module `p.a`
-# becomes `from p.b import x`.
+# becomes `from p.b import x`. `__package__` becomes the name of the package.
 absolute_imports <- function(tree, name, is_package) {
   parts <- strsplit(name, ".", fixed = TRUE)[[1L]]
+  package <- paste(if (is_package) parts else parts[-length(parts)], collapse = ".")
+  tree <- insert_module_value(tree, "__package__", ast_node("Constant", value = package, ctype = "str"))
   map_import_from(tree, function(node) {
     if (!is_relative_import(node)) return(node)
     up <- node$level - if (is_package) 1L else 0L
@@ -626,7 +628,8 @@ r_named_vector <- function(x) {
 #' `convert()` evaluates the transpiled code of every module in your R session,
 #' with your permissions, to find the exported objects. Top-level statements in
 #' the Python source therefore run during conversion, as they would on
-#' `import`. Only convert code you trust, or convert it in a disposable
+#' `import`. The C code of extension modules is compiled and loaded to check that
+#' it works. Only convert code you trust, or convert it in a disposable
 #' environment such as a container. A message says so once per session.
 #'
 #' @section Data files:
@@ -751,7 +754,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   has_dynlib <- FALSE
 
   trees <- lapply(discovered$files, function(py_path) {
-    parse_python(paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n"))
+    inline_constant_exec(parse_python(paste(readLines(py_path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")))
   })
   mod_names <- python_module_names(discovered$rel, default_name)
   package_modules <- unique(c(mod_names, parent_modules(mod_names)))
@@ -761,11 +764,15 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   }, trees, mod_names, discovered$rel)
   # Functions of native extensions are in the namespace of the package.
   native_modules <- if (has_native) native_module_names(trees, mod_names, package_modules)
-  package_modules <- unique(c(package_modules, native_modules, dependency_module_names(dependencies)))
+  extensions <- find_extensions(src_dir, native_ext$c_files, native_modules)
+  c_modules <- vapply(extensions, function(ext) ext$name, character(1))
+  package_modules <- unique(c(package_modules, native_modules, c_modules, dependency_module_names(dependencies)))
   exported <- unique(unlist(lapply(trees, extract_module_exports, package_modules = mod_names)))
   reassigned <- unique(unlist(lapply(trees, reassigned_globals)))
   annotated_functions <- any(vapply(trees, reads_annotations, logical(1)))
   named_functions <- annotated_functions || any(vapply(trees, reads_function_names, logical(1)))
+
+  numbered_functions <- any(vapply(trees, reads_function_lines, logical(1)))
 
   for (i in seq_along(trees)) {
     rel_i <- discovered$rel[[i]]
@@ -773,7 +780,8 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
                                 dependencies = dependencies))
     r_code <- transpile_module(trees[[i]], module_name = rel_i, package_names = exported,
                                imported_names = star_names, package_modules = package_modules,
-                               named_functions = named_functions, annotated_functions = annotated_functions)
+                               named_functions = named_functions, annotated_functions = annotated_functions,
+                               numbered_functions = numbered_functions)
     info_i <- attr(r_code, "analysis")
     all_diags <- c(all_diags, attr(r_code, "diagnostics"))
     m_syn <- regmatches(as.character(r_code), gregexpr("\\.py_[A-Za-z0-9_]+", as.character(r_code)))[[1L]]
@@ -786,8 +794,32 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     eval(parse(text = module_code, keep.source = FALSE), envir = eval_env)
   }
 
-  # Bridge C extensions if present
-  if (native_ext$has_c) {
+  # C modules are compiled as they are. Other C files get a bridge.
+  if (length(extensions) > 0L || length(native_ext$pyx_files) > 0L) {
+    prepared <- prepare_extensions(src_dir, native_ext, extensions, mod_names, r_pkg)
+    all_diags <- c(all_diags, prepared$diagnostics)
+    native_modules <- setdiff(native_modules, c_modules)
+    if (length(prepared$extensions) > 0L) {
+      has_dynlib <- TRUE
+      write_extensions(prepared$extensions, src_dir, file.path(dest, "src"))
+      name_library(file.path(dest, "src"), r_pkg)
+      code <- extension_code(prepared$extensions)
+      write_lf(code, file.path(dest, "R", "90-native-modules.R"))
+      r_files <- c(r_files, "90-native-modules.R")
+      if (is.null(prepared$library)) {
+        for (ext in prepared$extensions) pyrt::py_module(eval_env$.py_modules, ext$name, native = TRUE)
+      } else {
+        dll <- dyn.load(prepared$library)
+        on.exit({
+          dyn.unload(prepared$library)
+          unlink(dirname(prepared$library), recursive = TRUE)
+        }, add = TRUE)
+        list2env(getDLLRegisteredRoutines(dll)$.Call, envir = eval_env)
+        eval(parse(text = code, keep.source = FALSE), envir = eval_env)
+      }
+    }
+  }
+  if (native_ext$has_c && length(extensions) == 0L) {
     dir.create(file.path(dest, "src"), recursive = TRUE, showWarnings = FALSE)
     write_lf(cpython_shim_header(), file.path(dest, "src", "pyport_cpython_shim.h"))
     c_srcs <- lapply(native_ext$c_files, function(cf) {
@@ -805,7 +837,18 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
   }
 
   # Bridge Rust PyO3 extensions to extendr if present
-  if (native_ext$has_rust && length(native_ext$rust_files) > 0L) {
+  if (native_ext$has_rust && length(extensions) > 0L) {
+    all_diags <- c(all_diags, list(native_diagnostic(
+      "The Rust code is left out: a converted package has either C modules or Rust code."
+    )))
+  } else if (native_ext$has_rust && length(native_ext$rust_files) > 0L) {
+    all_diags <- c(all_diags, list(native_diagnostic(
+      paste(
+        "The Rust code was rewritten for 'extendr', but neither compiled nor compared with the original.",
+        "Vendor its crates and test it before you use it."
+      ),
+      "PYPORT_NATIVE_NOT_CHECKED"
+    )))
     dir.create(file.path(dest, "src", "rust", "src"), recursive = TRUE, showWarnings = FALSE)
     rs_srcs <- lapply(native_ext$rust_files, function(rf) {
       paste(readLines(file.path(src_dir, rf), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
@@ -908,7 +951,7 @@ convert <- function(source, dest, pkg_name = NULL, overwrite = TRUE, license = N
     "Depends: R (>= 4.3.0)",
     "Imports:",
     "    gmp (>= 0.7-1),",
-    "    pyrt (>= 0.3.0),",
+    "    pyrt (>= 0.4.0),",
     sprintf("    %s,", sort(unique(dependencies))),
     "    utils",
     "Suggests:",

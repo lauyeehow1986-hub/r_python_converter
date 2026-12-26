@@ -80,7 +80,7 @@ posix_join <- function(path, more) {
 # Windows.
 expand_home <- function(path, windows) {
   if (!startsWith(path, "~")) return(path)
-  user_end <- regexpr(if (windows) "[\\\\/]" else "/", path)[[1L]]
+  user_end <- regexpr(if (windows) "[\\\\/]" else "/", path, perl = TRUE)[[1L]]
   user <- if (user_end < 0L) substring(path, 2L) else substr(path, 2L, user_end - 1L)
   rest <- if (user_end < 0L) "" else substring(path, user_end)
   if (!windows) {
@@ -237,7 +237,46 @@ nt_realpath <- function(path, strict, missing_ok) {
   }
 }
 
+is_bytes_path <- function(x) is_bytes(data_of(x)) || (is_plain_sequence(x) && any(vapply(py_collect(x), is_bytes, NA)))
+
+is_plain_sequence <- function(x) inherits(x, "pyrt_list") || inherits(x, "pyrt_tuple")
+
+# A function of `os.path` that also takes its paths as bytes, and then gives
+# bytes back.
+with_bytes_paths <- function(fn) {
+  force(fn)
+  decoded <- function(x) {
+    if (is_plain_sequence(x)) return(py_list(lapply(py_collect(x), decoded)))
+    if (is_bytes(data_of(x))) return(native_text(x))
+    if (is.character(data_of(x))) py_raise("TypeError", "Can't mix strings and bytes in path components")
+    x
+  }
+  encoded <- function(x) {
+    if (is.character(x)) return(charToRaw(enc2utf8(x)))
+    if (inherits(x, "pyrt_tuple")) py_tuple(lapply(x$items, encoded)) else x
+  }
+  wrapper <- function(...) {
+    args <- list(...)
+    if (!any(vapply(args, is_bytes_path, NA))) return(fn(...))
+    encoded(do.call(fn, lapply(args, decoded), quote = TRUE))
+  }
+  attr(wrapper, "__name__") <- attr(fn, "__name__", exact = TRUE)
+  wrapper
+}
+
+path_functions <- c(
+  "join", "split", "basename", "dirname", "splitdrive", "splitroot", "splitext", "isabs", "normcase", "normpath",
+  "abspath", "realpath", "relpath", "commonprefix", "commonpath", "expandvars", "expanduser", "islink", "isjunction",
+  "lexists", "ismount", "exists", "isfile", "isdir", "getsize", "getmtime"
+)
+
 build_path_module <- function(windows) {
+  module <- build_text_path_module(windows)
+  for (name in intersect(path_functions, names(module))) module[[name]] <- with_bytes_paths(module[[name]])
+  module
+}
+
+build_text_path_module <- function(windows) {
   sep <- if (windows) "\\" else "/"
   last_separator <- if (windows) "[\\\\/][^\\\\/]*$" else "/[^/]*$"
   trailing <- if (windows) "[\\\\/]+$" else "/+$"
@@ -251,7 +290,7 @@ build_path_module <- function(windows) {
     # A path of slashes only is all root here, unlike in `splitroot()`.
     lead <- if (windows) nchar(paste(splitroot(p)[1:2], collapse = "")) else 0L
     rest <- substring(p, lead + 1L)
-    cut <- max(regexpr(last_separator, rest)[[1L]], 0L)
+    cut <- max(regexpr(last_separator, rest, perl = TRUE)[[1L]], 0L)
     head <- substr(rest, 1L, cut)
     trimmed <- sub(trailing, "", head)
     if (!windows && !nzchar(trimmed)) trimmed <- head

@@ -13,7 +13,7 @@ as_index <- function(key, what) {
   if (is.integer(key) && !is.object(key) && length(key) == 1L && !is.na(key)) return(key)
   if (is_int_like(key) || (is.logical(key) && length(key) == 1L)) return(as.integer(key))
   if (inherits(key, "pyrt_instance")) {
-    fn <- py_getattr_default(key, "__index__", NULL)
+    fn <- special_method(key, "__index__")
     if (!is.null(fn)) return(as.integer(fn()))
   }
   # R users index with doubles such as `x[1]`.
@@ -83,8 +83,9 @@ slice_parts <- function(x) py_tuple(list(x$start, x$stop, x$step))
 
 # A part of a slice as an R integer. Larger numbers mean the end of any sequence.
 slice_bound <- function(x) {
+  if (is.integer(x) && !is.object(x) && length(x) == 1L && !is.na(x)) return(x)
   if (inherits(x, "pyrt_instance")) {
-    x <- if (has_data(x) || !is.null(py_getattr_default(x, "__index__", NULL))) index_value(x)
+    x <- if (has_data(x) || !is.null(special_method(x, "__index__"))) index_value(x)
   }
   whole <- is_int_like(x) || (length(x) == 1L && (is.logical(x) || (is.double(x) && isTRUE(x == trunc(x)))))
   if (!whole) py_raise("TypeError", "slice indices must be integers or None or have an __index__ method")
@@ -131,14 +132,25 @@ slice_r_positions <- function(sl, n) {
   }
 }
 
+str_slice <- function(s, sl) {
+  if (is.null(sl$step)) {
+    start <- if (is.null(sl$start)) 0L else slice_bound(sl$start)
+    stop <- if (is.null(sl$stop)) .Machine$integer.max else slice_bound(sl$stop)
+    return(.Call(ffi_text_part, s, start, stop, FALSE))
+  }
+  chars <- str_chars(s)
+  paste0(chars[slice_r_positions(sl, length(chars))], collapse = "")
+}
+
 #' @rdname py_slice
 #' @export
 py_getitem <- function(x, key) {
   if (inherits(x, "pyrt_dict")) return(.subset2(x, "getitem")(key))
   if (!is.object(x) && is.character(x) && length(x) == 1L) {
-    chars <- str_chars(x)
-    if (inherits(key, "pyrt_slice")) return(paste0(chars[slice_r_positions(key, length(chars))], collapse = ""))
-    return(chars[[norm_index(as_index(key, "string indices"), length(chars), "string index out of range")]])
+    if (inherits(key, "pyrt_slice")) return(str_slice(x, key))
+    char <- .Call(ffi_text_part, x, as_index(key, "string indices"), 0L, TRUE)
+    if (is.null(char)) py_raise("IndexError", "string index out of range")
+    return(char)
   }
   if (is.integer(key) && !is.object(key) && length(key) == 1L) {
     # The usual case of a list or tuple and a valid position.
@@ -149,7 +161,7 @@ py_getitem <- function(x, key) {
   }
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") ||
       inherits(x, "pyrt_Series") || inherits(x, "pyrt_DataFrame")) {
-    fn <- py_getattr_default(x, "__getitem__", NULL)
+    fn <- special_method(x, "__getitem__")
     if (!is.null(fn)) return(fn(key))
     py_raise("TypeError", paste0("'", type_label(x), "' object is not subscriptable"))
   }
@@ -165,10 +177,7 @@ py_getitem <- function(x, key) {
     if (!(key %in% names(members))) py_raise("KeyError", key)
     return(members[[key]])
   }
-  if (is_union_form(x)) return(py_type_hint(x, key))
-  # The values of `Literal` are data, which code can read with `get_args()`.
-  if (inherits(x, "pyrt_typing_form") && x$name == "Literal") return(py_type_hint(x, key))
-  if (is_generic(x)) return(x)
+  if (is_union_form(x) || is_generic(x)) return(py_type_hint(x, key))
   if (inherits(x, "pyrt_list")) {
     items <- x$.items
     if (inherits(key, "pyrt_slice")) {
@@ -180,13 +189,12 @@ py_getitem <- function(x, key) {
   }
   if (inherits(x, "pyrt_range")) {
     if (inherits(key, "pyrt_slice")) {
-      ind <- slice_indices_tuple(key$start, key$stop, key$step, length(x$items))
+      ind <- slice_indices_tuple(key$start, key$stop, key$step, range_length(x))
       return(py_range(
         x$start + ind$start * x$step, x$start + ind$stop * x$step, x$step * ind$step
       ))
     }
-    r_idx <- norm_index(as_index(key, "range indices"), length(x$items), "range object index out of range")
-    return(x$items[[r_idx]])
+    return(range_item(x, norm_index(as_index(key, "range indices"), range_length(x), "range object index out of range") - 1L))
   }
   if (inherits(x, "pyrt_tuple")) {
     items <- x$items
@@ -221,7 +229,7 @@ py_getitem <- function(x, key) {
 #' @export
 py_setitem <- function(x, key, value) {
   if (inherits(x, "pyrt_instance") || inherits(x, "pyrt_ndarray") || inherits(x, "pyrt_DataFrame")) {
-    fn <- py_getattr_default(x, "__setitem__", NULL)
+    fn <- special_method(x, "__setitem__")
     if (!is.null(fn)) {
       fn(key, value)
       return(invisible(x))
@@ -283,7 +291,7 @@ py_setitem <- function(x, key, value) {
 #' @export
 py_delitem <- function(x, key) {
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__delitem__", NULL)
+    fn <- special_method(x, "__delitem__")
     if (!is.null(fn)) {
       fn(key)
       return(invisible(x))
@@ -356,7 +364,7 @@ py_unpack <- function(x, n_before, n_after = 0L, has_star = FALSE) {
 is_generic <- function(x) {
   if (inherits(x, "pyrt_typing_form")) return(TRUE)
   type_name <- builtin_type_name(x)
-  if (!is.null(type_name)) return(type_name %in% c("list", "dict", "tuple", "set", "frozenset", "type"))
+  if (!is.null(type_name)) return(type_name %in% c("list", "dict", "tuple", "set", "frozenset", "type", collections_types))
   inherits(x, "pyrt_class") && any(vapply(cls_field(x, "mro"), function(k) {
     isTRUE(get0("generic", envir = k, inherits = FALSE))
   }, logical(1)))

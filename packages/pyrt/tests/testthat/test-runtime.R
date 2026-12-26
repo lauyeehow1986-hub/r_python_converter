@@ -265,9 +265,35 @@ test_that("py_random_generator is bit-exact with CPython 3.12 across seed types 
 })
 
 test_that("names that run Python source text say that they are not supported", {
-  for (name in c("eval", "exec", "globals", "locals", "breakpoint", "help", "aiter", "anext")) {
+  for (name in c("eval", "exec", "globals", "locals", "breakpoint", "help")) {
     fn <- py_builtin(name)
     expect_true(py_builtin("callable")(fn))
     expect_error(fn("1"), sprintf("pyrt does not support %s()", name), fixed = TRUE, class = "NotImplementedError")
   }
+})
+
+test_that("parts of strings are those of Python for any bounds", {
+  chars <- c("a", "\u00e9", "\u20ac", "\U0001F600", "z")
+  bounds <- list(NULL, -7L, -5L, -2L, -1L, 0L, 1L, 3L, 5L, 9L)
+  for (text in list(chars, letters[1:5], character())) {
+    s <- paste(text, collapse = "")
+    n <- length(text)
+    for (start in bounds) {
+      for (stop in bounds) {
+        from <- if (is.null(start)) 0L else if (start < 0L) max(0L, start + n) else min(start, n)
+        to <- if (is.null(stop)) n else if (stop < 0L) max(0L, stop + n) else min(stop, n)
+        expected <- if (from < to) paste(text[(from + 1L):to], collapse = "") else ""
+        expect_identical(py_getitem(s, py_slice(start, stop)), expected)
+      }
+    }
+    for (i in seq_len(n)) {
+      expect_identical(py_getitem(s, i - 1L), text[[i]])
+      expect_identical(py_getitem(s, i - n - 1L), text[[i]])
+    }
+    expect_error(py_getitem(s, n), "string index out of range")
+    expect_error(py_getitem(s, -n - 1L), "string index out of range")
+  }
+  latin <- "caf\xe9"
+  Encoding(latin) <- "latin1"
+  expect_identical(py_getitem(latin, -1L), "\u00e9")
 })

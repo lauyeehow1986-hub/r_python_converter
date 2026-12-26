@@ -1,6 +1,6 @@
 # Test Suites
 
-This page describes the bulk regression scripts in `tools/`. They run **short functions written or generated for this project, not published Python packages**, and passing them does not show that a given package will convert. For measured conversion results, see the [Conversion Guide](conversion-guide.md).
+This page first lists the published packages that were converted and compared with CPython. The rest describes the bulk regression scripts in `tools/`. They run **short functions written or generated for this project, not published Python packages**, and passing them does not show that a given package will convert. For measured conversion results, see the [Conversion Guide](conversion-guide.md).
 
 | Suite | Tests | Distinct functions | What a pass means |
 |:---|---:|---:|:---|
@@ -9,6 +9,20 @@ This page describes the bulk regression scripts in `tools/`. They run **short fu
 | Generated algorithms, 10,001–100,000 | 90,000 | about 100 | The code ran; the result is not checked |
 
 None of these suites compares with a live Python.
+
+---
+
+## Published Packages Compared with CPython
+
+For each of these 39 packages from PyPI, a short program calls the main functions. The converted package and the original run it, and the results are compared. The programs cover a small part of each package, so a match does not show that all of it works. Measured with 0.4.0 in December 2026.
+
+| Result | Packages |
+|:---|:---|
+| **Same result as CPython** (34) | `annotated-types`, `backoff`, `blinker`, `boolean.py`, `click`, `colorama`, `cycler`, `defusedxml`, `docstring-parser`, `einops`, `fqdn`, `h11`, `iniconfig`, `jsonpatch`, `jsonpointer`, `lark`, `markdown-it-py`, `mdurl`, `packageurl-python`, `pathable`, `pluggy`, `python-multipart`, `rfc3339-validator`, `shellingham`, `six`, `sniffio`, `sortedcontainers`, `tenacity`, `toml`, `uri-template`, `wasabi`, `webcolors`, `webencodings`, `wsproto` |
+| Fails: `compile()` of generated code | `attrs`, and `outcome`, which needs `attrs` |
+| Fails: `exec()` of generated code | `pycparser` |
+| Fails: line numbers in tracebacks | `pyparsing` |
+| Fails: private names of the module `typing` | `typing_extensions` |
 
 ---
 

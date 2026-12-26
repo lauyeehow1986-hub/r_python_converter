@@ -312,34 +312,18 @@ def sample_draws(seed_val):
   )
 })
 
-test_that("text with a NUL character is reported and refused, not shortened", {
-  run <- function(src) {
-    result <- list(code = transpile_python(src))
-    result$diagnostics <- attr(result$code, "diagnostics")
-    env <- new.env()
-    list(
-      codes = vapply(result$diagnostics, `[[`, "", "code"), lines = vapply(result$diagnostics, `[[`, 1L, "lineno"),
-      value = function() eval(parse(text = result$code), env), env = env
-    )
-  }
-  encoded <- run('a = "\\x00".encode("ascii")\nb = "a\\0\\u00e9".encode()\nc = r"\\0"\nd = b"\\0"\n')
-  expect_length(encoded$codes, 0L)
-  encoded$value()
-  expect_identical(encoded$env$a, as.raw(0L))
-  expect_identical(encoded$env$b, as.raw(c(0x61, 0x00, 0xc3, 0xa9)))
-  expect_identical(encoded$env$c, "\\0")
-  expect_identical(encoded$env$d, as.raw(0L))
-  for (src in c('x = "a\\0b"', 'x = "a" "\\x00"', 'x = f"\\0{1}"', 'x = f"{1:\\0>3}"', 'x = "\\u00e9\\0".encode("ascii")')) {
-    refused <- run(paste0("\n", src, "\n"))
-    expect_identical(refused$codes, "PYPORT_NUL_IN_STR", info = src)
-    expect_identical(refused$lines, 2L, info = src)
-    expect_error(refused$value(), "NUL character", info = src)
-  }
-  expect_length(run('def f():\n    "doc \\0"\n    return 1\n')$codes, 0L)
-  pattern <- run('import re\na = re.sub("[\\0b]", "-", "abc")\n')
-  expect_length(pattern$codes, 0L)
-  pattern$value()
-  expect_identical(pattern$env$a, "a-c")
+test_that("text with a NUL character keeps it", {
+  code <- transpile_python('a = "\\x00".encode("ascii")\nb = "a\\0\\u00e9"\nc = r"\\0"\nd = f"\\0{1}" "\\0"\ne = b"\\0"\n')
+  expect_length(attr(code, "diagnostics"), 0L)
+  expect_false(grepl("[^\t\n\r -~]", code, perl = TRUE))
+  env <- new.env()
+  eval(parse(text = code), env)
+  expect_identical(env$a, as.raw(0L))
+  expect_identical(pyrt::py_len(env$b), 3L)
+  expect_identical(pyrt::py_repr(env$b), "'a\\x00\u00e9'")
+  expect_identical(env$c, "\\0")
+  expect_identical(pyrt::py_repr(env$d), "'\\x001\\x00'")
+  expect_identical(env$e, as.raw(0L))
 })
 
 test_that("R reads float literals of generated code exactly on every platform", {
@@ -366,4 +350,31 @@ test_that("running Python source text raises NotImplementedError", {
     module <- eval_python(sprintf("def f():\n    return %s('1')\n", name))
     expect_error(module$f(), sprintf("pyrt does not support %s()", name), fixed = TRUE, class = "NotImplementedError")
   }
+})
+
+test_that("only exec() of constant text in the code of a module is translated", {
+  code <- function(...) transpile_python(paste(c(...), collapse = "\n"))
+  expect_match(code("exec('x = 1')"), "x <- 1L", fixed = TRUE)
+  expect_match(code("run = getattr(builtins, 'exec')", "run('x = 1')"), "x <- 1L", fixed = TRUE)
+  # Not constant, not valid Python, in a function, or another function of that name.
+  expect_no_match(code("exec('x = 1' + y)"), "x <- 1L", fixed = TRUE)
+  expect_match(code("exec('x = = 1')"), "x = = 1", fixed = TRUE)
+  expect_no_match(code("def f():", "    exec('x = 1')"), "x <- 1L", fixed = TRUE)
+  expect_no_match(code("def exec(x): return x", "exec('x = 1')"), "x <- 1L", fixed = TRUE)
+  expect_no_match(code("run = getattr(builtins, 'exec')", "run = print", "run('x = 1')"), "x <- 1L", fixed = TRUE)
+  expect_no_match(code("exec('x = 1', names)"), "x <- 1L", fixed = TRUE)
+})
+
+test_that("R's code checks can read a function with a parameter called `function`", {
+  skip_if_not(nzchar(system.file(package = "codetools")))
+  check_usage <- getExportedValue("codetools", "checkUsage")
+  notes <- function(code) {
+    env <- eval_python(code)
+    found <- character()
+    check_usage(env$f, "f", report = function(text) found <<- c(found, text))
+    found
+  }
+  code <- "def f(function, items):\n    return [function(x) for x in items]\nresult = f(abs, [-1, 2])\n"
+  expect_no_match(notes(code), "Error while checking")
+  expect_identical(pyrt::py_str(eval_python(code)$result), "[1, 2]")
 })

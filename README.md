@@ -19,20 +19,22 @@
 |:---|:---|
 | 78 short snippets covering everyday Python on 0.1.0, compared with CPython 3.14.7 | 36 gave the same result, 21 gave a **different result without an error**, 21 raised an error |
 | 117 short snippets on 0.2.0: the 78 above and 39 added while fixing them | 115 gave the same result, 1 raised an error (recursion 900 levels deep), 1 differed only in the wording of an error message |
-| 112 more snippets, written after 0.2.0 and first run on it | On 0.2.0, 74 gave the same result, 14 gave a **different result without an error**, 24 raised an error. On 0.3.0, after fixing what they showed: 109, 1 and 2. The remaining three are the order of a printed `set`, `asyncio` and `exec()` |
-| Speed of nine small benchmarks on 0.3.0 | 1.2 to 35 times as fast as 0.2.0, but CPython is still about 60 to 1,100 times faster |
-| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | All 37 converted on 0.3.0 and 0.2.0, 4 on 0.1.0. `requests` needs its dependencies converted first. All 37 pass `R CMD check --as-cran` with no notes |
+| 112 more snippets, written after 0.2.0 and first run on it | On 0.2.0, 74 gave the same result, 14 gave a **different result without an error**, 24 raised an error. On 0.4.0: 111, 0 and 1 (`exec()`) |
+| 81 more snippets, written after 0.3.0 and first run on it | On 0.3.0, 39 gave the same result, 9 gave a **different result without an error**, 33 raised an error. On 0.4.0, after fixing what they showed: 79, 0 and 2 (`exec()` and `sqlite3`) |
+| Speed of nine small benchmarks on 0.4.0 | CPython is about 50 to 850 times faster |
+| 37 real sources passed to `convert()`: 22 standard library modules and 15 packages that `pip` includes | All 37 converted on 0.4.0, 0.3.0 and 0.2.0, 4 on 0.1.0. `requests` needs its dependencies converted first. On 0.3.0, all 37 passed `R CMD check --as-cran` with no notes |
 | Calls to the 22 converted modules, compared with CPython | 21 modules gave the same result for all 94 calls; `statistics` for 10 of 11 (1 differed in the last digit) |
-| Calls to 11 of the 15 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack`, `distro`, `idna` and `packaging` gave the same results. `requests` and `urllib3` did so with a local HTTPS server, except for the wording of one TLS error and no `zstd` compression. `distlib` differed only where it uses `importlib.util.cache_from_source()`, which is not supported |
+| Calls to 11 of the 15 converted packages, compared with CPython | `tomli`, `tomli_w`, `resolvelib`, `platformdirs`, `msgpack`, `distro`, `idna` and `packaging` gave the same results. `requests` and `urllib3` did so with a local HTTPS server, except for no `zstd` compression. `distlib` differed only where it uses `importlib.util.cache_from_source()`, which is not supported |
+| 39 more packages from PyPI, each with a short program, compared with CPython on 0.4.0 | 34 gave the same result, including `click`, `lark`, `h11`, `jsonpatch`, `markdown-it-py`, `sortedcontainers` and `tenacity`. Five failed with an error: `attrs`, `outcome`, `pycparser`, `pyparsing` and `typing_extensions`. See [Test Suites](docs/tested-packages.md) |
 
-0.3.0 was developed against these snippets and sources, so expect other code to do worse. The 112 newer snippets show how much: before any fix for them, one in eight silently gave a wrong result. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `subprocess`, starting threads or calling system libraries through `ctypes`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
+0.4.0 was developed against these snippets and sources, so expect other code to do worse. The newer snippets show how much: before any fix for them, one in eight or nine silently gave a wrong result. "Converted" means that the package installs and loads, not that all of it works: functions that need something `pyrt` does not support, such as `sqlite3`, `exec()` of generated code or calling system libraries through `ctypes`, raise an error when called. Always compare a converted package with the original Python on your own inputs before you rely on it.
 
 - **Works best on**: numeric functions, simple classes, containers and slicing, and code that uses the parts of the standard library and NumPy that `pyrt` implements.
-- **Needs manual work**: compiled extensions beyond simple scalar functions, dynamic code (`eval()`, `exec()`), and packages whose dependencies are not implemented in `pyrt`.
-- **Security**: `convert()` runs the package's top-level code in your R session. Only convert code you trust.
+- **Needs manual work**: C extensions that define their own types, Cython, dynamic code (`eval()`, `exec()`), and packages whose dependencies are not implemented in `pyrt`.
+- **Security**: `convert()` runs the package's top-level code in your R session, and compiles and loads its C code. Only convert code you trust.
 - **Licensing**: `convert()` stops if it cannot find a recognized upstream license, or if the license forbids derivative works.
 
-See the [Conversion Guide](docs/conversion-guide.md) for details.
+See the [Conversion Guide](docs/conversion-guide.md) for details, and the [Roadmap](docs/roadmap.md) for what comes next.
 
 ## Repository Structure
 

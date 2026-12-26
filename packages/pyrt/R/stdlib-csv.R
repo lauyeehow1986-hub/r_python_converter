@@ -374,7 +374,7 @@ csv_writer_class <- function(fail, options_of) {
     paste0(paste(fields, collapse = opts$delimiter), opts$lineterminator)
   }
   write_row <- function(self, row) {
-    if (is.null(py_getattr_default(row, "__iter__", NULL)) && !is_iterable(row)) {
+    if (is.null(special_method(row, "__iter__")) && !is_iterable(row)) {
       fail(sprintf("iterable expected, not %s", type_label(row)))
     }
     own_value(self, ".write")(format_record(py_collect(row), own_value(self, ".opts")))

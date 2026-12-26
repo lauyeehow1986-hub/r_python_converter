@@ -263,7 +263,11 @@ called_function <- function(expr, env) {
   if (is.symbol(expr)) return(get0(as.character(expr), envir = env, mode = "function"))
   is_lookup <- is.call(expr) && length(expr) == 3L && is.symbol(expr[[2L]]) && is.character(expr[[3L]]) &&
     (identical(expr[[1L]], quote(pyrt::py_method)) || identical(expr[[1L]], quote(pyrt::py_getattr)))
-  if (is_lookup) tryCatch(eval(expr, env), error = function(e) NULL)
+  if (is_lookup) return(tryCatch(eval(expr, env), error = function(e) NULL))
+  if (!is.call(expr) || length(expr) != 2L || !identical(expr[[1L]], quote(pyrt::py_callable))) return(NULL)
+  # `(lambda x: x)(1)`
+  is_lambda <- is.call(expr[[2L]]) && identical(expr[[2L]][[1L]], quote(`function`))
+  if (is_lambda) eval(expr[[2L]], env) else called_function(expr[[2L]], env)
 }
 
 is_missing_arg <- function(name, env) {
@@ -305,12 +309,19 @@ py_local <- function(name, env) {
   ))
 }
 
+# Python looks for `__call__()` in the class only, so not in `__getattr__()`.
+call_method_of <- function(x) {
+  cls <- unwrap_cls(.subset2(x, "__class__"))
+  hit <- find_in_mro(.subset2(cls, "mro"), "__call__")
+  if (hit$found && !is.null(hit$attr)) bind_descriptor(hit$attr, x, cls)
+}
+
 #' @rdname py_check_args
 #' @export
 py_callable <- function(x) {
   if (is.function(x)) return(x)
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__call__", NULL)
+    fn <- call_method_of(x)
     if (!is.null(fn)) return(fn)
   }
   py_raise("TypeError", sprintf("'%s' object is not callable", type_label(x)))

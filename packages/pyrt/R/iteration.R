@@ -48,12 +48,12 @@ py_iter <- function(x, sentinel) {
     py_raise("TypeError", sprintf("'%s' object is not iterable", type_label(x)))
   }
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__iter__", NULL)
+    fn <- special_method(x, "__iter__")
     if (!is.null(fn)) {
       res <- fn()
       if (inherits(res, "pyrt_iterator") || inherits(res, "pyrt_instance")) return(res)
     }
-    gfn <- py_getattr_default(x, "__getitem__", NULL)
+    gfn <- special_method(x, "__getitem__")
     if (!is.null(gfn)) {
       idx <- 0L
       return(make_iterator(function() {
@@ -78,12 +78,14 @@ py_iter <- function(x, sentinel) {
       i <<- i + 1L
       if (i > length(x$.items)) list(stopped = TRUE, value = NULL)
       else list(stopped = FALSE, value = x$.items[[i]])
-    }))
+    }, "list_iterator"))
   }
 
   if (inherits(x, "pyrt_buffer")) return(buffer_iter(x))
 
-  items <- if (inherits(x, "pyrt_tuple") || inherits(x, "pyrt_range")) {
+  if (inherits(x, "pyrt_range")) return(range_iterator(x))
+
+  items <- if (inherits(x, "pyrt_tuple")) {
     x$items
   } else if (inherits(x, "pyrt_ndarray")) {
     n <- x$.shape[[1L]]
@@ -91,7 +93,7 @@ py_iter <- function(x, sentinel) {
   } else if (inherits(x, "pyrt_Series")) {
     as.list(x$.vals)
   } else if (inherits(x, "pyrt_set")) {
-    x$.items
+    set_elements(x)
   } else if (inherits(x, "pyrt_dict")) {
     x$.keys
   } else if (is_dict_view(x)) {
@@ -121,13 +123,36 @@ py_iter <- function(x, sentinel) {
       i <<- i + 1L
       if (i > n) list(stopped = TRUE, value = NULL)
       else list(stopped = FALSE, value = items[[i]])
-    }))
+    }, items_iterator_type(x)))
   }
   make_iterator(function() {
     i <<- i + 1L
     if (i > n) list(stopped = TRUE, value = NULL)
     else list(stopped = FALSE, value = items[[i]])
-  })
+  }, items_iterator_type(x))
+}
+
+# What `type(iter(x)).__name__` gives in CPython.
+items_iterator_type <- function(x) {
+  if (inherits(x, "pyrt_tuple")) return("tuple_iterator")
+  if (inherits(x, "pyrt_set")) return("set_iterator")
+  if (inherits(x, "pyrt_dict")) return("dict_keyiterator")
+  if (is_dict_view(x)) {
+    return(switch(type_label(x), dict_values = "dict_valueiterator", dict_items = "dict_itemiterator", "dict_keyiterator"))
+  }
+  if (is_bytes(x)) return("bytes_iterator")
+  if (is.character(x) && length(x) == 1L) return("str_iterator")
+  "iterator"
+}
+
+range_iterator <- function(x) {
+  n <- range_length(x)
+  i <- -1L
+  make_iterator(function() {
+    i <<- i + 1L
+    if (i >= n) list(stopped = TRUE, value = NULL)
+    else list(stopped = FALSE, value = range_item(x, i))
+  }, "range_iterator")
 }
 
 sentinel_iterator <- function(call, sentinel) {
@@ -140,12 +165,14 @@ sentinel_iterator <- function(call, sentinel) {
       handlers = list(StopIteration = function(e) list(stopped = TRUE, value = NULL))
     )
     if (cell$stopped || py_eq(cell$value, sentinel)) list(stopped = TRUE, value = NULL) else cell
-  })
+  }, "callable_iterator")
 }
 
-make_iterator <- function(pull_fn) {
+# `type` is the name of the type that Python code sees.
+make_iterator <- function(pull_fn, type = "iterator") {
   force(pull_fn)
   env <- new.env(parent = emptyenv())
+  env$.type <- type
   exhausted <- FALSE
   env$.pull <- function() {
     if (exhausted) return(list(stopped = TRUE, value = NULL))
@@ -163,7 +190,7 @@ py_next_cell <- function(it) {
     return(.subset2(it, ".pull")())
   }
   if (inherits(it, "pyrt_instance")) {
-    nfn <- py_getattr_default(it, "__next__", NULL)
+    nfn <- special_method(it, "__next__")
     if (is.null(nfn)) py_raise("TypeError", paste0("'", type_label(it), "' object is not an iterator"))
     return(py_try(
       list(stopped = FALSE, value = nfn()),
@@ -186,6 +213,7 @@ py_next <- function(x, default = missing_sentinel) {
 #' @export
 py_collect <- function(x) {
   if (inherits(x, "pyrt_list")) return(.subset2(x, ".items"))
+  if (inherits(x, "pyrt_range")) return(as.list(range_values(x)))
   it <- py_iter(x)
   out <- list()
   repeat {
@@ -208,7 +236,9 @@ py_iter_step <- function(x) {
 #' @rdname py_iter
 #' @export
 py_bounce <- function(thunk) {
-  structure(list(thunk = thunk), class = "pyrt_bounce")
+  bounce <- list(thunk = thunk)
+  class(bounce) <- "pyrt_bounce"
+  bounce
 }
 
 #' @rdname py_iter
@@ -225,17 +255,22 @@ py_stop_iteration <- function(value = NULL) {
 
 #' @rdname py_iter
 #' @export
-py_generator <- function(step_fn) {
+py_generator <- function(step_fn) make_generator(step_fn)
+
+make_generator <- function(step_fn, kind = "generator") {
   env <- new.env(parent = emptyenv())
   exhausted <- FALSE
   started <- FALSE
+  running <- FALSE
   current <- step_fn
   env$.advance <- function(sent = NULL, thrown = NULL) {
+    if (running) py_raise("ValueError", paste(kind, "already executing"))
     if (exhausted) {
       if (!is.null(thrown)) stop(thrown)
       return(list(stopped = TRUE, value = NULL))
     }
-    started <<- TRUE
+    started <<- running <<- TRUE
+    on.exit(running <<- FALSE)
     # Stays so if the generator raises.
     exhausted <<- TRUE
     # A calling handler, because `tryCatch()` at each step costs far more.
@@ -248,7 +283,7 @@ py_generator <- function(step_fn) {
         r
       },
       StopIteration = function(e) {
-        stop(py_exception("RuntimeError", "generator raised StopIteration"))
+        stop(py_exception("RuntimeError", paste(kind, "raised StopIteration")))
       }
     )
     if (!is.null(res$cont)) current <<- res$cont
@@ -256,6 +291,7 @@ py_generator <- function(step_fn) {
     res
   }
   env$.pull <- env$.advance
+  env$.state <- function() if (running) "running" else if (exhausted) "closed" else if (started) "suspended" else "created"
   value_or_stop <- function(cell) {
     if (cell$stopped) py_raise("StopIteration", value = cell$value)
     cell$value
@@ -433,6 +469,9 @@ py_range_seq <- function(start, stop = NULL, step = 1L) {
   if (step == 0L) py_raise("ValueError", "range() arg 3 must not be zero")
   if ((step > 0L && start >= stop) || (step < 0L && start <= stop)) {
     integer()
+  } else if (step == 1L) {
+    # R keeps only the ends of such a sequence.
+    start:(stop - 1L)
   } else if (step > 0L) {
     seq.int(start, stop - 1L, by = step)
   } else {
@@ -448,6 +487,37 @@ range_bound <- function(x) {
   value
 }
 
+# A range holds only its bounds, as `range(10**9)` is common in loops that stop
+# early.
+range_length <- function(x) {
+  distance <- as.double(x$stop) - x$start
+  as.integer(max(0, ceiling(distance / x$step)))
+}
+
+range_item <- function(x, i) as.integer(x$start + as.double(i) * x$step)
+range_values <- function(x) py_range_seq(x$start, x$stop, x$step)
+
+# What makes two ranges equal, as a list.
+range_parts <- function(x) {
+  n <- range_length(x)
+  list(n, if (n > 0L) x$start, if (n > 1L) x$step)
+}
+
+# Position of a number from 0, or -1.
+range_position <- function(x, value) {
+  if (is.logical(value)) value <- as.integer(value)
+  position <- as.double((as.double(value) - x$start) / x$step)
+  if (is.finite(position) && position == floor(position) && position >= 0 && position < range_length(x)) as.integer(position) else -1L
+}
+
+is_plain_real <- function(x) (is.integer(x) || is.double(x) || is.logical(x)) && !is.object(x) && length(x) == 1L
+
+range_contains <- function(x, value) {
+  if (is_plain_real(value)) return(range_position(x, value) >= 0L)
+  for (item in range_values(x)) if (py_eq(value, item)) return(TRUE)
+  FALSE
+}
+
 #' @rdname py_iter
 #' @export
 py_range <- function(start, stop = NULL, step = 1L) {
@@ -459,26 +529,28 @@ py_range <- function(start, stop = NULL, step = 1L) {
     stop <- range_bound(stop)
   }
   step <- range_bound(step)
-  ints <- py_range_seq(start, stop, step)
-  r <- list(
-    start = start,
-    stop = stop,
-    step = step,
-    items = as.list(ints)
-  )
-  class(r) <- "pyrt_range"
-  r
+  if (step == 0L) py_raise("ValueError", "range() arg 3 must not be zero")
+  structure(list(start = start, stop = stop, step = step), class = "pyrt_range")
 }
 
 range_attr <- function(x, attr) {
-  matches <- function(value) which(vapply(x$items, function(item) py_eq(item, value), logical(1)))
+  matches <- function(value) {
+    if (is_plain_real(value)) {
+      at <- range_position(x, value)
+      return(if (at >= 0L) at + 1L)
+    }
+    which(vapply(range_values(x), function(item) py_eq(item, value), logical(1)))
+  }
   switch(attr,
     start = ,
     stop = ,
     step = x[[attr]],
     count = function(value) length(matches(value)),
     index = function(value) {
-      if (length(found <- matches(value)) == 0L) py_raise("ValueError", "range.index(x): x not in range")
+      if (length(found <- matches(value)) == 0L) {
+        name <- if (is_plain_real(value) && !is.double(value)) c("range", "range") else c("sequence", "sequence")
+        py_raise("ValueError", sprintf("%s.index(x): x not in %s", name[[1L]], name[[2L]]))
+      }
       found[[1L]] - 1L
     }
   )
@@ -506,7 +578,7 @@ py_enumerate <- function(x, start = 0L) {
     if (cell$stopped) return(cell)
     idx <<- idx + 1L
     list(stopped = FALSE, value = py_tuple(list(idx, cell$value)))
-  })
+  }, "enumerate")
 }
 
 #' @rdname py_iter
@@ -520,7 +592,7 @@ py_zip <- function(..., strict = FALSE) {
   strict <- py_bool(strict)
   iters <- lapply(unname(iterables), function(x) py_iter(x))
   if (length(iters) == 0L) {
-    return(make_iterator(function() list(stopped = TRUE, value = NULL)))
+    return(make_iterator(function() list(stopped = TRUE, value = NULL), "zip"))
   }
   make_iterator(function() {
     row <- vector("list", length(iters))
@@ -533,7 +605,7 @@ py_zip <- function(..., strict = FALSE) {
       row[i] <- list(cell$value)
     }
     list(stopped = FALSE, value = py_tuple(row))
-  })
+  }, "zip")
 }
 
 # `zip(strict=True)`, when the iterator number `ended` is the first to end.
@@ -550,8 +622,17 @@ check_same_length <- function(iters, ended) {
 #' @export
 py_reversed <- function(x) {
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__reversed__", NULL)
+    fn <- special_method(x, "__reversed__")
     if (!is.null(fn)) return(fn())
   }
-  py_iter(rev(coerce_items(x)))
+  if (inherits(x, "pyrt_range")) return(py_iter(py_getitem(x, py_slice(NULL, NULL, -1L))))
+  out <- py_iter(rev(coerce_items(x)))
+  out$.type <- if (inherits(x, "pyrt_list")) {
+    "list_reverseiterator"
+  } else if (inherits(x, "pyrt_dict") || is_dict_view(x)) {
+    sub("_", "_reverse", items_iterator_type(x))
+  } else {
+    "reversed"
+  }
+  out
 }

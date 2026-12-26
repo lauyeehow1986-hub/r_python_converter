@@ -3,7 +3,9 @@
 * Registers compiled routines with `R_forceSymbols(dll, TRUE)`, to address the NOTE "Please ensure forceSymbols = TRUE in dynlib" on the CRAN Fedora r-devel machines.
 * `convert()` no longer replaces a non-empty directory that it did not generate.
 * `convert()` stops when the upstream license is missing or not recognized, instead of assuming MIT.
-* Corrects converted code that gave a different result from Python. Needs `pyrt` 0.2.0, which should be accepted first.
+* Corrects converted code that gave a different result from Python. Needs `pyrt` 0.4.0, which should be accepted first.
+* Converts C extension modules written with the Python C API. `convert()` compiles their code in `tempdir()` to check that it loads.
+* Versions 0.2.0 and 0.3.0 were not submitted. `NEWS.md` lists their changes too.
 
 ## R CMD check results
 

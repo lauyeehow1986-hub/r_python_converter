@@ -63,6 +63,9 @@ class _FuncPtr(_CData):
         self.__name__ = name
 
     def __call__(self, *args):
+        if self.__name__ == "GetStdHandle" and len(args) == 1 and args[0] in (-10, -11, -12):
+            # Only good as an argument of functions that are refused.
+            return args[0]
         _refuse(f"the function {self.__name__!r}")
 
 
@@ -84,6 +87,53 @@ class WinDLL(CDLL):
 
 class OleDLL(CDLL):
     pass
+
+
+class LibraryLoader:
+    def __init__(self, dlltype):
+        self._dlltype = dlltype
+
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        dll = self._dlltype(name)
+        setattr(self, name, dll)
+        return dll
+
+    def LoadLibrary(self, name):
+        return self._dlltype(name)
+
+
+cdll = LibraryLoader(CDLL)
+windll = LibraryLoader(WinDLL)
+oledll = LibraryLoader(OleDLL)
+pythonapi = CDLL("pythonapi")
+
+
+def CFUNCTYPE(restype, *argtypes, use_errno=False, use_last_error=False):
+    def declare(target):
+        if not (isinstance(target, tuple) and len(target) >= 2):
+            _refuse("ctypes callbacks")
+        func = _FuncPtr(target[0])
+        func.restype, func.argtypes = restype, argtypes
+        return func
+    return declare
+
+
+WINFUNCTYPE = PYFUNCTYPE = CFUNCTYPE
+
+
+class Array(_CData):
+    def __init__(self, *args):
+        _refuse("ctypes arrays")
+
+
+class py_object(_SimpleCData):
+    pass
+
+
+def byref(obj, offset=0):
+    _refuse("ctypes pointers")
 
 ' |>
     paste0(paste(sprintf(

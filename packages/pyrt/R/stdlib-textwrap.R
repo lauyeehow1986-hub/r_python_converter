@@ -55,7 +55,7 @@ wrap_lines <- function(chunks, options) {
         chunk <- chunks[[1L]]
         end <- left
         if (options$break_on_hyphens) {
-          hyphens <- gregexpr("-", substr(chunk, 1L, left), fixed = TRUE)[[1L]]
+          hyphens <- literal_matches("-", substr(chunk, 1L, left))
           last <- hyphens[[length(hyphens)]]
           if (last > 1L && grepl("[^-]", substr(chunk, 1L, last - 1L))) end <- last
         }

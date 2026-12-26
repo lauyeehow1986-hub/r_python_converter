@@ -126,12 +126,11 @@ punycode_decode <- function(x, errors) {
       }
       char <- 63
     }
-    if (char >= 0xd800 && char <= 0xdfff) refuse_unsupported("a surrogate in a str")
     position <- position %% (length(points) + 1)
     points <- append(points, as.integer(char), after = position)
     bias <- punycode_adapt(delta, first, length(points))
   }
-  intToUtf8(points)
+  points_text(points)
 }
 
 # ---- The module -------------------------------------------------------------
@@ -345,7 +344,8 @@ build_codecs_module <- function() {
       py_tuple(list(str_encode(data_of(input), codec, if (is.null(errors)) "strict" else errors), py_len(input)))
     }
     decode <- function(input, errors = "strict") {
-      py_tuple(list(bytes_decode(bytes_of(input), codec, if (is.null(errors)) "strict" else errors), py_len(input)))
+      bytes <- if (is.character(input) && grepl("escape$", codec)) str_encode(input) else bytes_of(input)
+      py_tuple(list(bytes_decode(bytes, codec, if (is.null(errors)) "strict" else errors), py_len(input)))
     }
     incremental_encoder <- NULL
     incremental_decoder <- NULL
@@ -428,9 +428,9 @@ build_codecs_module <- function() {
       }
       py_none()
     },
-    encode = function(obj, encoding = "utf-8", errors = "strict") {
+    encode = structure(function(obj, encoding = "utf-8", errors = "strict") {
       coerce_items(coerce_items(lookup(encoding))[[1L]](obj, errors))[[1L]]
-    },
+    }, `__name__` = "encode", `__module__` = "_codecs"),
     decode = function(obj, encoding = "utf-8", errors = "strict") {
       coerce_items(coerce_items(lookup(encoding))[[2L]](obj, errors))[[1L]]
     },

@@ -29,17 +29,20 @@ py_function <- function(fn, name, qualname = name, doc = NULL, annotate = NULL) 
 
 # Python writes these in C, so that they accept no attributes.
 is_builtin_function <- function(x) {
-  is.primitive(x) || (is.function(x) && !is.object(x) && identical(environment(x), topenv()))
+  is.primitive(x) || is.character(attr(x, "py_c_function", exact = TRUE)) || (is.function(x) && !is.object(x) && identical(environment(x), topenv()))
 }
 
 builtin_function_names <- c(
-  "len", "repr", "isinstance", "issubclass", "getattr", "setattr", "hasattr", "delattr", "iter", "next", "print",
+  "len", "repr", "isinstance", "issubclass", "getattr", "setattr", "hasattr", "delattr", "iter", "next", "aiter", "anext", "print",
   "sorted", "min", "max", "sum", "all", "any", "abs", "divmod", "pow", "round", "ord", "chr", "hex", "oct", "bin",
-  "ascii", "callable", "hash", "id", "vars", "dir", "open", "input", "compile", "__import__"
+  "ascii", "callable", "hash", "id", "vars", "dir", "open", "input", "compile", "format",
+  "__import__"
 )
 
 # Name under which `py_builtin()` gives `fn`, or `NULL`.
 builtin_function_name <- function(fn) {
+  home <- attr(fn, "py_c_function", exact = TRUE)
+  if (is.character(home)) return(home[[2L]])
   for (name in builtin_function_names) if (identical(py_builtin(name), fn)) return(name)
   NULL
 }
@@ -55,14 +58,33 @@ c_modules <- list(
   )
 )
 
+# Names that a C function has in several places, such as `operator.__and__`.
+c_function_name <- function(name, module) {
+  aliases <- c(bisect = "bisect_right", insort = "insort_right", process_cpu_count = "cpu_count")
+  if (name %in% names(aliases)) return(aliases[[name]])
+  if (!grepl("^__.*__$", name)) return(name)
+  plain <- gsub("^__|__$", "", name)
+  if (exists(paste0(plain, "_"), envir = module, inherits = FALSE)) paste0(plain, "_") else plain
+}
+
+# The attribute `py_c_function` has the module and the name of the function.
 mark_c_functions <- function(module, name) {
   if (!(name %in% names(c_modules))) return(invisible(module))
+  home <- switch(name,
+    operator = , bisect = , heapq = , struct = paste0("_", name),
+    os = if (.Platform$OS.type == "windows") "nt" else "posix",
+    name
+  )
   for (item in setdiff(ls(module, all.names = TRUE), c_modules[[name]])) {
     fn <- get(item, envir = module)
     if (is.function(fn) && !is.primitive(fn) && !is.object(fn)) {
-      attr(fn, "py_c_function") <- TRUE
+      attr(fn, "py_c_function") <- c(home, c_function_name(item, module))
       assign(item, fn, envir = module)
     }
+  }
+  if (name == "bisect") {
+    assign("bisect", get("bisect_right", envir = module), envir = module)
+    assign("insort", get("insort_right", envir = module), envir = module)
   }
   invisible(module)
 }
@@ -75,9 +97,29 @@ package_env <- topenv()
 # As in Python, a class does not turn C functions or bound methods into methods.
 becomes_method <- function(fn) {
   if (!is.null(attr(fn, "py_c_function", exact = TRUE)) || identical(body(fn), bound_method_body)) return(FALSE)
+  if (is_method_of_builtin(fn)) return(FALSE)
   # Functions of Python code are not in the namespace of this package.
   if (!is.primitive(fn) && !identical(environment(fn), package_env)) return(TRUE)
   is.null(builtin_function_name(fn))
+}
+
+# Is `fn` a method that belongs to a string, a container or an iterator already,
+# such as `[].append`?
+# A quick test for most functions of Python code: no attributes, and an
+# environment that this package did not make.
+is_python_function <- function(fn) {
+  if (typeof(fn) != "closure" || !is.null(attributes(fn))) return(FALSE)
+  env <- environment(fn)
+  !identical(env, package_env) && !identical(env, emptyenv()) && !identical(parent.env(env), package_env)
+}
+
+is_method_of_builtin <- function(fn) {
+  if (!is.null(attr(fn, "__self__", exact = TRUE))) return(TRUE)
+  env <- environment(fn)
+  if (is.null(env) || identical(env, package_env) || !identical(parent.env(env), package_env)) return(FALSE)
+  owner <- get0("self", envir = env, inherits = FALSE)
+  inherits(owner, "pyrt_container") ||
+    (is.character(get0("s", envir = env, inherits = FALSE)) && exists("method", envir = env, inherits = FALSE))
 }
 
 # ---- Bound methods -----------------------------------------------------------
@@ -117,23 +159,41 @@ function_getattr <- function(fn, name) {
   if (is_bound_method(fn)) {
     if (name == "__self__") return(hit(method_self(fn)))
     if (name == "__func__") return(hit(method_func(fn)))
+    if (name %in% c("__reduce__", "__reduce_ex__")) {
+      parts <- list(method_self(fn), function_getattr(method_func(fn), "__name__")$value)
+      return(hit(function(...) py_tuple(list(py_builtin("getattr"), py_tuple(parts)))))
+    }
     if (name != "__call__") return(function_getattr(method_func(fn), name))
   }
   switch(name,
     `__call__` = return(hit(fn)),
-    `__name__` = if (is_builtin_function(fn)) return(hit(builtin_function_name(fn))),
+    `__name__` = if (is_builtin_function(fn)) {
+      return(hit(builtin_function_name(fn)))
+    } else if (!is.null(sig <- python_signature(fn))) {
+      return(hit(sub("^.*[.]", "", sig$qualname)))
+    },
     `__dict__` = if (!is_builtin_function(fn)) return(hit(function_dict(fn))),
     # `py_function()` records the name together with the docstring.
     `__doc__` = if (!is.null(attr(fn, "__name__", exact = TRUE))) return(hit(NULL)),
     `__module__` = {
+      home <- attr(fn, "py_c_function", exact = TRUE)
+      if (is.character(home)) return(hit(home[[1L]]))
       if (is_builtin_function(fn)) return(hit("builtins"))
       module <- get0("__name__", envir = environment(fn), mode = "character")
-      return(hit(if (is.null(module) || !nzchar(module)) "__main__" else module))
+      if (!is.null(module) && nzchar(module)) return(hit(module))
+      known <- stdlib_home(fn)
+      return(hit(if (is.null(known)) "__main__" else known))
     },
     `__get__` = if (!is_builtin_function(fn)) {
       return(hit(function(instance, owner = NULL) if (is.null(instance)) fn else bound_method(fn, instance)))
     },
-    `__qualname__` = return(function_getattr(fn, "__name__")),
+    `__qualname__` = {
+      sig <- if (!is_builtin_function(fn)) python_signature(fn)
+      return(if (is.null(sig)) function_getattr(fn, "__name__") else hit(sig$qualname))
+    },
+    `__globals__` = if (is.environment(globals <- get0(".py_mod_env", envir = environment(fn)))) {
+      return(hit(py_globals(globals)))
+    },
     `__annotations__` = if (!is_builtin_function(fn)) return(hit(annotations_of(fn))),
     `__defaults__` = ,
     `__kwdefaults__` = ,
@@ -154,12 +214,27 @@ function_getattr <- function(fn, name) {
   list(found = FALSE, value = NULL)
 }
 
+# The loaded module of the standard library that has the function `fn`, or `NULL`.
+stdlib_home <- function(fn) {
+  name <- attr(fn, "__name__", exact = TRUE)
+  if (is.null(name)) return(NULL)
+  for (home in ls(stdlib_cache)) {
+    module <- get(home, envir = stdlib_cache)
+    if (!is.environment(module) || name %in% attr(module, "converted_names", exact = TRUE)) next
+    if (py_is(get0(name, envir = module, inherits = FALSE), fn)) return(home)
+  }
+  NULL
+}
+
+# Attributes of functions that are not in `__dict__`.
+function_fields <- c("__name__", "__qualname__", "__doc__", "__module__", "__defaults__", "__kwdefaults__")
+
 function_dict <- function(fn) {
   out <- py_dict()
   store <- function_store(fn)
   if (is.null(store)) return(out)
   for (name in rev(ls(store, all.names = TRUE, sorted = FALSE))) {
-    if (!(name %in% c("__name__", "__qualname__", "__doc__", "__module__"))) out$set(name, get(name, envir = store))
+    if (!(name %in% function_fields)) out$set(name, get(name, envir = store))
   }
   out
 }
@@ -167,7 +242,7 @@ function_dict <- function(fn) {
 # `expr` is the code that gave `fn` in the frame `env`.
 function_setattr <- function(fn, name, value, expr, env) {
   if (is_builtin_function(fn) || is_bound_method(fn)) {
-    py_raise("AttributeError", sprintf("'%s' object has no attribute '%s'", type_label(fn), name))
+    py_raise("AttributeError", sprintf("'%s' object has no attribute '%s' and no __dict__ for setting new attributes", type_label(fn), name))
   }
   store <- function_store(fn)
   if (is.null(store)) {
@@ -226,7 +301,12 @@ function_delattr <- function(fn, name) {
 }
 
 # `functools.wraps()`: `fn` with the attributes of `wrapped`.
-update_wrapper <- function(fn, wrapped, expr = NULL, env = NULL) {
+wrapper_assignments <- c("__module__", "__name__", "__qualname__", "__doc__", "__annotate__", "__type_params__")
+
+update_wrapper <- function(fn, wrapped, assigned = NULL, updated = NULL, expr = NULL, env = NULL) {
+  assigned <- if (is.null(assigned)) wrapper_assignments else as.character(py_collect(assigned))
+  updated <- if (is.null(updated)) "__dict__" else as.character(py_collect(updated))
+  if (inherits(fn, "pyrt_instance")) return(update_wrapper_object(fn, wrapped, assigned, updated))
   if (!is.function(fn) || is_builtin_function(fn)) return(fn)
   store <- function_store(fn)
   if (is.null(store)) {
@@ -236,18 +316,34 @@ update_wrapper <- function(fn, wrapped, expr = NULL, env = NULL) {
     # `update_wrapper(f, g)` changes `f` itself, also when its result is not used.
     if (!is.null(expr)) replace_function(expr, env, old, fn)
   }
-  for (name in c("__module__", "__name__", "__qualname__", "__doc__")) {
+  for (name in setdiff(assigned, c("__annotate__", "__type_params__"))) {
     value <- py_getattr(wrapped, name, missing_sentinel_import)
     if (!identical(value, missing_sentinel_import)) assign(name, value, envir = store)
   }
   annotate <- annotate_of(wrapped)
-  if (!is.null(annotate)) attr(fn, ".py_annotate") <- annotate
-  if (is.function(wrapped)) {
+  if (!is.null(annotate) && any(c("__annotate__", "__annotations__") %in% assigned)) {
+    attr(fn, ".py_annotate") <- annotate
+  }
+  if (is.function(wrapped) && "__dict__" %in% updated) {
     own <- function_dict(wrapped)
     for (key in own$.keys) assign(key, own$get(key), envir = store)
   }
   assign("__wrapped__", wrapped, envir = store)
   fn
+}
+
+# The same for an object that acts as a function.
+update_wrapper_object <- function(object, wrapped, assigned, updated) {
+  for (name in setdiff(assigned, c("__annotate__", "__type_params__"))) {
+    value <- py_getattr(wrapped, name, missing_sentinel_import)
+    if (!identical(value, missing_sentinel_import)) py_setattr(object, name, value)
+  }
+  for (name in updated) {
+    fields <- py_getattr(wrapped, name, NULL)
+    if (!is.null(fields)) py_getattr(py_getattr(object, name), "update")(fields)
+  }
+  py_setattr(object, "__wrapped__", wrapped)
+  object
 }
 
 # ---- `property`, `staticmethod` and `classmethod` as objects ------------------

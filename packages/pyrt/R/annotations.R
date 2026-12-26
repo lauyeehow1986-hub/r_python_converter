@@ -85,6 +85,70 @@ typing_form <- function(name, text = paste0("typing.", name)) {
   structure(list(name = name, text = text, `__name__` = name, `__module__` = "typing"), class = "pyrt_typing_form")
 }
 
+#' Type parameters and type aliases
+#'
+#' Generated code calls `py_type_param()` for the parameters of definitions
+#' such as `def first[T](xs)` and `class Stack[T]`, and `py_type_alias()` for
+#' `type Pair = tuple[int, int]`.
+#'
+#' @param kind `"TypeVar"`, `"ParamSpec"` or `"TypeVarTuple"`.
+#' @param name The name.
+#' @param bound A function without arguments that gives the bound, or a tuple of
+#'   constraints. Python evaluates it when `__bound__` is first read.
+#' @param value A function without arguments that gives the type.
+#' @param type_params A tuple of the parameters of the alias.
+#' @returns An object for the type parameter or the alias.
+#' @examples
+#' py_type_param("TypeVar", "T")
+#' pair <- py_type_alias("Pair", function() py_builtin("tuple"))
+#' py_getattr(pair, "__value__")
+#' @export
+py_type_param <- function(kind, name, bound = NULL) type_variable(kind, name, name, bound)
+
+type_variable <- function(kind, name, text, bound = NULL) {
+  out <- typing_form(name, text)
+  out$kind <- kind
+  out$bound <- bound
+  out
+}
+
+# `__bound__` or `__constraints__`.
+type_param_limit <- function(param, attr) {
+  limit <- if (!is.null(param$bound)) param$bound()
+  if (inherits(limit, "pyrt_tuple") == (attr == "__constraints__")) return(limit)
+  if (attr == "__constraints__") py_tuple(list())
+}
+
+#' @rdname py_type_param
+#' @export
+py_type_alias <- function(name, value, type_params = py_tuple(list())) {
+  out <- new_instance(unwrap_cls(py_stdlib("typing")$TypeAliasType))
+  assign(".value", value, envir = out)
+  set_instance_attr(out, "__name__", name)
+  set_instance_attr(out, "__type_params__", type_params)
+  set_instance_attr(out, "__module__", calling_module_name())
+  out
+}
+
+type_alias_class <- function() {
+  py_class("TypeAliasType", list(), list(
+    `__new__` = function(cls, name, value, type_params = py_tuple(list())) {
+      force(value)
+      py_type_alias(name, function() value, type_params)
+    },
+    `__value__` = py_property(function(self) .subset2(self, ".value")()),
+    `__repr__` = function(self) own_value(self, "__name__"),
+    `__getitem__` = function(self, key) {
+      if (length(own_value(self, "__type_params__")$items) == 0L) {
+        py_raise("TypeError", "Only generic type aliases are subscriptable")
+      }
+      get("GenericAlias", envir = py_stdlib("_types"))(self, key)
+    },
+    `__or__` = function(self, other) if (is_type_like(other)) make_union(self, other) else not_implemented,
+    `__ror__` = function(self, other) if (is_type_like(other)) make_union(other, self) else not_implemented
+  ))
+}
+
 # `types.UnionType`, which is also `typing.Union`.
 union_type <- function() {
   type <- named_type("Union")
@@ -106,7 +170,7 @@ type_text <- function(x) {
   if (is.null(x)) return("None")
   if (inherits(x, "pyrt_ellipsis")) return("...")
   name <- builtin_type_name(x)
-  if (!is.null(name)) return(name)
+  if (!is.null(name)) return(if (name %in% collections_types) paste0("collections.", name) else name)
   if (inherits(x, "pyrt_list")) {
     return(sprintf("[%s]", paste(vapply(py_collect(x), type_text, character(1)), collapse = ", ")))
   }
@@ -145,11 +209,22 @@ py_type_hint <- function(x, key) {
     return(Reduce(make_union, types, accumulate = FALSE))
   }
   if (inherits(x, "pyrt_class") && !is.null(own <- class_getattr(x, "__class_getitem__", NULL))) return(own(key))
-  if (!is_generic(x) && !inherits(x, "pyrt_class") && !(isTRUE(builtin_type_name(x) %in% collections_types))) {
+  if (!is_generic(x) && !inherits(x, "pyrt_class")) {
     return(py_getitem(x, key))
   }
   alias <- get("GenericAlias", envir = py_stdlib("_types"))
+  # `typing.Iterable` is `collections.abc.Iterable` with another name.
+  typing_name <- attr(x, "typing_name", exact = TRUE)
+  if (!is.null(typing_name)) {
+    out <- alias(wrap_type(x), key)
+    assign("_form", typing_form(typing_name), envir = out$`__dict__`)
+    return(out)
+  }
   if (!inherits(x, "pyrt_typing_form")) return(alias(x, key))
+  # A name in quotes is a type that is defined later.
+  if (!(x$name %in% c("Literal", "Annotated"))) {
+    key <- if (inherits(key, "pyrt_tuple")) py_tuple(lapply(py_collect(key), forward_ref)) else forward_ref(key)
+  }
   out <- alias(form_origin(x), key)
   assign("_form", x, envir = out$`__dict__`)
   if (x$name == "Annotated") {
@@ -161,16 +236,55 @@ py_type_hint <- function(x, key) {
   out
 }
 
+forward_ref <- function(type) if (is.character(type)) get("ForwardRef", envir = py_stdlib("typing"))(type) else type
+
+forward_ref_class <- function() {
+  cls <- py_class("ForwardRef", dict = list(
+    `__module__` = "typing",
+    `__init__` = function(self, arg, module = NULL, owner = NULL, is_argument = TRUE, is_class = FALSE) {
+      if (!is.character(arg)) {
+        py_raise("TypeError", paste("Forward reference must be a string -- got", py_repr(arg)))
+      }
+      values <- list(
+        `__forward_arg__` = arg, `__forward_module__` = module, `__owner__` = owner,
+        `__forward_is_argument__` = is_argument, `__forward_is_class__` = is_class
+      )
+      for (name in names(values)) set_instance_attr(self, name, values[[name]])
+      py_none()
+    },
+    `__eq__` = function(self, other) {
+      if (!py_isinstance(other, cls)) return(py_builtin("NotImplemented"))
+      all(vapply(c("__forward_arg__", "__forward_module__", "__owner__", "__forward_is_class__"), function(name) {
+        isTRUE(py_eq(instance_value(self, name), instance_value(other, name)))
+      }, logical(1)))
+    },
+    `__hash__` = function(self) py_builtin_hash(instance_value(self, "__forward_arg__")),
+    `__repr__` = function(self) {
+      module <- instance_value(self, "__forward_module__")
+      sprintf(
+        "ForwardRef(%s%s)", py_repr(instance_value(self, "__forward_arg__")),
+        if (is.null(module)) "" else paste0(", module=", py_repr(module))
+      )
+    }
+  ))
+  set_class_attr(cls, "__slots__", py_tuple(list(
+    "__forward_is_argument__", "__forward_is_class__", "__forward_module__", "__weakref__", "__arg__", "__globals__",
+    "__extra_names__", "__code__", "__ast_node__", "__cell__", "__owner__", "__stringifier_dict__",
+    "__resolved_str_cache__"
+  )))
+  cls
+}
+
 # ---- `f.__code__` --------------------------------------------------------------
 
 code_object <- function(fn, sig) {
   code <- body(fn)
-  is_generator <- is.call(code) && is.call(last <- code[[length(code)]]) &&
-    (identical(last[[1L]], quote(pyrt::py_generator)) || identical(last[[1L]], quote(py_generator)))
-  out <- new_instance(unwrap_cls(named_type("code")))
-  fields <- list(
-    co_name = sub("^.*[.]", "", sig$qualname),
-    co_qualname = sig$qualname,
+  last <- if (is.call(code)) code[[length(code)]]
+  maker <- if (is.call(last)) sub("^pyrt::", "", paste(deparse(last[[1L]]), collapse = "")) else ""
+  generator_flag <- switch(maker, py_generator = 32L, py_coroutine = 128L, py_async_generator = 512L, 0L)
+  file <- get0("__file__", envir = environment(fn), mode = "character")
+  out <- new_code_object(
+    sig$qualname, 3L + 4L * sig$vararg + 8L * sig$kwarg + generator_flag,
     co_argcount = length(sig$names),
     co_posonlyargcount = sum(sig$only_positional),
     co_kwonlyargcount = length(sig$keyword_only),
@@ -178,8 +292,17 @@ code_object <- function(fn, sig) {
     co_varnames = py_tuple(as.list(c(
       sig$names, sig$keyword_only, if (sig$vararg) sig$variable("args"), if (sig$kwarg) sig$variable("kwargs")
     ))),
-    co_flags = 3L + 4L * sig$vararg + 8L * sig$kwarg + 32L * is_generator
+    co_filename = if (is.null(file)) "<string>" else file
   )
+  # Only recorded in packages whose own code reads it.
+  line <- attr(fn, ".py_line", exact = TRUE)
+  if (!is.null(line)) assign("co_firstlineno", line, envir = out$`__dict__`)
+  out
+}
+
+new_code_object <- function(qualname, flags, ...) {
+  out <- new_instance(unwrap_cls(named_type("code")))
+  fields <- list(co_name = sub("^.*[.]", "", qualname), co_qualname = qualname, co_flags = flags, ...)
   for (name in names(fields)) assign(name, fields[[name]], envir = out$`__dict__`)
   out
 }

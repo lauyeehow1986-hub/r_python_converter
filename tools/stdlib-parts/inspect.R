@@ -1,5 +1,5 @@
 # The part of `inspect` that looks at functions, classes and their members.
-# Source code, frames and coroutines do not exist in converted packages.
+# Source code and frames do not exist in converted packages.
 function(lib) {
   source <- readLines(file.path(lib, "inspect.py"), encoding = "UTF-8")
   take <- function(name) take_definition(source, name)
@@ -32,7 +32,7 @@ function(lib) {
     "ismodule", "isclass", "ismethod", "ispackage", "ismethoddescriptor", "isdatadescriptor", "isfunction",
     "isgenerator", "iscoroutine", "isawaitable", "istraceback", "isframe", "iscode", "isbuiltin", "ismethodwrapper",
     "_getmembers", "getmembers", "getmro", "unwrap", "indentsize", "getdoc", "cleandoc",
-    "FullArgSpec", "getfullargspec", "formatannotation", "_missing_arguments", "_too_many", "getcallargs"
+    "getgeneratorstate", "getcoroutinestate", "getasyncgenstate", "FullArgSpec", "getfullargspec", "formatannotation", "_missing_arguments", "_too_many", "getcallargs"
   )
   paste(c(
     "import collections.abc\nimport enum\nimport functools\nimport itertools\nimport re\nimport sys\nimport types\nimport typing",
@@ -53,20 +53,51 @@ def get_annotations(obj, *, globals=None, locals=None, eval_str=False):
     return annotations
 
 def isgeneratorfunction(obj):
-    while ismethod(obj):
-        obj = obj.__func__
-    while _is_partial(obj):
-        obj = obj.func
-    return isfunction(obj) and bool(obj.__code__.co_flags & CO_GENERATOR)
+    return _has_code_flag(obj, CO_GENERATOR)
+
+def _has_code_flag(f, flag):
+    while ismethod(f):
+        f = f.__func__
+    while _is_partial(f):
+        f = f.func
+    return isfunction(f) and hasattr(f, '__code__') and bool(f.__code__.co_flags & flag)
+
+def markcoroutinefunction(func):
+    if hasattr(func, '__func__'):
+        func = func.__func__
+    func._is_coroutine_mark = _is_coroutine_mark
+    return func
+
+_is_coroutine_mark = object()
+
+def _has_coroutine_mark(f):
+    while ismethod(f):
+        f = f.__func__
+    while _is_partial(f):
+        f = f.func
+    return getattr(f, '_is_coroutine_mark', None) is _is_coroutine_mark
 
 def iscoroutinefunction(obj):
-    return False
+    return _has_code_flag(obj, CO_COROUTINE) or _has_coroutine_mark(obj)
 
 def isasyncgenfunction(obj):
-    return False
+    return _has_code_flag(obj, CO_ASYNC_GENERATOR)
 
 def isasyncgen(object):
-    return False
+    return isinstance(object, types.AsyncGeneratorType)
+
+GEN_CREATED = 'GEN_CREATED'
+GEN_RUNNING = 'GEN_RUNNING'
+GEN_SUSPENDED = 'GEN_SUSPENDED'
+GEN_CLOSED = 'GEN_CLOSED'
+CORO_CREATED = 'CORO_CREATED'
+CORO_RUNNING = 'CORO_RUNNING'
+CORO_SUSPENDED = 'CORO_SUSPENDED'
+CORO_CLOSED = 'CORO_CLOSED'
+AGEN_CREATED = 'AGEN_CREATED'
+AGEN_RUNNING = 'AGEN_RUNNING'
+AGEN_SUSPENDED = 'AGEN_SUSPENDED'
+AGEN_CLOSED = 'AGEN_CLOSED'
 
 def isroutine(object):
     return isbuiltin(object) or isfunction(object) or ismethod(object) or ismethoddescriptor(object)

@@ -50,12 +50,13 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
   if (!is.null(method <- metaclass_method(x, "__str__"))) return(as.character(method()))
   if (inherits(x, "pyrt_class")) return(py_repr(x))
   if (inherits(x, "pyrt_ellipsis")) return("Ellipsis")
+  if (is_not_implemented(x)) return("NotImplemented")
   if (inherits(x, "pyrt_exception")) {
     if (!is.null(x$instance)) return(py_str(x$instance))
     return(exc_args_str(x$type, x$args, class(x)))
   }
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__str__", NULL)
+    fn <- special_method(x, "__str__")
     if (!is.null(fn)) return(as.character(data_of(fn())))
     return(py_repr(x))
   }
@@ -90,7 +91,9 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
     return(x)
   }
   if (!is.null(type_name <- builtin_type_name(x))) return(sprintf("<class '%s'>", qualified_type_name(type_name)))
-  if (is.function(x)) return("<function>")
+  if (is.function(x) || inherits(x, c("pyrt_generator", "pyrt_iterator", "pyrt_coroutine", "pyrt_async_generator"))) {
+    return(described_object(x))
+  }
   paste(format(x), collapse = " ")
 }
 
@@ -98,13 +101,14 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
 #' @export
 py_repr <- function(x) {
   if (is.null(x)) return("None")
+  if (is_not_implemented(x)) return("NotImplemented")
   if (inherits(x, "pyrt_ellipsis")) return("Ellipsis")
   if (inherits(x, "pyrt_class")) {
     method <- metaclass_method(x, "__repr__")
     return(if (is.null(method)) format(x) else as.character(method()))
   }
   if (inherits(x, "pyrt_instance")) {
-    fn <- py_getattr_default(x, "__repr__", NULL)
+    fn <- special_method(x, "__repr__")
     if (!is.null(fn)) return(as.character(data_of(fn())))
   }
   if (inherits(x, "pyrt_exception")) {
@@ -120,7 +124,7 @@ py_repr <- function(x) {
 #' @export
 py_ascii <- function(x) {
   s <- py_repr(x)
-  cps <- utf8ToInt(enc2utf8(s))
+  cps <- text_points(s)
   if (all(cps <= 127L)) return(s)
   chars <- vapply(cps, function(cp) if (cp <= 127L) intToUtf8(cp) else escaped_code_point(cp), character(1))
   paste0(chars, collapse = "")
@@ -153,6 +157,24 @@ fmt_py_float <- function(x) {
     paste0(substr(digs, 1L, expo + 1L), ".", substring(digs, expo + 2L))
   }
   paste0(sign_ch, body)
+}
+
+# `<function f at 0x000001F2B3C4D5E0>`
+described_object <- function(x) {
+  if (is_bound_method(x)) {
+    name <- function_getattr(method_func(x), "__qualname__")$value
+    return(sprintf("<bound method %s of %s>", if (is.null(name)) "?" else name, py_repr(method_self(x))))
+  }
+  kind <- if (!is.function(x)) paste(type_label(x), "object") else if (is_builtin_function(x)) "built-in function" else "function"
+  name <- if (is.function(x)) function_getattr(x, "__qualname__")$value else get0("__qualname__", envir = x, inherits = FALSE)
+  if (is.function(x) && is.null(name)) return("<function>")
+  if (kind == "built-in function") return(sprintf("<%s %s>", kind, name))
+  sprintf("<%s at %s>", paste(c(kind, name), collapse = " "), object_address(x))
+}
+
+object_address <- function(x) {
+  digits <- toupper(as.character(gmp::mod.bigz(gmp::as.bigz(py_builtin_id(x)), gmp::as.bigz(2)^47), b = 16))
+  paste0("0x", strrep("0", 16L - nchar(digits)), digits)
 }
 
 # Characters of a string. `strsplit(x, "")` splits non-ASCII text into bytes in
@@ -209,7 +231,7 @@ has_flag <- function(points, flag) {
 }
 
 # Whether `test(points)` holds for all characters of a text that is not empty.
-all_chars <- function(s, test) nzchar(s) && all(test(utf8ToInt(enc2utf8(s))))
+all_chars <- function(s, test) nzchar(s) && all(test(text_points(s)))
 
 is_letter <- function(points) startsWith(unicode_property("category", points), "L")
 
@@ -259,7 +281,7 @@ quote_py_str <- function(s, ascii_only = FALSE) {
 # than " ", and code points that are private or have no character.
 escape_nonprintable <- function(s) {
   if (!grepl("[^ -~]", s, perl = TRUE)) return(s)
-  cps <- utf8ToInt(s)
+  cps <- text_points(s)
   hidden <- grepl("^[CZ]", unicode_property("category", cps)) & cps != 0x20L
   if (!any(hidden)) return(s)
   chars <- strsplit(s, "")[[1L]]
@@ -283,8 +305,45 @@ py_fstring <- function(...) {
 
 percent_re <- "%(?:\\(([^)]*)\\))?([-+ #0]*)(\\*|[0-9]+)?(?:\\.(\\*|[0-9]*))?[hlL]?(.?)"
 
+# `b"fmt %s %d" % args`: the bytes are formatted as text of the same length.
+bytes_percent_format <- function(fmt, args) {
+  out <- py_percent_format(bytes_decode(fmt, "latin-1"), args, bytes_percent_field, "bytes")
+  str_encode(out, "latin-1")
+}
+
+bytes_percent_field <- function(value, flags, width, prec, type) {
+  if (type %in% c("s", "b")) {
+    bytes <- bytes_of(value)
+    if (is.null(bytes) && !is.null(method <- user_method(value, "__bytes__"))) bytes <- method(value)
+    if (is.null(bytes)) {
+      py_raise("TypeError", sprintf(
+        "%%b requires a bytes-like object, or an object that implements __bytes__, not '%s'", type_label(value)
+      ))
+    }
+    value <- bytes_decode(bytes, "latin-1")
+    type <- "s"
+  } else if (type == "r") {
+    type <- "a"
+  } else if (type == "c") {
+    bytes <- bytes_of(value)
+    if (is.null(bytes) && is_int_like(data_of(value))) {
+      code <- data_of(value)
+      if (code < 0L || code > 255L) py_raise("OverflowError", "%c arg not in range(256)")
+      bytes <- as.raw(as.integer(code))
+    }
+    if (length(bytes) != 1L) {
+      py_raise("TypeError", paste0(
+        "%c requires an integer in range(256) or a single byte, not ",
+        if (is.null(bytes)) type_label(value) else sprintf("a %s object of length %d", type_label(value), length(bytes))
+      ))
+    }
+    value <- bytes_decode(bytes, "latin-1")
+  }
+  percent_field(value, flags, width, prec, type)
+}
+
 # Classic `"fmt %s %d" % args` formatting.
-py_percent_format <- function(fmt, args) {
+py_percent_format <- function(fmt, args, field = percent_field, kind = "string") {
   hits <- gregexpr(percent_re, fmt, perl = TRUE)[[1L]]
   is_positional <- inherits(data_of(args), "pyrt_tuple")
   vals <- if (is_positional) data_of(args)$items else list(args)
@@ -316,15 +375,15 @@ py_percent_format <- function(fmt, args) {
       value <- if (starts[i, 1L] > 0L) {
         if (!is_mapping(args)) py_raise("TypeError", "format requires a mapping")
         used <- length(vals)
-        py_getitem(args, part[[1L]])
+        py_getitem(args, if (kind == "bytes") str_encode(part[[1L]], "latin-1") else part[[1L]])
       } else {
         next_value()
       }
-      out <- c(out, percent_field(value, part[[2L]], width, prec, part[[5L]]))
+      out <- c(out, field(value, part[[2L]], width, prec, part[[5L]]))
     }
   }
   if (used < length(vals) && (is_positional || !is_mapping(args))) {
-    py_raise("TypeError", "not all arguments converted during string formatting")
+    py_raise("TypeError", sprintf("not all arguments converted during %s formatting", kind))
   }
   paste0(c(out, substring(fmt, at)), collapse = "")
 }
@@ -342,7 +401,7 @@ percent_field <- function(value, flags, width, prec, type) {
     body <- if (is.character(value) && nchar(value) == 1L) {
       value
     } else if (is_int_like(value)) {
-      intToUtf8(as.integer(value))
+      points_text(as.integer(value))
     } else {
       py_raise("TypeError", "%c requires an int or a unicode character")
     }
@@ -394,17 +453,17 @@ str_maketrans <- function(x, y = NULL, z = NULL) {
   if (inherits(x, "pyrt_dict")) {
     for (i in seq_along(x$.keys)) {
       key <- x$.keys[[i]]
-      out$set(if (is.character(key)) utf8ToInt(key) else key, x$.vals[[i]])
+      out$set(if (is.character(key)) text_points(key) else key, x$.vals[[i]])
     }
     return(out)
   }
-  from <- utf8ToInt(enc2utf8(x))
-  to <- utf8ToInt(enc2utf8(y))
+  from <- text_points(x)
+  to <- text_points(y)
   if (length(from) != length(to)) {
     py_raise("ValueError", "the first two maketrans arguments must have equal length")
   }
   for (i in seq_along(from)) out$set(from[[i]], to[[i]])
-  if (!is.null(z)) for (cp in utf8ToInt(enc2utf8(z))) out$set(cp, NULL)
+  if (!is.null(z)) for (cp in text_points(z)) out$set(cp, NULL)
   out
 }
 
@@ -427,11 +486,10 @@ py_str_method <- function(s, method) {
   # Arguments may be instances of a class that derives from `str` or `int`.
   function(...) {
     args <- list(...)
-    if (any(vapply(args, inherits, logical(1), what = "pyrt_instance"))) {
-      do.call(fn, lapply(args, data_of), quote = TRUE)
-    } else {
-      fn(...)
+    for (arg in args) {
+      if (inherits(arg, "pyrt_instance")) return(do.call(fn, lapply(args, data_of), quote = TRUE))
     }
+    fn(...)
   }
 }
 
@@ -458,9 +516,9 @@ str_method <- function(s, method) {
     encode = function(encoding = "utf-8", errors = "strict") str_encode(s, encoding, errors),
     translate = function(table) {
       mapped <- vapply(str_chars(s), function(ch) {
-        cp <- utf8ToInt(ch)
+        cp <- text_points(ch)
         to <- translated(table, cp)
-        if (is.null(to)) "" else if (is.numeric(to)) intToUtf8(to) else to
+        if (is.null(to)) "" else if (is.numeric(to)) points_text(to) else to
       }, character(1))
       paste(mapped, collapse = "")
     },
@@ -502,7 +560,7 @@ str_method <- function(s, method) {
     lstrip = function(chars = NULL) str_strip_impl(s, chars, "left"),
     rstrip = function(chars = NULL) str_strip_impl(s, chars, "right"),
     startswith = function(prefix, start = 0L, end = NULL) {
-      sub_s <- py_getitem(s, py_slice(start, end))
+      sub_s <- if (is.null(end) && identical(start, 0L)) s else py_getitem(s, py_slice(start, end))
       if (inherits(prefix, "pyrt_tuple")) {
         any(vapply(prefix$items, function(p) startsWith(sub_s, p), logical(1)))
       } else {
@@ -510,7 +568,7 @@ str_method <- function(s, method) {
       }
     },
     endswith = function(suffix, start = 0L, end = NULL) {
-      sub_s <- py_getitem(s, py_slice(start, end))
+      sub_s <- if (is.null(end) && identical(start, 0L)) s else py_getitem(s, py_slice(start, end))
       if (inherits(suffix, "pyrt_tuple")) {
         any(vapply(suffix$items, function(p) endsWith(sub_s, p), logical(1)))
       } else {
@@ -557,14 +615,18 @@ str_method <- function(s, method) {
       py_list(as.list(parts))
     },
     join = function(iterable) {
+      is_plain <- is.null(iterable) || is_num_scalar(iterable) ||
+        is.function(iterable) && is.null(enum_members(iterable)) && is.null(metaclass_method(iterable, "__iter__"))
+      if (is_plain) py_raise("TypeError", "can only join an iterable")
       items <- lapply(coerce_items(iterable), data_of)
-      strs <- vapply(items, function(el) {
-        if (!is.character(el) || length(el) != 1L) {
-          py_raise("TypeError", "sequence item: expected str instance")
-        }
-        el
-      }, character(1))
-      paste0(strs, collapse = s)
+      is_text <- vapply(items, function(el) is.character(el) && length(el) == 1L, logical(1))
+      if (!all(is_text)) {
+        at <- which(!is_text)[[1L]]
+        py_raise("TypeError", sprintf(
+          "sequence item %d: expected str instance, %s found", at - 1L, type_label(items[[at]])
+        ))
+      }
+      paste0(unlist(items), collapse = s)
     },
     find = function(sub, start = 0L, end = NULL) {
       str_find_impl(s, sub, start, end, from_right = FALSE, raise = FALSE)
@@ -579,10 +641,9 @@ str_method <- function(s, method) {
       str_find_impl(s, sub, start, end, from_right = TRUE, raise = TRUE)
     },
     count = function(sub, start = 0L, end = NULL) {
-      if (is_nul_character(sub)) return(0L)
-      sub_s <- py_getitem(s, py_slice(start, end))
+      sub_s <- if (is.null(end) && identical(start, 0L)) s else py_getitem(s, py_slice(start, end))
       if (!nzchar(sub)) return(nchar(sub_s) + 1L)
-      m <- gregexpr(sub, sub_s, fixed = TRUE)[[1L]]
+      m <- literal_matches(sub, sub_s)
       if (m[[1L]] < 0L) 0L else length(m)
     },
     partition = function(sep) {
@@ -626,7 +687,7 @@ str_method <- function(s, method) {
     isdigit = function() all_chars(s, function(points) nzchar(unicode_property("digit", points))),
     isdecimal = function() all_chars(s, function(points) nzchar(unicode_property("decimal", points))),
     isnumeric = function() all_chars(s, function(points) nzchar(unicode_property("numeric", points))),
-    isascii = function() !grepl("[^\\x01-\\x7f]", s, perl = TRUE),
+    isascii = function() text_is_ascii(s),
     isidentifier = function() {
       all_chars(s, function(points) c(has_flag(points[[1L]], "i"), has_flag(points[-1L], "c")))
     },
@@ -638,17 +699,17 @@ str_method <- function(s, method) {
     isspace = function() all_chars(s, function(points) has_flag(points, "s")),
     isupper = function() {
       if (!nzchar(s)) return(FALSE)
-      points <- utf8ToInt(enc2utf8(s))
+      points <- text_points(s)
       any(has_flag(points, "u")) && !any(has_flag(points, "l") | unicode_property("category", points) == "Lt")
     },
     islower = function() {
       if (!nzchar(s)) return(FALSE)
-      points <- utf8ToInt(enc2utf8(s))
+      points <- text_points(s)
       any(has_flag(points, "l")) && !any(has_flag(points, "u") | unicode_property("category", points) == "Lt")
     },
     istitle = function() {
       if (!nzchar(s)) return(FALSE)
-      points <- utf8ToInt(enc2utf8(s))
+      points <- text_points(s)
       starts <- has_flag(points, "u") | unicode_property("category", points) == "Lt"
       inside <- follows_cased(points)
       any(starts) && !any(starts & inside) && !any(has_flag(points, "l") & !inside)
@@ -695,7 +756,7 @@ str_split_impl <- function(s, sep, maxsplit, from_right) {
     }
   }
   if (!nzchar(sep)) py_raise("ValueError", "empty separator")
-  m <- gregexpr(sep, s, fixed = TRUE)[[1L]]
+  m <- literal_matches(sep, s)
   if (m[[1L]] < 0L || maxsplit == 0L) return(py_list(list(s)))
   sep_len <- nchar(sep)
   if (maxsplit > 0L && length(m) > maxsplit) {
@@ -710,7 +771,7 @@ str_find_impl <- function(s, sub, start, end, from_right, raise) {
   n <- nchar(s)
   st <- clamp_slice_bound(as.integer(start), n)
   en <- if (is.null(end)) n else clamp_slice_bound(as.integer(end), n)
-  if (en < st || is_nul_character(sub)) {
+  if (en < st) {
     if (raise) py_raise("ValueError", "substring not found")
     return(-1L)
   }
@@ -718,7 +779,7 @@ str_find_impl <- function(s, sub, start, end, from_right, raise) {
   if (!nzchar(sub)) {
     return(if (from_right) en else st)
   }
-  m <- gregexpr(sub, sub_s, fixed = TRUE)[[1L]]
+  m <- literal_matches(sub, sub_s)
   if (m[[1L]] < 0L) {
     if (raise) py_raise("ValueError", "substring not found")
     return(-1L)
@@ -838,3 +899,13 @@ str_brace_format <- function(tmpl, args = list(), mapping = NULL) {
   }
   fill(tmpl, 1L)
 }
+
+# Where the text `sub` is in `s`, as `gregexpr()` gives it. With `fixed = TRUE`
+# that miscounts the characters after one outside the Basic Multilingual Plane.
+literal_matches <- function(sub, s) {
+  if (Encoding(s) == "unknown") return(gregexpr(sub, s, fixed = TRUE)[[1L]])
+  quoted <- paste0("\\Q", gsub("\\E", "\\E\\\\E\\Q", sub, fixed = TRUE), "\\E")
+  gregexpr(quoted, s, perl = TRUE)[[1L]]
+}
+
+text_is_ascii <- function(text) .Call(ffi_text_is_plain, text) || !grepl("[^\\x01-\\x7f]", gsub(held_nul, "", text, fixed = TRUE), perl = TRUE)

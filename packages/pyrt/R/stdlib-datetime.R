@@ -50,8 +50,14 @@ date_part <- function(value, name, low, high) {
   as.integer(value)
 }
 
-refuse_fold <- function(fold) {
-  if (!py_eq(fold, 0L)) refuse_unsupported("'fold' of the datetime module")
+# Which of two equal local times is meant, when clocks were set back in between.
+need_fold <- function(fold) {
+  if (inherits(fold, "pyrt_instance")) fold <- index_value(fold)
+  if (!is_int_like(fold) && !is.logical(fold)) {
+    py_raise("TypeError", sprintf("'%s' object cannot be interpreted as an integer", type_label(fold)))
+  }
+  if (!fold %in% 0:1) py_raise("ValueError", paste("fold must be either 0 or 1, not", py_str(fold)))
+  as.integer(fold)
 }
 
 # "datetime.date", or the plain name for a subclass.
@@ -62,7 +68,8 @@ datetime_type_name <- function(obj, builtin) {
 
 # The six comparison methods and `__hash__`. `sort_key(x, other)` returns the
 # numbers to compare, or `NULL` if `x` and `other` have no common order.
-comparison_methods <- function(comparable, sort_key, mixed_error = NULL) {
+# `never_equal(x, other)` is true for moments that equal none in another time zone.
+comparison_methods <- function(comparable, sort_key, mixed_error = NULL, never_equal = function(x, other) FALSE) {
   difference <- function(self, other) {
     keys <- list(sort_key(self, other), sort_key(other, self))
     if (is.null(keys[[1L]]) || is.null(keys[[2L]])) return(NULL)
@@ -81,15 +88,48 @@ comparison_methods <- function(comparable, sort_key, mixed_error = NULL) {
   list(
     `__eq__` = function(self, other) {
       if (!comparable(self, other)) return(not_implemented)
-      identical(difference(self, other), 0)
+      !never_equal(self, other) && identical(difference(self, other), 0)
     },
     `__lt__` = ordering(function(diff) diff < 0),
     `__le__` = ordering(function(diff) diff <= 0),
     `__gt__` = ordering(function(diff) diff > 0),
     `__ge__` = ordering(function(diff) diff >= 0),
-    `__hash__` = function(self) py_builtin_hash(py_tuple(as.list(sort_key(self, self))))
+    `__hash__` = function(self) py_builtin_hash(py_tuple(as.list(sort_key(self, self, TRUE))))
   )
 }
+
+# The parts of a moment as `pickle` stores them: the class, the fields as bytes,
+# and the time zone if there is one.
+packed_reduce <- function(self, fields) {
+  zone <- date_field(self, "tzinfo")
+  py_tuple(list(py_type(self), py_tuple(c(list(as.raw(fields)), if (!is.null(zone)) list(zone)))))
+}
+
+packed_year <- function(self) {
+  year <- date_field(self, "year")
+  c(year %/% 256L, year %% 256L, date_field(self, "month"), date_field(self, "day"))
+}
+
+packed_clock <- function(self) {
+  us <- date_field(self, "microsecond")
+  c(
+    date_field(self, "hour"), date_field(self, "minute"), date_field(self, "second"),
+    us %/% 65536L, us %/% 256L %% 256L, us %% 256L
+  )
+}
+
+# Older protocols of `pickle` cannot store the fold.
+fold_mark <- function(self, protocol) if (index_value(protocol) > 3L) 128L * date_field(self, "fold") else 0L
+
+# The fields in the bytes that `packed_reduce()` made, or `NULL` if `x` is
+# something else. Python 2 stored the bytes as a string.
+unpacked_fields <- function(x, size) {
+  bytes <- if (is.character(x)) as.raw(utf8ToInt(x)) else if (is_bytes(x)) bytes_of(x)
+  if (length(bytes) != size) return(NULL)
+  as.integer(bytes)
+}
+
+unpacked_us <- function(x) x[[1L]] * 65536L + x[[2L]] * 256L + x[[3L]]
 
 round_half_even <- function(ratio) {
   num <- gmp::numerator(ratio)
@@ -121,6 +161,11 @@ build_timedelta_class <- function() {
 
   cls <- py_class("timedelta", dict = c(
     list(
+      `__reduce__` = function(self) {
+        py_tuple(list(py_type(self), py_tuple(lapply(
+          c("days", "seconds", "microseconds"), function(name) date_field(self, name)
+        ))))
+      },
       `__init__` = function(self, days = 0L, seconds = 0L, microseconds = 0L, milliseconds = 0L,
                             minutes = 0L, hours = 0L, weeks = 0L) {
         units <- lapply(
@@ -203,7 +248,7 @@ build_timedelta_class <- function() {
     ),
     comparison_methods(
       function(self, other) is_delta(other),
-      function(x, other) c(date_field(x, "days"), date_field(x, "seconds"), date_field(x, "microseconds"))
+      function(x, other, hashing) c(date_field(x, "days"), date_field(x, "seconds"), date_field(x, "microseconds"))
     )
   ))
   py_setattr(cls, "min", py_call(cls, list(days = -999999999L)))
@@ -259,6 +304,10 @@ build_timezone_classes <- function(timedelta) {
     if (!py_bool(offset_of(zone))) "UTC" else paste0("UTC", format_offset(offset_of(zone)))
   }
   timezone <- py_class("timezone", bases = list(tzinfo), dict = list(
+    `__reduce__` = function(self) {
+      name <- date_field(self, ".name")
+      py_tuple(list(py_type(self), py_tuple(c(list(offset_of(self)), if (!is.null(name)) list(name)))))
+    },
     `__init__` = function(self, offset, name = NULL) {
       if (!py_isinstance(offset, timedelta)) {
         py_raise("TypeError", sprintf(
@@ -433,14 +482,24 @@ parse_iso_time <- function(text, whole = text) {
   )
 }
 
-# Seconds since 1970 of a local time, and the reverse. R knows the time zone.
-local_to_epoch <- function(ordinal, seconds) {
-  day <- ordinal_to_ymd(ordinal)
-  text <- sprintf(
-    "%04d-%02d-%02d %02d:%02d:%02d", day[[1L]], day[[2L]], day[[3L]],
-    seconds %/% 3600L, seconds %/% 60L %% 60L, seconds %% 60L
-  )
-  as.numeric(as.POSIXct(text, format = "%Y-%m-%d %H:%M:%S", tz = ""))
+# Seconds since 1970 of a local time, which is given as the seconds since the start
+# of 1970 in local time. This is how CPython treats a time that clocks show twice
+# or never.
+local_to_epoch <- function(time, fold = 0L) {
+  local <- function(epoch) epoch + local_offset(epoch)
+  a <- local_offset(time)
+  first <- time - a
+  shown <- local(first)
+  if (shown == time) {
+    b <- local_offset(first + if (fold == 1L) 86400 else -86400)
+    if (a == b) return(first)
+  } else {
+    b <- shown - first
+  }
+  second <- time - b
+  if (local(second) == time) return(second)
+  if (shown == time) return(first)
+  if (fold == 1L) min(first, second) else max(first, second)
 }
 
 local_offset <- function(epoch) {
@@ -503,17 +562,18 @@ build_datetime_module <- function() {
     values <- c(date_field(self, "hour"), date_field(self, "minute"), date_field(self, "second"),
                 date_field(self, "microsecond"))
     shown <- if (values[[4L]] != 0L) 4L else if (values[[3L]] != 0L) 3L else 2L
+    fold <- date_field(self, "fold")
     zone <- date_field(self, "tzinfo")
-    c(values[seq_len(shown)], if (!is.null(zone)) paste0("tzinfo=", py_repr(zone)))
+    c(values[seq_len(shown)], if (fold == 1L) "fold=1", if (!is.null(zone)) paste0("tzinfo=", py_repr(zone)))
   }
-  set_clock <- function(self, hour, minute, second, microsecond, tzinfo) {
+  set_clock <- function(self, hour, minute, second, microsecond, tzinfo, fold) {
     set_fields(
       self, hour = date_part(hour, "hour", 0L, 23L), minute = date_part(minute, "minute", 0L, 59L),
       second = date_part(second, "second", 0L, 59L),
       microsecond = date_part(microsecond, "microsecond", 0L, 999999L)
     )
     check_zone(tzinfo)
-    py_setattr(self, "tzinfo", tzinfo)
+    set_fields(self, tzinfo = tzinfo, fold = need_fold(fold))
   }
   set_date <- function(self, year, month, day) {
     year <- date_part(year, "year", 1L, 9999L)
@@ -527,6 +587,11 @@ build_datetime_module <- function() {
     day <- date_part(day, "day", 1L, last)
     set_fields(self, year = year, month = month, day = day, .ordinal = ymd_to_ordinal(year, month, day))
   }
+  # An instance of the same class. Only a fold of 1 is passed on, as in CPython.
+  with_fold <- function(self, fold, args) {
+    fold <- need_fold(fold)
+    same_type(self, c(args, if (fold == 1L) list(fold = fold)))
+  }
   text_format <- function(self, spec) if (nzchar(spec)) date_strftime(self, spec) else py_str(self)
   kept <- function(self, name, changed) if (is.null(changed)) date_field(self, name) else changed
   is_datetime <- function(x) py_isinstance(x, datetime)
@@ -536,7 +601,15 @@ build_datetime_module <- function() {
 
   date <- py_class("date", dict = c(
     list(
-      `__init__` = set_date,
+      `__init__` = function(self, year, month, day) {
+        if (missing(month) && !is.null(packed <- unpacked_fields(year, 4L))) {
+          year <- packed[[1L]] * 256L + packed[[2L]]
+          month <- packed[[3L]]
+          day <- packed[[4L]]
+        }
+        set_date(self, year, month, day)
+      },
+      `__reduce__` = function(self) py_tuple(list(py_type(self), py_tuple(list(as.raw(packed_year(self)))))),
       today = py_classmethod(function(cls) {
         py_getattr(cls, "fromtimestamp")(now())
       }),
@@ -579,7 +652,7 @@ build_datetime_module <- function() {
                 date_field(self, "month"), date_field(self, "day"))
       }
     ),
-    comparison_methods(function(self, other) only_date(other), function(x, other) ordinal_of(x))
+    comparison_methods(function(self, other) only_date(other), function(x, other, hashing) ordinal_of(x))
   ))
   # The `struct_time` of a date, or of a moment with a time.
   time_tuple <- function(self, is_dst) {
@@ -598,17 +671,39 @@ build_datetime_module <- function() {
   date_radd <- function(self, other) py_add(self, other)
   py_setattr(date, "__radd__", date_radd)
 
-  time_key <- function(x, other) {
-    offsets <- list(utc_offset(x), utc_offset(other))
+  # The offsets of two moments, which do not count between moments of the same
+  # time zone. The hash is that of the first of two equal local times.
+  both_offsets <- function(x, other, hashing) {
+    if (hashing) {
+      if (date_field(x, "fold") == 1L) x <- py_getattr(x, "replace")(fold = 0L)
+      offset <- utc_offset(x)
+      return(list(offset, offset))
+    }
+    if (identical(date_field(x, "tzinfo"), date_field(other, "tzinfo"))) return(list(NULL, NULL))
+    list(utc_offset(x), utc_offset(other))
+  }
+  time_key <- function(x, other, hashing = FALSE) {
+    offsets <- both_offsets(x, other, hashing)
     if (is.null(offsets[[1L]]) != is.null(offsets[[2L]])) return(NULL)
     c(seconds_of(x) - if (is.null(offsets[[1L]])) 0 else offsets[[1L]], date_field(x, "microsecond"))
   }
   time <- py_class("time", dict = c(
     list(
       `__init__` = function(self, hour = 0L, minute = 0L, second = 0L, microsecond = 0L, tzinfo = NULL, fold = 0L) {
-        refuse_fold(fold)
-        set_clock(self, hour, minute, second, microsecond, tzinfo)
+        if (!is.null(packed <- unpacked_fields(hour, 6L))) {
+          if (!missing(minute)) tzinfo <- minute
+          fold <- packed[[1L]] %/% 128L
+          hour <- packed[[1L]] %% 128L
+          minute <- packed[[2L]]
+          second <- packed[[3L]]
+          microsecond <- unpacked_us(packed[4:6])
+        }
+        set_clock(self, hour, minute, second, microsecond, tzinfo, fold)
         py_none()
+      },
+      `__reduce__` = function(self) packed_reduce(self, packed_clock(self)),
+      `__reduce_ex__` = function(self, protocol) {
+        packed_reduce(self, packed_clock(self) + c(fold_mark(self, protocol), rep(0L, 5L)))
       },
       fromisoformat = py_classmethod(function(cls, time_string) {
         parsed <- parse_iso_time(sub("^T", "", time_string), time_string)
@@ -619,9 +714,8 @@ build_datetime_module <- function() {
       utcoffset = zone_method("utcoffset", function(self) py_none()),
       dst = zone_method("dst", function(self) py_none()),
       tzname = zone_method("tzname", function(self) py_none()),
-      replace = function(self, hour = NULL, minute = NULL, second = NULL, microsecond = NULL, tzinfo, fold = 0L) {
-        refuse_fold(fold)
-        same_type(self, list(
+      replace = function(self, hour = NULL, minute = NULL, second = NULL, microsecond = NULL, tzinfo, fold = NULL) {
+        with_fold(self, kept(self, "fold", fold), list(
           kept(self, "hour", hour), kept(self, "minute", minute), kept(self, "second", second),
           kept(self, "microsecond", microsecond), if (missing(tzinfo)) date_field(self, "tzinfo") else tzinfo
         ))
@@ -655,30 +749,38 @@ build_datetime_module <- function() {
       date_field(self, "microsecond") + round((offset - whole) * 1e6), zone
     )
   }
-  moment_key <- function(x, other) {
-    offsets <- list(utc_offset(x), utc_offset(other))
+  moment_key <- function(x, other, hashing = FALSE) {
+    offsets <- both_offsets(x, other, hashing)
     if (is.null(offsets[[1L]]) != is.null(offsets[[2L]])) return(NULL)
     seconds <- seconds_of(x) - if (is.null(offsets[[1L]])) 0 else offsets[[1L]]
     us <- date_field(x, "microsecond") + round((seconds - floor(seconds)) * 1e6)
     seconds <- floor(seconds) + us %/% 1e6
     c(ordinal_of(x) + seconds %/% 86400, seconds %% 86400, us %% 1e6)
   }
+  # Is this local time one that a change of the offset repeats or skips?
+  depends_on_fold <- function(x) {
+    if (is.null(date_field(x, "tzinfo"))) return(FALSE)
+    !identical(utc_offset(x), utc_offset(py_getattr(x, "replace")(fold = 1L - date_field(x, "fold"))))
+  }
   # Seconds since 1970, without the microseconds.
   epoch_of <- function(self) {
     offset <- utc_offset(self)
     if (!is.null(offset)) return((ordinal_of(self) - 719163) * 86400 + seconds_of(self) - offset)
-    epoch <- local_to_epoch(ordinal_of(self), seconds_of(self))
-    if (is.na(epoch)) {
-      py_raise("ValueError", sprintf("%s does not exist in the local time zone", py_str(self)))
-    }
-    epoch
+    local_to_epoch((ordinal_of(self) - 719163) * 86400 + seconds_of(self), date_field(self, "fold"))
   }
   from_timestamp <- function(cls, timestamp, tz = NULL) {
     check_zone(tz)
     timestamp <- as.double(timestamp)
     epoch <- floor(timestamp)
     us <- round((timestamp - epoch) * 1e6)
-    if (is.null(tz)) return(from_moment(cls, 719163, epoch + local_offset(epoch), us))
+    if (is.null(tz)) {
+      offset <- local_offset(epoch)
+      out <- from_moment(cls, 719163, epoch + offset, us)
+      # Did clocks already show this time, before they were set back?
+      back <- local_offset(epoch - 86400) - offset
+      if (back > 0 && local_offset(epoch - back) == offset + back) out <- py_getattr(out, "replace")(fold = 1L)
+      return(out)
+    }
     py_getattr(tz, "fromutc")(from_moment(cls, 719163, epoch, us, tz))
   }
   self_itself <- function(self) self
@@ -687,10 +789,25 @@ build_datetime_module <- function() {
     list(
       `__init__` = function(self, year, month, day, hour = 0L, minute = 0L, second = 0L, microsecond = 0L,
                             tzinfo = NULL, fold = 0L) {
-        refuse_fold(fold)
+        if (missing(day) && !is.null(packed <- unpacked_fields(year, 10L))) {
+          if (!missing(month)) tzinfo <- month
+          year <- packed[[1L]] * 256L + packed[[2L]]
+          fold <- packed[[3L]] %/% 128L
+          month <- packed[[3L]] %% 128L
+          day <- packed[[4L]]
+          hour <- packed[[5L]]
+          minute <- packed[[6L]]
+          second <- packed[[7L]]
+          microsecond <- unpacked_us(packed[8:10])
+        }
         set_date(self, year, month, day)
-        set_clock(self, hour, minute, second, microsecond, tzinfo)
+        set_clock(self, hour, minute, second, microsecond, tzinfo, fold)
         py_none()
+      },
+      `__reduce__` = function(self) packed_reduce(self, c(packed_year(self), packed_clock(self))),
+      `__reduce_ex__` = function(self, protocol) {
+        year <- packed_year(self) + c(0L, 0L, fold_mark(self, protocol), 0L)
+        packed_reduce(self, c(year, packed_clock(self)))
       },
       now = py_classmethod(function(cls, tz = NULL) from_timestamp(cls, now(), tz)),
       today = py_classmethod(function(cls) from_timestamp(cls, now())),
@@ -705,7 +822,8 @@ build_datetime_module <- function() {
         py_call(cls, list(
           date_field(date, "year"), date_field(date, "month"), date_field(date, "day"),
           date_field(time, "hour"), date_field(time, "minute"), date_field(time, "second"),
-          date_field(time, "microsecond"), if (missing(tzinfo)) date_field(time, "tzinfo") else tzinfo
+          date_field(time, "microsecond"), if (missing(tzinfo)) date_field(time, "tzinfo") else tzinfo,
+          fold = date_field(time, "fold")
         ))
       }),
       fromisoformat = py_classmethod(function(cls, date_string) {
@@ -729,7 +847,7 @@ build_datetime_module <- function() {
       timetz = function(self) {
         py_call(time, list(
           date_field(self, "hour"), date_field(self, "minute"), date_field(self, "second"),
-          date_field(self, "microsecond"), date_field(self, "tzinfo")
+          date_field(self, "microsecond"), date_field(self, "tzinfo"), fold = date_field(self, "fold")
         ))
       },
       utcoffset = zone_method("utcoffset", self_itself),
@@ -753,9 +871,8 @@ build_datetime_module <- function() {
         paste0(date_strftime(self, "%Y-%m-%d"), sep, clock_text(self, timespec))
       },
       replace = function(self, year = NULL, month = NULL, day = NULL, hour = NULL, minute = NULL, second = NULL,
-                         microsecond = NULL, tzinfo, fold = 0L) {
-        refuse_fold(fold)
-        same_type(self, list(
+                         microsecond = NULL, tzinfo, fold = NULL) {
+        with_fold(self, kept(self, "fold", fold), list(
           kept(self, "year", year), kept(self, "month", month), kept(self, "day", day),
           kept(self, "hour", hour), kept(self, "minute", minute), kept(self, "second", second),
           kept(self, "microsecond", microsecond), if (missing(tzinfo)) date_field(self, "tzinfo") else tzinfo
@@ -788,7 +905,11 @@ build_datetime_module <- function() {
     ),
     comparison_methods(
       function(self, other) is_datetime(other), moment_key,
-      "can't compare offset-naive and offset-aware datetimes"
+      "can't compare offset-naive and offset-aware datetimes",
+      function(self, other) {
+        if (identical(date_field(self, "tzinfo"), date_field(other, "tzinfo"))) return(FALSE)
+        depends_on_fold(self) || depends_on_fold(other)
+      }
     )
   ))
 

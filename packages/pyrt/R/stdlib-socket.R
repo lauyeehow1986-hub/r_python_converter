@@ -127,6 +127,13 @@ sock_state <- function(self) {
   st
 }
 
+# Lets other threads run until the socket has something to read. An error counts:
+# the call that follows reports it.
+wait_to_read <- function(st, timeout = st$timeout) {
+  if (st$fd < 0) return(invisible())
+  wait_for_network(function(seconds) !identical(.Call(ffi_sock_poll, st$fd, 1L, seconds), 0L), timeout)
+}
+
 socket_methods <- function() {
   # The number of bytes to receive.
   need_count <- function(size, caller) {
@@ -142,6 +149,7 @@ socket_methods <- function() {
   no_flags <- function(flags) if (index_value(flags) != 0L) refuse_unsupported("flags of socket.send()")
   receive <- function(self, size, flags) {
     st <- sock_state(self)
+    wait_to_read(st)
     sock_check(.Call(ffi_sock_recv, st$fd, size, wants_peek(flags), st$timeout), st$timeout)
   }
   connect <- function(self, address) {
@@ -191,6 +199,7 @@ socket_methods <- function() {
     fileno = function(self) as_py_int(sock_state(self)$fd),
     `_accept` = function(self) {
       st <- sock_state(self)
+      wait_to_read(st)
       got <- sock_check(.Call(ffi_sock_accept, st$fd, st$timeout), st$timeout)
       py_tuple(list(as_py_int(sock_check(got[[1L]])), address_tuple(got[[2L]])))
     },
@@ -336,6 +345,7 @@ build_internal_socket_module <- function() {
     as.raw(total %/% 256^(3:0) %% 256)
   }
   refused <- function(name) unsupported_name(sprintf("'socket.%s'", name))
+  names_at <- function(family, host, port, flags) .Call(ffi_sock_names, family, host, port, as.integer(flags))
   items <- c(as.list(sock_constants()), list(
     socket = socket_class,
     SocketType = socket_class,
@@ -361,8 +371,24 @@ build_internal_socket_module <- function() {
       addresses <- unique(vapply(resolve_v4(hostname), function(one) one[[5L]][[1L]], character(1)))
       py_tuple(list(host_text(hostname), py_list(), py_list(as.list(addresses))))
     },
-    gethostbyaddr = refused("gethostbyaddr"),
-    getnameinfo = refused("getnameinfo"),
+    gethostbyaddr = function(ip_address) {
+      found <- resolve_host(host_text(ip_address), NULL, 0L)[[1L]]
+      name <- names_at(found[[1L]], found[[5L]][[1L]], 0L, sock_constant("NI_NAMEREQD"))
+      if (is.integer(name)) {
+        py_raise(sock_error_class("herror")(name, .Call(ffi_sock_message, name, TRUE)))
+      }
+      py_tuple(list(name[[1L]], py_list(), py_list(list(found[[5L]][[1L]]))))
+    },
+    getnameinfo = function(sockaddr, flags) {
+      items <- if (inherits(data_of(sockaddr), "pyrt_tuple")) data_of(sockaddr)$items
+      if (is.null(items)) py_raise("TypeError", "getnameinfo() argument 1 must be a tuple")
+      if (length(items) < 2L) py_raise("TypeError", "getnameinfo(): illegal sockaddr argument")
+      port <- as.integer(index_value(items[[2L]]))
+      found <- resolve_host(host_text(items[[1L]]), NULL, 0L)[[1L]]
+      name <- names_at(found[[1L]], found[[5L]][[1L]], port, index_value(flags))
+      if (is.integer(name)) py_raise(sock_error_class("gaierror")(name, .Call(ffi_sock_message, name, TRUE)))
+      py_tuple(as.list(name))
+    },
     getservbyname = refused("getservbyname"),
     getservbyport = refused("getservbyport"),
     getprotobyname = refused("getprotobyname"),
@@ -428,7 +454,9 @@ build_select_module <- function() {
       if (!is.null(timeout) && data_of(timeout) < 0) py_raise("ValueError", "timeout must be non-negative")
       descriptors <- as.double(unlist(lapply(sets, function(s) lapply(s, descriptor_of))))
       wanted <- rep(c(1L, 2L, 0L), lengths(sets))
-      got <- sock_check(.Call(ffi_sock_poll, descriptors, wanted, sock_seconds(timeout)))
+      poll <- function(seconds) .Call(ffi_sock_poll, descriptors, wanted, seconds)
+      wait_for_network(function(seconds) any(poll(seconds) != 0L), sock_seconds(timeout))
+      got <- sock_check(poll(if (length(threads$waits) > 0L) 0 else sock_seconds(timeout)))
       # A broken connection is ready: the next call reports the error.
       ready <- wanted > 0L & bitwAnd(got, bitwOr(wanted, 4L)) > 0L
       parts <- split(ready, factor(rep(1:3, lengths(sets)), levels = 1:3))

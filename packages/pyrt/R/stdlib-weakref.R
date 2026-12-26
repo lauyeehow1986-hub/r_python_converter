@@ -13,7 +13,7 @@ weak_target <- function(x) {
     return(key)
   }
   if (!is.environment(x)) return(NULL)
-  if (inherits(x, c("pyrt_instance", "pyrt_class", "pyrt_set", "pyrt_deque", "pyrt_generator", "pyrt_module"))) x
+  if (inherits(x, c("pyrt_instance", "pyrt_class", "pyrt_set", "pyrt_deque", "pyrt_generator", "pyrt_coroutine", "pyrt_async_generator", "pyrt_module"))) x
 }
 
 weak_key <- function(weak) .Call(ffi_weakref_key, weak)

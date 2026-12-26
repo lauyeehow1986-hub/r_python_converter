@@ -125,6 +125,7 @@ state_of_descriptor <- function(fd, mode, closefd) {
     st$mode <- mode
     return(st)
   }
+  if (!is.null(st$pipe)) return(pipe_state(st$pipe, mode, closes = FALSE))
   store <- st$store
   store["close"] <- list(function() NULL)
   out <- binary_state(store, st$name, mode, pos = st$pos)
@@ -136,6 +137,7 @@ descriptor_functions <- function() {
   c(open_flags(), list(
     SEEK_SET = 0L, SEEK_CUR = 1L, SEEK_END = 2L,
     open = os_open,
+    pipe = os_pipe,
     close = function(fd) {
       st <- descriptor_state(fd)
       forget_descriptor(st)
@@ -144,7 +146,13 @@ descriptor_functions <- function() {
     read = function(fd, n) {
       st <- descriptor_state(fd)
       if (!can_read(st)) raise_errno("EBADF", "Bad file descriptor")
-      binary_read(st, as.double(index_value(n)))
+      n <- as.double(index_value(n))
+      # A pipe gives what is there, instead of waiting for all of it.
+      if (!is.null(st$pipe) && n > 0) {
+        fill_buffer(st, 1)
+        n <- min(n, buffered(st))
+      }
+      binary_read(st, n)
     },
     write = function(fd, data) {
       st <- descriptor_state(fd)
@@ -176,7 +184,9 @@ descriptor_functions <- function() {
 # A path as R text.
 native_text <- function(path) {
   path <- data_of(fs_path(path))
-  if (is.raw(path)) bytes_decode(path, "utf-8", "strict") else path
+  if (is.raw(path)) path <- bytes_decode(path, "utf-8", "strict")
+  if (has_nul(path)) py_raise("ValueError", "embedded null character")
+  path
 }
 
 exists_as_link <- function(path) {
@@ -479,7 +489,8 @@ file_system_functions <- function() {
     get_terminal_size = function(fd = 1L) raise_errno("EBADF", "Bad file descriptor"),
     terminal_size = record_class("terminal_size", "os", c("columns", "lines")),
     getlogin = function() Sys.info()[["login"]],
-    cpu_count = function() NULL
+    cpu_count = function() NULL,
+    process_cpu_count = function() NULL
   )
   if (!on_windows()) {
     ids <- function(what) function() as.integer(py_getattr(stat_result(tempdir()), what))

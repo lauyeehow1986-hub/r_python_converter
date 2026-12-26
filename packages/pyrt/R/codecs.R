@@ -1,6 +1,5 @@
 # Text encodings: `str.encode()`, `bytes.decode()` and the text files of
-# `open()`. An R string cannot hold a NUL character, so bytes that decode to one
-# are refused.
+# `open()`.
 
 codec_names <- c(
   utf8 = "utf-8", u8 = "utf-8", cp65001 = "utf-8", utf8sig = "utf-8-sig",
@@ -8,13 +7,13 @@ codec_names <- c(
   latin1 = "latin-1", iso88591 = "latin-1", latin = "latin-1", l1 = "latin-1", "88591" = "latin-1",
   utf16 = "utf-16", utf16le = "utf-16-le", utf16be = "utf-16-be",
   cp437 = "cp437", "437" = "cp437", ibm437 = "cp437", cp1252 = "cp1252", "1252" = "cp1252", windows1252 = "cp1252",
-  punycode = "punycode", idna = "idna"
+  punycode = "punycode", idna = "idna", unicodeescape = "unicode-escape", rawunicodeescape = "raw-unicode-escape"
 )
 
 # Codecs of CPython that `pyrt` does not have.
 other_codecs <- paste0(
   "^(utf_?(7|32)|cp?[0-9]+|iso|latin|koi8|mac|big5|gb|hz|euc|shift|johab|kz|ptcp|tis|hp|",
-  "windows|mbcs|oem|rot|base64|hex|bz2|zip|zlib|uu|quopri|raw_unicode|unicode|undefined)"
+  "windows|mbcs|oem|rot|base64|hex|bz2|zip|zlib|uu|quopri|undefined)"
 )
 
 norm_codec <- function(encoding) {
@@ -67,22 +66,19 @@ bytes_decode <- function(x, encoding = "utf-8", errors = "strict") {
   switch(start$codec,
     "utf-8" = utf8_decode(x, errors),
     "ascii" = ascii_decode(x, errors),
-    "latin-1" = {
-      refuse_nul(x)
-      intToUtf8(as.integer(x))
-    },
+    "latin-1" = points_text(as.integer(x)),
     cp437 = , cp1252 = code_page_decode(x, start$codec, errors),
+    "unicode-escape" = , "raw-unicode-escape" = escape_decode(x, start$codec, errors),
     utf16_decode(x, start$codec, errors)
   )
 }
 
-refuse_nul <- function(x) {
-  if (any(x == as.raw(0L))) refuse_unsupported("a NUL character in a str")
-}
-
 utf8_string <- function(x) {
-  refuse_nul(x)
-  out <- rawToChar(x)
+  out <- rawToChar(x[x != as.raw(0L)])
+  Encoding(out) <- "UTF-8"
+  if (has_held(out)) refuse_held()
+  if (length(x) == nchar(out, "bytes")) return(out)
+  out <- rawToChar(hold_nuls(x))
   Encoding(out) <- "UTF-8"
   out
 }
@@ -102,7 +98,7 @@ decode_replacement <- function(errors, bytes) {
     ignore = "",
     replace = "\ufffd",
     backslashreplace = paste0("\\x", format(bytes), collapse = ""),
-    surrogateescape = , surrogatepass = refuse_unsupported(sprintf("the error handler '%s' for these bytes", errors)),
+    surrogateescape = points_text(0xdc00L + as.integer(bytes)),
     py_raise("LookupError", sprintf("unknown error handler name '%s'", errors))
   )
 }
@@ -110,29 +106,35 @@ decode_replacement <- function(errors, bytes) {
 ascii_decode <- function(x, errors) {
   bad <- which(x > as.raw(127L))
   if (length(bad) == 0L) return(utf8_string(x))
-  if (errors == "strict") {
+  if (errors %in% c("strict", "surrogatepass")) {
     decode_failure("ascii", x, list(start = bad[[1L]], size = 1L, reason = "ordinal not in range(128)"))
   }
-  refuse_nul(x)
   chars <- rep("", length(x))
-  chars[-bad] <- rawToChar(x[-bad], multiple = TRUE)
+  chars[-bad] <- points_text(as.integer(x[-bad]), multiple = TRUE)
   chars[bad] <- vapply(bad, function(i) decode_replacement(errors, x[[i]]), character(1))
   paste(chars, collapse = "")
 }
 
 utf8_decode <- function(x, errors) {
-  refuse_nul(x)
   text <- utf8_string(x)
   if (validUTF8(text)) return(text)
   pieces <- list()
   from <- 1L
   while (!is.null(bad <- utf8_first_error(x, from))) {
-    if (errors == "strict") decode_failure("utf-8", x, bad)
-    bytes <- x[bad$start + seq_len(bad$size) - 1L]
-    pieces <- c(pieces, list(x[seq_len(bad$start - from) + from - 1L], charToRaw(decode_replacement(errors, bytes))))
+    lone <- if (errors == "surrogatepass") encoded_surrogate(x, bad$start)
+    if (!is.null(lone)) bad$size <- 3L else if (errors %in% c("strict", "surrogatepass")) decode_failure("utf-8", x, bad)
+    text <- if (is.null(lone)) decode_replacement(errors, x[bad$start + seq_len(bad$size) - 1L]) else lone
+    pieces <- c(pieces, list(utf8_string(x[seq_len(bad$start - from) + from - 1L]), text))
     from <- bad$start + bad$size
   }
-  utf8_string(joined_bytes(c(pieces, list(x[seq_len(length(x) - from + 1L) + from - 1L]))))
+  paste(unlist(c(pieces, utf8_string(x[seq_len(length(x) - from + 1L) + from - 1L]))), collapse = "")
+}
+
+# The surrogate that the three bytes from position `at` stand for, or `NULL`.
+encoded_surrogate <- function(x, at) {
+  bytes <- as.integer(x[at + 0:2])
+  if (anyNA(bytes) || bytes[[1L]] != 0xedL || bytes[[2L]] < 0xa0L || any(bytes[2:3] %/% 64L != 2L)) return(NULL)
+  points_text(0xd000L + (bytes[[2L]] - 0x80L) * 64L + bytes[[3L]] - 0x80L)
 }
 
 # First run of bytes from position `from` that is not UTF-8, as CPython reports
@@ -167,18 +169,21 @@ utf16_decode <- function(x, codec, errors) {
   high <- as.integer(x[seq_len(whole %/% 2L) * 2L - (codec == "utf-16-be")])
   low <- as.integer(x[seq_len(whole %/% 2L) * 2L - (codec == "utf-16-le")])
   units <- high * 256L + low
-  if (any(units == 0L)) refuse_unsupported("a NUL character in a str")
   is_lead <- units >= 0xd800L & units < 0xdc00L
   is_trail <- units >= 0xdc00L & units < 0xe000L
-  bad <- n != whole || any(c(is_lead, FALSE) != c(FALSE, is_trail))
+  bad <- n != whole || any(c(FALSE, is_lead) != c(is_trail, FALSE))
   if (bad) {
-    if (errors != "strict") refuse_unsupported(sprintf("the error handler '%s' for %s", errors, codec))
+    if (errors == "surrogatepass" && n == whole) return(points_text(utf16_points(units, is_lead, is_trail)))
+    if (!errors %in% c("strict", "surrogatepass")) refuse_unsupported(sprintf("the error handler '%s' for %s", errors, codec))
     py_raise("UnicodeDecodeError", sprintf("'%s' codec can't decode the given bytes", codec))
   }
-  points <- units
-  leads <- which(is_lead)
-  points[leads] <- 0x10000L + (units[leads] - 0xd800L) * 1024L + units[leads + 1L] - 0xdc00L
-  intToUtf8(points[!is_trail])
+  points_text(utf16_points(units, is_lead, is_trail))
+}
+
+utf16_points <- function(units, is_lead, is_trail) {
+  leads <- which(is_lead & c(is_trail[-1L], FALSE))
+  units[leads] <- 0x10000L + (units[leads] - 0xd800L) * 1024L + units[leads + 1L] - 0xdc00L
+  if (length(leads) > 0L) units[-(leads + 1L)] else units
 }
 
 str_encode <- function(s, encoding = "utf-8", errors = "strict") {
@@ -188,12 +193,13 @@ str_encode <- function(s, encoding = "utf-8", errors = "strict") {
   switch(codec,
     punycode = punycode_encode(s),
     idna = idna_ascii(s, "encode"),
-    "utf-8" = charToRaw(s),
-    "utf-8-sig" = c(codec_boms[["utf-8"]], charToRaw(s)),
-    "utf-16" = c(codec_boms$le, utf16_encode(s, "utf-16-le")),
-    "utf-16-le" = , "utf-16-be" = utf16_encode(s, codec),
+    "utf-8" = utf8_encode(s, errors),
+    "utf-8-sig" = c(codec_boms[["utf-8"]], utf8_encode(s, errors)),
+    "utf-16" = c(codec_boms$le, utf16_encode(s, "utf-16-le", errors, codec)),
+    "utf-16-le" = , "utf-16-be" = utf16_encode(s, codec, errors),
     ascii = narrow_encode(s, codec, 0:127, errors),
     "latin-1" = narrow_encode(s, codec, 0:255, errors),
+    "unicode-escape" = , "raw-unicode-escape" = escape_encode(s, codec),
     cp437 = , cp1252 = narrow_encode(s, codec, c(0:127, code_pages[[codec]]), errors)
   )
 }
@@ -217,8 +223,121 @@ idna_ascii <- function(s, action) {
   charToRaw(s)
 }
 
-utf16_encode <- function(s, codec) {
-  points <- utf8ToInt(s)
+# The codecs that write characters the way Python source code does.
+escape_encode <- function(s, codec) {
+  points <- text_points(s)
+  if (length(points) == 0L) return(raw())
+  raw_form <- codec == "raw-unicode-escape"
+  joined_bytes(lapply(points, function(p) {
+    if (p > 0xffffL) return(charToRaw(sprintf("\\U%08x", p)))
+    if (p > 0xffL) return(charToRaw(sprintf("\\u%04x", p)))
+    if (raw_form) return(as.raw(p))
+    short <- match(p, c(92L, 9L, 10L, 13L))
+    if (!is.na(short)) return(charToRaw(c("\\\\", "\\t", "\\n", "\\r")[[short]]))
+    if (p < 32L || p > 126L) charToRaw(sprintf("\\x%02x", p)) else as.raw(p)
+  }))
+}
+
+short_escapes <- c("\n" = "", "\\" = "\\", "'" = "'", "\"" = "\"", b = "\b", f = "\f", t = "\t", n = "\n", r = "\r", v = "\v", a = "\a")
+
+escape_decode <- function(x, codec, errors) {
+  raw_form <- codec == "raw-unicode-escape"
+  slashes <- which(x == as.raw(92L))
+  size <- length(x)
+  latin <- function(from, to) if (to < from) "" else bytes_decode(x[from:to], "latin-1")
+  out <- character()
+  from <- 1L
+  while (length(slashes <- slashes[slashes >= from]) > 0L) {
+    at <- slashes[[1L]]
+    out <- c(out, latin(from, at - 1L))
+    found <- if (at == size) {
+      if (raw_form) list(text = "\\", to = at) else list(reason = "\\ at end of string", to = at)
+    } else {
+      read_escape(x, at, raw_form)
+    }
+    if (is.null(found$text)) {
+      length <- found$to - at + 1L
+      if (errors == "strict") {
+        decode_failure(gsub("-", "", codec, fixed = TRUE), x, list(start = at, size = length, reason = found$reason))
+      }
+      found$text <- decode_replacement(errors, x[at:found$to])
+    }
+    out <- c(out, found$text)
+    from <- found$to + 1L
+  }
+  paste(enc2utf8(c(out, latin(from, size))), collapse = "")
+}
+
+# The escape sequence at position `at`: its text and last position, or why it is
+# wrong.
+read_escape <- function(x, at, raw_form) {
+  kind <- bytes_decode(x[at + 1L], "latin-1")
+  width <- switch(kind, u = 4L, U = 8L, x = if (raw_form) 0L else 2L, 0L)
+  if (width > 0L) {
+    digits <- x[seq_len(min(width, length(x) - at - 1L)) + at + 1L]
+    valid <- cumprod(grepl("^[0-9a-fA-F]$", rawToChar(digits, multiple = TRUE), useBytes = TRUE))
+    to <- at + 1L + as.integer(sum(valid))
+    if (sum(valid) < width) return(list(reason = sprintf("truncated \\%s%s escape", kind, strrep("X", width)), to = to))
+    point <- sum(strtoi(rawToChar(digits, multiple = TRUE), 16L) * 16^((width - 1L):0))
+    if (point > 0x10ffff) {
+      return(list(reason = if (raw_form) "\\Uxxxxxxxx out of range" else "illegal Unicode character", to = to))
+    }
+  } else if (!raw_form && grepl("^[0-7]$", kind)) {
+    digits <- regmatches(kind <- rawToChar(x[seq(at + 1L, min(at + 3L, length(x)))]), regexpr("^[0-7]+", kind, useBytes = TRUE))
+    point <- strtoi(digits, 8L)
+    to <- at + nchar(digits)
+  } else if (!raw_form && kind == "N") {
+    refuse_unsupported("names of characters in 'unicode_escape'")
+  } else {
+    short <- if (!raw_form && kind %in% names(short_escapes)) short_escapes[[kind]]
+    return(list(text = if (is.null(short)) paste0("\\", kind) else short, to = at + 1L))
+  }
+  list(text = points_text(point), to = to)
+}
+
+utf8_encode <- function(s, errors) {
+  if (!has_held(s)) return(charToRaw(s))
+  points <- text_points(s)
+  bad <- is_surrogate(points)
+  if (!any(bad)) return(release_nuls(charToRaw(s)))
+  if (errors == "surrogatepass") {
+    encoded <- function(p) as.raw(c(0xedL, 0x80L + (p %/% 64L) %% 64L, 0x80L + p %% 64L))
+  } else {
+    encoded <- encode_replacement(errors, points, bad, "utf-8", "surrogates not allowed")
+  }
+  joined_bytes(Map(function(p, bad) if (bad) encoded(p) else release_nuls(charToRaw(points_text(p))), points, bad))
+}
+
+# The function that gives the bytes for a character that cannot be encoded. The
+# error is about the first run of `bad` characters that `errors` cannot handle.
+encode_replacement <- function(errors, points, bad, codec, reason) {
+  escaped <- if (errors == "surrogateescape") points >= 0xdc80L & points <= 0xdcffL else FALSE
+  if (errors %in% c("strict", "surrogateescape", "surrogatepass") && any(bad & !escaped)) {
+    first <- which(bad & !escaped)[[1L]]
+    last <- first + sum(cumprod(bad[seq.int(first, length(bad))])) - 1L
+    where <- if (last > first) {
+      sprintf("characters in position %d-%d", first - 1L, last - 1L)
+    } else {
+      sprintf("character '%s' in position %d", escaped_code_point(points[[first]]), first - 1L)
+    }
+    py_raise("UnicodeEncodeError", sprintf("'%s' codec can't encode %s: %s", codec, where, reason))
+  }
+  switch(errors,
+    surrogateescape = function(p) as.raw(p - 0xdc00L),
+    ignore = function(p) raw(),
+    replace = function(p) charToRaw("?"),
+    backslashreplace = function(p) charToRaw(escaped_code_point(p)),
+    xmlcharrefreplace = function(p) charToRaw(sprintf("&#%d;", p)),
+    py_raise("LookupError", sprintf("unknown error handler name '%s'", errors))
+  )
+}
+
+utf16_encode <- function(s, codec, errors = "strict", shown = codec) {
+  points <- text_points(s)
+  if (errors != "surrogatepass" && any(bad <- is_surrogate(points))) {
+    if (!errors %in% c("strict", "surrogateescape")) refuse_unsupported(sprintf("the error handler '%s' for %s", errors, shown))
+    encode_replacement("strict", points, bad, shown, "surrogates not allowed")
+  }
   units <- unlist(lapply(points, function(p) {
     if (p < 0x10000L) p else c(0xd800L + (p - 0x10000L) %/% 1024L, 0xdc00L + (p - 0x10000L) %% 1024L)
   }))
@@ -252,49 +371,28 @@ code_pages <- list(
 )
 
 code_page_decode <- function(x, codec, errors) {
-  refuse_nul(x)
   points <- c(0:127, code_pages[[codec]])[as.integer(x) + 1L]
   bad <- which(is.na(points))
-  if (length(bad) == 0L) return(intToUtf8(points))
+  if (length(bad) == 0L) return(points_text(points))
   if (errors == "strict") {
     decode_failure("charmap", x, list(start = bad[[1L]], size = 1L, reason = "character maps to <undefined>"))
   }
-  chars <- intToUtf8(points, multiple = TRUE)
+  chars <- rep("", length(points))
+  chars[-bad] <- points_text(points[-bad], multiple = TRUE)
   chars[bad] <- vapply(bad, function(i) decode_replacement(errors, x[[i]]), character(1))
   paste(chars, collapse = "")
 }
 
 # One byte for each character. `page` has the code points of the bytes from 0.
 narrow_encode <- function(s, codec, page, errors) {
-  points <- utf8ToInt(s)
+  points <- text_points(s)
   bytes <- match(points, page) - 1L
-  bad <- which(is.na(bytes))
-  if (length(bad) == 0L) return(as.raw(bytes))
-  if (errors %in% c("strict", "surrogateescape", "surrogatepass")) {
-    first <- bad[[1L]]
-    last <- first + sum(cumprod(is.na(bytes[seq.int(first, length(bytes))]))) - 1L
-    where <- if (last > first) {
-      sprintf("characters in position %d-%d", first - 1L, last - 1L)
-    } else {
-      sprintf("character '%s' in position %d", escape_code_point(points[[first]]), first - 1L)
-    }
-    is_page <- codec %in% names(code_pages)
-    py_raise("UnicodeEncodeError", sprintf(
-      "'%s' codec can't encode %s: %s", if (is_page) "charmap" else codec, where,
-      if (is_page) "character maps to <undefined>" else sprintf("ordinal not in range(%d)", length(page))
-    ))
-  }
-  replace <- switch(errors,
-    ignore = function(p) "",
-    replace = function(p) "?",
-    backslashreplace = escape_code_point,
-    xmlcharrefreplace = function(p) sprintf("&#%d;", p),
-    py_raise("LookupError", sprintf("unknown error handler name '%s'", errors))
+  bad <- is.na(bytes)
+  if (!any(bad)) return(as.raw(bytes))
+  is_page <- codec %in% names(code_pages)
+  encoded <- encode_replacement(
+    errors, points, bad, if (is_page) "charmap" else codec,
+    if (is_page) "character maps to <undefined>" else sprintf("ordinal not in range(%d)", length(page))
   )
-  joined_bytes(Map(function(byte, p) if (is.na(byte)) charToRaw(replace(p)) else as.raw(byte), bytes, points))
-}
-
-escape_code_point <- function(point) {
-  if (point < 256L) return(sprintf("\\x%02x", point))
-  sprintf(if (point < 65536L) "\\u%04x" else "\\U%08x", point)
+  joined_bytes(Map(function(byte, p) if (is.na(byte)) encoded(p) else as.raw(byte), bytes, points))
 }

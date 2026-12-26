@@ -53,14 +53,14 @@ print.pyrt_ellipsis <- function(x, ...) {
 
 #' @rdname py_none
 #' @export
-py_bool <- function(x) {
+py_bool <- function(x = FALSE) {
   if (is.null(x)) return(FALSE)
   if (is.logical(x) && length(x) == 1L && !is.object(x)) return(isTRUE(x))
   if (inherits(x, "pyrt_ellipsis") || R6::is.R6(x)) return(TRUE)
   if (inherits(x, "pyrt_instance")) {
-    bfn <- py_getattr_default(x, "__bool__", NULL)
+    bfn <- special_method(x, "__bool__")
     if (!is.null(bfn)) return(isTRUE(bfn()))
-    lfn <- py_getattr_default(x, "__len__", NULL)
+    lfn <- special_method(x, "__len__")
     if (!is.null(lfn)) return(as.integer(lfn()) > 0L)
     return(TRUE)
   }

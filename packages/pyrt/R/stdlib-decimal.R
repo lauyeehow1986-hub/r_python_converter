@@ -853,6 +853,7 @@ build_decimal_module <- function() {
 
   methods <- c(methods, list(
     `__new__` = function(cls, value = "0", context = NULL) make(convert(value, context), unwrap_cls(cls)),
+    `__reduce__` = function(self) py_tuple(list(py_type(self), py_tuple(list(py_str(self))))),
     from_float = py_classmethod(function(cls, f) {
       value <- data_of(f)
       if (!is.double(value) && !is_int_like(value) && !is.logical(value)) {

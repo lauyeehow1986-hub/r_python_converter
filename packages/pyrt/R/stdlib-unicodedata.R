@@ -151,7 +151,7 @@ build_unicodedata_module <- function() {
       py_raise("TypeError", sprintf("%s() argument%s must be a unicode character, not %s", fn,
                                     if (fn %in% c("name", "decimal", "digit", "numeric")) " 1" else "", type_label(chr)))
     }
-    point <- utf8ToInt(enc2utf8(chr))
+    point <- text_points(chr)
     if (length(point) != 1L) {
       py_raise("TypeError", sprintf(
         "%s(): argument%s must be a unicode character, not a string of length %d", fn,

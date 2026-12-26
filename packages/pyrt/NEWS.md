@@ -1,3 +1,52 @@
+# pyrt 0.4.0
+
+## Breaking changes
+
+* `async` functions return coroutines, as in Python. They used to run straight through when called. Run them with `asyncio.run()`.
+* `callable()` looks at the class of an object only, `len()` of an iterator is an error, and `map()` and `filter()` go on after an exception, all as in Python.
+* Text with the private characters U+10D7FF to U+10DFFF is refused, because `pyrt` uses them for characters that R cannot store.
+
+## New features
+
+* `asyncio`, `threading`, `concurrent.futures`, `contextvars`, `sched` and `signal`. Threads run one at a time: a thread runs until it waits or ends, and then the others continue.
+* `subprocess` runs programs, with pipes, timeouts and `Popen`. `os.pipe()` and the related file functions work.
+* `sys.meta_path` importers written in Python work, and `importlib.util` has `spec_from_loader()`. `pdb` can be imported and its `Pdb` derived from, but it cannot debug.
+* C and Rust extension modules that `pyport` 0.4.0 converts. `py_c_module()` makes a module from their functions.
+* `email` with all its parts, `smtplib`, `socketserver`, `http.server`, `socket.gethostbyaddr()` and `socket.getnameinfo()`.
+* `xml.etree`, `xml.dom`, `xml.sax`, `plistlib`, `pickle`, `shelve`, `dbm.dumb`, `wave` and `zoneinfo`.
+* `unittest`, `optparse`, `getopt`, `cmd`, `getpass`, `fileinput`, `filecmp`, `linecache`, `timeit` and `cmath`.
+* `ast` has the node classes, `NodeVisitor`, `dump()` and `unparse()`, but not `parse()`. `re` has its parser modules.
+* `hashlib` has SHA-3, SHAKE and BLAKE2, `bisect` has `key=`, `functools` has `partialmethod()`, `shutil` has `which()`, and `weakref` has `proxy()`.
+* `traceback` has `TracebackException` and shows chained exceptions and exception groups.
+* Text can hold the NUL character and lone surrogates, and the error handlers `surrogateescape` and `surrogatepass` work. Text with NUL cannot be printed to the console.
+* `locals()`, `vars()` and `dir()` without arguments, through the new function `py_locals()`.
+* `datetime` supports `fold`, `bytes` support `%` formatting, and classes support `__getattribute__()`, `__delattr__()` and type parameters.
+* Classes can derive from `types.ModuleType`. `typing` has `ForwardRef` and the bounds of `TypeVar`.
+
+## Performance
+
+* Modules of the standard library load 6 to 10 times as fast as with 0.3.0, for example `argparse` in 0.5 instead of 4 seconds, because R no longer compiles code that runs only once. This also applies to the modules of generated packages.
+* Creating objects, lambdas, slices, string indexing and formatting are faster. In the nine benchmarks below, CPython is still about 50 to 850 times faster.
+
+## Fixes
+
+* Sets of numbers print and iterate in the order of CPython. The order of sets of text is stable, but differs from CPython, where it changes from run to run.
+* The text form of objects, functions and classes matches CPython, including qualified names.
+* Built-in methods work when they are called on an instance of a subclass, as in `dict.update(self, ...)`, and can be used as attributes of a class.
+* `__new__()` can return an instance of a subclass, whose own `__init__()` then runs.
+* `functools.wraps()` and `update_wrapper()` take `assigned` and `updated`, and work on objects that act as functions.
+* Generators with many statements no longer reach the limit on nested calls.
+* Regular expressions keep their flags, compare equal, and find the right place in text with emoji on Windows.
+* `raise ... from None` hides the earlier exception, and exceptions can have attributes.
+* `getattr()` and similar functions accept names of classes derived from `str`.
+* `time.sleep()` accepts subclasses of `float`.
+* `with` on an object that is no context manager raises `TypeError`.
+* Operators and built-in functions look up special methods on the class of an object, so `__getattr__()` no longer answers for them.
+* Metaclasses can call `type.__new__()` and define `__prepare__()`, as long as it returns an empty dict. Other results raise an error.
+* `io.TextIOWrapper` calls the methods that a subclass of a buffer overrides, and writes a byte order mark only once.
+* Dates, decimals, fractions, patterns, enums and other values can be copied and pickled.
+* More error messages match those of CPython.
+
 # pyrt 0.3.0
 
 ## Performance

@@ -6,6 +6,8 @@ test_that("converted code gives the same results as CPython", {
   old <- options(expressions = 20000L)
   on.exit(options(old))
   programs <- jsonlite::fromJSON(test_path("fixtures", "python-semantics.json"), simplifyVector = FALSE)
+  # All programs take about ten minutes.
+  if (!identical(Sys.getenv("NOT_CRAN"), "true")) programs <- programs[seq(1L, length(programs), by = 12L)]
   # Some programs write files, so they run in a temporary directory.
   work_dir <- tempfile()
   dir.create(work_dir)
@@ -14,9 +16,16 @@ test_that("converted code gives the same results as CPython", {
     setwd(old_wd)
     unlink(work_dir, recursive = TRUE)
   }, add = TRUE)
+  # `pickle` looks the module up.
+  imported <- pyrt::py_stdlib("sys")$modules
+  on.exit(imported$pop("m", NULL), add = TRUE)
   for (name in names(programs)) {
+    module <- list2env(list(`__name__` = "m"), parent = globalenv())
+    assign(".py_mod_env", module, envir = module)
+    class(module) <- "pyrt_module"
+    imported$set("m", module)
     actual <- tryCatch(
-      as.character(eval_python(programs[[name]]$code)$f()),
+      as.character(eval_python(programs[[name]]$code, module)$f()),
       error = function(e) paste("Error:", conditionMessage(e))
     )
     expect_identical(enc2utf8(actual), enc2utf8(programs[[name]]$expected), label = name)
@@ -25,16 +34,16 @@ test_that("converted code gives the same results as CPython", {
 
 test_that("code that cannot be converted faithfully fails instead of guessing", {
   expect_error(
-    eval_python("import signal\ndef f():\n    return signal.setitimer(1)")$f(),
-    "module 'signal' has no attribute 'setitimer' (pyrt does not support this module)",
+    eval_python("import tkinter\ndef f():\n    return tkinter.Tk(1)")$f(),
+    "module 'tkinter' has no attribute 'Tk' (pyrt does not support this module)",
     fixed = TRUE
   )
   expect_error(
-    eval_python("from signal import setitimer\ndef f():\n    return setitimer(1)")$f(),
-    "pyrt does not support 'signal.setitimer'", fixed = TRUE
+    eval_python("from tkinter import Tk\ndef f():\n    return Tk(1)")$f(),
+    "pyrt does not support 'tkinter.Tk'", fixed = TRUE
   )
-  guarded <- eval_python("try:\n    from signal import setitimer\nexcept ImportError:\n    setitimer = None")
-  expect_true(pyrt::is_py_none(guarded$setitimer))
+  guarded <- eval_python("try:\n    from tkinter import Tk\nexcept ImportError:\n    Tk = None")
+  expect_true(pyrt::is_py_none(guarded$Tk))
 })
 
 test_that("recursion that is too deep for R raises RecursionError", {
