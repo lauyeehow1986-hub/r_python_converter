@@ -164,7 +164,8 @@ Verified in [`tools/test-popular-viz.R`](../tools/test-popular-viz.R) and [`tool
 - **`heartpy` (PyPI v1.2.7)**:
   - An earlier conversion. Neither its output nor a script to reproduce it is in this repository.
   - 28 exported functions with automated `roxygen2` documentation and `NAMESPACE`.
-  - Butterworth bandpass filtering, Welch / periodogram / spectrogram PSD, peak detection, and HRV metric extraction.
+  - Peak detection and HRV metric extraction.
+  - Its filtering and power spectra used placeholders in `pyrt` that returned wrong results. Those `scipy.signal` functions raise `NotImplementedError` since `pyrt` 0.4.0.
 
 ---
 
