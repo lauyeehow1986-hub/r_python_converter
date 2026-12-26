@@ -8,6 +8,7 @@ within each section.
   - On CRAN: `pyrt` 0.1.0 (2026-10-27) and `pyport` 0.1.0 (2026-12-23). Order: submit `pyrt`, wait until it is published, then `pyport`.
   - Build with `Rscript tools/submit-cran.R`, upload with `--submit pyrt`. The maintainer submits and confirms the email. Build again if `main` changed.
   - `R CMD check --as-cran` is OK without notes in CI on macOS arm64, Windows and Linux (R-devel, release, oldrel). `pyrt` takes 3 to 5 minutes there and 12 on the development PC.
+  - win-builder (R-devel) is OK without notes for `pyrt` 0.4.0, in about 6 minutes. `pyport` can only be tested there once CRAN has `pyrt` 0.4.0.
   - Expected results in `python-semantics.json` come from Windows. Programs must not return line endings, path separators, system messages or last digits of C math functions, or CI fails on other systems.
   - macOS jobs that end as "cancelled" after 15 minutes never started, because GitHub had no free runner. Start them again with `gh run rerun <id> --failed`.
 - **2026-12-25** — **0.3.0 developed on `claude/pyrt-0.3.0` (not submitted to CRAN): speed, silent differences, missing features.**
