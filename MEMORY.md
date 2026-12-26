@@ -4,6 +4,12 @@ Update this file whenever a decision, discovery, or status change happens. Newes
 within each section.
 
 ## Status
+- **2026-12-26** — **0.4.0 is ready for CRAN, which takes no submissions until 2027-01-07.** 0.2.0 and 0.3.0 are not submitted.
+  - On CRAN: `pyrt` 0.1.0 (2026-10-27) and `pyport` 0.1.0 (2026-12-23). Order: submit `pyrt`, wait until it is published, then `pyport`.
+  - Build with `Rscript tools/submit-cran.R`, upload with `--submit pyrt`. The maintainer submits and confirms the email. Build again if `main` changed.
+  - `R CMD check --as-cran` is OK without notes in CI on macOS arm64, Windows and Linux (R-devel, release, oldrel). `pyrt` takes 3 to 5 minutes there and 12 on the development PC.
+  - Expected results in `python-semantics.json` come from Windows. Programs must not return line endings, path separators, system messages or last digits of C math functions, or CI fails on other systems.
+  - macOS jobs that end as "cancelled" after 15 minutes never started, because GitHub had no free runner. Start them again with `gh run rerun <id> --failed`.
 - **2026-12-25** — **0.3.0 developed on `claude/pyrt-0.3.0` (not submitted to CRAN): speed, silent differences, missing features.**
   - `pyport` 0.3.0 output needs `pyrt` >= 0.3.0. `main` stays releasable as 0.2.0; submit `pyrt` first for each version. CRAN takes no submissions from 2026-12-22 to 2027-01-07.
   - 112 new snippets, compared with CPython 3.14.7: 74 same, 14 silently different, 24 errors on 0.2.0; 109, 1 and 2 on 0.3.0. Left: order of a printed `set`, `asyncio`, `exec()`. Write new snippets for the next version, because these guided the fixes.
