@@ -63,6 +63,7 @@ py_str <- function(x = "", encoding = NULL, errors = NULL) {
   if (inherits(x, "pyrt_range")) return(format(x))
   if (inherits(x, "pyrt_container")) {
     if (!is.environment(x)) return(format(x))
+    if (is_pandas(x)) pandas_missing(sprintf("the text of a pandas %s", pandas_class(x)))
     for (outer in shown_now$containers) if (identical(outer, x)) return(repeated_container(x))
     before <- shown_now$containers
     on.exit(shown_now$containers <- before)

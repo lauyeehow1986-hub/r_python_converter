@@ -6,6 +6,7 @@
 * `callable()` looks at the class of an object only, `len()` of an iterator is an error, and `map()` and `filter()` go on after an exception, all as in Python.
 * Text with the private characters U+10D7FF to U+10DFFF is refused, because `pyrt` uses them for characters that R cannot store.
 * `butter()`, `lfilter()`, `filtfilt()`, `welch()`, `periodogram()` and `spectrogram()` of `scipy.signal` raise `NotImplementedError`. They were placeholders that returned wrong results: `butter()` gave the same coefficients for every filter, the two filters returned their input, and the other three returned ones.
+* The small `pandas` part raises `NotImplementedError` for what it does not support. It used to go on with wrong results, for example for missing values, for a `DataFrame` made from rows, for `==`, for arithmetic with different labels and for setting `columns`. Wrong lengths, unknown labels and the truth value of a `Series` raise the errors of pandas. `isinstance()`, `in` and `copy()` work.
 
 ## New features
 

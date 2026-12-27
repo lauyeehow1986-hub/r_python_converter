@@ -1099,6 +1099,9 @@ py_setattr <- function(obj, attr, value) {
     return(invisible(obj))
   }
   if (is.environment(obj)) {
+    if (is_pandas(obj) && !(attr == "name" && inherits(obj, "pyrt_Series"))) {
+      pandas_missing(sprintf("setting the attribute '%s' of a pandas %s", attr, pandas_class(obj)))
+    }
     assign(attr, value, envir = obj)
     return(invisible(obj))
   }
@@ -1515,6 +1518,9 @@ instance_of <- function(obj, classinfo, hooks = TRUE) {
     if (inherits(obj, "pyrt_instance")) return(!is.null(base) && derives_from(unwrap_cls(.subset2(obj, "__class__")), base))
     return(is_namedtuple_of(obj, classinfo))
   }
+  if (!is.null(pandas_type <- attr(classinfo, "pandas_type", exact = TRUE))) {
+    return(is_pandas(obj) && identical(class(obj)[[1L]], pandas_type))
+  }
   if (is_unsupported(classinfo)) {
     if (has_no_instances(classinfo)) return(FALSE)
     refuse_unsupported(classinfo)
@@ -1683,6 +1689,7 @@ py_type <- function(x) {
   if (inherits(x, "pyrt_iterator")) return(iterator_type(x))
   if (inherits(x, "pyrt_typing_form") && !is.null(x$kind)) return(named_type(x$kind))
   if (inherits(x, "pyrt_ndarray")) return(named_type("ndarray"))
+  if (is_pandas(x)) return(x$.type)
   if (is_bound_method(x)) {
     return(if (is_object_method(method_func(x))) named_type("method-wrapper") else wrap_callable_class(method_class()))
   }
@@ -1717,7 +1724,7 @@ unsupported_type <- function(name) {
 # Name of an object's type for error messages.
 type_label <- function(x) {
   ty <- py_type(x)
-  if (is_namedtuple_type(ty)) return(attr(ty, "__name__"))
+  if (is_namedtuple_type(ty) || is_pandas(x)) return(attr(ty, "__name__"))
   nm <- builtin_type_name(ty)
   if (is.null(nm)) shown_class_name(ty) else nm
 }
