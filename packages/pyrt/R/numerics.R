@@ -167,7 +167,7 @@ parse_str_int <- function(s, base) {
 # nested calls is low.
 try_dunder_binop <- function(x, y, dunder, rdunder = NULL) {
   if (is.atomic(x) && is.atomic(y) && !is.object(x) && !is.object(y)) return(unhandled)
-  has_dunders <- function(z) inherits(z, c("pyrt_instance", "pyrt_ndarray", "pyrt_Series"))
+  has_dunders <- function(z) inherits(z, c("pyrt_instance", "pyrt_ndarray", "pyrt_Series", "pyrt_DataFrame"))
   attempt <- function(obj, other, name) {
     if (!is.null(name) && !is.null(method <- metaclass_method(obj, name))) return(method(other))
     if (inherits(obj, "pyrt_enum_auto")) return(enum_expression(name, x, y))
@@ -1073,6 +1073,7 @@ py_in <- function(x, y) {
   }
   if (inherits(y, "pyrt_range")) return(range_contains(y, x))
   if (is_bytes(y) || is_bytearray(y)) return(bytes_contain(y, x))
+  if (is_pandas(y)) return(y$`__contains__`(x))
   if (is.null(y) || is_num_scalar(y)) {
     py_raise("TypeError", sprintf("argument of type '%s' is not iterable", type_label(y)))
   }

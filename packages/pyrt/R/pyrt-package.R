@@ -65,6 +65,11 @@ py_bool <- function(x = FALSE) {
     return(TRUE)
   }
   if (inherits(x, "pyrt_container") || inherits(x, "pyrt_range")) {
+    if (is_pandas(x)) {
+      py_raise("ValueError", sprintf(
+        "The truth value of a %s is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().", pandas_class(x)
+      ))
+    }
     return(py_len(x) > 0L)
   }
   if (gmp::is.bigz(x)) return(!all(x == 0L))
