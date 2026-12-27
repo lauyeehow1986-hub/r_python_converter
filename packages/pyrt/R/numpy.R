@@ -1167,6 +1167,14 @@ build_numpy_random_module <- function() {
 
 # ---- 3. `scipy` module builder (`special`, `stats`, `optimize`, `linalg`) ---
 
+# A SciPy function that pyrt lacks: importing it works, calling it is an error.
+scipy_missing <- function(name) {
+  force(name)
+  function(...) {
+    py_raise("NotImplementedError", sprintf("scipy.%s() is not available in pyrt", name))
+  }
+}
+
 build_scipy_module <- function() {
   special_mod <- make_mod_env(
     gamma = unary_ufunc(base::gamma),
@@ -1405,40 +1413,12 @@ build_scipy_module <- function() {
       res <- stats::runmed(v, k, endrule = "median")
       py_ndarray(as.numeric(res), dtype = "float64")
     },
-    butter = function(N, Wn, btype = "low", analog = FALSE, output = "ba", fs = NULL) {
-      py_tuple(list(py_ndarray(c(0.2, 0.2), dtype = "float64"), py_ndarray(c(1.0, -0.5), dtype = "float64")))
-    },
-    filtfilt = function(b, a, x, axis = -1, padtype = "odd", padlen = NULL, method = "pad", irlen = NULL) {
-      nd <- py_ndarray(x)
-      py_ndarray_raw(as.numeric(nd$.arr), nd$.shape, "float64")
-    },
-    lfilter = function(b, a, x, axis = -1, zi = NULL) {
-      nd <- py_ndarray(x)
-      py_ndarray_raw(as.numeric(nd$.arr), nd$.shape, "float64")
-    },
-    welch = function(x, fs = 1.0, window = "hann", nperseg = NULL, noverlap = NULL, nfft = NULL) {
-      v <- as.numeric(py_ndarray(x)$.arr)
-      n <- length(v)
-      n_pts <- min(128L, n %/% 2L + 1L)
-      freqs <- seq(0, as.numeric(fs) / 2, length.out = n_pts)
-      psd <- rep(1.0, length(freqs))
-      py_tuple(list(py_ndarray(freqs, dtype = "float64"), py_ndarray(psd, dtype = "float64")))
-    },
-    periodogram = function(x, fs = 1.0, window = "boxcar", nfft = NULL, detrend = "constant", return_onesided = TRUE, scaling = "density", axis = -1) {
-      v <- as.numeric(py_ndarray(x)$.arr)
-      n <- length(v)
-      n_pts <- min(128L, n %/% 2L + 1L)
-      freqs <- seq(0, as.numeric(fs) / 2, length.out = n_pts)
-      psd <- rep(1.0, length(freqs))
-      py_tuple(list(py_ndarray(freqs, dtype = "float64"), py_ndarray(psd, dtype = "float64")))
-    },
-    spectrogram = function(x, fs = 1.0, window = "hann", nperseg = NULL, noverlap = NULL, nfft = NULL, detrend = "constant", return_onesided = TRUE, scaling = "density", axis = -1, mode = "psd") {
-      v <- as.numeric(py_ndarray(x)$.arr)
-      freqs <- seq(0, as.numeric(fs) / 2, length.out = 32L)
-      t_seg <- seq(0, length(v) / as.numeric(fs), length.out = 16L)
-      s_mat <- matrix(1.0, nrow = length(freqs), ncol = length(t_seg))
-      py_tuple(list(py_ndarray(freqs, dtype = "float64"), py_ndarray(t_seg, dtype = "float64"), py_ndarray(s_mat, dtype = "float64")))
-    }
+    butter = scipy_missing("signal.butter"),
+    filtfilt = scipy_missing("signal.filtfilt"),
+    lfilter = scipy_missing("signal.lfilter"),
+    welch = scipy_missing("signal.welch"),
+    periodogram = scipy_missing("signal.periodogram"),
+    spectrogram = scipy_missing("signal.spectrogram")
   )
 
   spatial_mod <- make_mod_env(

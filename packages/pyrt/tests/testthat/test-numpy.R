@@ -160,3 +160,22 @@ test_that("multi-axis reduction, keepdims, N-D broadcasting, and einsum work", {
 })
 
 
+
+test_that("scipy.signal functions that pyrt lacks stop with an error", {
+  signal <- py_stdlib("scipy")$signal
+  x <- py_ndarray(c(1, 2, 3, 4))
+  coefs <- py_ndarray(c(1, 0.5))
+  calls <- list(
+    butter = function() signal$butter(2L, 0.5),
+    lfilter = function() signal$lfilter(coefs, coefs, x),
+    filtfilt = function() signal$filtfilt(coefs, coefs, x),
+    welch = function() signal$welch(x, fs = 2),
+    periodogram = function() signal$periodogram(x),
+    spectrogram = function() signal$spectrogram(x)
+  )
+  for (name in names(calls)) {
+    expect_error(calls[[name]](), sprintf("scipy.signal.%s() is not available in pyrt", name),
+      fixed = TRUE, class = "NotImplementedError"
+    )
+  }
+})
